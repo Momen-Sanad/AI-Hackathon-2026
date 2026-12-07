@@ -1,0 +1,533 @@
+name: Unity CI/CD
+on:
+  pull_request:
+    branches: [main, develop]   # any PR targeting main or develop
+  push:
+  workflow_dispatch:
+    inputs:
+      build:
+        description: Build Windows player after passing tests
+        type: boolean
+        default: false
+concurrency:
+  group: validate-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  validate:
+    name: Validate Unity project files
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      project: ${{ steps.range.outputs.project }}
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          submodules: recursive
+          persist-credentials: false
+      - name: Work out what changed
+        id: range
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            BASE="${{ github.event.pull_request.base.sha }}"
+            HEAD="${{ github.sha }}"
+          else
+            BASE="${{ github.event.before }}"
+            HEAD="${{ github.sha }}"
+            if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ]; then
+              BASE=$(git rev-parse --verify "$HEAD^" 2>/dev/null || git hash-object -w -t tree /dev/null)
+            fi
+          fi
+          git cat-file -e "$BASE^{tree}"
+          project=false
+          if [ -d Assets ] || [ -d Packages ] || [ -d ProjectSettings ] || [ -n "$(git ls-tree -d --name-only "$BASE" -- Assets Packages ProjectSettings)" ]; then
+            project=true
+          fi
+          echo "project=$project" >> "$GITHUB_OUTPUT"
+          if [ "$project" = false ]; then
+            echo "Unity project has not been initialized; Unity-specific checks, tests and builds will not run." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          echo "base=$BASE" >> "$GITHUB_OUTPUT"
+          echo "head=$HEAD" >> "$GITHUB_OUTPUT"
+          echo "Comparing $BASE...$HEAD"
+      - name: "Step 1/9 — No merge conflict markers in Unity files"
+        if: always() && steps.range.outcome == 'success' && steps.range.outputs.project == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          FOUND=0
+          while IFS= read -r -d '' file; do
+            if grep -qE '^<<<<<<< |^>>>>>>> ' "$file"; then
+              echo "::error file=$file::Unresolved merge conflict markers in $file"
+              echo "  -> $file"
+              FOUND=1
+            fi
+          done < <(find Assets ProjectSettings Packages -type f \
+                     \( -name '*.unity'  -o -name '*.asset'   -o -name '*.prefab' \
+                     -o -name '*.scene'  -o -name '*.mat'     -o -name '*.meta'   \
+                     -o -name '*.controller' -o -name '*.anim' -o -name '*.json'  \
+                     -o -name '*.inputactions' \) -print0 2>/dev/null)
+          if [ "$FOUND" -ne 0 ]; then
+            exit 1
+          fi
+          echo "✔ No merge conflict markers found."
+      - name: "Step 2/9 — ProjectSettings is present and valid"
+        if: always() && steps.range.outcome == 'success' && steps.range.outputs.project == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          FAILED=0
+          if [ ! -d Assets ]; then
+            echo "::error::Assets/ is missing"
+            FAILED=1
+          fi
+          for required in \
+            "ProjectSettings/ProjectSettings.asset" \
+            "ProjectSettings/ProjectVersion.txt" \
+            "ProjectSettings/TagManager.asset" \
+            "ProjectSettings/InputManager.asset" \
+            "Packages/manifest.json" \
+            "Packages/packages-lock.json" \
+            "ProjectSettings/VersionControlSettings.asset" \
+            "ProjectSettings/EditorSettings.asset"
+          do
+            if [ ! -f "$required" ]; then
+              echo "::error::Required file is missing: $required"
+              echo "  MISSING: $required"
+              FAILED=1
+            fi
+          done
+          if [ -f "ProjectSettings/ProjectSettings.asset" ]; then
+            for field in "PlayerSettings:" "productGUID:" "productName:" "companyName:"; do
+              if ! grep -q "^ *${field}" "ProjectSettings/ProjectSettings.asset"; then
+                echo "::error::ProjectSettings.asset is missing the '$field' field"
+                echo "  MISSING FIELD: $field"
+                FAILED=1
+              fi
+            done
+            if ! grep -q '%YAML' <<< "$(head -n 1 'ProjectSettings/ProjectSettings.asset')"; then
+              echo "::error::ProjectSettings.asset does not start with a %YAML header"
+              echo "  ProjectSettings.asset is not valid text YAML."
+              FAILED=1
+            fi
+          fi
+          GITLINKS=$(git ls-files -s | sed -n 's/^160000 [0-9a-f]* [0-9]*\t//p')
+          REGISTERED=""
+          if [ -f .gitmodules ]; then
+            while IFS= read -r line; do
+              [ -z "$line" ] && continue
+              REGISTERED="${REGISTERED}${line#* }"$'\n'
+            done < <(git config -f .gitmodules --get-regexp '^submodule\..*\.path$')
+          fi
+          while IFS= read -r gl; do
+            [ -z "$gl" ] && continue
+            if ! grep -Fxq "$gl" <<< "$REGISTERED"; then
+              echo "::error::Gitlink '$gl' has no .gitmodules entry"
+              echo "  UNREGISTERED SUBMODULE: $gl"
+              if [ ! -f .gitmodules ]; then
+                echo "    (.gitmodules does not exist at all — it was probably deleted)"
+              fi
+              FAILED=1
+            fi
+          done <<< "$GITLINKS"
+          while IFS= read -r sm_path; do
+            [ -z "$sm_path" ] && continue
+            sm_files=$(find "$sm_path" -mindepth 1 -not -name '.git' -not -path "$sm_path/.git/*" -print -quit 2>/dev/null)
+            if [ ! -d "$sm_path" ] || [ -z "$sm_files" ]; then
+              echo "::error::Submodule '$sm_path' is empty — it was not checked out"
+              echo "  EMPTY SUBMODULE: $sm_path"
+              FAILED=1
+            fi
+          done <<< "$REGISTERED"
+          if [ -f "ProjectSettings/VersionControlSettings.asset" ]; then
+            if ! grep -qE '^[[:space:]]*m_Mode:[[:space:]]*"?Visible Meta Files"?[[:space:]]*$' \
+                 "ProjectSettings/VersionControlSettings.asset"; then
+              echo "::error::Version control mode is not 'Visible Meta Files'"
+              echo "  VersionControlSettings.asset: m_Mode must be 'Visible Meta Files'."
+              echo "  Found: $(grep -E '^[[:space:]]*m_Mode:' "ProjectSettings/VersionControlSettings.asset" || echo '(no m_Mode line at all)')"
+              FAILED=1
+            fi
+          fi
+          if [ -f "ProjectSettings/EditorSettings.asset" ]; then
+            if ! grep -q "m_SerializationMode: 2" "ProjectSettings/EditorSettings.asset"; then
+              echo "::error::Asset Serialization is not set to Force Text"
+              echo "  EditorSettings.asset: m_SerializationMode must be 2 (Force Text)."
+              FAILED=1
+            fi
+          fi
+          if [ "$FAILED" -ne 0 ]; then
+            exit 1
+          fi
+          echo "✔ ProjectSettings looks healthy."
+      - name: "Step 3/9 — No missing .meta files"
+        if: always() && steps.range.outcome == 'success' && steps.range.outputs.project == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          MISSING_FILES=""
+          MISSING_DIRS=""
+          COUNT=0
+          is_exempt() {
+            case "$1" in
+              *.framework/*|*.bundle/*|*.plugin/*|*.androidlib/*|*.xcframework/*) return 0 ;;
+              */.*|.*) return 0 ;;
+              *~|*~/*) return 0 ;;
+            esac
+            return 1
+          }
+          while IFS= read -r -d '' file; do
+            case "$file" in *.meta) continue ;; esac
+            is_exempt "$file" && continue
+            if [ ! -f "$file.meta" ]; then
+              MISSING_FILES="${MISSING_FILES}    ${file}  ->  needs ${file}.meta"$'\n'
+              COUNT=$((COUNT + 1))
+            fi
+          done < <(find Assets -type f -print0)
+          while IFS= read -r -d '' dir; do
+            [ "$dir" = "Assets" ] && continue
+            is_exempt "$dir" && continue
+            if [ ! -f "$dir.meta" ]; then
+              MISSING_DIRS="${MISSING_DIRS}    ${dir}/  ->  needs ${dir}.meta"$'\n'
+              COUNT=$((COUNT + 1))
+            fi
+          done < <(find Assets -type d -print0)
+          if [ "$COUNT" -ne 0 ]; then
+            echo "$MISSING_FILES"
+            echo "$MISSING_DIRS"
+            echo "::error::$COUNT asset(s) have no .meta file"
+            exit 1
+          fi
+          echo "✔ Every asset has a .meta file."
+      - name: "Step 4/9 — No orphaned .meta files"
+        if: always() && steps.range.outcome == 'success' && steps.range.outputs.project == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          ORPHANS=""
+          COUNT=0
+          while IFS= read -r -d '' meta; do
+            src="${meta%.meta}"
+            if [ ! -e "$src" ]; then
+              ORPHANS="${ORPHANS}    ${meta}  ->  expected asset ${src} (not found)"$'\n'
+              COUNT=$((COUNT + 1))
+            fi
+          done < <(find Assets -name '*.meta' -type f -print0)
+          if [ "$COUNT" -ne 0 ]; then
+            echo "$ORPHANS"
+            echo "::error::$COUNT orphaned .meta file(s) found"
+            exit 1
+          fi
+          echo "✔ No orphaned .meta files."
+      - name: "Step 5/9 — All .meta files are valid"
+        if: always() && steps.range.outcome == 'success' && steps.range.outputs.project == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          BAD=""
+          COUNT=0
+          while IFS= read -r -d '' meta; do
+            normalized=$(tr -d '\r' < "$meta")
+            first_line=${normalized%%$'\n'*}
+            first_line=${first_line#$'\xEF\xBB\xBF'}
+            if [[ "$first_line" != fileFormatVersion:* ]]; then
+              BAD="${BAD}    ${meta}  ->  first line is \"${first_line}\", expected \"fileFormatVersion: 2\""$'\n'
+              COUNT=$((COUNT + 1))
+              continue
+            fi
+            if ! grep -q '^guid: [0-9a-f]\{32\}$' <<< "$normalized"; then
+              BAD="${BAD}    ${meta}  ->  missing or malformed 'guid:' line"$'\n'
+              COUNT=$((COUNT + 1))
+              continue
+            fi
+            if [ ! -s "$meta" ]; then
+              BAD="${BAD}    ${meta}  ->  file is empty"$'\n'
+              COUNT=$((COUNT + 1))
+            fi
+          done < <(find Assets ProjectSettings Packages -name '*.meta' -type f -print0 2>/dev/null)
+          DUPES=$(find Assets -name '*.meta' -type f -exec grep -h '^guid: ' {} + 2>/dev/null \
+                  | tr -d '\r' | sort | uniq -d || true)
+          if [ -n "$DUPES" ]; then
+            echo "  DUPLICATE GUIDs detected (two assets share one ID):"
+            echo "$DUPES" | sed 's/^/    /'
+            COUNT=$((COUNT + 1))
+            BAD="${BAD}    (see duplicate guid list above)"$'\n'
+          fi
+          if [ "$COUNT" -ne 0 ]; then
+            echo "$BAD"
+            echo "::error::$COUNT invalid .meta file(s) found"
+            exit 1
+          fi
+          echo "✔ All .meta files are valid."
+      - name: "Step 6/9 — No Library/, Temp/, obj/ or Builds/ in this change"
+        if: always() && steps.range.outcome == 'success'
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE="${{ steps.range.outputs.base }}"
+          HEAD="${{ steps.range.outputs.head }}"
+          if [ -z "$BASE" ] || [ -z "$HEAD" ]; then
+            echo "::error::Could not determine which commits to compare."
+            echo "The 'Work out what changed' step did not produce a commit range,"
+            echo "so this check cannot run. This is a CI configuration problem, not"
+            echo "a problem with your code. Ask your lead dev."
+            exit 1
+          fi
+          BAD=$(git diff --name-only --diff-filter=ACMR "$BASE" "$HEAD" \
+                | grep -E '^[Ll]ibrary/|(^|/)([Tt]emp|[Oo]bj|[Bb]uilds?|[Ll]ogs|[Uu]ser[Ss]ettings)/' || true)
+          if [ -n "$BAD" ]; then
+            echo "  Generated folders found in this change:"
+            echo "$BAD" | sed 's/^/    /'
+            echo "::error::Unity-generated folders are included in this change"
+            exit 1
+          fi
+          echo "✔ No generated folders in this change."
+      - name: "Step 7/9 — No .csproj or .sln files in this change"
+        if: always() && steps.range.outcome == 'success'
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE="${{ steps.range.outputs.base }}"
+          HEAD="${{ steps.range.outputs.head }}"
+          if [ -z "$BASE" ] || [ -z "$HEAD" ]; then
+            echo "::error::Could not determine which commits to compare."
+            echo "The 'Work out what changed' step did not produce a commit range,"
+            echo "so this check cannot run. This is a CI configuration problem, not"
+            echo "a problem with your code. Ask your lead dev."
+            exit 1
+          fi
+          BAD=$(git diff --name-only --diff-filter=ACMR "$BASE" "$HEAD" \
+                | grep -E '\.(csproj|sln|slnx|unityproj|suo|user|userprefs)$' \
+                || true)
+          if [ -n "$BAD" ]; then
+            echo "  IDE project files found in this change:"
+            echo "$BAD" | sed 's/^/    /'
+            echo "::error::IDE project files (.csproj/.sln) are included in this change"
+            exit 1
+          fi
+          echo "✔ No IDE project files in this change."
+      - name: "Step 8/9 — .meta files and assets changed together"
+        if: always() && steps.range.outcome == 'success' && steps.range.outputs.project == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE="${{ steps.range.outputs.base }}"
+          HEAD="${{ steps.range.outputs.head }}"
+          if [ -z "$BASE" ] || [ -z "$HEAD" ]; then
+            echo "::error::Could not determine which commits to compare."
+            echo "The 'Work out what changed' step did not produce a commit range,"
+            echo "so this check cannot run. This is a CI configuration problem, not"
+            echo "a problem with your code. Ask your lead dev."
+            exit 1
+          fi
+          PROBLEMS=""
+          COUNT=0
+          is_exempt() {
+            case "$1" in
+              *.framework/*|*.bundle/*|*.plugin/*|*.androidlib/*|*.xcframework/*) return 0 ;;
+              */.*|.*) return 0 ;;
+              *~|*~/*) return 0 ;;
+            esac
+            return 1
+          }
+          while IFS=$'\t' read -r status path extra; do
+            [ -z "${path:-}" ] && continue
+            case "$status" in R*) path="${extra:-$path}" ;; esac
+            case "$path" in Assets/*) ;; *) continue ;; esac
+            case "$path" in
+              *.meta)
+                src="${path%.meta}"
+                if [ "${status:0:1}" = "D" ] && [ -e "$src" ]; then
+                  PROBLEMS="${PROBLEMS}    DELETED META, ASSET REMAINS: ${path}"$'\n'
+                  COUNT=$((COUNT + 1))
+                fi
+                if [ "${status:0:1}" = "M" ]; then
+                  old_guid=$(git show "$BASE:$path" 2>/dev/null | grep -m1 '^guid: ' || true)
+                  new_guid=$(git show "$HEAD:$path" 2>/dev/null | grep -m1 '^guid: ' || true)
+                  if [ -n "$old_guid" ] && [ -n "$new_guid" ] && [ "$old_guid" != "$new_guid" ]; then
+                    PROBLEMS="${PROBLEMS}    GUID CHANGED: ${path}"$'\n'
+                    PROBLEMS="${PROBLEMS}        was: ${old_guid}"$'\n'
+                    PROBLEMS="${PROBLEMS}        now: ${new_guid}"$'\n'
+                    COUNT=$((COUNT + 1))
+                  fi
+                fi
+                ;;
+              *)
+                is_exempt "$path" && continue
+                if [ "${status:0:1}" != "D" ] && [ ! -f "$path.meta" ]; then
+                  PROBLEMS="${PROBLEMS}    ASSET WITH NO META: ${path}"$'\n'
+                  COUNT=$((COUNT + 1))
+                fi
+                if [ "${status:0:1}" = "D" ] && [ -f "$path.meta" ]; then
+                  PROBLEMS="${PROBLEMS}    DELETED ASSET, META REMAINS: ${path}.meta"$'\n'
+                  COUNT=$((COUNT + 1))
+                fi
+                ;;
+            esac
+          done < <(git diff --name-status "$BASE" "$HEAD" -- 'Assets/*')
+          if [ "$COUNT" -ne 0 ]; then
+            echo "$PROBLEMS"
+            echo "::error::$COUNT asset/.meta pairing problem(s) in this change"
+            exit 1
+          fi
+          echo "✔ Assets and .meta files changed together correctly."
+      - name: "Step 9/9 — No files too large for GitHub"
+        if: always() && steps.range.outcome == 'success'
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE="${{ steps.range.outputs.base }}"
+          HEAD="${{ steps.range.outputs.head }}"
+          if [ -z "$BASE" ] || [ -z "$HEAD" ]; then
+            echo "::error::Could not determine which commits to compare."
+            echo "The 'Work out what changed' step did not produce a commit range,"
+            echo "so this check cannot run. This is a CI configuration problem, not"
+            echo "a problem with your code. Ask your lead dev."
+            exit 1
+          fi
+          FAIL_BYTES=$((90 * 1024 * 1024))
+          WARN_BYTES=$((50 * 1024 * 1024))
+          TOO_BIG=""
+          GETTING_BIG=""
+          COUNT=0
+          while IFS= read -r -d '' f; do
+            blob=$(git rev-parse "${HEAD}:${f}" 2>/dev/null) || continue
+            size=$(git cat-file -s "$blob" 2>/dev/null) || continue
+            mb=$(awk -v b="$size" 'BEGIN{printf "%.1f", b/1048576}')
+            if [ "$size" -ge "$FAIL_BYTES" ]; then
+              TOO_BIG="${TOO_BIG}    ${mb} MB  ${f}"$'\n'
+              COUNT=$((COUNT + 1))
+            elif [ "$size" -ge "$WARN_BYTES" ]; then
+              GETTING_BIG="${GETTING_BIG}    ${mb} MB  ${f}"$'\n'
+            fi
+          done < <(git diff --name-only -z --diff-filter=ACMR "$BASE" "$HEAD")
+          if [ -n "$GETTING_BIG" ]; then
+            echo "  ⚠ Large files (over 50 MB) — allowed, but heading for trouble:"
+            printf '%s' "$GETTING_BIG"
+            echo "    GitHub hard-rejects anything over 100 MB. Consider Git LFS."
+            echo
+          fi
+          if [ "$COUNT" -ne 0 ]; then
+            echo "  Files at or over 90 MB:"
+            printf '%s' "$TOO_BIG"
+            echo "::error::$COUNT file(s) are too large to push safely to GitHub"
+            exit 1
+          fi
+          echo "✔ No files too large for GitHub."
+
+  unity:
+    name: Unity compile and tests
+    needs: validate
+    if: needs.validate.outputs.project == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+          lfs: true
+          persist-credentials: false
+      - name: Verify Unity Personal credentials
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        shell: bash
+        run: |
+          missing=0
+          for credential in UNITY_LICENSE UNITY_EMAIL UNITY_PASSWORD; do
+            if [ -z "${!credential}" ]; then
+              echo "::error::Missing repository Actions secret $credential"
+              missing=1
+            fi
+          done
+          exit "$missing"
+      - name: Determine Unity version
+        id: version
+        shell: bash
+        run: |
+          version=$(sed -n 's/^m_EditorVersion: //p' ProjectSettings/ProjectVersion.txt | tr -d '\r')
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+[abfp][0-9]+$ ]]
+          echo "image=unityci/editor:ubuntu-$version-base-3" >> "$GITHUB_OUTPUT"
+      - name: Install pinned GameCI test driver
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/game-ci"
+          archive="$RUNNER_TEMP/game-ci/game-ci-linux-x64.tar.gz"
+          curl --fail --location --retry 3 https://github.com/game-ci/cli/releases/download/v0.1.72/game-ci-linux-x64.tar.gz --output "$archive"
+          echo "1de550a620ee92e05e920b6db7d431621440b60b2577f04b4a997dc92a58cb0a  $archive" | sha256sum --check
+          tar --extract --gzip --file "$archive" --directory "$RUNNER_TEMP/game-ci" --no-same-owner
+      - name: Run EditMode and PlayMode tests
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_TEST_IMAGE: ${{ steps.version.outputs.image }}
+        shell: bash
+        timeout-minutes: 40
+        run: |
+          rm -rf -- TestResults
+          "$RUNNER_TEMP/game-ci/game-ci" test \
+            --docker --engine=unity \
+            --testPlatforms='editmode;playmode' \
+            --coverageEnabled=false \
+            --customImage="$UNITY_TEST_IMAGE" \
+            --artifactsPath=TestResults
+      - name: Require real passing tests in both modes
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          for mode in ('editmode', 'playmode'):
+              matches = [p for p in Path('TestResults').rglob('*.xml') if p.name.lower() == mode + '-results.xml']
+              if len(matches) != 1:
+                  raise SystemExit(f'Expected one fresh {mode} result, found {len(matches)}')
+              root = ET.parse(matches[0]).getroot()
+              cases = list(root.iter('test-case'))
+              if root.tag != 'test-run' or root.get('result') != 'Passed' or not any(c.get('result') == 'Passed' for c in cases) or any(c.get('result') == 'Failed' for c in cases):
+                  raise SystemExit(f'{mode} failed or discovered no passing tests')
+              print(f'{mode}: {len(cases)} tests discovered')
+          PY
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unity-test-results
+          path: TestResults/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  build:
+    name: Windows player build
+    needs: [validate, unity]
+    if: needs.unity.result == 'success' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.build))
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+          lfs: true
+          persist-credentials: false
+      - name: Build Windows player
+        uses: game-ci/unity-builder@adaf7cd8f42fd48fbbf2d4f5f67ca30d87f819f1 # v5.0.1
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          unityVersion: auto
+          targetPlatform: StandaloneWindows64
+          buildName: AI-Hackathon-2026
+          versioning: None
+      - name: Upload Windows build
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: AI-Hackathon-2026-Windows
+          path: build/StandaloneWindows64/
+          if-no-files-found: error
+          retention-days: 7
