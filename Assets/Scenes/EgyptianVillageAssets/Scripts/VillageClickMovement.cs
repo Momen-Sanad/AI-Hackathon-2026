@@ -24,6 +24,7 @@ namespace EgyptianVillage
         private NavMeshAgent agent;
         private Animator animator;
         private NavMeshPath path;
+        private IsometricOcclusion occlusion;
         private float lastClickTime = float.NegativeInfinity;
         private Vector2 lastClickPosition;
 
@@ -32,6 +33,7 @@ namespace EgyptianVillage
             agent = GetComponent<NavMeshAgent>();
             animator = GetComponent<Animator>();
             path = new NavMeshPath();
+            occlusion = viewCamera.GetComponent<IsometricOcclusion>();
             animator.SetBool(Grounded, true);
             animator.SetFloat(MotionSpeed, 1f);
         }
@@ -62,7 +64,17 @@ namespace EgyptianVillage
             if (!Physics.Raycast(ray, out var hit, viewCamera.farClipPlane, world, QueryTriggerInteraction.Ignore))
                 return;
 
-            if (!NavMesh.SamplePosition(hit.point, out var destination, 0.8f, agent.areaMask)
+            var point = hit.point;
+            if (occlusion != null && occlusion.IsFaded(hit.collider))
+            {
+                var floor = new Plane(Vector3.up, transform.position);
+                if (!floor.Raycast(ray, out float distance))
+                    return;
+
+                point = ray.GetPoint(distance);
+            }
+
+            if (!NavMesh.SamplePosition(point, out var destination, 0.8f, agent.areaMask)
                 || !agent.CalculatePath(destination.position, path)
                 || path.status != NavMeshPathStatus.PathComplete)
                 return;
