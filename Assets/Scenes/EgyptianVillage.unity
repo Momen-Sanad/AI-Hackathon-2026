@@ -7800,7 +7800,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 135756642000475821, guid: 64dce48905ffd9b4293e595fa6941544, type: 3}
       propertyPath: cursorLocked
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 3893294197879345259, guid: 64dce48905ffd9b4293e595fa6941544, type: 3}
       propertyPath: m_LocalPosition.x
@@ -12980,6 +12980,7 @@ GameObject:
   - component: {fileID: 1412279518}
   - component: {fileID: 1412279520}
   - component: {fileID: 1412279519}
+  - component: {fileID: 1412279521}
   m_Layer: 0
   m_Name: Close Isometric Follow
   m_TagString: Untagged
@@ -13064,6 +13065,25 @@ MonoBehaviour:
       BarrelClipping: 0.25
       Anamorphism: 0
   BlendHint: 0
+--- !u!114 &1412279521
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1412279517}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 428e92e9a62459c4fb9daa9b0310bae0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EgyptianVillage.VillageCameraControls
+  gameCamera: {fileID: 2004284463}
+  yaw: 0
+  pitch: 40
+  zoom: 5
+  followDistance: 10.7
+  degreesPerPixel: 0.19
+  zoomStep: 0.45
 --- !u!1001 &1418012666
 PrefabInstance:
   m_ObjectHideFlags: 0

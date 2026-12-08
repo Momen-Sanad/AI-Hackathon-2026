@@ -1,0 +1,91 @@
+using Unity.Cinemachine;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace EgyptianVillage
+{
+    [ExecuteAlways]
+    [RequireComponent(typeof(CinemachineCamera), typeof(CinemachineFollow))]
+    public sealed class VillageCameraControls : MonoBehaviour
+    {
+        [SerializeField] private Camera gameCamera;
+        [SerializeField, Range(-180f, 180f)] private float yaw = 45f;
+        [SerializeField, Range(28f, 72f)] private float pitch = 49f;
+        [SerializeField, Range(2.8f, 7f)] private float zoom = 4.2f;
+        [SerializeField, Min(1f)] private float followDistance = 10.7f;
+        [SerializeField, Min(0f)] private float degreesPerPixel = 0.19f;
+        [SerializeField, Min(0f)] private float zoomStep = 0.45f;
+
+        private CinemachineCamera virtualCamera;
+        private CinemachineFollow follow;
+        private bool dragging;
+
+        private void OnEnable()
+        {
+            virtualCamera = GetComponent<CinemachineCamera>();
+            follow = GetComponent<CinemachineFollow>();
+            if (Application.IsPlaying(gameObject))
+                ReleaseCursor();
+        }
+
+        private void OnApplicationFocus(bool focused)
+        {
+            if (!Application.IsPlaying(gameObject))
+                return;
+
+            dragging = false;
+            if (focused)
+                ReleaseCursor();
+        }
+
+        private void Update()
+        {
+            if (Application.IsPlaying(gameObject) && Mouse.current is { } mouse && gameCamera != null)
+                ReadMouse(mouse);
+
+            var rotation = Quaternion.Euler(pitch, yaw, 0);
+            if (Quaternion.Angle(transform.rotation, rotation) > 0.01f)
+                transform.rotation = rotation;
+
+            var offset = rotation * Vector3.back * followDistance;
+            if (follow.FollowOffset != offset)
+                follow.FollowOffset = offset;
+
+            var lens = virtualCamera.Lens;
+            if (!Mathf.Approximately(lens.OrthographicSize, zoom))
+            {
+                lens.OrthographicSize = zoom;
+                virtualCamera.Lens = lens;
+            }
+        }
+
+        private void ReadMouse(Mouse mouse)
+        {
+            bool overGame = gameCamera.pixelRect.Contains(mouse.position.ReadValue());
+            if (mouse.rightButton.wasPressedThisFrame)
+                dragging = overGame;
+            if (!mouse.rightButton.isPressed)
+                dragging = false;
+
+            if (dragging && overGame)
+            {
+                var delta = mouse.delta.ReadValue();
+                yaw = Mathf.Repeat(yaw + delta.x * degreesPerPixel + 180f, 360f) - 180f;
+                pitch = Mathf.Clamp(pitch - delta.y * degreesPerPixel, 28f, 72f);
+            }
+
+            float scroll = mouse.scroll.ReadValue().y;
+            if (overGame && !Mathf.Approximately(scroll, 0f))
+            {
+                float steps = Mathf.Sign(scroll) * Mathf.Max(1f, Mathf.Abs(scroll) / 120f);
+                zoom = Mathf.Clamp(zoom - steps * zoomStep, 2.8f, 7f);
+            }
+        }
+
+        private static void ReleaseCursor()
+        {
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+        }
+    }
+}
