@@ -12,6 +12,7 @@ namespace EgyptianVillage
         [SerializeField] private LayerMask world = 1;
         [SerializeField, Range(0, 1)] private float obstructionOpacity = 0.2f;
 
+        private const float FadeDuration = 0.7f;
         private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
 
         private sealed class Fade
@@ -54,17 +55,18 @@ namespace EgyptianVillage
                     fades.Add(renderer, new Fade(renderer));
             }
 
-            AdvanceFades();
+            AdvanceFades(Time.unscaledDeltaTime);
         }
 
-        private void AdvanceFades()
+        private void AdvanceFades(float deltaTime)
         {
             foreach (var entry in fades)
             {
                 var renderer = entry.Key;
                 var fade = entry.Value;
                 bool blocked = obstructing.Contains(renderer);
-                float progress = blocked ? 1f : 0f;
+                float progress = Mathf.MoveTowards(fade.Progress, blocked ? 1f : 0f,
+                    deltaTime / FadeDuration);
                 if (!renderer || (!blocked && progress <= 0f))
                 {
                     Restore(renderer, fade);
@@ -75,7 +77,9 @@ namespace EgyptianVillage
                 if (progress != fade.Progress)
                 {
                     fade.Progress = progress;
-                    ApplyOpacity(fade, obstructionOpacity);
+                    // The vertical component of the quarter-circle gives an eased fade.
+                    float eased = Vector3.Slerp(Vector3.right, Vector3.up, progress).y;
+                    ApplyOpacity(fade, Mathf.Lerp(1f, obstructionOpacity, eased));
                 }
             }
 
