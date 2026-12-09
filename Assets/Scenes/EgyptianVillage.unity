@@ -2800,6 +2800,11 @@ MeshCollider:
   m_Convex: 0
   m_CookingOptions: 30
   m_Mesh: {fileID: 1598151385869991724, guid: 3fb5c6a8532e5244eb4d9d929ca9fc44, type: 3}
+--- !u!23 &220486187 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: 1726775779813876662, guid: e25dab7a1416d6f4d8d28590efd9f7d7, type: 3}
+  m_PrefabInstance: {fileID: 220486183}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &237128465 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 4416926081852918481, guid: 64dce48905ffd9b4293e595fa6941544, type: 3}
@@ -11268,6 +11273,11 @@ MeshCollider:
   m_Convex: 0
   m_CookingOptions: 30
   m_Mesh: {fileID: 1502325104037553500, guid: e40446fc76f788a478d9100681684eec, type: 3}
+--- !u!23 &1094002537 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: -7511558181221131132, guid: dd3731e5a46442f49bff9b9c1f2a4c41, type: 3}
+  m_PrefabInstance: {fileID: 515510607}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1102019323
 GameObject:
   m_ObjectHideFlags: 0
@@ -16678,6 +16688,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1715797471}
+  - component: {fileID: 1715797472}
   m_Layer: 0
   m_Name: Great Library
   m_TagString: Untagged
@@ -16705,6 +16716,36 @@ Transform:
   - {fileID: 1506365091}
   m_Father: {fileID: 53671827}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1715797472
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1715797470}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e27c37aedb13e5a42b2c13ea94861ae1, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::EgyptianVillage.IndoorCutaway
+  shell: {fileID: 220486187}
+  cutawayMesh: {fileID: 4300000, guid: 8610af9d57eee21489bc2a6b16366ede, type: 2}
+  interior:
+    m_Center: {x: 0.22, y: -3.58, z: 0}
+    m_Extent: {x: 3.48, y: 1.26, z: 3.04}
+  attachedToShell:
+  - {fileID: 916105068}
+  - {fileID: 1372810647}
+  alwaysVisible:
+  - {fileID: 371286796}
+  - {fileID: 1094002537}
+  hideWhenObstructing:
+  - {fileID: 1309465031}
+  - {fileID: 95849920}
+  - {fileID: 1858057506}
+  - {fileID: 1746089354}
+  - {fileID: 1960738375}
+  - {fileID: 1577742414}
 --- !u!1001 &1716876648
 PrefabInstance:
   m_ObjectHideFlags: 0

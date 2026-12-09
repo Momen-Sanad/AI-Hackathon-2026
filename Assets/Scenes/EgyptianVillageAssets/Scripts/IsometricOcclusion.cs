@@ -24,17 +24,31 @@ namespace EgyptianVillage
             public readonly Material[] Original;
             public readonly Material[] Materials;
             public readonly bool WasRenderingOff;
+            public readonly MeshFilter Filter;
+            public readonly Mesh OriginalMesh;
+            private readonly int firstFadingSlot;
             public float Obstruction;
             public float Near;
 
-            public Fade(Renderer renderer, Shader fadeShader)
+            public Fade(Renderer renderer, Shader fadeShader, Mesh cutaway)
             {
                 WasRenderingOff = renderer.forceRenderingOff;
                 Original = renderer.sharedMaterials;
-                Materials = (Material[])Original.Clone();
-                for (int i = 0; i < Original.Length; i++)
+                if (cutaway && Original.Length == 1 && renderer.TryGetComponent(out MeshFilter filter))
                 {
-                    var source = Original[i];
+                    Filter = filter;
+                    OriginalMesh = filter.sharedMesh;
+                    filter.sharedMesh = cutaway;
+                    // The base keeps the original stone material, even when the upper shell is fully hidden.
+                    Materials = new[] { Original[0], Original[0] };
+                    firstFadingSlot = 1;
+                }
+                else
+                    Materials = (Material[])Original.Clone();
+
+                for (int i = firstFadingSlot; i < Materials.Length; i++)
+                {
+                    var source = Materials[i];
                     if (!source || source.shader.name != "Universal Render Pipeline/Lit")
                         continue;
 
@@ -48,14 +62,24 @@ namespace EgyptianVillage
                 }
                 renderer.sharedMaterials = Materials;
             }
+
+            public bool KeepsFloor => firstFadingSlot == 1;
+
+            public bool IsFadeMaterial(int index) => index >= firstFadingSlot
+                && Materials[index] != Original[KeepsFloor ? 0 : index];
         }
 
         private readonly Dictionary<Renderer, Fade> fades = new();
         private readonly HashSet<Renderer> obstructing = new();
         private readonly HashSet<Renderer> nearCamera = new();
         private readonly HashSet<Renderer> clipping = new();
+        private readonly Dictionary<Renderer, IndoorCutaway> indoorMembers = new();
+        private readonly Dictionary<IndoorCutaway, List<Renderer>> indoorGroups = new();
+        private readonly HashSet<Renderer> indoorKeepVisible = new();
+        private readonly HashSet<Renderer> indoorHideWhenObstructing = new();
         private readonly List<Renderer> cleared = new();
         private readonly RaycastHit[] hits = new RaycastHit[64];
+        private readonly Collider[] overlaps = new Collider[64];
         private MeshRenderer[] worldRenderers;
         private Camera view;
         private Shader fadeShader;
@@ -73,8 +97,32 @@ namespace EgyptianVillage
 
         private void OnSceneLoaded(Scene scene, LoadSceneMode mode) => RefreshRenderers();
 
-        private void RefreshRenderers() =>
+        private void RefreshRenderers()
+        {
             worldRenderers = FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            indoorMembers.Clear();
+            indoorGroups.Clear();
+            indoorKeepVisible.Clear();
+            indoorHideWhenObstructing.Clear();
+            foreach (var room in FindObjectsByType<IndoorCutaway>(FindObjectsSortMode.None))
+            {
+                if (!room.Shell || !room.CutawayMesh)
+                    continue;
+
+                var members = new List<Renderer> { room.Shell };
+                foreach (var attachment in room.AttachedToShell)
+                    if (attachment)
+                        members.AddRange(attachment.GetComponentsInChildren<Renderer>(true));
+
+                indoorGroups.Add(room, members);
+                foreach (var renderer in members)
+                    indoorMembers[renderer] = room;
+                foreach (var renderer in room.AlwaysVisible)
+                    indoorKeepVisible.Add(renderer);
+                foreach (var renderer in room.HideWhenObstructing)
+                    indoorHideWhenObstructing.Add(renderer);
+            }
+        }
 
         private void LateUpdate()
         {
@@ -99,10 +147,7 @@ namespace EgyptianVillage
             for (int i = 0; i < count; i++)
             {
                 if (hits[i].collider.TryGetComponent<Renderer>(out var renderer) && CanFade(renderer))
-                {
-                    obstructing.Add(renderer);
-                    Track(renderer);
-                }
+                    Mark(renderer, obstructing);
             }
         }
 
@@ -123,6 +168,10 @@ namespace EgyptianVillage
                 new Vector3(2 * width, 2 * height, end - start));
             var worldSlab = TransformBounds(slab, localToWorld);
 
+            foreach (var room in indoorGroups.Keys)
+                if (room && room.isActiveAndEnabled && room.Shell && player && room.Contains(player.position))
+                    Mark(room.Shell, nearCamera);
+
             foreach (var renderer in worldRenderers)
             {
                 if (!CanFade(renderer) || !worldSlab.Intersects(renderer.bounds))
@@ -132,16 +181,40 @@ namespace EgyptianVillage
                 if (!slab.Intersects(bounds))
                     continue;
 
-                nearCamera.Add(renderer);
-                if (bounds.min.z <= near + NearPlanePadding)
-                    clipping.Add(renderer);
-                Track(renderer);
+                bool overlapsClipPlane = bounds.min.z <= near + NearPlanePadding;
+                if (TryGetIndoorGroup(renderer, out var room))
+                {
+                    // An entire room fits inside its shell's bounds. Only start the approach fade
+                    // when the camera slab reaches actual building geometry.
+                    if (renderer != room.Shell || !renderer.TryGetComponent(out Collider shellCollider)
+                        || !OverlapsShell(shellCollider, slab))
+                        continue;
+                    var planeSlab = new Bounds(new Vector3(0, 0, near),
+                        new Vector3(2 * width, 2 * height, 2 * NearPlanePadding));
+                    overlapsClipPlane = overlapsClipPlane && OverlapsShell(shellCollider, planeSlab);
+                }
+
+                Mark(renderer, nearCamera);
+                if (overlapsClipPlane)
+                    Mark(renderer, clipping);
             }
+        }
+
+        private bool OverlapsShell(Collider shell, Bounds slab)
+        {
+            Vector3 center = transform.TransformPoint(slab.center);
+            int count = Physics.OverlapBoxNonAlloc(center, slab.extents, overlaps, transform.rotation,
+                world, QueryTriggerInteraction.Ignore);
+            var results = count == overlaps.Length
+                ? Physics.OverlapBox(center, slab.extents, transform.rotation, world, QueryTriggerInteraction.Ignore)
+                : overlaps;
+            return System.Array.IndexOf(results, shell, 0, results == overlaps ? count : results.Length) >= 0;
         }
 
         private bool CanFade(Renderer renderer) =>
             renderer && renderer.enabled && renderer.gameObject.activeInHierarchy
             && (world.value & (1 << renderer.gameObject.layer)) != 0
+            && !indoorKeepVisible.Contains(renderer)
             && (!player || !renderer.transform.IsChildOf(player))
             && (!renderer.forceRenderingOff || fades.ContainsKey(renderer));
 
@@ -158,10 +231,27 @@ namespace EgyptianVillage
             return new Bounds(matrix.MultiplyPoint3x4(bounds.center), 2 * extents);
         }
 
-        private void Track(Renderer renderer)
+        private bool TryGetIndoorGroup(Renderer renderer, out IndoorCutaway room) =>
+            indoorMembers.TryGetValue(renderer, out room) && room && room.isActiveAndEnabled;
+
+        private void Mark(Renderer renderer, HashSet<Renderer> targets)
         {
+            if (!TryGetIndoorGroup(renderer, out var room))
+            {
+                MarkRenderer(renderer, targets, null);
+                return;
+            }
+
+            foreach (var member in indoorGroups[room])
+                if (CanFade(member))
+                    MarkRenderer(member, targets, member == room.Shell ? room.CutawayMesh : null);
+        }
+
+        private void MarkRenderer(Renderer renderer, HashSet<Renderer> targets, Mesh cutaway)
+        {
+            targets.Add(renderer);
             if (!fades.ContainsKey(renderer))
-                fades.Add(renderer, new Fade(renderer, fadeShader));
+                fades.Add(renderer, new Fade(renderer, fadeShader, cutaway));
         }
 
         private void AdvanceFades(float deltaTime)
@@ -197,15 +287,18 @@ namespace EgyptianVillage
         private void ApplyOpacity(Renderer renderer, Fade fade)
         {
             float obstruction = Mathf.Sin(fade.Obstruction * Mathf.PI * 0.5f);
-            float opacity = Mathf.Lerp(1f, obstructionOpacity, obstruction) * (1f - fade.Near);
-            renderer.forceRenderingOff = fade.WasRenderingOff || opacity <= 0f;
+            float target = indoorHideWhenObstructing.Contains(renderer) ? 0f : obstructionOpacity;
+            float opacity = Mathf.Lerp(1f, target, obstruction) * (1f - fade.Near);
+            renderer.forceRenderingOff = fade.WasRenderingOff || (!fade.KeepsFloor && opacity <= 0f);
             for (int i = 0; i < fade.Materials.Length; i++)
-                if (fade.Materials[i] != fade.Original[i])
+                if (fade.IsFadeMaterial(i))
                     fade.Materials[i].SetFloat(FadeOpacity, opacity);
         }
 
         private static void Restore(Renderer renderer, Fade fade)
         {
+            if (fade.Filter)
+                fade.Filter.sharedMesh = fade.OriginalMesh;
             if (renderer)
             {
                 renderer.sharedMaterials = fade.Original;
@@ -213,7 +306,7 @@ namespace EgyptianVillage
             }
 
             for (int i = 0; i < fade.Materials.Length; i++)
-                if (fade.Materials[i] != fade.Original[i])
+                if (fade.IsFadeMaterial(i))
                     Destroy(fade.Materials[i]);
         }
 
