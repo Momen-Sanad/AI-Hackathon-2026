@@ -66,7 +66,8 @@ namespace EgyptianVillage
                 return;
 
             var pointer = mouse.position.ReadValue();
-            bool overGame = gameCamera.pixelRect.Contains(pointer) && !VillageInteractionUI.PointerOverUI(pointer);
+            bool overGame = !DictionaryController.IsAnyOpen && gameCamera.pixelRect.Contains(pointer)
+                && !VillageInteractionUI.PointerOverUI(pointer);
             if (mouse.rightButton.wasPressedThisFrame)
                 dragging = overGame;
             if (!mouse.rightButton.isPressed)

@@ -43,7 +43,7 @@ namespace EgyptianVillage
             if (Mouse.current is { } mouse && mouse.leftButton.wasPressedThisFrame)
             {
                 var pointer = mouse.position.ReadValue();
-                if (VillageInteractionUI.PointerOverUI(pointer))
+                if (DictionaryController.IsAnyOpen || VillageInteractionUI.PointerOverUI(pointer))
                     lastClickTime = float.NegativeInfinity;
                 else
                     MoveToPointer(pointer);
