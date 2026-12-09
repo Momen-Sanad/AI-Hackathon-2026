@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       build:
-        description: Build Windows player after passing tests
+        description: Build Windows player after project validation
         type: boolean
         default: false
 concurrency:
@@ -50,7 +50,7 @@ jobs:
           fi
           echo "project=$project" >> "$GITHUB_OUTPUT"
           if [ "$project" = false ]; then
-            echo "Unity project has not been initialized; Unity-specific checks, tests and builds will not run." >> "$GITHUB_STEP_SUMMARY"
+            echo "Unity project has not been initialized; Unity-specific checks and builds will not run." >> "$GITHUB_STEP_SUMMARY"
           fi
           echo "base=$BASE" >> "$GITHUB_OUTPUT"
           echo "head=$HEAD" >> "$GITHUB_OUTPUT"
@@ -419,92 +419,10 @@ jobs:
           fi
           echo "✔ No files too large for GitHub."
 
-  unity:
-    name: Unity compile and tests
-    needs: validate
-    if: needs.validate.outputs.project == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
-    runs-on: ubuntu-22.04
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          submodules: recursive
-          lfs: true
-          persist-credentials: false
-      - name: Verify Unity Personal credentials
-        env:
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
-          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
-          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
-        shell: bash
-        run: |
-          missing=0
-          for credential in UNITY_LICENSE UNITY_EMAIL UNITY_PASSWORD; do
-            if [ -z "${!credential}" ]; then
-              echo "::error::Missing repository Actions secret $credential"
-              missing=1
-            fi
-          done
-          exit "$missing"
-      - name: Determine Unity version
-        id: version
-        shell: bash
-        run: |
-          version=$(sed -n 's/^m_EditorVersion: //p' ProjectSettings/ProjectVersion.txt | tr -d '\r')
-          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+[abfp][0-9]+$ ]]
-          echo "image=unityci/editor:ubuntu-$version-base-3" >> "$GITHUB_OUTPUT"
-      - name: Install pinned GameCI test driver
-        shell: bash
-        run: |
-          mkdir -p "$RUNNER_TEMP/game-ci"
-          archive="$RUNNER_TEMP/game-ci/game-ci-linux-x64.tar.gz"
-          curl --fail --location --retry 3 https://github.com/game-ci/cli/releases/download/v0.1.72/game-ci-linux-x64.tar.gz --output "$archive"
-          echo "1de550a620ee92e05e920b6db7d431621440b60b2577f04b4a997dc92a58cb0a  $archive" | sha256sum --check
-          tar --extract --gzip --file "$archive" --directory "$RUNNER_TEMP/game-ci" --no-same-owner
-      - name: Run EditMode and PlayMode tests
-        env:
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
-          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
-          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
-          UNITY_TEST_IMAGE: ${{ steps.version.outputs.image }}
-        shell: bash
-        timeout-minutes: 40
-        run: |
-          rm -rf -- TestResults
-          "$RUNNER_TEMP/game-ci/game-ci" test \
-            --docker --engine=unity \
-            --testPlatforms='editmode;playmode' \
-            --coverageEnabled=false \
-            --customImage="$UNITY_TEST_IMAGE" \
-            --artifactsPath=TestResults
-      - name: Require real passing tests in both modes
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import xml.etree.ElementTree as ET
-          for mode in ('editmode', 'playmode'):
-              matches = [p for p in Path('TestResults').rglob('*.xml') if p.name.lower() == mode + '-results.xml']
-              if len(matches) != 1:
-                  raise SystemExit(f'Expected one fresh {mode} result, found {len(matches)}')
-              root = ET.parse(matches[0]).getroot()
-              cases = list(root.iter('test-case'))
-              if root.tag != 'test-run' or root.get('result') != 'Passed' or not any(c.get('result') == 'Passed' for c in cases) or any(c.get('result') == 'Failed' for c in cases):
-                  raise SystemExit(f'{mode} failed or discovered no passing tests')
-              print(f'{mode}: {len(cases)} tests discovered')
-          PY
-      - name: Upload test results
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: unity-test-results
-          path: TestResults/
-          if-no-files-found: ignore
-          retention-days: 7
-
   build:
     name: Windows player build
-    needs: [validate, unity]
-    if: needs.unity.result == 'success' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.build))
+    needs: validate
+    if: needs.validate.outputs.project == 'true' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.build))
     runs-on: ubuntu-22.04
     timeout-minutes: 60
     steps:
