@@ -61,7 +61,13 @@ namespace EgyptianVillage
 
         private void ReadMouse(Mouse mouse)
         {
-            bool overGame = gameCamera.pixelRect.Contains(mouse.position.ReadValue());
+            float scroll = mouse.scroll.ReadValue().y;
+            if (!dragging && !mouse.rightButton.wasPressedThisFrame && Mathf.Approximately(scroll, 0f))
+                return;
+
+            var pointer = mouse.position.ReadValue();
+            bool overGame = !DictionaryController.IsAnyOpen && gameCamera.pixelRect.Contains(pointer)
+                && !VillageInteractionUI.PointerOverUI(pointer);
             if (mouse.rightButton.wasPressedThisFrame)
                 dragging = overGame;
             if (!mouse.rightButton.isPressed)
@@ -74,7 +80,6 @@ namespace EgyptianVillage
                 pitch = Mathf.Clamp(pitch - delta.y * degreesPerPixel, 28f, 72f);
             }
 
-            float scroll = mouse.scroll.ReadValue().y;
             if (overGame && !Mathf.Approximately(scroll, 0f))
             {
                 float steps = Mathf.Sign(scroll) * Mathf.Max(1f, Mathf.Abs(scroll) / 120f);

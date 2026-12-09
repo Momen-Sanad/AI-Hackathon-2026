@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.Rendering;
+using UnityEngine.SceneManagement;
 
 namespace EgyptianVillage
 {
@@ -11,51 +11,247 @@ namespace EgyptianVillage
         [SerializeField] private Transform player;
         [SerializeField] private LayerMask world = 1;
         [SerializeField, Range(0, 1)] private float obstructionOpacity = 0.2f;
+        // At the village camera's pitch, this gives a sprinting player about half a second of lead.
+        [SerializeField, Min(0f)] private float nearFadeDistance = 2.2f;
 
-        private const float FadeDuration = 0.7f;
-        private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
+        private const float ObstructionFadeDuration = 0.7f;
+        private const float NearFadeDuration = 0.5f;
+        private const float NearPlanePadding = 0.03f;
+        private static readonly int FadeOpacity = Shader.PropertyToID("_FadeOpacity");
 
         private sealed class Fade
         {
             public readonly Material[] Original;
-            public readonly Material[] Transparent;
-            public float Progress;
+            public readonly Material[] Materials;
+            public readonly bool WasRenderingOff;
+            public readonly MeshFilter Filter;
+            public readonly Mesh OriginalMesh;
+            private readonly int firstFadingSlot;
+            public float Obstruction;
+            public float Near;
 
-            public Fade(Renderer renderer)
+            public Fade(Renderer renderer, Shader fadeShader, Mesh cutaway)
             {
+                WasRenderingOff = renderer.forceRenderingOff;
                 Original = renderer.sharedMaterials;
-                Transparent = System.Array.ConvertAll(Original, MakeTransparent);
-                renderer.sharedMaterials = Transparent;
+                if (cutaway && Original.Length == 1 && renderer.TryGetComponent(out MeshFilter filter))
+                {
+                    Filter = filter;
+                    OriginalMesh = filter.sharedMesh;
+                    filter.sharedMesh = cutaway;
+                    // The base keeps the original stone material, even when the upper shell is fully hidden.
+                    Materials = new[] { Original[0], Original[0] };
+                    firstFadingSlot = 1;
+                }
+                else
+                    Materials = (Material[])Original.Clone();
+
+                for (int i = firstFadingSlot; i < Materials.Length; i++)
+                {
+                    var source = Materials[i];
+                    if (!source || source.shader.name != "Universal Render Pipeline/Lit")
+                        continue;
+
+                    Materials[i] = new Material(source)
+                    {
+                        shader = fadeShader,
+                        shaderKeywords = source.shaderKeywords,
+                        renderQueue = source.renderQueue
+                    };
+                    Materials[i].SetOverrideTag("RenderType", source.GetTag("RenderType", false));
+                }
+                renderer.sharedMaterials = Materials;
             }
+
+            public bool KeepsFloor => firstFadingSlot == 1;
+
+            public bool IsFadeMaterial(int index) => index >= firstFadingSlot
+                && Materials[index] != Original[KeepsFloor ? 0 : index];
         }
 
         private readonly Dictionary<Renderer, Fade> fades = new();
         private readonly HashSet<Renderer> obstructing = new();
+        private readonly HashSet<Renderer> nearCamera = new();
+        private readonly HashSet<Renderer> clipping = new();
+        private readonly Dictionary<Renderer, IndoorCutaway> indoorMembers = new();
+        private readonly Dictionary<IndoorCutaway, List<Renderer>> indoorGroups = new();
+        private readonly HashSet<Renderer> indoorKeepVisible = new();
+        private readonly HashSet<Renderer> indoorHideWhenObstructing = new();
         private readonly List<Renderer> cleared = new();
         private readonly RaycastHit[] hits = new RaycastHit[64];
+        private readonly Collider[] overlaps = new Collider[64];
+        private MeshRenderer[] worldRenderers;
+        private Camera view;
+        private Shader fadeShader;
 
         public bool IsFaded(Collider collider) =>
             collider.TryGetComponent<Renderer>(out var renderer) && fades.ContainsKey(renderer);
 
+        private void OnEnable()
+        {
+            view = GetComponent<Camera>();
+            fadeShader = Resources.Load<Shader>("VillageOcclusionFade");
+            RefreshRenderers();
+            SceneManager.sceneLoaded += OnSceneLoaded;
+        }
+
+        private void OnSceneLoaded(Scene scene, LoadSceneMode mode) => RefreshRenderers();
+
+        private void RefreshRenderers()
+        {
+            worldRenderers = FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            indoorMembers.Clear();
+            indoorGroups.Clear();
+            indoorKeepVisible.Clear();
+            indoorHideWhenObstructing.Clear();
+            foreach (var room in FindObjectsByType<IndoorCutaway>(FindObjectsSortMode.None))
+            {
+                if (!room.Shell || !room.CutawayMesh)
+                    continue;
+
+                var members = new List<Renderer> { room.Shell };
+                foreach (var attachment in room.AttachedToShell)
+                    if (attachment)
+                        members.AddRange(attachment.GetComponentsInChildren<Renderer>(true));
+
+                indoorGroups.Add(room, members);
+                foreach (var renderer in members)
+                    indoorMembers[renderer] = room;
+                foreach (var renderer in room.AlwaysVisible)
+                    indoorKeepVisible.Add(renderer);
+                foreach (var renderer in room.HideWhenObstructing)
+                    indoorHideWhenObstructing.Add(renderer);
+            }
+        }
+
         private void LateUpdate()
         {
+            if (!fadeShader)
+                return;
+
+            FindObstructions();
+            FindNearCameraGeometry();
+            AdvanceFades(Time.unscaledDeltaTime);
+        }
+
+        private void FindObstructions()
+        {
             obstructing.Clear();
-            Vector3 target = player.position + Vector3.up;
-            Vector3 line = target - transform.position;
+            if (!player)
+                return;
+
+            Vector3 line = player.position + Vector3.up - transform.position;
             int count = Physics.SphereCastNonAlloc(transform.position, 0.24f, line.normalized, hits,
                 line.magnitude, world, QueryTriggerInteraction.Ignore);
 
             for (int i = 0; i < count; i++)
             {
-                if (!hits[i].collider.TryGetComponent<Renderer>(out var renderer))
+                if (hits[i].collider.TryGetComponent<Renderer>(out var renderer) && CanFade(renderer))
+                    Mark(renderer, obstructing);
+            }
+        }
+
+        private void FindNearCameraGeometry()
+        {
+            nearCamera.Clear();
+            clipping.Clear();
+
+            float near = view.nearClipPlane;
+            float start = near - NearPlanePadding;
+            float end = near + nearFadeDistance;
+            // The village camera is orthographic, so its near-plane footprint has a constant size.
+            float height = view.orthographicSize;
+            float width = height * view.aspect;
+            var localToWorld = transform.localToWorldMatrix;
+            var worldToCamera = transform.worldToLocalMatrix;
+            var slab = new Bounds(new Vector3(0, 0, (start + end) * 0.5f),
+                new Vector3(2 * width, 2 * height, end - start));
+            var worldSlab = TransformBounds(slab, localToWorld);
+
+            foreach (var room in indoorGroups.Keys)
+                if (room && room.isActiveAndEnabled && room.Shell && player && room.Contains(player.position))
+                    Mark(room.Shell, nearCamera);
+
+            foreach (var renderer in worldRenderers)
+            {
+                if (!CanFade(renderer) || !worldSlab.Intersects(renderer.bounds))
                     continue;
 
-                obstructing.Add(renderer);
-                if (!fades.ContainsKey(renderer))
-                    fades.Add(renderer, new Fade(renderer));
+                var bounds = TransformBounds(renderer.localBounds, worldToCamera * renderer.localToWorldMatrix);
+                if (!slab.Intersects(bounds))
+                    continue;
+
+                bool overlapsClipPlane = bounds.min.z <= near + NearPlanePadding;
+                if (TryGetIndoorGroup(renderer, out var room))
+                {
+                    // An entire room fits inside its shell's bounds. Only start the approach fade
+                    // when the camera slab reaches actual building geometry.
+                    if (renderer != room.Shell || !renderer.TryGetComponent(out Collider shellCollider)
+                        || !OverlapsShell(shellCollider, slab))
+                        continue;
+                    var planeSlab = new Bounds(new Vector3(0, 0, near),
+                        new Vector3(2 * width, 2 * height, 2 * NearPlanePadding));
+                    overlapsClipPlane = overlapsClipPlane && OverlapsShell(shellCollider, planeSlab);
+                }
+
+                Mark(renderer, nearCamera);
+                if (overlapsClipPlane)
+                    Mark(renderer, clipping);
+            }
+        }
+
+        private bool OverlapsShell(Collider shell, Bounds slab)
+        {
+            Vector3 center = transform.TransformPoint(slab.center);
+            int count = Physics.OverlapBoxNonAlloc(center, slab.extents, overlaps, transform.rotation,
+                world, QueryTriggerInteraction.Ignore);
+            var results = count == overlaps.Length
+                ? Physics.OverlapBox(center, slab.extents, transform.rotation, world, QueryTriggerInteraction.Ignore)
+                : overlaps;
+            return System.Array.IndexOf(results, shell, 0, results == overlaps ? count : results.Length) >= 0;
+        }
+
+        private bool CanFade(Renderer renderer) =>
+            renderer && renderer.enabled && renderer.gameObject.activeInHierarchy
+            && (world.value & (1 << renderer.gameObject.layer)) != 0
+            && !indoorKeepVisible.Contains(renderer)
+            && (!player || !renderer.transform.IsChildOf(player))
+            && (!renderer.forceRenderingOff || fades.ContainsKey(renderer));
+
+        private static Bounds TransformBounds(Bounds bounds, Matrix4x4 matrix)
+        {
+            Vector3 size = bounds.extents;
+            Vector3 x = matrix.MultiplyVector(new Vector3(size.x, 0, 0));
+            Vector3 y = matrix.MultiplyVector(new Vector3(0, size.y, 0));
+            Vector3 z = matrix.MultiplyVector(new Vector3(0, 0, size.z));
+            Vector3 extents = new(
+                Mathf.Abs(x.x) + Mathf.Abs(y.x) + Mathf.Abs(z.x),
+                Mathf.Abs(x.y) + Mathf.Abs(y.y) + Mathf.Abs(z.y),
+                Mathf.Abs(x.z) + Mathf.Abs(y.z) + Mathf.Abs(z.z));
+            return new Bounds(matrix.MultiplyPoint3x4(bounds.center), 2 * extents);
+        }
+
+        private bool TryGetIndoorGroup(Renderer renderer, out IndoorCutaway room) =>
+            indoorMembers.TryGetValue(renderer, out room) && room && room.isActiveAndEnabled;
+
+        private void Mark(Renderer renderer, HashSet<Renderer> targets)
+        {
+            if (!TryGetIndoorGroup(renderer, out var room))
+            {
+                MarkRenderer(renderer, targets, null);
+                return;
             }
 
-            AdvanceFades(Time.unscaledDeltaTime);
+            foreach (var member in indoorGroups[room])
+                if (CanFade(member))
+                    MarkRenderer(member, targets, member == room.Shell ? room.CutawayMesh : null);
+        }
+
+        private void MarkRenderer(Renderer renderer, HashSet<Renderer> targets, Mesh cutaway)
+        {
+            targets.Add(renderer);
+            if (!fades.ContainsKey(renderer))
+                fades.Add(renderer, new Fade(renderer, fadeShader, cutaway));
         }
 
         private void AdvanceFades(float deltaTime)
@@ -64,23 +260,23 @@ namespace EgyptianVillage
             {
                 var renderer = entry.Key;
                 var fade = entry.Value;
-                bool blocked = obstructing.Contains(renderer);
-                float progress = Mathf.MoveTowards(fade.Progress, blocked ? 1f : 0f,
-                    deltaTime / FadeDuration);
-                if (!renderer || (!blocked && progress <= 0f))
+                if (CanFade(renderer))
                 {
-                    Restore(renderer, fade);
-                    cleared.Add(renderer);
-                    continue;
+                    fade.Obstruction = Mathf.MoveTowards(fade.Obstruction, obstructing.Contains(renderer) ? 1f : 0f,
+                        deltaTime / ObstructionFadeDuration);
+                    // Finish immediately if fast camera motion reaches the plane before the fade finishes.
+                    fade.Near = clipping.Contains(renderer) ? 1f : Mathf.MoveTowards(fade.Near,
+                        nearCamera.Contains(renderer) ? 1f : 0f, deltaTime / NearFadeDuration);
+                    if (fade.Obstruction > 0f || fade.Near > 0f
+                        || obstructing.Contains(renderer) || nearCamera.Contains(renderer))
+                    {
+                        ApplyOpacity(renderer, fade);
+                        continue;
+                    }
                 }
 
-                if (progress != fade.Progress)
-                {
-                    fade.Progress = progress;
-                    // The vertical component of the quarter-circle gives an eased fade.
-                    float eased = Vector3.Slerp(Vector3.right, Vector3.up, progress).y;
-                    ApplyOpacity(fade, Mathf.Lerp(1f, obstructionOpacity, eased));
-                }
+                Restore(renderer, fade);
+                cleared.Add(renderer);
             }
 
             foreach (var renderer in cleared)
@@ -88,50 +284,35 @@ namespace EgyptianVillage
             cleared.Clear();
         }
 
-        private static void ApplyOpacity(Fade fade, float opacity)
+        private void ApplyOpacity(Renderer renderer, Fade fade)
         {
-            for (int i = 0; i < fade.Transparent.Length; i++)
-            {
-                if (fade.Transparent[i] == fade.Original[i])
-                    continue;
-
-                var color = fade.Original[i].GetColor(BaseColor);
-                color.a *= opacity;
-                fade.Transparent[i].SetColor(BaseColor, color);
-            }
-        }
-
-        private static Material MakeTransparent(Material original)
-        {
-            if (!original || !original.HasProperty("_Surface") || !original.HasProperty(BaseColor))
-                return original;
-
-            var material = new Material(original);
-            material.SetFloat("_Surface", 1);
-            material.SetFloat("_ZWrite", 0);
-            material.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
-            material.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
-            material.SetOverrideTag("RenderType", "Transparent");
-            material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-            material.DisableKeyword("_ALPHAPREMULTIPLY_ON");
-            material.DisableKeyword("_ALPHAMODULATE_ON");
-            material.SetShaderPassEnabled("ShadowCaster", false);
-            material.renderQueue = (int)RenderQueue.Transparent;
-            return material;
+            float obstruction = Mathf.Sin(fade.Obstruction * Mathf.PI * 0.5f);
+            float target = indoorHideWhenObstructing.Contains(renderer) ? 0f : obstructionOpacity;
+            float opacity = Mathf.Lerp(1f, target, obstruction) * (1f - fade.Near);
+            renderer.forceRenderingOff = fade.WasRenderingOff || (!fade.KeepsFloor && opacity <= 0f);
+            for (int i = 0; i < fade.Materials.Length; i++)
+                if (fade.IsFadeMaterial(i))
+                    fade.Materials[i].SetFloat(FadeOpacity, opacity);
         }
 
         private static void Restore(Renderer renderer, Fade fade)
         {
+            if (fade.Filter)
+                fade.Filter.sharedMesh = fade.OriginalMesh;
             if (renderer)
+            {
                 renderer.sharedMaterials = fade.Original;
+                renderer.forceRenderingOff = fade.WasRenderingOff;
+            }
 
-            for (int i = 0; i < fade.Transparent.Length; i++)
-                if (fade.Transparent[i] != fade.Original[i])
-                    Destroy(fade.Transparent[i]);
+            for (int i = 0; i < fade.Materials.Length; i++)
+                if (fade.IsFadeMaterial(i))
+                    Destroy(fade.Materials[i]);
         }
 
         private void OnDisable()
         {
+            SceneManager.sceneLoaded -= OnSceneLoaded;
             foreach (var entry in fades)
                 Restore(entry.Key, entry.Value);
             fades.Clear();
