@@ -14,6 +14,7 @@ namespace Thoth.AI
         public TransmissionTuning Transmission { get; }
         public TeachingTuning Teaching { get; }
         public SpeechTuning Speech { get; }
+        public GuideTuning Guide { get; }
         public PresentationTuning Presentation { get; }
         public HandNoiseTuning HandNoise { get; }
         public SimulationTuning Simulation { get; }
@@ -28,6 +29,7 @@ namespace Thoth.AI
             Transmission = new TransmissionTuning(json["transmission"]);
             Teaching = new TeachingTuning(json["teaching"]);
             Speech = new SpeechTuning(json["speech"]);
+            Guide = new GuideTuning(json["guide"]);
             Presentation = new PresentationTuning(json["presentation"]);
             HandNoise = new HandNoiseTuning(json["handNoise"]);
             Simulation = new SimulationTuning(json["simulation"]);
@@ -203,11 +205,33 @@ namespace Thoth.AI
         /// <summary>Chooses between lines. The same seed always tells the same conversation.</summary>
         public int Seed { get; }
         public float BubbleSeconds { get; }
+        /// <summary>How long a message in hieroglyphs stays. Reading signs takes more time.</summary>
+        public float GlyphSeconds { get; }
 
         internal SpeechTuning(JsonValue json)
         {
             Seed = json["seed"].AsInt();
             BubbleSeconds = (float)json["bubbleSeconds"].AsDouble();
+            GlyphSeconds = (float)json["glyphSeconds"].AsDouble();
+        }
+    }
+
+    /// <summary>Who and what is lit at the start. Distances are in metres.</summary>
+    public sealed class GuideTuning
+    {
+        /// <summary>An ID from villagers.json.</summary>
+        public string Villager { get; }
+        public float VillagerRadius { get; }
+        /// <summary>The ID of a thing that a sign can mean, such as "well".</summary>
+        public string Thing { get; }
+        public float ThingRadius { get; }
+
+        internal GuideTuning(JsonValue json)
+        {
+            Villager = json["villager"].AsString();
+            VillagerRadius = (float)json["villagerRadius"].AsDouble();
+            Thing = json["thing"].AsString();
+            ThingRadius = (float)json["thingRadius"].AsDouble();
         }
     }
 

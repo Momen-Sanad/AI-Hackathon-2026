@@ -25,6 +25,8 @@ namespace Thoth.AI.Game
         private PlayerDictionary dictionary;
         private VillagerMind lastTaught;
         private string lastWord;
+        private readonly List<Teacher> teachers = new();
+        private readonly HashSet<string> met = new();
 
         public static AIWorld Instance { get; private set; }
 
@@ -44,6 +46,15 @@ namespace Thoth.AI.Game
         public bool ShowPlayerModels { get; set; }
         public IReadOnlyList<VillagerMind> Minds => minds;
         internal WordSpreading Spreading { get; private set; }
+        /// <summary>What the rest of the village says and writes.</summary>
+        internal WorldTexts Texts { get; private set; }
+        /// <summary>The words the player shares with the village.</summary>
+        internal PlayerVocabulary Vocabulary { get; private set; }
+        internal GlyphPanel Scroll { get; private set; }
+        internal StartGuide Guide { get; private set; }
+
+        /// <summary>The player may be able to read more now.</summary>
+        internal event System.Action KnowledgeChanged;
 
         private void Awake()
         {
@@ -61,9 +72,16 @@ namespace Thoth.AI.Game
                 ArabicFont = TMP_FontAsset.CreateFontAsset(arabicFont);
             else
                 Debug.LogWarning("AIWorld has no Arabic font, so villagers only speak in English subtitles.", this);
+            Texts = AIData.LoadWorldTexts();
+            Vocabulary = new PlayerVocabulary(Tuning.Teaching, teachers);
             dictionary = PlayerDictionary.Create(transform);
+            dictionary.Changed += ReadDictionary;
             Pad = SpeakPad.Create(this, useDictionarySketch);
             Spreading = WordSpreading.Create(this);
+            Scroll = GlyphPanel.Create(this);
+            Guide = StartGuide.Create(this);
+            GlyphLabels.Create(this);
+            ReadDictionary();
         }
 
         private void OnDestroy()
@@ -80,7 +98,28 @@ namespace Thoth.AI.Game
             return new VillagerBrain(Tuning, profile, Concepts);
         }
 
-        internal void Remove(VillagerMind mind) => minds.Remove(mind);
+        /// <summary>What this villager thinks the player knows counts for reading, too.</summary>
+        internal void Add(Teacher teacher)
+        {
+            teachers.Add(teacher);
+            teacher.Changed += _ => KnowledgeChanged?.Invoke();
+        }
+
+        internal void Remove(VillagerMind mind)
+        {
+            minds.Remove(mind);
+            teachers.Remove(mind.Teacher);
+        }
+
+        internal void Meet(string name) => met.Add(name);
+        internal bool HasMet(string name) => met.Contains(name);
+
+        /// <summary>The player can write in the dictionary at any time, so look again before showing a message.</summary>
+        internal void ReadDictionary() => dictionary.Read(words =>
+        {
+            Vocabulary.SetDictionary(words);
+            KnowledgeChanged?.Invoke();
+        });
 
         public Concept Concept(string id) => Concepts.First(concept => concept.Id == id);
 
@@ -139,6 +178,8 @@ namespace Thoth.AI.Game
             drawings.Clear();
             lastTaught = null;
             lastWord = null;
+            met.Clear();
+            Guide.Restart();
             Recognizer = new PDollarRecognizer(Tuning.Recognizer, AIData.LoadTemplates());
             foreach (var mind in minds)
             {

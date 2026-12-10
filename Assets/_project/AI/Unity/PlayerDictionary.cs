@@ -22,6 +22,9 @@ namespace Thoth.AI.Game
         private readonly HashSet<string> known = new();
         private DictionaryStorage storage;
 
+        /// <summary>A word was added.</summary>
+        public event Action Changed;
+
         public static PlayerDictionary Create(Transform parent)
         {
             // In a web build the browser answers by GameObject name, so the name has to be unique.
@@ -38,6 +41,13 @@ namespace Thoth.AI.Game
         public void RememberHieroglyph(Concept concept) =>
             Write(concept, concept.Hieroglyph, RealSign + concept.HieroglyphId,
                 entry => entry.id == RealSign + concept.HieroglyphId);
+
+        /// <summary>Every translation in the dictionary, also those the player typed in.</summary>
+        public void Read(Action<IEnumerable<string>> use) => storage.Load((entries, _) =>
+        {
+            if (this && entries != null)
+                use(entries.Select(entry => entry.translation).ToList());
+        });
 
         /// <param name="isSame">Finds the word when it was learned in an earlier session.</param>
         private void Write(Concept concept, IReadOnlyList<IReadOnlyList<Point>> drawing, string id,
@@ -71,6 +81,7 @@ namespace Thoth.AI.Game
                     var panel = FindFirstObjectByType<DictionaryController>(FindObjectsInactive.Include);
                     if (panel)
                         panel.AddExternal(page);
+                    Changed?.Invoke();
                 });
             });
         }

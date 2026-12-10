@@ -15,7 +15,8 @@ namespace Thoth.AI.Game.Editor
     internal static class VillagerRig
     {
         private const string Source = "Assets/_project/Assets/3d/egyptian-character-low-poly/source/BODY_low_UVd.fbx";
-        private const float Scale = 9.462392f;
+        /// <summary>The scale of the source model at which a villager is 1.65 m tall.</summary>
+        public const float Scale = 9.462392f;
 
         /// <summary>How a villager is dressed. Null keeps the model's own material.</summary>
         internal sealed class Look

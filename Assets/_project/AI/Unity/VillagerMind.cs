@@ -44,6 +44,7 @@ namespace Thoth.AI.Game
             }
             Brain = world.CreateBrain(this, villagerId);
             Teacher = new Teacher(world.Tuning, Brain, world.Concepts);
+            world.Add(Teacher);
             Overlay = MindOverlay.Create(world, Brain, Teacher, transform, overlayHeight);
             Bubble = SpeechBubble.Create(world, Overlay, Brain.Profile.Name);
             marker = ObjectMarker.Create($"{Brain.Profile.Name}'s guess", world);

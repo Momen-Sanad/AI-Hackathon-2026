@@ -80,8 +80,10 @@ namespace Thoth.AI.Game.Editor
 
             try
             {
-                if (Time.realtimeSinceStartup - startedAt > 560)
+                if (Time.realtimeSinceStartup - startedAt > 900)
                     throw new TimeoutException("The check took too long.");
+                if (Name == "village" && Time.frameCount % 5 == 0)
+                    LanguageCheck.Scan();
                 if (!Steps.Peek().MoveNext())
                     Steps.Pop();
                 else if (Steps.Peek().Current is IEnumerator inner)
@@ -131,8 +133,19 @@ namespace Thoth.AI.Game.Editor
 
         public static IEnumerator WalkTo(AIWorld world, VillageInteractionUI player, Vector3 place)
         {
-            yield return Click(world.View.WorldToScreenPoint(place));
-            yield return Until(() => Vector3.Distance(player.transform.position, place) < 0.5f, 15, $"the player walks to {place}");
+            Vector2 At() => world.View.WorldToScreenPoint(place);
+            // The name label of a villager who walks past can cover the place. A player would wait for it, too.
+            if (VillageInteractionUI.PointerOverUI(At()))
+            {
+                Log($"   something covers {place}: " + string.Join(", ", player.GetComponentsInChildren<Button>()
+                    .Select(button => $"{button.name} at {Centre(button)}")) + $", and the click goes to {At()}");
+                yield return Until(() => !VillageInteractionUI.PointerOverUI(At()), 15, "it moves away");
+            }
+            yield return Click(At());
+            for (float end = Time.time + 15; Vector3.Distance(player.transform.position, place) >= 0.5f && Time.time < end;)
+                yield return null;
+            Require(Vector3.Distance(player.transform.position, place) < 0.5f,
+                $"the player walks to {place} and is at {player.transform.position}" + (world.Pad.IsOpen ? " with the pad open" : ""));
             RequireOnGround(player.transform);
             yield return Wait(1);
         }

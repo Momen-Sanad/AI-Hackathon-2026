@@ -6,7 +6,9 @@ using static Thoth.AI.Game.Editor.SceneParts;
 
 namespace Thoth.AI.Game.Editor
 {
-    /// <summary>Makes the prefabs of Meryt and Amennakht from the team's Egyptian model. Both scenes use them.</summary>
+    /// <summary>
+    /// Makes the prefabs of Meryt and Amennakht, and of the other villagers, from the team's Egyptian model.
+    /// </summary>
     public static class VillagerMenu
     {
         private const string Folder = "Assets/_project/AI/Villagers/";
@@ -16,12 +18,14 @@ namespace Thoth.AI.Game.Editor
 
         public const string Meryt = Folder + "Meryt.prefab";
         public const string Amennakht = Folder + "Amennakht.prefab";
+        /// <summary>Looks exactly like the team's model. It can point, but it has no mind of its own.</summary>
+        public const string Villager = Folder + "Villager.prefab";
 
         [MenuItem("Thoth AI/Rebuild the villagers")]
         public static void Build()
         {
             if (!Application.isBatchMode && !EditorUtility.DisplayDialog("Rebuild the villagers",
-                    "This makes the prefabs of Meryt and Amennakht again. Changes made to them by hand will be lost.",
+                    "This makes the prefabs of Meryt, Amennakht and the other villagers again. Changes made to them by hand will be lost.",
                     "Rebuild", "Cancel"))
                 return;
 
@@ -41,6 +45,14 @@ namespace Thoth.AI.Game.Editor
             {
                 Size = Vector3.one * 1.047f, Kilt = Load<Material>(Materials + "Library Lapis.mat")
             }, Amennakht);
+            BuildPlainVillager();
+        }
+
+        public static void BuildPlainVillager()
+        {
+            var villager = BuildBody("Villager", new VillagerRig.Look());
+            PrefabUtility.SaveAsPrefabAsset(villager, Villager);
+            Object.DestroyImmediate(villager);
             AssetDatabase.SaveAssets();
         }
 
@@ -57,7 +69,7 @@ namespace Thoth.AI.Game.Editor
             return material;
         }
 
-        private static void BuildVillager(string name, string id, VillagerRig.Look look, string prefab)
+        private static GameObject BuildBody(string name, VillagerRig.Look look)
         {
             var villager = VillagerRig.Build(name, look, Folder);
             villager.GetComponent<Animator>().runtimeAnimatorController = Load<RuntimeAnimatorController>(Controller);
@@ -67,6 +79,12 @@ namespace Thoth.AI.Game.Editor
             agent.height = 1.8f;
 
             villager.AddComponent<VillagerBody>();
+            return villager;
+        }
+
+        private static void BuildVillager(string name, string id, VillagerRig.Look look, string prefab)
+        {
+            var villager = BuildBody(name, look);
             Set(villager.AddComponent<VillagerMind>(), "villagerId", id);
 
             // The name label sits below the feet, so it covers neither the villager nor the mind panel.

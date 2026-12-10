@@ -113,6 +113,7 @@ namespace Thoth.AI.Game.Editor
                 ?? throw new ArgumentException($"{component.GetType().Name} has no field \"{field}\".");
             switch (value)
             {
+                case null: property.objectReferenceValue = null; break;
                 case UnityEngine.Object reference: property.objectReferenceValue = reference; break;
                 case string text: property.stringValue = text; break;
                 case float number: property.floatValue = number; break;

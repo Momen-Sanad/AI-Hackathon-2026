@@ -35,15 +35,21 @@ namespace Thoth.AI.Game.Editor
             var player = Object.FindFirstObjectByType<VillageInteractionUI>();
             Require(world.Minds.All(mind => mind.GetComponent<NavMeshAgent>().isOnNavMesh), "both villagers stand on the NavMesh");
 
+            yield return LanguageCheck.AtTheStart(world);
             yield return CheckArrival(world, player);
             yield return CheckCamera(world);
             yield return CheckOtherVillager(player, world);
             yield return CheckFading(world, player);
+            yield return LanguageCheck.WaterCarrier(world, player, new string[0], "1-before");
             yield return CheckLesson(world, meryt, player);
             yield return CheckSpreading(world, meryt, amennakht, player);
             yield return CheckGaze(world, amennakht, player);
             yield return CheckDictionary();
             yield return CheckHud();
+            var known = new HashSet<string> { "water", "sun", learned };
+            yield return LanguageCheck.WaterCarrier(world, player, known, "12-after");
+            yield return LanguageCheck.Library(world, player, known);
+            LanguageCheck.RequireClean();
         }
 
         /// <summary>The player walks in through the gate and runs on.</summary>
@@ -113,12 +119,7 @@ namespace Thoth.AI.Game.Editor
         private static IEnumerator CheckOtherVillager(VillageInteractionUI player, AIWorld world)
         {
             yield return WalkTo(world, player, new Vector3(-1.6f, 0, -8.3f));
-            yield return Click(Centre(Labelled(player, "West Lane Resident")));
-            yield return Wait(0.2f);
-            Require(player.transform.GetComponentsInChildren<RectTransform>().Any(item => item.name == "Parchment"),
-                "the other villagers still talk");
-            yield return Capture("0-other-villager");
-            yield return Press(Key.Escape);
+            yield return LanguageCheck.Directions(world, player, "West Lane Resident");
             yield return WalkTo(world, player, new Vector3(0, 0, -5.5f));
         }
 
@@ -301,13 +302,6 @@ namespace Thoth.AI.Game.Editor
             beliefs.First(belief => belief.Concept == concept).Probability;
 
         private static Vector3 Flat(Vector3 way) => Vector3.ProjectOnPlane(way, Vector3.up);
-
-        private static Button Labelled(VillageInteractionUI player, string name)
-        {
-            var label = player.GetComponentsInChildren<Button>().FirstOrDefault(button => button.name == name);
-            Require(label, $"the label \"{name}\" appears");
-            return label;
-        }
 
         internal static void RequireOnScreen(AIWorld world, VillagerMind villager)
         {

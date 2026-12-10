@@ -93,7 +93,7 @@ namespace Thoth.AI.Game.Editor
             return villager.GetComponent<VillagerMind>();
         }
 
-        private static GameObject Find(string name) =>
+        internal static GameObject Find(string name) =>
             SceneManager.GetActiveScene().GetRootGameObjects().SelectMany(root =>
                 root.GetComponentsInChildren<Transform>(true)).FirstOrDefault(item => item.name == name)?.gameObject
             ?? throw new InvalidOperationException($"The village has no \"{name}\".");

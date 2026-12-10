@@ -18,6 +18,10 @@ namespace Thoth.AI
         public IReadOnlyList<IReadOnlyList<Point>> Hieroglyph { get; }
         /// <summary>Scene objects that bring this concept to mind.</summary>
         public IReadOnlyList<string> Objects { get; }
+        /// <summary>False for signs that villagers and scrolls use, but that nobody can teach the player yet.</summary>
+        public bool IsLearnable { get; }
+        /// <summary>The sign says where something is. A villager who uses it points there.</summary>
+        public bool IsDirection { get; }
 
         private Concept(JsonValue json)
         {
@@ -29,14 +33,21 @@ namespace Thoth.AI
             Gardiner = json["gardiner"].AsString();
             Hieroglyph = GlyphTemplateFile.ReadDrawing(json["hieroglyph"]);
             Objects = json["objects"].Items.Select(item => item.AsString()).ToList();
+            IsLearnable = json.Find("learnable")?.AsBool() ?? true;
+            IsDirection = json.Find("direction")?.AsBool() ?? false;
         }
 
-        public static List<Concept> ParseFile(string json)
+        /// <summary>The words the player and the villagers can learn from each other.</summary>
+        public static List<Concept> ParseFile(string json) =>
+            ParseVocabulary(json).Where(concept => concept.IsLearnable).ToList();
+
+        /// <summary>Every sign in the village, also the ones the player cannot learn yet.</summary>
+        public static List<Concept> ParseVocabulary(string json)
         {
             var concepts = JsonValue.Parse(json, "concepts")["concepts"].Items.Select(item => new Concept(item)).ToList();
-            if (concepts.Count < 2 || concepts.Select(concept => concept.Id).Distinct().Count() != concepts.Count
+            if (concepts.Count(concept => concept.IsLearnable) < 2 || concepts.Select(concept => concept.Id).Distinct().Count() != concepts.Count
                 || concepts.Select(concept => concept.HieroglyphId).Distinct().Count() != concepts.Count)
-                throw new AIDataException("concepts needs at least two concepts with different IDs and hieroglyphs.");
+                throw new AIDataException("concepts needs at least two concepts to learn, and all with different IDs and hieroglyphs.");
             return concepts;
         }
     }

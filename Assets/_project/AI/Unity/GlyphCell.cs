@@ -1,0 +1,52 @@
+using System.Collections.Generic;
+using TMPro;
+using UnityEngine;
+
+namespace Thoth.AI.Game
+{
+    /// <summary>One sign of a message. A sign the player knows is gold, with the Arabic word under it.</summary>
+    internal static class GlyphCell
+    {
+        private static readonly Color Highlight = new(1.00f, 0.74f, 0.16f, 0.75f);
+
+        /// <summary>The space the word needs under a sign, as a share of the sign's size.</summary>
+        public const float WordShare = 0.55f;
+
+        /// <param name="x">The left edge, in pixels from the parent's lower left corner.</param>
+        /// <param name="y">The lower edge of the word under the sign.</param>
+        public static void Add(Transform parent, float x, float y, float size, ReadSign sign, TMP_FontAsset arabicFont)
+        {
+            float word = WordShare * size;
+            var cell = UIKit.Box(sign.IsKnown ? "Known sign" : "Unknown sign", parent, x, y, size, size + word);
+            if (sign.IsKnown)
+                UIKit.Fill(UIKit.Stretch(UIKit.Rect("Highlight", cell), -0.06f * size), Highlight);
+            Draw(cell, 0.1f * size, word + 0.1f * size, 0.8f * size, sign.Concept.Hieroglyph);
+            if (!sign.IsKnown)
+                return;
+            var text = UIKit.Text(UIKit.Box("Translation", cell, -0.1f * size, 0, 1.2f * size, word), 0.46f * size,
+                UIKit.Ink, TextAlignmentOptions.Center);
+            text.richText = false;
+            text.font = arabicFont ? arabicFont : UIKit.Letters;
+            text.text = arabicFont ? ArabicText.ToVisual(sign.Translation) : sign.Concept.ArabicTransliteration;
+        }
+
+        public static void Draw(Transform parent, float x, float y, float size,
+            IReadOnlyList<IReadOnlyList<Point>> drawing)
+        {
+            var ink = UIKit.Box("Hieroglyph", parent, x, y, size, size).gameObject.AddComponent<HieroglyphRenderer>();
+            ink.color = UIKit.Ink;
+            ink.raycastTarget = false;
+            ink.Show(HieroglyphRenderer.Centred(drawing), 0.065f * size);
+        }
+
+        public static void Clear(Transform parent)
+        {
+            foreach (Transform child in parent)
+            {
+                // Destroy waits until the end of the frame.
+                child.gameObject.SetActive(false);
+                Object.Destroy(child.gameObject);
+            }
+        }
+    }
+}

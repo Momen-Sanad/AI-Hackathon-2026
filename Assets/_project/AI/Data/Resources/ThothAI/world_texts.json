@@ -1,0 +1,88 @@
+{
+  "note": "What the village says and writes. Players see the tokens as hieroglyphs, and never meaning_en. Token IDs are in concepts.json. A place is what a villager points at, and needs a token with a direction.",
+  "icons": {
+    "person": [[50, 96, 43.1, 94.6, 37.3, 90.7, 33.4, 84.9, 32, 78, 33.4, 71.1, 37.3, 65.3, 43.1, 61.4, 50, 60, 56.9, 61.4, 62.7, 65.3, 66.6, 71.1, 68, 78, 66.6, 84.9, 62.7, 90.7, 56.9, 94.6, 50, 96], [14, 6, 16, 32, 30, 48, 50, 52, 70, 48, 84, 32, 86, 6, 14, 6]],
+    "scroll": [[26, 12, 26, 88, 74, 88, 74, 12, 26, 12], [18, 88, 82, 88], [18, 12, 82, 12], [38, 68, 62, 68], [38, 50, 62, 50], [38, 32, 62, 32]],
+    "temple": [[8, 66, 50, 94, 92, 66, 8, 66], [20, 66, 20, 16], [40, 66, 40, 16], [60, 66, 60, 16], [80, 66, 80, 16], [6, 12, 94, 12]],
+    "drop": [[50, 96, 30, 60, 22, 38, 28, 18, 42, 8, 58, 8, 72, 18, 78, 38, 70, 60, 50, 96], [36, 36, 40, 24, 50, 20]],
+    "home": [[6, 50, 50, 92, 94, 50], [18, 56, 18, 8, 82, 8, 82, 56], [42, 8, 42, 36, 58, 36, 58, 8]],
+    "signpost": [[46, 4, 46, 96], [46, 86, 80, 86, 94, 73, 80, 60, 46, 60], [46, 52, 20, 52, 8, 41, 20, 30, 46, 30]],
+    "open_book": [[50, 20, 50, 80, 30, 88, 6, 82, 6, 22, 30, 28, 50, 20, 70, 28, 94, 22, 94, 82, 70, 88, 50, 80], [16, 66, 38, 68], [16, 48, 38, 50], [62, 68, 84, 66], [62, 50, 84, 48]]
+  },
+  "texts": {
+    "Caravan Guide": {
+      "kind": "speech",
+      "icon": "signpost",
+      "name": ["road"],
+      "tokens": [["door", "bread", "many", "well", "west", "book"]],
+      "place": "Market Well",
+      "meaning_en": "Welcome through the South Gate. The market is straight ahead. If you're looking for the Great Library, turn west at the well and follow the stone signs."
+    },
+    "West Lane Resident": {
+      "kind": "speech",
+      "icon": "home",
+      "name": ["west"],
+      "tokens": [["road", "west", "house", "many", "book"]],
+      "place": "Great Library Entrance Plaque",
+      "meaning_en": "The library is farther west. Follow the wide lane around the houses and look for the sign by the entrance."
+    },
+    "Water Carrier": {
+      "kind": "speech",
+      "icon": "drop",
+      "name": ["jar"],
+      "tokens": [["water", "jar", "carry", "well"]],
+      "place": "Market Well",
+      "meaning_en": "A full jar rides better if you leave a little room at the neck. I learned that halfway up the library steps."
+    },
+    "Temple Attendant": {
+      "kind": "speech",
+      "icon": "temple",
+      "name": ["fire"],
+      "tokens": [["fire", "night", "hear", "many", "walk", "village"]],
+      "meaning_en": "The braziers are ready for the evening. If you hear the market bells twice, the caravan has reached the village."
+    },
+    "Library Archivist": {
+      "kind": "speech",
+      "icon": "open_book",
+      "name": ["book"],
+      "tokens": [["water", "book", "south", "road", "book", "north"]],
+      "place": "South Reading Table",
+      "meaning_en": "The flood ledger is on the south reading table. The north table has the caravan road guide. You're welcome to read either here."
+    },
+    "Customer at the Well": {
+      "kind": "speech",
+      "note": "Meryt stands here now. Kept for the true meaning.",
+      "icon": "person",
+      "name": ["well"],
+      "tokens": [["water", "sun", "house", "book", "walk"]],
+      "meaning_en": "The water is coolest early in the morning. If you're on your way to the archives, tell the archivist I returned the flood ledger to the south table."
+    },
+    "Spice Seller": {
+      "kind": "speech",
+      "note": "Amennakht stands here now. Kept for the true meaning.",
+      "icon": "person",
+      "name": ["bread"],
+      "tokens": [["jar", "many", "walk", "see"]],
+      "meaning_en": "The jars in front hold cumin and coriander. The red jar came in with the last caravan. Its merchant left before I could ask what was in it."
+    },
+    "The Flood Ledger": {
+      "kind": "scroll",
+      "icon": "scroll",
+      "name": ["water"],
+      "tokens": [["month", "water", "great"], ["canal", "door", "see"], ["water", "jar", "west", "house"], ["stone", "field", "many"], ["hungry", "bread", "many"], ["tree", "sun", "field"], ["book", "see", "water"]],
+      "meaning_en": "FIRST MONTH OF THE RISING WATER\n\nThe watch at the riverbank reported that the water had reached the lowest mark on the stair. Before sunrise, the field stewards walked the three canals and checked the clay gates. Two had settled during the dry months and would need fresh packing before the current strengthened.\n\nBy the fourth day the date grove was cut off from the lower crossing. The water carrier moved the spare jars to the west lane so that the households beyond the market could fill them without going down to the bank.\n\nThe northern ditch stayed shallow. Dereh, who keeps the western fields, asked for a second measurement before the canal was opened. We found a fallen palm trunk across the channel, holding back reeds and silt. Once the trunk was dragged clear, the level rose by the width of a hand.\n\nSECOND MONTH\n\nThe stewards marked the boundary stones before the next rise covered them. Each mark was entered beside a neighbor's name, so the boundary could be walked again when the land dried. One stone near the old fig tree had split. The farmers agreed to set its replacement when both sides could stand on dry ground.\n\nThe grain store issued two baskets for workers repairing the south bank. Four more were reserved for the household whose storeroom flooded in the night. The reserve tally was brought to the library on a piece of broken pottery, with the steward's seal pressed into wet clay.\n\nAt dusk, the youngest apprentice read the day's marks aloud while the archivist checked the previous scroll. They found a missing entry for the grove crossing. It was copied from the watchkeeper's tally and entered beside the record of the missing gate rope.\n\nAFTER THE WATER FELL\n\nThe old fig tree was still standing. Its roots held the bank even where the path washed away. We measured the replacement stone from the tree and set it in view of both fields.\n\nThe final entry records seed distributed, work completed, and tools still owed to the store. The next watch should begin at the same river stair, using the new bronze measure. The old one was bent when the eastern gate swung shut."
+    },
+    "Guide to the Caravan Roads": {
+      "kind": "scroll",
+      "icon": "scroll",
+      "name": ["road"],
+      "tokens": [["door", "road", "walk"], ["water", "jar", "many"], ["road", "stone", "many"], ["tree", "well", "sun"], ["road", "bread", "many"], ["jar", "book", "door"], ["road", "book", "house", "north"]],
+      "meaning_en": "LEAVING THE VILLAGE\n\nLeave through the South Gate while the shade still reaches the road. Check the straps on the water jars before the first bend. A loose knot is easy to tighten at the gate and expensive to lose in the sand. The gatekeeper keeps a bench where a traveler can set down a load.\n\nTake the ridge path if the low track is soft from rain. There are three stone markers on the ridge. The first points toward the dry well. Pass the second on its west side. From the third, look for the dark line of palms before committing to the descent.\n\nAT THE PALMS\n\nThe well mouth lies in the shade until midday. Lower the smaller jar first and let the water settle before you fill the larger ones. If you find the bucket at the bottom, tell the next caravan where you left the spare rope.\n\nBeyond the well the road divides. The broader track goes to the grain market and can carry carts. On the narrow track the stones are sharp but the walking is shorter. Pack loads should be tied close to the animal so they do not catch on the rocks.\n\nThe keeper of the palms marks the last caravan's departure on a potsherd beside the well. Read it before you leave. A recent mark means there may still be other travelers on the road, but a blank one is only an empty record.\n\nRETURNING WITH GOODS\n\nCount jars by their seals when the loads come off. Set cracked vessels aside on a mat and enter them separately before the merchant leaves. A broken rim can make a full jar look like a smaller measure.\n\nAt the South Gate, the guard will ask which track you took and where you drew water. Report a fallen marker or a blocked well while the route is fresh in your mind. The guide keeps a running list of repairs for the next caravan.\n\nWhen a path changes, bring your account to the north reading table in the Great Library. Date it, name the nearest marker, and write down what you saw. The next copy of this guide will carry those notes in the margin."
+    }
+  },
+  "signs": {
+    "Great Library Plaque Lettering": { "tokens": ["house", "book", "great"], "meaning_en": "GREAT LIBRARY" },
+    "Archive Plaque Lettering": { "tokens": ["house", "book", "many"], "meaning_en": "PAPYRUS ARCHIVE" },
+    "Library Wayfinding Lettering": { "tokens": ["house", "book"], "meaning_en": "LIBRARY" }
+  }
+}

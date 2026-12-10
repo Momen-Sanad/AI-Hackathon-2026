@@ -14,7 +14,7 @@ namespace Thoth.AI.Game
         private readonly Transform head;
         private readonly Arm left;
         private readonly Arm right;
-        private ConceptObject target;
+        private Vector3? target;
         private string word;
         private float startedAt;
 
@@ -28,15 +28,17 @@ namespace Thoth.AI.Game
 
         /// <summary>How far the head bows for what the arms do, in degrees. Up is negative.</summary>
         public float Nod { get; private set; }
-        public bool IsBusy => target || word != null;
+        public bool IsBusy => target.HasValue || word != null;
         /// <summary>Which way the pointing arm goes.</summary>
         public Vector3 PointingWay => (right.Hand - right.Shoulder).normalized;
 
         /// <summary>Holds the right arm out to a thing.</summary>
-        public void Point(ConceptObject thing)
+        public void Point(ConceptObject thing) => Point(thing.Middle);
+
+        public void Point(Vector3 place)
         {
             Rest();
-            target = thing;
+            target = place;
         }
 
         /// <summary>Acts out a word, again and again.</summary>
@@ -60,8 +62,8 @@ namespace Thoth.AI.Game
             Vector3? leftHand = null, rightHand = null;
             var leftElbow = (-body.up - 0.6f * body.right).normalized;
             var rightElbow = (-body.up + 0.6f * body.right).normalized;
-            if (target)
-                rightHand = right.Shoulder + (target.Middle - right.Shoulder).normalized * right.Length;
+            if (target is { } place)
+                rightHand = right.Shoulder + (place - right.Shoulder).normalized * right.Length;
             else if (word != null)
                 Act(Time.time - startedAt, ref leftHand, ref rightHand, ref leftElbow, ref rightElbow);
             left.Reach(leftHand, leftElbow, body);

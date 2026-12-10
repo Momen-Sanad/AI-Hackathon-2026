@@ -8,9 +8,13 @@ namespace Thoth.AI.Game
     {
         private const string Folder = "ThothAI/";
         public const string TemplatesFile = "glyph_templates";
+        public const string WorldTextsFile = "world_texts";
 
         public static Tuning LoadTuning() => Tuning.Parse(Read("tuning"));
         public static List<Concept> LoadConcepts() => Concept.ParseFile(Read("concepts"));
+        /// <summary>Also the signs that the player cannot learn yet.</summary>
+        public static List<Concept> LoadVocabulary() => Concept.ParseVocabulary(Read("concepts"));
+        public static WorldTexts LoadWorldTexts() => WorldTexts.Parse(Read(WorldTextsFile), LoadVocabulary());
         public static List<VillagerProfile> LoadVillagers() => VillagerProfile.ParseFile(Read("villagers"));
         public static LineCache LoadLines() => LineCache.Parse(Read("lines_cache"));
         public static List<GlyphTemplates> LoadTemplates() => GlyphTemplateFile.Parse(Read(TemplatesFile));
@@ -23,10 +27,17 @@ namespace Thoth.AI.Game
 
 #if UNITY_EDITOR
         /// <summary>Writes the template file back into the project. Only possible in the Editor.</summary>
-        public static void SaveTemplates(IReadOnlyList<GlyphTemplates> templates)
+        public static void SaveTemplates(IReadOnlyList<GlyphTemplates> templates) =>
+            Save(TemplatesFile, GlyphTemplateFile.Write(templates));
+
+        /// <summary>Keeps the English of the scene as the true meaning of a text.</summary>
+        internal static void SaveMeaning(string name, string meaning) =>
+            Save(WorldTextsFile, WorldTexts.WithMeaning(Read(WorldTextsFile), name, meaning));
+
+        private static void Save(string file, string text)
         {
-            string path = UnityEditor.AssetDatabase.GetAssetPath(Resources.Load<TextAsset>(Folder + TemplatesFile));
-            System.IO.File.WriteAllText(path, GlyphTemplateFile.Write(templates));
+            string path = UnityEditor.AssetDatabase.GetAssetPath(Resources.Load<TextAsset>(Folder + file));
+            System.IO.File.WriteAllText(path, text);
             UnityEditor.AssetDatabase.ImportAsset(path);
         }
 #endif

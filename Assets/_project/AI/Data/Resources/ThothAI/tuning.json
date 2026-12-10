@@ -50,7 +50,14 @@
   },
   "speech": {
     "seed": 7,
-    "bubbleSeconds": 3.0
+    "bubbleSeconds": 3.0,
+    "glyphSeconds": 8.0
+  },
+  "guide": {
+    "villager": "meryt",
+    "villagerRadius": 1.1,
+    "thing": "well",
+    "thingRadius": 2.3
   },
   "presentation": {
     "thinkSeconds": 0.6,
