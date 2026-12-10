@@ -6,6 +6,15 @@ using UnityEngine.UI;
 
 internal sealed class DictionaryPanelView : IDisposable
 {
+    public struct CustomSprites
+    {
+        public Sprite drawBackground;
+        public Sprite dictionaryTab;
+        public Sprite drawTab;
+        public Sprite saveButton;
+        public Sprite discardButton;
+    }
+
     private static readonly Color Ink = new(0.22f, 0.12f, 0.07f);
     private static readonly Color Paper = new(1f, 0.96f, 0.85f);
     private static readonly Color Gold = new(0.68f, 0.44f, 0.20f);
@@ -25,14 +34,14 @@ internal sealed class DictionaryPanelView : IDisposable
     public Button SaveDrawing { get; }
     public Button DiscardDrawing { get; }
 
-    public DictionaryPanelView(RectTransform panel, Action<bool> showTab)
+    public DictionaryPanelView(RectTransform panel, Action<bool> showTab, CustomSprites sprites = default)
     {
         var original = new List<RectTransform>();
         foreach (Transform child in panel)
             if (child is RectTransform rect)
                 original.Add(rect);
 
-        // The outer margin and the title are part of the existing parchment image.
+        // Dictionary entries list
         listPage = Rect("Dictionary entries", panel);
         Place(listPage, new Vector2(0.11f, 0.15f), new Vector2(0.89f, 0.75f));
         list = listPage.gameObject.AddComponent<ScrollRect>();
@@ -67,29 +76,59 @@ internal sealed class DictionaryPanelView : IDisposable
             item.preferredHeight = Mathf.Max(height, 96);
         }
 
+        // Draw page
         drawPage = Rect("Draw page", panel);
-        Place(drawPage, new Vector2(0.11f, 0.15f), new Vector2(0.89f, 0.75f));
-        var paper = Rect("Drawing paper", drawPage);
-        Stretch(paper, new Vector2(0, 56), Vector2.zero);
-        Fill(paper, Gold);
+        Stretch(drawPage, Vector2.zero, Vector2.zero);
+
+        // 1. DrawCustomBackground: 850x850 at center (0, 0, 0)
+        var customBg = Rect("DrawCustomBackground", drawPage);
+        SetCenteredSize(customBg, new Vector2(850f, 850f), new Vector2(0f, 0f));
+        customBg.localPosition = new Vector3(customBg.localPosition.x, customBg.localPosition.y, 0f);
+        var bgImage = customBg.gameObject.AddComponent<Image>();
+        bgImage.raycastTarget = false;
+        if (sprites.drawBackground != null)
+        {
+            bgImage.sprite = sprites.drawBackground;
+            bgImage.color = Color.white;
+            bgImage.type = Image.Type.Simple;
+        }
+        else
+        {
+            bgImage.color = Color.clear;
+        }
+
+       // 2. Drawing paper inside customBg (850x850) so it matches your prefab layout
+        var paper = Rect("Drawing paper", customBg);
+        Stretch(paper, new Vector2(115.1131f, 120f), new Vector2(-120.0118f, -120f));
+        Fill(paper, Gold).raycastTarget = false;
+
         var surface = Rect("Drawing canvas", paper);
         Stretch(surface, new Vector2(2, 2), new Vector2(-2, -2));
         surface.gameObject.AddComponent<RawImage>();
         Sketch = surface.gameObject.AddComponent<DictionarySketch>();
 
+        // 3. Save & Discard buttons inside the panel (right bottom area)
         var footer = Rect("Drawing actions", drawPage);
-        Place(footer, Vector2.zero, new Vector2(1, 0), Vector2.zero, new Vector2(0, 44));
-        SaveDrawing = Button("Save", footer, Teal);
-        Place((RectTransform)SaveDrawing.transform, Vector2.right, Vector2.right,
-            new Vector2(-108, 0), new Vector2(0, 44));
-        DiscardDrawing = Button("Discard", footer, Ink);
-        Place((RectTransform)DiscardDrawing.transform, Vector2.right, Vector2.right,
-            new Vector2(-226, 0), new Vector2(-118, 44));
-        drawStatus = Text("Drawing status", footer, 19, TextAlignmentOptions.MidlineLeft);
-        Stretch(drawStatus.rectTransform, Vector2.zero, new Vector2(-246, 0));
+        Stretch(footer, Vector2.zero, Vector2.zero);
 
-        dictionaryTab = AddTab("Dictionary", panel, new Vector2(0.92f, 0.70f), () => showTab(false));
-        drawTab = AddTab("Draw", panel, new Vector2(0.92f, 0.61f), () => showTab(true));
+        SaveDrawing = IconButton("Save", footer, sprites.saveButton, Teal);
+        SetBottomRightSize((RectTransform)SaveDrawing.transform, new Vector2(150f, 150f), new Vector2(-200f, 24f));
+
+        DiscardDrawing = IconButton("Discard", footer, sprites.discardButton, Ink);
+        SetBottomRightSize((RectTransform)DiscardDrawing.transform, new Vector2(150f, 150f), new Vector2(-300f, 24f));
+
+        drawStatus = Text("Drawing status", footer, 19, TextAlignmentOptions.MidlineLeft);
+        Place(drawStatus.rectTransform, new Vector2(0f, 0f), new Vector2(0.5f, 0f), new Vector2(12f, 8f), new Vector2(0f, 44f));
+
+        // 4. Dictionary & Draw tab buttons (200x200, icon only)
+        dictionaryTab = IconButton("Dictionary", panel, sprites.dictionaryTab, Teal);
+        SetAnchoredSize((RectTransform)dictionaryTab.transform, new Vector2(0.92f, 0.70f), new Vector2(200f, 200f), new Vector2(80f, -54f));
+        dictionaryTab.onClick.AddListener(() => showTab(false));
+
+        drawTab = IconButton("Draw", panel, sprites.drawTab, Ink);
+        SetAnchoredSize((RectTransform)drawTab.transform, new Vector2(0.92f, 0.61f), new Vector2(200f, 200f), new Vector2(80f, -194.4f));
+        drawTab.onClick.AddListener(() => showTab(true));
+
         ShowTab(false);
     }
 
@@ -97,8 +136,11 @@ internal sealed class DictionaryPanelView : IDisposable
     {
         listPage.gameObject.SetActive(!drawing);
         drawPage.gameObject.SetActive(drawing);
-        dictionaryTab.image.color = drawing ? Ink : Teal;
-        drawTab.image.color = drawing ? Teal : Ink;
+
+        if (dictionaryTab.image.sprite == null)
+            dictionaryTab.image.color = drawing ? Ink : Teal;
+        if (drawTab.image.sprite == null)
+            drawTab.image.color = drawing ? Teal : Ink;
     }
 
     public void SetDictionaryStatus(string message)
@@ -203,25 +245,50 @@ internal sealed class DictionaryPanelView : IDisposable
         }
     }
 
-    private static Button AddTab(string title, Transform parent, Vector2 anchor, Action click)
-    {
-        var button = Button(title, parent, Ink);
-        Place((RectTransform)button.transform, anchor, anchor, new Vector2(0, -23), new Vector2(120, 23));
-        button.onClick.AddListener(() => click());
-        return button;
-    }
-
-    private static Button Button(string name, Transform parent, Color background)
+    private static Button IconButton(string name, Transform parent, Sprite sprite, Color fallbackColor)
     {
         var rect = Rect(name, parent);
         var button = rect.gameObject.AddComponent<Button>();
-        button.targetGraphic = Fill(rect, background);
-        var label = Text("Label", rect, 21, TextAlignmentOptions.Center);
-        label.color = Paper;
-        label.text = name;
-        label.fontStyle = FontStyles.Bold;
-        Stretch(label.rectTransform, new Vector2(4, 0), new Vector2(-4, 0));
+        var image = rect.gameObject.AddComponent<Image>();
+        if (sprite != null)
+        {
+            image.sprite = sprite;
+            image.color = Color.white;
+            image.type = Image.Type.Simple;
+        }
+        else
+        {
+            image.color = fallbackColor;
+        }
+        button.targetGraphic = image;
         return button;
+    }
+
+    private static void SetCenteredSize(RectTransform rect, Vector2 size, Vector2 anchoredPos)
+    {
+        rect.anchorMin = new Vector2(0.5f, 0.5f);
+        rect.anchorMax = new Vector2(0.5f, 0.5f);
+        rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.sizeDelta = size;
+        rect.anchoredPosition = anchoredPos;
+    }
+
+    private static void SetBottomRightSize(RectTransform rect, Vector2 size, Vector2 anchoredPos)
+    {
+        rect.anchorMin = new Vector2(1f, 0f);
+        rect.anchorMax = new Vector2(1f, 0f);
+        rect.pivot = new Vector2(1f, 0f);
+        rect.sizeDelta = size;
+        rect.anchoredPosition = anchoredPos;
+    }
+
+    private static void SetAnchoredSize(RectTransform rect, Vector2 anchor, Vector2 size, Vector2 anchoredPos)
+    {
+        rect.anchorMin = anchor;
+        rect.anchorMax = anchor;
+        rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.sizeDelta = size;
+        rect.anchoredPosition = anchoredPos;
     }
 
     private static RectTransform Rect(string name, Transform parent)

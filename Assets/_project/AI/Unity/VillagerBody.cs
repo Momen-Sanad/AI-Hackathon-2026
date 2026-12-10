@@ -1,0 +1,330 @@
+using System.Collections;
+using UnityEngine;
+using UnityEngine.AI;
+
+namespace Thoth.AI.Game
+{
+    /// <summary>
+    /// Moves a villager the way the player moves: the NavMeshAgent decides where, and its speed drives the player's own
+    /// Animator controller. The villager turns before walking off, speeds up and slows down, and stops before facing
+    /// somebody. The head follows whoever is near.
+    /// </summary>
+    [RequireComponent(typeof(Animator), typeof(NavMeshAgent))]
+    public sealed class VillagerBody : MonoBehaviour
+    {
+        private static readonly int Speed = Animator.StringToHash("Speed");
+        private static readonly int MotionSpeed = Animator.StringToHash("MotionSpeed");
+        private static readonly int Grounded = Animator.StringToHash("Grounded");
+
+        // The controller's blend between its Idle (Speed 0) and Walk_N (Speed 2) clips, measured on the clips.
+        private const float WalkBlend = 2;
+        private const float IdleSeconds = 4.933f;
+        private const float WalkSeconds = 0.967f;
+        /// <summary>How far two steps of Walk_N carry a human of scale 1, measured on the resting sole.</summary>
+        private const float StrideLength = 2;
+
+        private const float ArrivedWithin = 0.06f;
+        private const float EyeHeight = 1.5f;
+
+        private Animator animator;
+        private NavMeshAgent agent;
+        private Transform neck;
+        private Transform head;
+        private Transform spine;
+        private Transform apron;
+        private Transform leftLeg;
+        private Transform rightLeg;
+        private PresentationTuning style;
+        private Transform player;
+        private Quaternion homeRotation;
+        private Transform lookAt;
+        private Vector3? goal;
+        private float speed;
+        private float turnSpeed;
+        private bool turning;
+        private bool facesPlayer;
+        private float facedAt;
+        private float blend;
+        private Vector3 gaze;
+        private Vector3 gazeSpeed;
+        private Vector2 glance;
+        private float nextGlance;
+        private float rhythm;
+
+        /// <summary>A villager who is not sure tilts their head.</summary>
+        internal bool IsPuzzled { get; set; }
+        internal bool IsWalking => goal.HasValue;
+        internal Vector3 Facing => transform.forward;
+
+        /// <summary>What the villager turns to when standing. Null means back to how they stood at first.</summary>
+        internal Transform LookAt
+        {
+            get => lookAt;
+            set
+            {
+                turning |= lookAt != value;
+                lookAt = value;
+            }
+        }
+
+        internal void Begin(PresentationTuning presentation, Transform person)
+        {
+            style = presentation;
+            player = person;
+            homeRotation = transform.rotation;
+            animator = GetComponent<Animator>();
+            agent = GetComponent<NavMeshAgent>();
+            agent.updateRotation = false;
+            agent.autoBraking = false;
+            // The speed below rises and falls gently. The agent only has to keep up with it.
+            agent.acceleration = 30;
+            agent.speed = 0;
+
+            neck = animator.GetBoneTransform(HumanBodyBones.Neck);
+            head = animator.GetBoneTransform(HumanBodyBones.Head);
+            spine = animator.GetBoneTransform(HumanBodyBones.Spine);
+            FindCloth();
+
+            animator.applyRootMotion = false;
+            // The walk clips ask for footstep sounds. Villagers make none.
+            animator.fireEvents = false;
+            animator.SetBool(Grounded, true);
+            animator.SetFloat(MotionSpeed, 1);
+            // Nobody breathes in step with their neighbour.
+            rhythm = Random.value * 100;
+            animator.Play(0, 0, Random.value);
+            nextGlance = Time.time + Random.Range(2f, 6f);
+        }
+
+        internal void FindCloth()
+        {
+            animator = GetComponent<Animator>();
+            leftLeg = animator.GetBoneTransform(HumanBodyBones.LeftUpperLeg);
+            rightLeg = animator.GetBoneTransform(HumanBodyBones.RightUpperLeg);
+            apron = leftLeg.parent.Find("Apron");
+        }
+
+        /// <summary>Starts walking until the place is a given distance away.</summary>
+        internal void WalkTo(Vector3 place, float stopDistance)
+        {
+            var way = FlatWay(place);
+            if (!agent.isOnNavMesh || way.magnitude <= Mathf.Max(stopDistance, ArrivedWithin))
+                return;
+            var target = transform.position + way - way.normalized * stopDistance;
+            if (!NavMesh.SamplePosition(target, out var ground, 2, agent.areaMask))
+                return;
+            goal = ground.position;
+            agent.SetDestination(ground.position);
+        }
+
+        /// <summary>Comes to a halt within a step or so.</summary>
+        internal void Stop()
+        {
+            if (!goal.HasValue)
+                return;
+            goal = null;
+            float braking = speed * speed / (2 * style.WalkAcceleration);
+            if (braking > ArrivedWithin)
+                WalkTo(transform.position + FlatWay(agent.steeringTarget).normalized * braking, 0);
+            if (!goal.HasValue)
+                agent.ResetPath();
+        }
+
+        internal IEnumerator Walk(Vector3 place, float stopDistance)
+        {
+            WalkTo(place, stopDistance);
+            // The limit only matters if something blocks the way.
+            float giveUp = Time.time + 2 * FlatWay(place).magnitude / style.WalkSpeed + 4;
+            while (IsWalking && Time.time < giveUp)
+                yield return null;
+            Stop();
+        }
+
+        /// <summary>Waits until the villager faces what they look at.</summary>
+        internal IEnumerator Turn()
+        {
+            float giveUp = Time.time + 2.5f;
+            while (lookAt && Time.time < giveUp && (IsWalking || Vector3.Angle(Facing, FlatWay(lookAt.position)) > 5))
+                yield return null;
+        }
+
+        private Vector3 FlatWay(Vector3 place)
+        {
+            var way = place - transform.position;
+            way.y = 0;
+            return way;
+        }
+
+        private void Update()
+        {
+            if (style == null)
+                return;
+            var way = Steer();
+            Face(way);
+            Animate();
+        }
+
+        /// <summary>Sets the agent's speed. Returns the direction to walk in, or zero when standing.</summary>
+        private Vector3 Steer()
+        {
+            float wanted = 0;
+            var way = Vector3.zero;
+            if (goal is { } place)
+            {
+                float left = FlatWay(place).magnitude;
+                if (left < ArrivedWithin)
+                {
+                    goal = null;
+                    turning = true;
+                    agent.ResetPath();
+                }
+                else if (agent.hasPath)
+                {
+                    way = FlatWay(agent.steeringTarget);
+                    float off = Vector3.Angle(Facing, way);
+                    // Turn on the spot first. On the way, slow down for a bend.
+                    if (speed > 0.05f || off < 15)
+                        wanted = style.WalkSpeed * Mathf.InverseLerp(70, 15, off);
+                    if (!float.IsInfinity(agent.remainingDistance))
+                        left = Mathf.Max(left, agent.remainingDistance);
+                    wanted = Mathf.Min(wanted, Mathf.Max(0.25f, Mathf.Sqrt(2 * style.WalkAcceleration * left)));
+                }
+                else if (!agent.pathPending)
+                {
+                    // The agent ignores a new destination in the same frame as a reset, so ask again.
+                    agent.SetDestination(place);
+                }
+            }
+            speed = Mathf.MoveTowards(speed, wanted, style.WalkAcceleration * Time.deltaTime);
+            agent.speed = speed;
+            return way;
+        }
+
+        private void Face(Vector3 way)
+        {
+            var company = lookAt ? lookAt : Visitor();
+            var rotation = way != Vector3.zero ? Quaternion.LookRotation(way)
+                : IsWalking || speed > 0.1f ? transform.rotation
+                : company && FlatWay(company.position).sqrMagnitude > 0.01f
+                    ? Quaternion.LookRotation(FlatWay(company.position))
+                : homeRotation;
+            float off = Quaternion.Angle(transform.rotation, rotation);
+            // Somebody who steps aside a little is followed with the head first, and with the body after a moment.
+            facedAt = off < 8 ? Time.time : facedAt;
+            turning = way != Vector3.zero || off > 30 || Time.time - facedAt > 0.6f || turning && off > 1;
+            float yaw = Mathf.SmoothDampAngle(transform.eulerAngles.y,
+                turning ? rotation.eulerAngles.y : transform.eulerAngles.y, ref turnSpeed, 0.15f, style.TurnDegreesPerSecond);
+            transform.rotation = Quaternion.Euler(0, yaw, 0);
+        }
+
+        private bool IsPlayerNear => player && FlatWay(player.position).magnitude < style.NoticeRadius;
+
+        /// <summary>The player, if they are near and the villager cannot see them by turning the head alone.</summary>
+        private Transform Visitor()
+        {
+            facesPlayer = IsPlayerNear
+                && (facesPlayer || Vector3.Angle(Facing, FlatWay(player.position)) > style.HeadTurnDegrees + 10);
+            return facesPlayer ? player : null;
+        }
+
+        /// <summary>Plays the steps at the pace the villager really moves, so the feet do not slide.</summary>
+        private void Animate()
+        {
+            float stride = StrideLength * animator.humanScale;
+            float pace = agent.velocity.magnitude;
+            float turn = Mathf.Abs(turnSpeed);
+
+            // Slow walking takes shorter steps. Turning on the spot takes very short ones.
+            float steps = pace > 0.05f ? Mathf.Sqrt(pace * WalkSeconds / stride) : 0;
+            steps = Mathf.Clamp01(Mathf.Max(steps, 0.35f * Mathf.Clamp01((turn - 15) / 90)));
+            blend = Mathf.MoveTowards(blend, steps, 4 * Time.deltaTime);
+
+            float perSecond = Mathf.Max(pace / (stride * Mathf.Max(blend, 0.2f)), Mathf.Clamp01(turn / 120));
+            float walking = perSecond * Mathf.Lerp(IdleSeconds, WalkSeconds, blend);
+            float breathing = Mathf.Lerp(0.8f, 1.2f, Mathf.PerlinNoise(rhythm, 0.15f * Time.time));
+            animator.SetFloat(Speed, WalkBlend * blend);
+            animator.SetFloat(MotionSpeed, Mathf.Lerp(breathing, walking, blend / 0.15f));
+        }
+
+        // The Animator has posed the bones by now. These changes last for one frame.
+        private void LateUpdate()
+        {
+            if (style == null)
+                return;
+            Sway();
+            TurnHead();
+            Drape();
+        }
+
+        /// <summary>Shifts the upper body slowly, so a standing villager is never quite still.</summary>
+        private void Sway()
+        {
+            float standing = 1 - blend;
+            float Drift(float row) => standing * (2 * Mathf.PerlinNoise(rhythm + row, 0.25f * Time.time) - 1);
+            spine.rotation = Quaternion.AngleAxis(5 * Drift(10), Vector3.up)
+                * Quaternion.AngleAxis(2.5f * Drift(20), transform.forward)
+                * Quaternion.AngleAxis(2 * Drift(30), transform.right) * spine.rotation;
+        }
+
+        private void TurnHead()
+        {
+            var wanted = Gaze();
+            gaze.x = Mathf.SmoothDampAngle(gaze.x, wanted.x, ref gazeSpeed.x, 0.22f);
+            gaze.y = Mathf.SmoothDampAngle(gaze.y, wanted.y, ref gazeSpeed.y, 0.22f);
+            gaze.z = Mathf.SmoothDampAngle(gaze.z, IsPuzzled ? style.HeadTiltDegrees : 0, ref gazeSpeed.z, 0.22f);
+
+            neck.rotation = Quaternion.AngleAxis(0.4f * gaze.x, Vector3.up) * neck.rotation;
+            var ahead = Quaternion.AngleAxis(gaze.x, Vector3.up);
+            head.rotation = Quaternion.AngleAxis(gaze.z, ahead * transform.forward)
+                * Quaternion.AngleAxis(gaze.y, ahead * transform.right)
+                * Quaternion.AngleAxis(0.6f * gaze.x, Vector3.up) * head.rotation;
+        }
+
+        /// <summary>Degrees to the right and down: at the one they talk to, else at the player, else about.</summary>
+        private Vector2 Gaze()
+        {
+            if (lookAt)
+            {
+                if (GazeAt(lookAt.TryGetComponent<ConceptObject>(out var thing) ? thing.Middle
+                        : lookAt.position + Vector3.up * EyeHeight) is { } there)
+                    return there;
+            }
+            else if (IsPlayerNear && GazeAt(player.position + Vector3.up * EyeHeight) is { } somebody)
+                return somebody;
+
+            if (blend > 0.2f)
+                return Vector2.zero;
+            if (Time.time > nextGlance)
+            {
+                glance = glance == Vector2.zero ? new Vector2(Random.Range(-40f, 40f), Random.Range(-4f, 10f)) : Vector2.zero;
+                nextGlance = Time.time + (glance == Vector2.zero ? Random.Range(3f, 8f) : Random.Range(1f, 2.5f));
+            }
+            return glance;
+        }
+
+        /// <summary>Null when the place is behind the villager's back.</summary>
+        private Vector2? GazeAt(Vector3 place)
+        {
+            var way = place - head.position;
+            float yaw = Vector3.SignedAngle(Facing, Vector3.ProjectOnPlane(way, Vector3.up), Vector3.up);
+            if (Mathf.Abs(yaw) > 110)
+                return null;
+            float pitch = -Mathf.Asin(way.normalized.y) * Mathf.Rad2Deg;
+            return new Vector2(Mathf.Clamp(yaw, -style.HeadTurnDegrees, style.HeadTurnDegrees), Mathf.Clamp(pitch, -20, 30));
+        }
+
+        /// <summary>The front panel of the kilt rests on the thigh that is further forward.</summary>
+        internal void Drape()
+        {
+            if (!apron)
+                return;
+            float Lift(Transform leg)
+            {
+                var thigh = apron.parent.InverseTransformPoint(leg.GetChild(0).position)
+                    - apron.parent.InverseTransformPoint(leg.position);
+                return Mathf.Atan2(thigh.z, -thigh.y) * Mathf.Rad2Deg;
+            }
+            apron.localRotation = Quaternion.Euler(-Mathf.Max(0, Lift(leftLeg), Lift(rightLeg)), 0, 0);
+        }
+    }
+}
