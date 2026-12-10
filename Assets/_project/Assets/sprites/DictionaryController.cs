@@ -1,4 +1,6 @@
 using System;
+using EgyptianVillage;
+using EgyptianVillage.AI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -10,6 +12,7 @@ public class DictionaryController : MonoBehaviour
     [Header("UI References")]
     [SerializeField] private GameObject dictionaryPanel;
     [SerializeField] private Button toggleButton;
+    [SerializeField] private GlyphRecognitionModel recognitionModel;
 
     private static DictionaryController openDictionary;
     private DictionaryPanelView view;
@@ -31,6 +34,8 @@ public class DictionaryController : MonoBehaviour
 
     private void Awake()
     {
+        EnsureRecognitionModel();
+
         if (dictionaryPanel)
         {
             panelRect = (RectTransform)dictionaryPanel.transform;
@@ -69,6 +74,7 @@ public class DictionaryController : MonoBehaviour
             view = new DictionaryPanelView(panelRect, ShowTab);
             view.SaveDrawing.onClick.AddListener(SaveDrawing);
             view.DiscardDrawing.onClick.AddListener(DiscardDrawing);
+            view.RecognizeDrawing.onClick.AddListener(RecognizeDrawing);
             view.Sketch.Changed += UpdateDrawingButtons;
         }
         FitPanel();
@@ -189,10 +195,60 @@ public class DictionaryController : MonoBehaviour
             view.SetDrawingStatus("");
     }
 
+    private void RecognizeDrawing()
+    {
+        if (savingDrawing || !view.Sketch.HasInk)
+            return;
+
+        if (!recognitionModel || !recognitionModel.IsReady)
+        {
+            view.SetDrawingStatus("Glyph templates are unavailable. Check glyphs_native.json.");
+            return;
+        }
+
+        try
+        {
+            SignRecognition result = recognitionModel.Recognize(view.Sketch.GetStrokes());
+            string percent = (result.Similarity * 100.0).ToString("F0");
+
+            switch (result.Status)
+            {
+                case SignMatchStatus.Match:
+                    view.SetDrawingStatus("Recognized: " + result.SignId + " (" + percent + "%)");
+                    break;
+                case SignMatchStatus.PossibleMatch:
+                    view.SetDrawingStatus("Possibly " + result.SignId + " (" + percent + "%)");
+                    break;
+                default:
+                    view.SetDrawingStatus("New sign (" + percent + "% match)");
+                    break;
+            }
+        }
+        catch (Exception exception)
+        {
+            Debug.LogException(exception, this);
+            view.SetDrawingStatus("Recognition failed. Check the glyph templates.");
+        }
+    }
+
+    private void EnsureRecognitionModel()
+    {
+        if (recognitionModel)
+            return;
+
+        recognitionModel = FindObjectOfType<GlyphRecognitionModel>();
+        if (recognitionModel)
+            return;
+
+        var modelObject = new GameObject("Glyph Recognition Model");
+        recognitionModel = modelObject.AddComponent<GlyphRecognitionModel>();
+    }
+
     private void UpdateDrawingButtons()
     {
         view.SaveDrawing.interactable = loaded && !savingDrawing && view.Sketch.HasInk;
         view.DiscardDrawing.interactable = !savingDrawing && view.Sketch.HasInk;
+        view.RecognizeDrawing.interactable = !savingDrawing && view.Sketch.HasInk && recognitionModel;
     }
 
     private void AddEntry(DictionaryDrawing entry)
@@ -232,5 +288,7 @@ public class DictionaryController : MonoBehaviour
         view?.Dispose();
         if (toggleButton)
             toggleButton.onClick.RemoveListener(ToggleDictionary);
+        if (view != null)
+            view.RecognizeDrawing.onClick.RemoveListener(RecognizeDrawing);
     }
 }
