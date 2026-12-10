@@ -1,0 +1,40 @@
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Thoth.AI
+{
+    /// <summary>Something a sign can mean, with the real Egyptian writing shown once it is understood.</summary>
+    public sealed class Concept
+    {
+        public string Id { get; }
+        public string English { get; }
+        public string Arabic { get; }
+        public string ArabicTransliteration { get; }
+        public string Egyptian { get; }
+        public string Gardiner { get; }
+        /// <summary>Line drawing of the real hieroglyph in a 100 by 100 box.</summary>
+        public IReadOnlyList<IReadOnlyList<Point>> Hieroglyph { get; }
+        /// <summary>Scene objects that bring this concept to mind.</summary>
+        public IReadOnlyList<string> Objects { get; }
+
+        private Concept(JsonValue json)
+        {
+            Id = json["id"].AsString();
+            English = json["english"].AsString();
+            Arabic = json["arabic"].AsString();
+            ArabicTransliteration = json["arabicTransliteration"].AsString();
+            Egyptian = json["egyptian"].AsString();
+            Gardiner = json["gardiner"].AsString();
+            Hieroglyph = GlyphTemplateFile.ReadDrawing(json["hieroglyph"]);
+            Objects = json["objects"].Items.Select(item => item.AsString()).ToList();
+        }
+
+        public static List<Concept> ParseFile(string json)
+        {
+            var concepts = JsonValue.Parse(json, "concepts")["concepts"].Items.Select(item => new Concept(item)).ToList();
+            if (concepts.Count < 2 || concepts.Select(concept => concept.Id).Distinct().Count() != concepts.Count)
+                throw new AIDataException("concepts needs at least two concepts with different IDs.");
+            return concepts;
+        }
+    }
+}

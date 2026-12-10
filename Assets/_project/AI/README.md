@@ -31,6 +31,38 @@ A few small tilts are also tried, because $P does not handle rotation by itself.
 **Signs have no built-in meaning.** Their IDs describe the shape (`g_wave`, not `water`). Villagers must learn the
 meaning, so the recognizer cannot give it away.
 
+## Phase 2: learning what signs mean
+
+Each villager has a `Lexicon`: a weight `N[sign, concept]` for every pairing they have experienced.
+
+```
+P(c | g)           = (N[g,c] + 0.5) / sum over all concepts of (N[g,c'] + 0.5)
+L1(c | g, context)  is proportional to  P(c | g)^λ × prior(c | context)
+```
+
+The second line is the listener in `Pragmatics`. A concept gets a small boost when one of its objects is nearby, and a
+bigger one when the player points at it.
+
+| What happens | Change to `N` |
+|---|---|
+| The player confirms a guess | + 1.0 × η |
+| The villager was confident, and right | + 0.6 × η as well |
+| The player rejects a guess | × 0.7, and the other concepts in view gain 0.2 × η |
+| A neighbour teaches the word | + 0.4 × η |
+| One night passes | × (1 - d). Built and tested, not used in the demo. |
+
+η, λ and d are each villager's learning rate, rationality and forgetting rate, from `villagers.json`.
+
+Spreading a rejected guess over the alternatives is Mohammed Soliman's idea, from his `BayesianLexicon`. Without it, a
+wrong first guess would change nothing, because its weight is still zero, and the villager would repeat it forever.
+
+`VillagerBrain` runs the conversation: listen, think, guess, wait for yes or no, then understood or confused. A villager
+acts on a belief of 0.60 or more, and otherwise asks. They try two meanings before giving up.
+
+**Learning curve.** The tests play 40 simulated games with shaky drawings and write `Logs/learning_curve.csv`.
+`accuracy` is the share of the 5 concepts that Meryt then understands from the drawing alone. She reaches 98% after 30
+lessons.
+
 ## Data files
 
 They are in `Data/Resources/ThothAI`.
@@ -39,6 +71,8 @@ They are in `Data/Resources/ThothAI`.
 |---|---|
 | `tuning.json` | Every number you may want to change. |
 | `glyph_templates.json` | Example drawings for each sign. |
+| `concepts.json` | The five meanings, their Arabic words and real hieroglyphs. |
+| `villagers.json` | How each villager learns. |
 
 ## Trying it
 
