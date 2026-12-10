@@ -171,9 +171,15 @@ namespace Thoth.AI.Game.Editor
             var before = amennakht.Brain.Interpret(SeedGlyphs.Wave, bakery);
             Require(before[0].Concept == "bread", "before, Amennakht would guess: " + string.Join(", ", before));
 
+            var walk = new MotionWatch(meryt);
             yield return Press(Key.F5);
             Require(world.Spreading.IsRunning && !world.Pad.IsOpen, "F5 closes the pad and sends Meryt off");
-            yield return Until(() => meryt.Brain.Now.State == MindState.Teaching, 15, "Meryt reaches Amennakht");
+            yield return Until(() =>
+            {
+                walk.Look();
+                return meryt.Brain.Now.State == MindState.Teaching;
+            }, 15, "Meryt reaches Amennakht");
+            walk.RequireWalk();
             RequireOnGround(meryt.transform);
             float apart = Vector3.Distance(meryt.transform.position, amennakht.transform.position);
             Require(apart > 1.2f && apart < 2.4f, $"they stand {apart:0.0} m apart");

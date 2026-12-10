@@ -193,8 +193,12 @@ namespace Thoth.AI
         public float MeetDistance { get; }
         /// <summary>How long a villager looks at a sign before learning it.</summary>
         public float LessonSeconds { get; }
-        public float BobHeight { get; }
+        /// <summary>In metres per second, every second. Also used for slowing down.</summary>
+        public float WalkAcceleration { get; }
+        public float HeadTurnDegrees { get; }
         public float HeadTiltDegrees { get; }
+        /// <summary>A villager looks at a player who comes this close.</summary>
+        public float NoticeRadius { get; }
 
         internal PresentationTuning(JsonValue json)
         {
@@ -210,9 +214,12 @@ namespace Thoth.AI
             StopDistance = (float)json["stopDistance"].AsDouble();
             MeetDistance = (float)json["meetDistance"].AsDouble();
             LessonSeconds = (float)json["lessonSeconds"].AsDouble();
-            BobHeight = (float)json["bobHeight"].AsDouble();
+            WalkAcceleration = (float)json["walkAcceleration"].AsDouble();
+            HeadTurnDegrees = (float)json["headTurnDegrees"].AsDouble();
+            NoticeRadius = (float)json["noticeRadius"].AsDouble();
             HeadTiltDegrees = (float)json["headTiltDegrees"].AsDouble();
-            if (BarSeconds <= 0 || TopBeliefs < 1 || TurnDegreesPerSecond <= 0 || WalkSpeed <= 0)
+            if (BarSeconds <= 0 || TopBeliefs < 1 || TurnDegreesPerSecond <= 0 || WalkSpeed <= 0
+                || WalkAcceleration <= 0)
                 throw new AIDataException("tuning.presentation has a value out of range.");
         }
     }

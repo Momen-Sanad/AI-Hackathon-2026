@@ -33,6 +33,8 @@ namespace Thoth.AI.Game
         public PDollarRecognizer Recognizer { get; private set; }
         public SpeakPad Pad { get; private set; }
         public Camera View => viewCamera;
+        /// <summary>Villagers look up when the player comes near.</summary>
+        internal Transform Player { get; private set; }
         public VillagerLines Lines { get; private set; }
         /// <summary>Made in memory, so no font asset in the project changes. Null when no font is set.</summary>
         internal TMP_FontAsset ArabicFont { get; private set; }
@@ -46,6 +48,8 @@ namespace Thoth.AI.Game
             Instance = this;
             if (!viewCamera)
                 viewCamera = Camera.main;
+            if (FindFirstObjectByType<EgyptianVillage.VillageInteractionUI>() is { } player)
+                Player = player.transform;
             Tuning = AIData.LoadTuning();
             Concepts = AIData.LoadConcepts();
             profiles = AIData.LoadVillagers();

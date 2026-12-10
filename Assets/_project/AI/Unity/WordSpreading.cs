@@ -83,8 +83,9 @@ namespace Thoth.AI.Game
         private IEnumerator Meet(string conceptId)
         {
             var style = world.Tuning.Presentation;
-            learner.LookAt(teacher.transform);
+            var ready = learner.LookAt(teacher.transform);
             yield return teacher.Visit(learner);
+            yield return ready;
 
             string sign = Transmission.SignFor(teacher.Brain, conceptId);
             teacher.Brain.Teach(sign, conceptId);
