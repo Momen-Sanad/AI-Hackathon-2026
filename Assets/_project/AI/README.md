@@ -193,63 +193,33 @@ On the recognizer bench:
 | Tab | Choose which sign to record. |
 | F8 | Save the drawing as an example of that sign (Editor only). |
 
-The **Thoth AI** menu can rebuild the scene or reset the recorded examples. `AITestSmoke.Run` plays a whole lesson by
-itself in batch mode and saves pictures in `Logs/`.
+The same keys work in `EgyptianVillage.unity`, except F7 and F8.
 
-## Adding the AI to EgyptianVillage.unity
+The **Thoth AI** menu can rebuild AITest, add the AI to the village, or reset the recorded examples. `AITestSmoke.Run`
+and `VillageSmoke.Run` play the whole demo by themselves in batch mode and save pictures in `Logs/`. The village check
+also tries walking, the camera, fading houses, the other villagers, the dictionary and the HUD.
 
-`EgyptianVillage.unity` has not been changed. These steps were tried on a copy of it, which was then deleted: Meryt
-learned "water" at the Market Well and taught it to Amennakht.
+## The AI in EgyptianVillage.unity
 
-**1. The world**
+The menu **Thoth AI > Add the AI to the village** did all of this, and can do it again. If a teammate changes the
+village and the scene conflicts, take their version and run the menu on it.
 
-1. Create an empty object called `AI World` and add `AIWorld`.
-2. Set *View Camera* to `Player Camera`.
-3. Set *Arabic Font* to `Assets/_project/AI/Fonts/NotoNaskhArabic-Regular.ttf`.
-4. For a demo, also add an empty object with `AIDebugHotkeys`.
+| What | Where in the scene |
+|---|---|
+| `AIWorld` and the debug keys | A new object, `Thoth AI`. The pad, panels and bubbles are made when the game starts. |
+| Bread, empty bowl, row of jars, sun | `Thoth AI/Things to talk about`. Each has a `ConceptObject`. |
+| Water | A `ConceptObject` on the team's `Market Well`. |
+| Meryt | `Customer at the Well` |
+| Amennakht | `Spice Seller` |
 
-**2. The villagers**
-
-Do this for both villagers, on the scene object named in the first row.
-
-| | Meryt | Amennakht |
-|---|---|---|
-| Scene object | `Customer at the Well` | `Spice Seller` |
-| *Villager Id* | `meryt` | `amennakht` |
-| *Display Name* | `Meryt` | `Amennakht` |
-
-1. Add `NavMeshAgent` with *Radius* 0.037, *Height* 0.19, *Base Offset* 0.16 and *Acceleration* 12. The numbers are small
-   because the models are scaled up 9.46 times. Without an agent the villager glides in a straight line, through
-   anything in the way.
-2. Add `VillagerMind`. Set *Villager Id* from the table, *Overlay Height* to 0.7 and *Model Yaw* to 180. Leave *Body* and
-   *Head* empty.
-3. Open the `Interaction` child. Note the *Label Height* of `InteractableVillager` (about 0.33), then remove that
-   component. Two of them would show two labels.
-4. On the same child add `TeachableVillager`. Set *Display Name* from the table and *Label Height* to the number you noted.
-
-**3. The things a sign can mean**
-
-Add `ConceptObject` to each one, with its *Object Id*. *Marker Height* is where the arrow appears, in metres above the
-object's position.
-
-| Scene object | *Object Id* | Meaning |
-|---|---|---|
-| `Market Well` | `well` (*Marker Height* 2) | water |
-| `Water Jar by the Well` | `water_jar` | water |
-| Something to add to the scene | `bread`, `sun`, `empty_bowl`, `jar_row` | bread, sun, hungry, many |
-
-Only the well was part of the trial. The village has no bread, bowl or row of jars yet. Until those are marked, villagers
-can still learn the other words, but nothing in view helps them guess.
-
-**4. Check it**
-
-1. Press Play, walk to the well, click Meryt's name and draw a wave. She should ask about water.
-2. Press the tick, then F5. She should walk to the spice seller.
-
-**Good to know**
-
-- The camera follows the player. If the player stays south of the well during a meeting, the top of the two panels is
-  off the screen. Stand closer to the spice seller.
+- **Both villagers** got a `VillagerMind`, a `NavMeshAgent`, and a `TeachableVillager` in place of
+  `InteractableVillager`. Their old dialogue texts are therefore gone from the scene. The other villagers are unchanged.
+- **The new things are more than 3 m from Meryt.** Only the well is near enough to change her first guess. The player
+  points at the others by clicking them while the pad is open.
+- **The things carve the NavMesh while the game runs** (`NavMeshObstacle`), so the baked NavMesh did not change.
+- **`Water Jar by the Well` is not marked.** It stands right beside Meryt, so she would "walk to the water" without
+  moving.
+- **Panels stay on the screen.** Without room above a villager they go beside them.
 - `DayTimeHudController` uses `T` and `N` in this scene. The AI does not.
 
 ## Later: using Rana's HUD

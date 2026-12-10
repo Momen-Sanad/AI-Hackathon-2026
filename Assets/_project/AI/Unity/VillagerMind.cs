@@ -23,6 +23,8 @@ namespace Thoth.AI.Game
         [SerializeField] private float overlayHeight = 2.2f;
         [Tooltip("Degrees between this object's forward axis and the way the model looks.")]
         [SerializeField] private float modelYaw;
+        [Tooltip("Where a villager who comes to teach this one stands. Beside this villager when empty.")]
+        [SerializeField] private Transform meetingPlace;
 
         private const float ArrivedWithin = 0.15f;
 
@@ -164,18 +166,25 @@ namespace Thoth.AI.Game
 
         internal void LookAt(Transform target) => lookAt = target;
 
-        /// <summary>Walks up to another villager and faces them. They stand side by side on screen.</summary>
-        internal IEnumerator Visit(Transform other)
+        /// <summary>Walks up to another villager and faces them.</summary>
+        internal IEnumerator Visit(VillagerMind other)
         {
             Stop();
-            var style = world.Tuning.Presentation;
+            yield return Walk(other.PlaceFor(this), 0);
+            lookAt = other.transform;
+            yield return Turn();
+        }
+
+        /// <summary>Where a visitor stands. Without a set place, the two stand side by side on screen.</summary>
+        private Vector3 PlaceFor(VillagerMind visitor)
+        {
+            if (meetingPlace)
+                return meetingPlace.position;
             var across = world.View.transform.right;
             across.y = 0;
             across.Normalize();
-            float side = Vector3.Dot(transform.position - other.position, across) > 0 ? 1 : -1;
-            yield return Walk(other.position + across * (side * style.MeetDistance), 0);
-            lookAt = other;
-            yield return Turn();
+            float side = Vector3.Dot(visitor.transform.position - transform.position, across) > 0 ? 1 : -1;
+            return transform.position + across * (side * world.Tuning.Presentation.MeetDistance);
         }
 
         private IEnumerator Think()
@@ -251,7 +260,8 @@ namespace Thoth.AI.Game
                 yield return null;
         }
 
-        private Vector3 Facing => Quaternion.Euler(0, modelYaw, 0) * transform.forward;
+        /// <summary>The way the model looks.</summary>
+        internal Vector3 Facing => Quaternion.Euler(0, modelYaw, 0) * transform.forward;
 
         private Vector3 FlatWay(Vector3 place)
         {

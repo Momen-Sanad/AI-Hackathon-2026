@@ -84,7 +84,7 @@ namespace Thoth.AI.Game
         {
             var style = world.Tuning.Presentation;
             learner.LookAt(teacher.transform);
-            yield return teacher.Visit(learner.transform);
+            yield return teacher.Visit(learner);
 
             string sign = Transmission.SignFor(teacher.Brain, conceptId);
             teacher.Brain.Teach(sign, conceptId);

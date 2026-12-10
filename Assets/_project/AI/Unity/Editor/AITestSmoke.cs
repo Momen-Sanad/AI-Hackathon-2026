@@ -1,127 +1,26 @@
 using System;
 using System.Collections;
-using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using EgyptianVillage;
-using UnityEditor;
-using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.AI;
-using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
-using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.UI;
+using static Thoth.AI.Game.Editor.PlayModeCheck;
 
 namespace Thoth.AI.Game.Editor
 {
     /// <summary>
     /// Plays AITest by itself with a virtual mouse: it opens the pad, draws, presses the buttons and teaches Meryt.
-    /// EditMode tests cannot see Assembly-CSharp, so this covers the Unity side. Run it in batch mode, without
-    /// -nographics and without -quit: -executeMethod Thoth.AI.Game.Editor.AITestSmoke.Run.
-    /// Results go to Logs/aitest-smoke.txt and Logs/aitest-*.png.
+    /// Run it with -executeMethod Thoth.AI.Game.Editor.AITestSmoke.Run, see <see cref="PlayModeCheck"/>.
     /// </summary>
-    [InitializeOnLoad]
     public static class AITestSmoke
     {
-        private const string Running = "ThothAI.Smoke";
-        private const string SavedDictionary = "ThothAI.Smoke.Dictionary";
-        private const string Report = "Logs/aitest-smoke.txt";
-        private static readonly Stack<IEnumerator> Steps = new();
-        private static readonly List<string> Errors = new();
-        private static int lastFrame;
-        private static float startedAt;
-        private static Mouse mouse;
-        private static Keyboard keyboard;
+        public static void Run() => Begin("aitest", AITestMenu.ScenePath);
 
-        private static string DictionaryPath =>
-            Path.Combine(Application.persistentDataPath, "village-dictionary.json");
-
-        static AITestSmoke()
+        public static IEnumerator Check()
         {
-            // Entering Play mode reloads scripts, so the run continues from here.
-            if (SessionState.GetBool(Running, false))
-                EditorApplication.update += Step;
-        }
-
-        public static void Run()
-        {
-            Directory.CreateDirectory("Logs");
-            File.WriteAllText(Report, "");
-            // The lesson writes to the player's real dictionary file, so put that back afterwards.
-            SessionState.SetString(SavedDictionary,
-                File.Exists(DictionaryPath) ? Convert.ToBase64String(File.ReadAllBytes(DictionaryPath)) : "");
-            File.Delete(DictionaryPath);
-            EditorSceneManager.OpenScene(AITestMenu.ScenePath);
-            SessionState.SetBool(Running, true);
-            EditorApplication.EnterPlaymode();
-        }
-
-        private static void Step()
-        {
-            if (!EditorApplication.isPlaying || Time.frameCount < 10 || Time.frameCount == lastFrame)
-                return;
-            lastFrame = Time.frameCount;
-            if (startedAt == 0)
-            {
-                startedAt = Time.realtimeSinceStartup;
-                Application.logMessageReceived += (text, _, type) =>
-                {
-                    if (type is LogType.Error or LogType.Exception or LogType.Assert)
-                        Errors.Add(text);
-                };
-                Steps.Push(Check());
-            }
-
-            try
-            {
-                if (Time.realtimeSinceStartup - startedAt > 400)
-                    throw new TimeoutException("The check took too long.");
-                if (!Steps.Peek().MoveNext())
-                    Steps.Pop();
-                else if (Steps.Peek().Current is IEnumerator inner)
-                    Steps.Push(inner);
-                if (Steps.Count > 0)
-                    return;
-                Require(Errors.Count == 0, "no errors in the console" + string.Concat(Errors.Select(text => "\n  " + text)));
-                Log("PASSED");
-                Finish(0);
-            }
-            catch (Exception exception)
-            {
-                Log("FAILED " + exception);
-                Finish(1);
-            }
-        }
-
-        private static void Finish(int result)
-        {
-            EditorApplication.update -= Step;
-            SessionState.SetBool(Running, false);
-            string saved = SessionState.GetString(SavedDictionary, "");
-            if (saved.Length > 0)
-                File.WriteAllBytes(DictionaryPath, Convert.FromBase64String(saved));
-            else
-                File.Delete(DictionaryPath);
-            if (Application.isBatchMode)
-                EditorApplication.Exit(result);
-            else
-                EditorApplication.ExitPlaymode();
-        }
-
-        private static IEnumerator Check()
-        {
-            // A copy, so the project's input settings stay as they are. Batch mode never has focus.
-            var settings = UnityEngine.Object.Instantiate(InputSystem.settings);
-            settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
-            settings.editorInputBehaviorInPlayMode =
-                InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
-            InputSystem.settings = settings;
-            mouse = InputSystem.AddDevice<Mouse>("Test Mouse");
-            mouse.MakeCurrent();
-            keyboard = InputSystem.AddDevice<Keyboard>("Test Keyboard");
-            keyboard.MakeCurrent();
-
             var world = AIWorld.Instance;
             var meryt = world.Minds.First(mind => mind.Brain.Profile.Id == "meryt");
             var amennakht = world.Minds.First(mind => mind.Brain.Profile.Id == "amennakht");
@@ -312,12 +211,6 @@ namespace Thoth.AI.Game.Editor
             yield return OpenPad(world, player, "Meryt");
         }
 
-        private static void RequireOnGround(Transform who) =>
-            Require(who.position.y < 0.2f, $"{who.name} stands on the ground, at {who.position.y:0.00} m");
-
-        private static float AngleTo(VillagerMind from, VillagerMind to) =>
-            Vector3.Angle(from.transform.forward, Vector3.ProjectOnPlane(to.transform.position - from.transform.position, Vector3.up));
-
         private static IEnumerator CheckMutation(AIWorld world, VillagerMind meryt, VillagerMind amennakht)
         {
             string json = Resources.Load<TextAsset>("ThothAI/tuning").text;
@@ -331,45 +224,6 @@ namespace Thoth.AI.Game.Editor
             yield return Until(() => !world.Spreading.IsRunning, 10, "that lesson ends too");
         }
 
-        private static IEnumerator WalkTo(AIWorld world, VillageInteractionUI player, Vector3 place)
-        {
-            yield return Click(world.View.WorldToScreenPoint(place));
-            yield return Until(() => Vector3.Distance(player.transform.position, place) < 0.5f, 15, $"the player walks to {place}");
-            RequireOnGround(player.transform);
-            yield return Wait(1);
-        }
-
-        private static IEnumerator OpenPad(AIWorld world, VillageInteractionUI player, string name)
-        {
-            Button Label() => player.GetComponentsInChildren<Button>().FirstOrDefault(button => button.name == name);
-            yield return Until(() => Label(), 10, $"{name}'s name label appears");
-            yield return Click(Centre(Label()));
-            Require(world.Pad.IsOpen, $"the pad opens for {name}");
-        }
-
-        private static void RequireLine(VillagerMind villager, SpeechEvent moment, string concept)
-        {
-            var lines = AIData.LoadLines().Find(villager.Brain.Profile.Id, concept, moment);
-            Require(villager.Bubble.IsVisible && lines.Any(line => line.Arabic == villager.Bubble.Line.Arabic),
-                $"{villager.Brain.Profile.Name} says: {villager.Bubble.Line?.English}");
-        }
-
-        private static IEnumerator DrawSun()
-        {
-            yield return Draw(t => new Vector2(0.5f + 0.3f * Mathf.Cos(t * 2 * Mathf.PI),
-                0.5f + 0.3f * Mathf.Sin(t * 2 * Mathf.PI)));
-            yield return Draw(_ => new Vector2(0.5f, 0.5f));
-        }
-
-        private static IEnumerator Press(Key key)
-        {
-            InputSystem.QueueStateEvent(keyboard, new KeyboardState(key));
-            yield return null;
-            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
-            yield return null;
-            yield return null;
-        }
-
         private static IEnumerator CheckBench()
         {
             var bench = UnityEngine.Object.FindFirstObjectByType<RecognizerBench>();
@@ -378,108 +232,6 @@ namespace Thoth.AI.Game.Editor
             yield return Draw(Wave, (RectTransform)bench.DrawingPaper.transform);
             Require(bench.Verdict.Contains(SeedGlyphs.Wave), "the bench still recognises a wave: " + bench.Verdict);
             bench.IsOpen = false;
-        }
-
-        private static Vector2 Wave(float t) => new(0.15f + 0.7f * t, 0.5f + 0.1f * Mathf.Sin(t * Mathf.PI * 6));
-
-        private static IEnumerator Draw(Func<float, Vector2> path, RectTransform paper = null)
-        {
-            const int steps = 50;
-            paper = paper ? paper : AIWorld.Instance.Pad.Paper;
-            var corners = new Vector3[4];
-            paper.GetWorldCorners(corners);
-            Vector2 At(float t)
-            {
-                var point = path(t);
-                return new Vector2(Mathf.Lerp(corners[0].x, corners[2].x, point.x),
-                    Mathf.Lerp(corners[0].y, corners[2].y, point.y));
-            }
-
-            yield return Move(At(0), false);
-            for (int i = 0; i <= steps; i++)
-                yield return Move(At((float)i / steps), true);
-            yield return Move(At(1), false);
-            yield return null;
-        }
-
-        private static IEnumerator Click(Vector2 at)
-        {
-            yield return Move(at, false);
-            yield return Move(at, true);
-            yield return Move(at, false);
-            yield return null;
-        }
-
-        private static IEnumerator Move(Vector2 at, bool pressed)
-        {
-            InputSystem.QueueStateEvent(mouse, new MouseState { position = at }.WithButton(MouseButton.Left, pressed));
-            yield return null;
-        }
-
-        private static IEnumerator Wait(float seconds)
-        {
-            for (float end = Time.time + seconds; Time.time < end;)
-                yield return null;
-        }
-
-        private static IEnumerator Until(Func<bool> condition, float seconds, string what)
-        {
-            for (float end = Time.time + seconds; !condition() && Time.time < end;)
-                yield return null;
-            Require(condition(), what);
-        }
-
-        private static Vector2 Centre(Component control)
-        {
-            var corners = new Vector3[4];
-            ((RectTransform)control.transform).GetWorldCorners(corners);
-            return (corners[0] + corners[2]) / 2;
-        }
-
-        private static bool Near(double value, double expected) => Math.Abs(value - expected) < 0.006;
-
-        /// <summary>A picture of the game with its panels. Batch mode has no Game view to copy from.</summary>
-        private static IEnumerator Capture(string name)
-        {
-            yield return null;
-            if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null)
-                yield break;
-            var camera = AIWorld.Instance.View;
-            var target = new RenderTexture(1600, 900, 24);
-            var overlays = UnityEngine.Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None)
-                .Where(canvas => canvas.isRootCanvas && canvas.renderMode == RenderMode.ScreenSpaceOverlay).ToList();
-            camera.targetTexture = target;
-            foreach (var canvas in overlays)
-            {
-                canvas.renderMode = RenderMode.ScreenSpaceCamera;
-                canvas.worldCamera = camera;
-                canvas.planeDistance = 1 - canvas.sortingOrder * 0.01f;
-            }
-            Canvas.ForceUpdateCanvases();
-            camera.Render();
-            RenderTexture.active = target;
-            var image = new Texture2D(target.width, target.height, TextureFormat.RGB24, false);
-            image.ReadPixels(new Rect(0, 0, target.width, target.height), 0, 0);
-            File.WriteAllBytes($"Logs/aitest-{name}.png", image.EncodeToPNG());
-            RenderTexture.active = null;
-            camera.targetTexture = null;
-            foreach (var canvas in overlays)
-                canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            Canvas.ForceUpdateCanvases();
-            yield return null;
-        }
-
-        private static void Require(bool condition, string what)
-        {
-            if (!condition)
-                throw new InvalidOperationException("Expected: " + what);
-            Log("ok: " + what);
-        }
-
-        private static void Log(string line)
-        {
-            Debug.Log("[AITest] " + line);
-            File.AppendAllText(Report, line + "\n");
         }
     }
 }
