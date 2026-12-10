@@ -1,0 +1,20 @@
+{
+  "recognizer": {
+    "sampleCount": 32,
+    "epsilon": 0.5,
+    "distanceScale": 0.12,
+    "rotationSearchDegrees": [-12, 0, 12],
+    "newGlyphThreshold": 0.65,
+    "confidentThreshold": 0.8
+  },
+  "recorder": {
+    "minPointDistance": 0.004
+  },
+  "handNoise": {
+    "maxRotationDegrees": 15,
+    "minScale": 0.4,
+    "maxScale": 2.5,
+    "maxStretch": 0.2,
+    "wobble": 0.025
+  }
+}
