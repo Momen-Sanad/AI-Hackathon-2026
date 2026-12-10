@@ -4316,7 +4316,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 46d2f2ed115b52f40830ad87748c4910, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EgyptianVillage.InteractableObject
   displayName: Guide to the Caravan Roads
   labelHeight: 0.82283247
@@ -8239,7 +8239,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 3f560ac46d70a9a469318f0f3ddac456, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EgyptianVillage.VillageInteractionUI
   viewCamera: {fileID: 2004284463}
   parchment: {fileID: 2800000, guid: 38cf48c6585a42a489b0a20f3892a289, type: 3}
@@ -8687,7 +8687,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 8cd37d586e4c5dc428d3c0a7be79d8c9, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EgyptianVillage.InteractableVillager
   displayName: Temple Attendant
   labelHeight: 0.335596
@@ -11681,7 +11681,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 8cd37d586e4c5dc428d3c0a7be79d8c9, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EgyptianVillage.InteractableVillager
   displayName: Water Carrier
   labelHeight: 0.33286175
@@ -12290,7 +12290,9 @@ GameObject:
   - component: {fileID: 1270969277}
   - component: {fileID: 1270969276}
   - component: {fileID: 1270969275}
+  - component: {fileID: 1270969279}
   - component: {fileID: 1270969274}
+  - component: {fileID: 1270969278}
   m_Layer: 5
   m_Name: Canvas
   m_TagString: Untagged
@@ -12382,6 +12384,51 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0, y: 0}
+--- !u!114 &1270969278
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1270969273}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d005cc576c4822c47bd4e08cee1af78b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ResourceMetersController
+  grammery: 80
+  maxGrammery: 100
+  maat: 80
+  maxMaat: 100
+  panelBackgroundSprite: {fileID: 832468610499591867, guid: 97557862975d89043aca394e8d9070c9, type: 3}
+  grammeryIconSprite: {fileID: 1630004953245416132, guid: fa6543c123c8c9a4e965d2b3bd07dfa8, type: 3}
+  maatIconSprite: {fileID: -7209661070549687646, guid: 45b377b476269604cb74fe09ca9bb04a, type: 3}
+  panelSize: {x: 340, y: 156}
+  bottomRightOffset: {x: -24, y: 24}
+  panelScale: 1.35
+  safeMargin: {x: 44, y: 34}
+  showNumericValues: 1
+--- !u!114 &1270969279
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1270969273}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6001c7e83d1391b4abe6ffa6730cf26f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DayTimeHudController
+  currentDay: 1
+  totalDays: 10
+  normalizedDayProgress: 0.08
+  panelBackgroundSprite: {fileID: 832468610499591867, guid: 97557862975d89043aca394e8d9070c9, type: 3}
+  panelSize: {x: 340, y: 112}
+  topLeftOffset: {x: 24, y: -24}
+  safeMargin: {x: 44, y: 34}
+  enableDebugKeys: 1
+  debugTimeStep: 0.1
 --- !u!1001 &1284621404
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -13083,7 +13130,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 8cd37d586e4c5dc428d3c0a7be79d8c9, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EgyptianVillage.InteractableVillager
   displayName: Spice Seller
   labelHeight: 0.33346936
@@ -15219,7 +15266,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 46d2f2ed115b52f40830ad87748c4910, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EgyptianVillage.InteractableObject
   displayName: The Flood Ledger
   labelHeight: 0.82283247
@@ -15552,7 +15599,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 8cd37d586e4c5dc428d3c0a7be79d8c9, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EgyptianVillage.InteractableVillager
   displayName: Customer at the Well
   labelHeight: 0.33103892
@@ -16051,7 +16098,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 8cd37d586e4c5dc428d3c0a7be79d8c9, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EgyptianVillage.InteractableVillager
   displayName: West Lane Resident
   labelHeight: 0.33195034
@@ -16121,7 +16168,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 8cd37d586e4c5dc428d3c0a7be79d8c9, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EgyptianVillage.InteractableVillager
   displayName: Caravan Guide
   labelHeight: 0.33650738
@@ -16603,7 +16650,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: -4576572416653353392, guid: f84a7f855f0a7c14ba7862965f907d2e, type: 3}
+  m_Sprite: {fileID: 5833569714712435747, guid: f4b7dac5a6122aa479215f97aa662530, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -16674,11 +16721,16 @@ MonoBehaviour:
   m_GameObject: {fileID: 1711315572}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 16e4bc48d23adfd4bb38070a4a589b27, type: 3}
+  m_Script: {fileID: 11500000, guid: f5d6b7b0510bae0438b9ae3f9edace7a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DictionaryController
   dictionaryPanel: {fileID: 1139717007}
   toggleButton: {fileID: 1711315576}
+  drawCustomBackgroundSprite: {fileID: 5169550960920045468, guid: c5598c7f27742074ead29ce33778778f, type: 3}
+  dictionaryTabSprite: {fileID: -8429355062096285075, guid: 91170386bb8cb0f4885377afa9cba21d, type: 3}
+  drawTabSprite: {fileID: -5307298307754171686, guid: 961bafce5ada09a46ab7bcd82e3e1892, type: 3}
+  saveButtonSprite: {fileID: 7486701952039341578, guid: 3ac2e2737ff34b447844a634d54e44f5, type: 3}
+  discardButtonSprite: {fileID: 6139169257353794897, guid: 7e8b89794a6373a4abd1cfb357298998, type: 3}
 --- !u!1 &1715797470
 GameObject:
   m_ObjectHideFlags: 0
@@ -16726,7 +16778,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e27c37aedb13e5a42b2c13ea94861ae1, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EgyptianVillage.IndoorCutaway
   shell: {fileID: 220486187}
   cutawayMesh: {fileID: 4300000, guid: 8610af9d57eee21489bc2a6b16366ede, type: 2}
@@ -19899,6 +19951,7 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 1
   obstructionOpacity: 0.2
+  nearFadeDistance: 2.2
 --- !u!1001 &2020632596
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -20721,7 +20774,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 8cd37d586e4c5dc428d3c0a7be79d8c9, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EgyptianVillage.InteractableVillager
   displayName: Library Archivist
   labelHeight: 0.335596

@@ -11,6 +11,13 @@ public class DictionaryController : MonoBehaviour
     [SerializeField] private GameObject dictionaryPanel;
     [SerializeField] private Button toggleButton;
 
+    [Header("Custom UI Sprites")]
+    [SerializeField] private Sprite drawCustomBackgroundSprite;
+    [SerializeField] private Sprite dictionaryTabSprite;
+    [SerializeField] private Sprite drawTabSprite;
+    [SerializeField] private Sprite saveButtonSprite;
+    [SerializeField] private Sprite discardButtonSprite;
+
     private static DictionaryController openDictionary;
     private DictionaryPanelView view;
     private DictionaryStorage storage;
@@ -66,7 +73,17 @@ public class DictionaryController : MonoBehaviour
             var database = new GameObject($"VillageDictionaryStorage-{Guid.NewGuid():N}");
             database.transform.SetParent(transform, false);
             storage = database.AddComponent<DictionaryStorage>();
-            view = new DictionaryPanelView(panelRect, ShowTab);
+
+            var customSprites = new DictionaryPanelView.CustomSprites
+            {
+                drawBackground = drawCustomBackgroundSprite,
+                dictionaryTab = dictionaryTabSprite,
+                drawTab = drawTabSprite,
+                saveButton = saveButtonSprite,
+                discardButton = discardButtonSprite
+            };
+
+            view = new DictionaryPanelView(panelRect, ShowTab, customSprites);
             view.SaveDrawing.onClick.AddListener(SaveDrawing);
             view.DiscardDrawing.onClick.AddListener(DiscardDrawing);
             view.Sketch.Changed += UpdateDrawingButtons;
@@ -102,7 +119,6 @@ public class DictionaryController : MonoBehaviour
 
     private void FitPanel()
     {
-        // The tabs extend beyond the right edge of the original panel image.
         float scale = Mathf.Clamp01(Mathf.Min((parentRect.rect.width - 24) / (panelRect.rect.width + 42),
             (parentRect.rect.height - 24) / panelRect.rect.height));
         panelRect.localScale = originalScale * scale;
