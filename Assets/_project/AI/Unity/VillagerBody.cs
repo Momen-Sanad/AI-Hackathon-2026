@@ -26,6 +26,10 @@ namespace Thoth.AI.Game
         private const float ArrivedWithin = 0.06f;
         private const float EyeHeight = 1.5f;
 
+        // The player's agent has Unity's default, 50. Agents ignore those with a higher number when they avoid others.
+        private const int StandingPriority = 50;
+        private const int WalkingPriority = 60;
+
         private Animator animator;
         private NavMeshAgent agent;
         private Transform neck;
@@ -201,6 +205,8 @@ namespace Thoth.AI.Game
             }
             speed = Mathf.MoveTowards(speed, wanted, style.WalkAcceleration * Time.deltaTime);
             agent.speed = speed;
+            // A walking villager gives way. Otherwise they can push the player against a corner, who gets stuck there.
+            agent.avoidancePriority = goal.HasValue ? WalkingPriority : StandingPriority;
             return way;
         }
 
