@@ -38,6 +38,7 @@ namespace Thoth.AI.Game.Editor
             yield return CheckFading(world, player);
             yield return CheckLesson(world, meryt, player);
             yield return CheckSpreading(world, meryt, amennakht, player);
+            yield return CheckGaze(world, amennakht, player);
             yield return CheckDictionary();
             yield return CheckHud();
         }
@@ -121,6 +122,11 @@ namespace Thoth.AI.Game.Editor
         private static IEnumerator CheckLesson(AIWorld world, VillagerMind meryt, VillageInteractionUI player)
         {
             yield return WalkTo(world, player, BesideMeryt);
+            var head = meryt.GetComponent<Animator>().GetBoneTransform(HumanBodyBones.Head);
+            var toPlayer = Flat(player.transform.position - meryt.transform.position);
+            yield return Wait(1);
+            float gaze = Vector3.Angle(Flat(head.forward), toPlayer);
+            Require(gaze < 15, $"she looks at the player who came near, {gaze:0} degrees off");
             yield return Capture("2-arriving");
             yield return OpenPad(world, player, "Meryt");
             yield return Say(world, meryt, "water", 0.24, sure: false);
@@ -158,9 +164,21 @@ namespace Thoth.AI.Game.Editor
             double before = Chance(amennakht.Brain.Interpret(SeedGlyphs.Wave, around), "water");
             var home = meryt.transform.position;
 
+            var walk = new MotionWatch(meryt);
             yield return Press(Key.F5);
             Require(world.Spreading.IsRunning && !world.Pad.IsOpen, "F5 closes the pad and sends Meryt off");
-            yield return Until(() => meryt.Brain.Now.State == MindState.Teaching, 20, "Meryt reaches Amennakht");
+            for (float end = Time.time + 2; Time.time < end;)
+            {
+                walk.Look();
+                yield return null;
+            }
+            yield return Capture("5-walking");
+            yield return Until(() =>
+            {
+                walk.Look();
+                return meryt.Brain.Now.State == MindState.Teaching;
+            }, 20, "Meryt reaches Amennakht");
+            walk.RequireWalk();
             float apart = Flat(meryt.transform.position - amennakht.transform.position).magnitude;
             Require(apart > 1.2f && apart < 2.2f, $"they stand {apart:0.0} m apart");
             float hers = AngleTo(meryt, amennakht), his = AngleTo(amennakht, meryt);
@@ -191,6 +209,17 @@ namespace Thoth.AI.Game.Editor
             RequireLine(amennakht, SpeechEvent.Understood, "water");
             yield return Press(Key.Escape);
             yield return Until(() => Flat(meryt.transform.position - home).magnitude < 0.3f, 10, "Meryt is back at the well");
+        }
+
+        /// <summary>A villager follows a player who passes in front of them with the head, and stands as before.</summary>
+        private static IEnumerator CheckGaze(AIWorld world, VillagerMind amennakht, VillageInteractionUI player)
+        {
+            yield return WalkTo(world, player, new Vector3(5.6f, 0, -0.3f));
+            yield return Wait(1);
+            var toPlayer = Flat(player.transform.position - amennakht.transform.position);
+            var head = amennakht.GetComponent<Animator>().GetBoneTransform(HumanBodyBones.Head);
+            float body = Vector3.Angle(amennakht.Facing, toPlayer), gaze = Vector3.Angle(Flat(head.forward), toPlayer);
+            Require(body > 20 && gaze < 15, $"Amennakht's head follows the player, {gaze:0} degrees off, his body {body:0}");
         }
 
         /// <summary>Rana's dictionary shows the word, and a drawing can still be added by hand.</summary>

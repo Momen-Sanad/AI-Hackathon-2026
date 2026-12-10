@@ -11,7 +11,7 @@ using static Thoth.AI.Game.Editor.SceneParts;
 namespace Thoth.AI.Game.Editor
 {
     /// <summary>
-    /// Adds the AI to the village scene. It only adds things and changes the two villagers, so it can run again on a
+    /// Adds the AI to the village scene. It only adds things and replaces two villagers, so it can run again on a
     /// newer version of the scene. Everything it adds is in one object, "Thoth AI", except the mark on the well.
     /// </summary>
     public static class VillageMenu
@@ -41,8 +41,8 @@ namespace Thoth.AI.Game.Editor
 
             AddProps(Thing("Things to talk about", root, Vector3.zero));
 
-            SetUpVillager("Customer at the Well", "Meryt", "meryt");
-            var amennakht = SetUpVillager("Spice Seller", "Amennakht", "amennakht");
+            ReplaceVillager("Customer at the Well", VillagerMenu.Meryt);
+            var amennakht = ReplaceVillager("Spice Seller", VillagerMenu.Amennakht);
             // The lantern west of the stall is in the way of somebody who stands right beside the spice seller.
             Set(amennakht, "meetingPlace", Thing("Beside the spice seller", root, new Vector3(2.75f, 0, 0.75f)));
 
@@ -63,7 +63,7 @@ namespace Thoth.AI.Game.Editor
             Obstacle(Bread(parent, new Vector3(5.6f, 0, 1.1f)));
             Obstacle(EmptyBowl(parent, new Vector3(0.5f, 0, 1.4f)));
             Obstacle(RowOfJars(parent, new Vector3(1.1f, 0, 3.2f), 0.75f));
-            Obstacle(SunShrine(parent, new Vector3(-0.8f, 0, 2.4f)));
+            Obstacle(SunShrine(parent, new Vector3(-0.3f, 0, 2.4f)));
         }
 
         /// <summary>Villagers and the player walk around it. The team's baked NavMesh stays as it is.</summary>
@@ -77,33 +77,20 @@ namespace Thoth.AI.Game.Editor
             obstacle.carving = true;
         }
 
-        private static VillagerMind SetUpVillager(string sceneName, string shownName, string id)
+        /// <summary>Puts a villager who can move in the place of the team's model, with the same name.</summary>
+        private static VillagerMind ReplaceVillager(string sceneName, string prefab)
         {
-            var villager = Find(sceneName);
-            if (villager.TryGetComponent<VillagerMind>(out var mind))
-                return mind;
-
-            // The model is scaled up more than nine times, and the agent's size with it. Its pivot is at the neck.
-            float scale = villager.transform.lossyScale.y;
-            var agent = villager.AddComponent<NavMeshAgent>();
-            agent.radius = 0.35f / scale;
-            agent.height = 1.8f / scale;
-            agent.baseOffset = villager.transform.position.y / scale;
-            agent.acceleration = 12;
-
-            mind = villager.AddComponent<VillagerMind>();
-            Set(mind, "villagerId", id);
-            Set(mind, "overlayHeight", 0.7f);
-            Set(mind, "modelYaw", 180f);
-
-            var label = villager.GetComponentInChildren<InteractableVillager>();
-            var interaction = label.gameObject;
-            float labelHeight = new SerializedObject(label).FindProperty("labelHeight").floatValue;
-            UnityEngine.Object.DestroyImmediate(label);
-            var teachable = interaction.AddComponent<TeachableVillager>();
-            Set(teachable, "displayName", shownName);
-            Set(teachable, "labelHeight", labelHeight);
-            return mind;
+            var old = Find(sceneName).transform;
+            // The team's model looks backwards along its own forward axis.
+            bool isOurs = PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(old) == prefab;
+            float yaw = old.eulerAngles.y + (isOurs ? 0 : 180);
+            Debug.Log($"[Village] {sceneName} {(isOurs ? "stays" : "becomes")} {prefab}, facing {yaw:0} degrees");
+            var villager = (GameObject)PrefabUtility.InstantiatePrefab(Load<GameObject>(prefab), old.parent);
+            villager.name = sceneName;
+            villager.transform.SetPositionAndRotation(new Vector3(old.position.x, 0, old.position.z), Quaternion.Euler(0, yaw, 0));
+            villager.transform.SetSiblingIndex(old.GetSiblingIndex());
+            UnityEngine.Object.DestroyImmediate(old.gameObject);
+            return villager.GetComponent<VillagerMind>();
         }
 
         private static GameObject Find(string name) =>

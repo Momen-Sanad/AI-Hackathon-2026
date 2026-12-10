@@ -8,7 +8,7 @@ The player draws signs, and each villager learns what they mean. Villagers then 
             Core: plain C#, no Unity, no network, tested          Unity: shows what the core decides
             ------------------------------------------------      ----------------------------------------
 drawing --> PDollarRecognizer          which sign is it?      <-- SpeakPad, IStrokeSource (the team's pads)
-        --> VillagerBrain              the conversation       --> VillagerMind (body), MindOverlay (bars)
+        --> VillagerBrain              the conversation       --> VillagerMind, VillagerBody, MindOverlay
               Lexicon                  what they remember
               Pragmatics               what is in view        <-- ConceptObject (things a sign can mean)
         --> VillagerLines, ArabicText  what they say          --> SpeechBubble
@@ -84,7 +84,7 @@ lessons.
 ## Phase 3: seeing a villager think
 
 ```
-TeachableVillager  ->  SpeakPad  ->  PDollarRecognizer  ->  VillagerBrain  ->  VillagerMind (moves the body)
+TeachableVillager  ->  SpeakPad  ->  PDollarRecognizer  ->  VillagerBrain  ->  VillagerMind  ->  VillagerBody (walks)
  (name label)         (drawing)       (which sign?)        (which meaning?)  ->  MindOverlay (shows the bars)
 ```
 
@@ -93,8 +93,7 @@ TeachableVillager  ->  SpeakPad  ->  PDollarRecognizer  ->  VillagerBrain  ->  V
   `AIWorld` to draw on `DictionarySketch` instead. An invisible sheet behind the pad stops click-to-walk and camera
   moves. A click on that sheet points at the nearest thing.
 - **`ConceptObject`**: put it on anything a sign can refer to, with an ID from the `objects` lists in `concepts.json`.
-- **`VillagerMind`**: turns, thinks for 0.6 seconds, then looks at the thing. When sure, the villager walks to it, if they
-  have a `NavMeshAgent`.
+- **`VillagerMind`**: turns, thinks for 0.6 seconds, then looks at the thing. When sure, the villager walks to it.
 - **`MindOverlay`**: the top three meanings. Grey is below 65%, amber from 65%, gold from 80%.
 
 When a word is understood, the drawing goes into the team's dictionary. It also becomes an extra example for the
@@ -195,9 +194,10 @@ On the recognizer bench:
 
 The same keys work in `EgyptianVillage.unity`, except F7 and F8.
 
-The **Thoth AI** menu can rebuild AITest, add the AI to the village, or reset the recorded examples. `AITestSmoke.Run`
+The **Thoth AI** menu can rebuild AITest and the villagers, add the AI to the village, or reset the recorded examples. `AITestSmoke.Run`
 and `VillageSmoke.Run` play the whole demo by themselves in batch mode and save pictures in `Logs/`. The village check
-also tries walking, the camera, fading houses, the other villagers, the dictionary and the HUD.
+also tries walking, the camera, fading houses, the other villagers, the dictionary and the HUD. Both measure how Meryt
+walks: her speed, whether she turns first, and whether her feet slide.
 
 ## The AI in EgyptianVillage.unity
 
@@ -212,8 +212,9 @@ village and the scene conflicts, take their version and run the menu on it.
 | Meryt | `Customer at the Well` |
 | Amennakht | `Spice Seller` |
 
-- **Both villagers** got a `VillagerMind`, a `NavMeshAgent`, and a `TeachableVillager` in place of
-  `InteractableVillager`. Their old dialogue texts are therefore gone from the scene. The other villagers are unchanged.
+- **Both villagers** are prefabs now, at the same places and with the same names as before. They have a
+  `TeachableVillager` in place of `InteractableVillager`, so their old dialogue texts are gone from the scene. The other
+  villagers are unchanged.
 - **The new things are more than 3 m from Meryt.** Only the well is near enough to change her first guess. The player
   points at the others by clicking them while the pad is open.
 - **The things carve the NavMesh while the game runs** (`NavMeshObstacle`), so the baked NavMesh did not change.
@@ -221,6 +222,26 @@ village and the scene conflicts, take their version and run the menu on it.
   moving.
 - **Panels stay on the screen.** Without room above a villager they go beside them.
 - `DayTimeHudController` uses `T` and `N` in this scene. The AI does not.
+
+## How Meryt and Amennakht move
+
+Their model, `BODY_low_UVd.fbx`, has no bones. **Thoth AI > Rebuild the villagers** gives it a humanoid skeleton and skin
+weights inside Unity and saves the two prefabs in `Villagers/`. So they still look like the other villagers, but they
+can use the player's animations.
+
+- **`VillagerRig`** (editor) places the joints, weights the skin and makes the avatar. It also dresses them: Meryt in a
+  white linen dress and a wig, Amennakht in a blue kilt. `Meryt Face.png` is a copy of the team's texture without the
+  beard.
+- **`VillagerBody`** drives the player's own Animator controller, unchanged, from the speed of the `NavMeshAgent`, as
+  `VillageClickMovement` does. It also:
+  - turns on the spot before walking off, and stops before turning to somebody
+  - speeds up and slows down at `walkAcceleration`, up to `walkSpeed`
+  - sets the pace of the steps from the real speed, so the feet do not slide
+  - turns the head to a player within `noticeRadius`, and the whole body if the player is behind
+  - adds breathing at an uneven pace, slow swaying and a glance aside now and then
+- The numbers are in `tuning.json` under `presentation`.
+- Villagers make no footstep sounds: the animation events of the walk are switched off for them.
+- After **Rebuild the villagers**, look at both scenes. They use the prefabs, so nothing else has to be done.
 
 ## Later: using Rana's HUD
 

@@ -50,12 +50,14 @@
     "goldFrom": 0.8,
     "nearbyRadius": 3.0,
     "pointRadius": 1.0,
-    "turnDegreesPerSecond": 300,
-    "walkSpeed": 1.6,
+    "turnDegreesPerSecond": 220,
+    "walkSpeed": 1.3,
+    "walkAcceleration": 1.6,
     "stopDistance": 1.5,
     "meetDistance": 1.7,
     "lessonSeconds": 2.2,
-    "bobHeight": 0.05,
+    "noticeRadius": 4.0,
+    "headTurnDegrees": 65,
     "headTiltDegrees": 14
   },
   "handNoise": {

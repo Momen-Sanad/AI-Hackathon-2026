@@ -20,12 +20,7 @@ namespace Thoth.AI.Game.Editor
         public const string ScenePath = "Assets/Scenes/AITest.unity";
         private const string TemplatesPath = "Assets/_project/AI/Data/Resources/ThothAI/glyph_templates.json";
         private const string NavMeshPath = "Assets/_project/AI/Data/AITestNavMesh.asset";
-        private const string Villager = "Assets/_project/Assets/3d/egyptian-character-low-poly/source/BODY_low_UVd.fbx";
         private const string Player = "Assets/Starter Assets/Runtime/ThirdPersonController/Prefabs/PlayerArmature.prefab";
-
-        // The size and height the villagers have in the village scene.
-        private const float VillagerScale = 9.462392f;
-        private const float VillagerPivotHeight = 1.511705f;
 
         [MenuItem("Thoth AI/Rebuild AITest scene")]
         public static void BuildScene()
@@ -52,8 +47,8 @@ namespace Thoth.AI.Game.Editor
             var world = new GameObject("AI World").AddComponent<AIWorld>();
             Set(world, "viewCamera", camera);
             Set(world, "arabicFont", Load<Font>("Assets/_project/AI/Fonts/NotoNaskhArabic-Regular.ttf"));
-            BuildVillager("Meryt", "meryt", new Vector3(0, 0, 0.4f));
-            BuildVillager("Amennakht", "amennakht", new Vector3(3.0f, 0, -4.2f), "Library Lapis.mat");
+            AddVillager(VillagerMenu.Meryt, new Vector3(0, 0, 0.4f));
+            AddVillager(VillagerMenu.Amennakht, new Vector3(3.0f, 0, -4.2f));
             BuildPlayer(camera, new Vector3(-4, 0, -2.5f));
             new GameObject("Recognizer Bench", typeof(RecognizerBench));
             new GameObject("Debug Hotkeys", typeof(AIDebugHotkeys));
@@ -126,44 +121,9 @@ namespace Thoth.AI.Game.Editor
             AssetDatabase.CreateAsset(surface.navMeshData, NavMeshPath);
         }
 
-        private static void BuildVillager(string name, string id, Vector3 position, string skirt = null)
-        {
-            var root = new GameObject(name);
-            root.transform.SetPositionAndRotation(position, Quaternion.Euler(0, 180, 0));
-            var model = (GameObject)PrefabUtility.InstantiatePrefab(Load<GameObject>(Villager), root.transform);
-            model.transform.localPosition = Vector3.up * VillagerPivotHeight;
-            model.transform.localScale = Vector3.one * VillagerScale;
-            // The model looks backwards along its own forward axis.
-            model.transform.localRotation = Quaternion.Euler(0, 180, 0);
-            var head = model.GetComponentsInChildren<Transform>().First(part => part.name == "Head");
-            Debug.Log($"[AITest] villager bounds {Bounds(model)}, parts " + string.Join(", ", model
-                .GetComponentsInChildren<Renderer>().Select(part => $"{part.name} {part.bounds} {part.sharedMaterial}")));
-            head.GetComponentInChildren<Renderer>().sharedMaterial = Load<Material>(Materials + "Villager Face.mat");
-            // Another colour of cloth tells the villagers apart.
-            if (skirt != null)
-                foreach (var cloth in model.GetComponentsInChildren<Renderer>().Where(part => part.name is "Skirt" or "pCube1"))
-                    cloth.sharedMaterial = Load<Material>(Materials + skirt);
-
-            var agent = root.AddComponent<NavMeshAgent>();
-            agent.radius = 0.35f;
-            agent.height = 1.8f;
-            agent.acceleration = 12;
-
-            var mind = root.AddComponent<VillagerMind>();
-            Set(mind, "villagerId", id);
-            Set(mind, "body", model.transform);
-            Set(mind, "head", head);
-
-            // The name label sits below the feet, so it covers neither the villager nor the mind panel.
-            var interaction = new GameObject("Interaction");
-            interaction.transform.SetParent(root.transform, false);
-            interaction.transform.localPosition = Vector3.down * 0.5f;
-            interaction.AddComponent<SphereCollider>().isTrigger = true;
-            interaction.GetComponent<SphereCollider>().radius = 1.7f;
-            var teachable = interaction.AddComponent<TeachableVillager>();
-            Set(teachable, "displayName", name);
-            Set(teachable, "labelHeight", 0f);
-        }
+        private static void AddVillager(string prefab, Vector3 position) =>
+            ((GameObject)PrefabUtility.InstantiatePrefab(Load<GameObject>(prefab))).transform
+                .SetPositionAndRotation(position, Quaternion.Euler(0, 180, 0));
 
         private static void BuildPlayer(Camera camera, Vector3 position)
         {
