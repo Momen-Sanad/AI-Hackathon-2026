@@ -241,6 +241,11 @@ public class DictionaryController : MonoBehaviour
         view.AddEntry(entry, SaveTranslation);
     }
 
+    internal void AddExternal(DictionaryDrawing entry)
+    {
+        if (loaded) AddEntry(entry);
+    }
+
     private void OnDestroy()
     {
         if (openDictionary == this)

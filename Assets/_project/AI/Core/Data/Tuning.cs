@@ -11,6 +11,7 @@ namespace Thoth.AI
         public LexiconTuning Lexicon { get; }
         public PragmaticsTuning Pragmatics { get; }
         public BrainTuning Brain { get; }
+        public PresentationTuning Presentation { get; }
         public HandNoiseTuning HandNoise { get; }
         public SimulationTuning Simulation { get; }
 
@@ -21,6 +22,7 @@ namespace Thoth.AI
             Lexicon = new LexiconTuning(json["lexicon"]);
             Pragmatics = new PragmaticsTuning(json["pragmatics"]);
             Brain = new BrainTuning(json["brain"]);
+            Presentation = new PresentationTuning(json["presentation"]);
             HandNoise = new HandNoiseTuning(json["handNoise"]);
             Simulation = new SimulationTuning(json["simulation"]);
         }
@@ -36,6 +38,8 @@ namespace Thoth.AI
         public IReadOnlyList<double> RotationSearchDegrees { get; }
         public double NewGlyphThreshold { get; }
         public double ConfidentThreshold { get; }
+        /// <summary>How many of the player's own drawings are kept for each sign. The oldest is dropped.</summary>
+        public int MaxLearnedExamples { get; }
 
         internal RecognizerTuning(JsonValue json)
         {
@@ -45,9 +49,10 @@ namespace Thoth.AI
             RotationSearchDegrees = json["rotationSearchDegrees"].Items.Select(item => item.AsDouble()).ToList();
             NewGlyphThreshold = json["newGlyphThreshold"].AsDouble();
             ConfidentThreshold = json["confidentThreshold"].AsDouble();
+            MaxLearnedExamples = json["maxLearnedExamples"].AsInt();
 
             if (SampleCount < 2 || Epsilon < 0 || Epsilon > 1 || DistanceScale <= 0
-                || RotationSearchDegrees.Count == 0 || NewGlyphThreshold > ConfidentThreshold)
+                || RotationSearchDegrees.Count == 0 || MaxLearnedExamples < 0 || NewGlyphThreshold > ConfidentThreshold)
                 throw new AIDataException("tuning.recognizer has a value out of range.");
         }
     }
@@ -110,6 +115,42 @@ namespace Thoth.AI
             MaxTries = json["maxTries"].AsInt();
             if (MaxTries < 1)
                 throw new AIDataException("tuning.brain.maxTries must be at least 1.");
+        }
+    }
+
+    /// <summary>How the game shows what the core decided. Distances are in metres.</summary>
+    public sealed class PresentationTuning
+    {
+        public float ThinkSeconds { get; }
+        public float BarSeconds { get; }
+        public int TopBeliefs { get; }
+        public double AmberFrom { get; }
+        public double GoldFrom { get; }
+        public float NearbyRadius { get; }
+        /// <summary>How close to a thing a click must pass to count as pointing at it.</summary>
+        public float PointRadius { get; }
+        public float TurnDegreesPerSecond { get; }
+        public float WalkSpeed { get; }
+        public float StopDistance { get; }
+        public float BobHeight { get; }
+        public float HeadTiltDegrees { get; }
+
+        internal PresentationTuning(JsonValue json)
+        {
+            ThinkSeconds = (float)json["thinkSeconds"].AsDouble();
+            BarSeconds = (float)json["barSeconds"].AsDouble();
+            TopBeliefs = json["topBeliefs"].AsInt();
+            AmberFrom = json["amberFrom"].AsDouble();
+            GoldFrom = json["goldFrom"].AsDouble();
+            NearbyRadius = (float)json["nearbyRadius"].AsDouble();
+            PointRadius = (float)json["pointRadius"].AsDouble();
+            TurnDegreesPerSecond = (float)json["turnDegreesPerSecond"].AsDouble();
+            WalkSpeed = (float)json["walkSpeed"].AsDouble();
+            StopDistance = (float)json["stopDistance"].AsDouble();
+            BobHeight = (float)json["bobHeight"].AsDouble();
+            HeadTiltDegrees = (float)json["headTiltDegrees"].AsDouble();
+            if (BarSeconds <= 0 || TopBeliefs < 1 || TurnDegreesPerSecond <= 0 || WalkSpeed <= 0)
+                throw new AIDataException("tuning.presentation has a value out of range.");
         }
     }
 

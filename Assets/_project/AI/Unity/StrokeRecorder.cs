@@ -27,6 +27,12 @@ namespace Thoth.AI.Game
         public IReadOnlyList<IReadOnlyList<Point>> Strokes => strokes;
         public event Action Changed;
 
+        public bool Locked
+        {
+            get => sketch.Locked;
+            set => sketch.Locked = value;
+        }
+
         private void Awake()
         {
             sketch = GetComponent<DictionarySketch>();

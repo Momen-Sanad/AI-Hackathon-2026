@@ -9,7 +9,7 @@ using UnityEngine.UI;
 namespace Thoth.AI.Game
 {
     /// <summary>
-    /// AITest only: draw on the left and see the recognizer's live scores on the right. It also records new
+    /// AITest only, opened with F7: draw on the left and see the recognizer's live scores on the right. It also records new
     /// templates into glyph_templates.json (Editor only). It builds its own UI, like the team's other panels.
     /// </summary>
     public sealed class RecognizerBench : MonoBehaviour
@@ -31,6 +31,13 @@ namespace Thoth.AI.Game
         private int chosen;
 
         public Canvas Canvas { get; private set; }
+
+        public bool IsOpen
+        {
+            get => Canvas.gameObject.activeSelf;
+            set => Canvas.gameObject.SetActive(value);
+        }
+
         public IStrokeSource Source => recorder;
         public GameObject DrawingPaper => recorder.gameObject;
         public string Verdict => verdict.text;
@@ -43,6 +50,7 @@ namespace Thoth.AI.Game
             BuildUI();
             recorder.Changed += ShowScores;
             ShowScores();
+            IsOpen = false;
         }
 
         private void OnDestroy()
@@ -54,6 +62,10 @@ namespace Thoth.AI.Game
         private void Update()
         {
             if (Keyboard.current is not { } keys)
+                return;
+            if (keys.f7Key.wasPressedThisFrame)
+                IsOpen = !IsOpen;
+            if (!IsOpen)
                 return;
             if (keys.enterKey.wasPressedThisFrame)
                 Speak();
@@ -140,12 +152,16 @@ namespace Thoth.AI.Game
             Canvas = new GameObject("Recognizer Bench UI").AddComponent<Canvas>();
             Canvas.transform.SetParent(transform, false);
             Canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            Canvas.sortingOrder = 30;
             var scaler = Canvas.gameObject.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1600, 900);
             scaler.matchWidthOrHeight = 0.5f;
             Canvas.gameObject.AddComponent<GraphicRaycaster>();
 
+            // Covers the village and catches its clicks.
+            Rect("Background", Canvas.transform, Vector2.zero, Vector2.one).gameObject.AddComponent<Image>().color =
+                new Color(0.24f, 0.17f, 0.12f);
             var sheet = Rect("Drawing paper", Canvas.transform, new Vector2(0.04f, 0.16f), new Vector2(0.48f, 0.90f));
             sheet.gameObject.AddComponent<RawImage>();
             sheet.gameObject.AddComponent<DictionarySketch>();

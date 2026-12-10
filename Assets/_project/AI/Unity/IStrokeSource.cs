@@ -15,6 +15,9 @@ namespace Thoth.AI.Game
         /// <summary>A stroke was finished, or the paper was cleared.</summary>
         event Action Changed;
 
+        /// <summary>While true the player cannot draw. The drawing stays visible.</summary>
+        bool Locked { get; set; }
+
         void Clear();
     }
 }

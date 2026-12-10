@@ -171,6 +171,23 @@ namespace Thoth.AI.Tests
         }
 
         [Test]
+        public void AdaptsToThePlayersHandButKeepsTheOriginals()
+        {
+            // A tall, narrow loaf that the templates only half recognise.
+            var loaf = new[] { Line(0, 0, 8, 60, 25, 82, 42, 60, 50, 0, 0, 0) };
+            double before = Score(loaf, SeedGlyphs.Dome);
+            recognizer.Learn(SeedGlyphs.Dome, loaf);
+            Assert.That(Score(loaf, SeedGlyphs.Dome), Is.GreaterThan(before).And.GreaterThan(0.999));
+
+            var hand = new HandNoise(tuning.HandNoise, 2);
+            for (int i = 0; i < tuning.Recognizer.MaxLearnedExamples; i++)
+                recognizer.Learn(SeedGlyphs.Dome, hand.Redraw(Seed(SeedGlyphs.Dome).Drawings[0]));
+            Assert.That(Score(loaf, SeedGlyphs.Dome), Is.LessThan(0.999), "the oldest learned drawing is dropped");
+            foreach (var original in Seed(SeedGlyphs.Dome).Drawings)
+                Assert.That(Score(original, SeedGlyphs.Dome), Is.GreaterThan(0.999));
+        }
+
+        [Test]
         public void RecognizeNeverLearns()
         {
             recognizer.Recognize(new HandNoise(tuning.HandNoise, 3).Scribble(12));
@@ -217,6 +234,9 @@ namespace Thoth.AI.Tests
             var kept = StrokeClip.Inside(drawing, 0, 0, 100, 100);
             Assert.That(kept.Select(stroke => stroke.Count), Is.EqualTo(new[] { 2, 1, 1 }));
         }
+
+        private double Score(Drawing drawing, string id) =>
+            recognizer.Recognize(drawing).Single(result => result.GlyphId == id).Score;
 
         private GlyphTemplates Seed(string id) => templates.Single(glyph => glyph.Id == id);
 
