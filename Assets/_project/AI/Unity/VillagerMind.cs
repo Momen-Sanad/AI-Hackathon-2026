@@ -8,7 +8,8 @@ namespace Thoth.AI.Game
 {
     /// <summary>
     /// The body around a <see cref="VillagerBrain"/>: turns to the player, thinks for a moment, then looks at or
-    /// walks to the thing the villager believes the sign means. Without a NavMeshAgent the villager only turns.
+    /// walks to the thing the villager believes the sign means. Without a NavMeshAgent the villager glides there in a
+    /// straight line.
     /// </summary>
     public sealed class VillagerMind : MonoBehaviour
     {
@@ -22,6 +23,8 @@ namespace Thoth.AI.Game
         [SerializeField] private float overlayHeight = 2.2f;
         [Tooltip("Degrees between this object's forward axis and the way the model looks.")]
         [SerializeField] private float modelYaw;
+
+        private const float ArrivedWithin = 0.15f;
 
         private AIWorld world;
         private NavMeshAgent agent;
@@ -38,6 +41,7 @@ namespace Thoth.AI.Game
         private Vector3 neck;
         private float tilt;
         private float stride;
+        private Vector3? goal;
 
         public VillagerBrain Brain { get; private set; }
         internal MindOverlay Overlay { get; private set; }
@@ -132,10 +136,10 @@ namespace Thoth.AI.Game
             // A confident villager already said so while walking there.
             if (!wasConfident)
                 Say(guess, SpeechEvent.Understood);
-            world.WordUnderstood(glyph, guess, drawing);
+            world.WordUnderstood(this, glyph, guess, drawing);
         }
 
-        private void Say(string conceptId, SpeechEvent moment) =>
+        internal void Say(string conceptId, SpeechEvent moment) =>
             Bubble.Say(world.Lines.Pick(Brain.Profile.Id, conceptId, moment));
 
         /// <summary>The player closed the pad. The villager goes back to their place.</summary>
@@ -153,8 +157,25 @@ namespace Thoth.AI.Game
                 StopCoroutine(acting);
             acting = null;
             marker.Show(null, UIKit.Gold);
+            goal = null;
             if (CanWalk)
                 agent.ResetPath();
+        }
+
+        internal void LookAt(Transform target) => lookAt = target;
+
+        /// <summary>Walks up to another villager and faces them. They stand side by side on screen.</summary>
+        internal IEnumerator Visit(Transform other)
+        {
+            Stop();
+            var style = world.Tuning.Presentation;
+            var across = world.View.transform.right;
+            across.y = 0;
+            across.Normalize();
+            float side = Vector3.Dot(transform.position - other.position, across) > 0 ? 1 : -1;
+            yield return Walk(other.position + across * (side * style.MeetDistance), 0);
+            lookAt = other;
+            yield return Turn();
         }
 
         private IEnumerator Think()
@@ -166,7 +187,6 @@ namespace Thoth.AI.Game
 
         private IEnumerator ShowGuess()
         {
-            var style = world.Tuning.Presentation;
             bool confident = Brain.Now.IsConfident;
             Say(Brain.Now.Guess, confident ? SpeechEvent.Understood : SpeechEvent.Asking);
             var thing = world.FindObject(Brain.Now.Guess, transform.position);
@@ -174,16 +194,9 @@ namespace Thoth.AI.Game
             {
                 lookAt = thing.transform;
                 marker.Show(thing, confident ? UIKit.Gold : UIKit.Paper);
-                float distance = Vector3.Distance(transform.position, thing.transform.position);
-                if (confident && WalkTo(thing.transform.position, style.StopDistance))
-                {
-                    // The limit only matters if something blocks the way.
-                    float giveUp = Time.time + 2 * distance / style.WalkSpeed + 1;
-                    while (Time.time < giveUp && (agent.pathPending || agent.remainingDistance > agent.stoppingDistance))
-                        yield return null;
-                }
-                for (float waited = 0; waited < 1 && Vector3.Angle(Facing, Towards(lookAt.position)) > 5; waited += Time.deltaTime)
-                    yield return null;
+                if (confident)
+                    yield return Walk(thing.transform.position, world.Tuning.Presentation.StopDistance);
+                yield return Turn();
             }
             acting = null;
             Brain.WaitForAnswer();
@@ -191,31 +204,83 @@ namespace Thoth.AI.Game
 
         private bool CanWalk => agent && agent.isActiveAndEnabled && agent.isOnNavMesh;
 
-        private bool WalkTo(Vector3 place, float stopDistance)
+        /// <summary>Starts walking until the place is a given distance away.</summary>
+        private void WalkTo(Vector3 place, float stopDistance)
         {
-            if (!CanWalk || !NavMesh.SamplePosition(place, out var ground, 3, agent.areaMask))
-                return false;
-            agent.stoppingDistance = stopDistance;
-            return agent.SetDestination(ground.position);
+            goal = null;
+            var way = FlatWay(place);
+            if (way.magnitude <= Mathf.Max(stopDistance, ArrivedWithin))
+                return;
+            var target = transform.position + way - way.normalized * stopDistance;
+            if (CanWalk)
+            {
+                // The villager's own pivot can be above the ground.
+                target.y = agent.nextPosition.y;
+                if (!NavMesh.SamplePosition(target, out var ground, 2, agent.areaMask))
+                    return;
+                target = ground.position;
+                agent.SetDestination(target);
+            }
+            goal = target;
+        }
+
+        // The agent's own remainingDistance is 0 for a moment after a new destination, so measure it here.
+        private bool IsUnderway => goal.HasValue && FlatWay(goal.Value).magnitude > ArrivedWithin;
+
+        private IEnumerator Walk(Vector3 place, float stopDistance)
+        {
+            // The agent ignores a new destination in the same frame as a reset.
+            yield return null;
+            WalkTo(place, stopDistance);
+            // The limit only matters if something blocks the way.
+            float giveUp = Time.time + 2 * FlatWay(place).magnitude / world.Tuning.Presentation.WalkSpeed + 1;
+            while (Time.time < giveUp && IsUnderway)
+                yield return null;
+            // Stop at once: a villager who still drifts faces the way they move, not the one they came to see.
+            goal = null;
+            if (CanWalk)
+            {
+                agent.ResetPath();
+                agent.velocity = Vector3.zero;
+            }
+        }
+
+        private IEnumerator Turn()
+        {
+            for (float waited = 0; waited < 1 && Vector3.Angle(Facing, Towards(lookAt.position)) > 5; waited += Time.deltaTime)
+                yield return null;
         }
 
         private Vector3 Facing => Quaternion.Euler(0, modelYaw, 0) * transform.forward;
 
+        private Vector3 FlatWay(Vector3 place)
+        {
+            var way = place - transform.position;
+            way.y = 0;
+            return way;
+        }
+
+        /// <summary>The direction to a place, or straight ahead when already there.</summary>
         private Vector3 Towards(Vector3 place)
         {
-            var direction = place - transform.position;
-            direction.y = 0;
+            var direction = FlatWay(place);
             return direction.sqrMagnitude > 0.0001f ? direction : Facing;
         }
 
         private void Update()
         {
             var style = world.Tuning.Presentation;
-            bool walking = CanWalk && agent.velocity.sqrMagnitude > 0.04f;
+            var velocity = CanWalk ? agent.velocity : Vector3.zero;
+            if (!CanWalk && IsUnderway)
+            {
+                velocity = FlatWay(goal.Value).normalized * style.WalkSpeed;
+                transform.position += velocity * Time.deltaTime;
+            }
+            bool walking = velocity.sqrMagnitude > 0.04f;
 
-            var goal = walking ? RotationFacing(agent.velocity)
+            var rotation = walking ? RotationFacing(velocity)
                 : lookAt ? RotationFacing(Towards(lookAt.position)) : homeRotation;
-            transform.rotation = Quaternion.RotateTowards(transform.rotation, goal,
+            transform.rotation = Quaternion.RotateTowards(transform.rotation, rotation,
                 style.TurnDegreesPerSecond * Time.deltaTime);
 
             if (body)

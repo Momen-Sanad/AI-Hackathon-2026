@@ -60,6 +60,7 @@ namespace Thoth.AI.Game
         {
             if (villager)
                 Close();
+            world.Spreading.Cancel();
             villager = mind;
             player = from;
             villager.Brain.Changed += Follow;

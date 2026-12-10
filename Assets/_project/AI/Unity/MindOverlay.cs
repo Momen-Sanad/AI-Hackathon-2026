@@ -18,6 +18,8 @@ namespace Thoth.AI.Game
         private const float HeaderHeight = 48;
         private const float CardWidth = 170;
 
+        private static readonly List<MindOverlay> All = new();
+
         private readonly List<(GameObject row, TMP_Text name, Image bar, TMP_Text percent)> rows = new();
         private readonly Dictionary<string, double> from = new();
         private readonly Dictionary<string, double> shown = new();
@@ -26,6 +28,7 @@ namespace Thoth.AI.Game
         private Transform villager;
         private float height;
         private float tall;
+        private float shift;
         private Canvas canvas;
         private TMP_Text title;
         private GameObject card;
@@ -33,8 +36,11 @@ namespace Thoth.AI.Game
         private TMP_Text cardText;
         private float changedAt = float.NegativeInfinity;
 
+        /// <summary>Sits on top of this panel.</summary>
+        public SpeechBubble Bubble { get; set; }
         /// <summary>The middle of the panel's lower edge, in the world.</summary>
-        public Vector3 Anchor => villager.position + Vector3.up * height;
+        public Vector3 Anchor => AboveHead + world.View.transform.right * shift;
+        private Vector3 AboveHead => villager.position + Vector3.up * height;
         /// <summary>The panel's height in metres, or 0 while it is hidden.</summary>
         public float VisibleHeight => IsVisible ? ((RectTransform)canvas.transform).sizeDelta.y * MetresPerPixel : 0;
         public bool IsVisible => canvas.gameObject.activeSelf;
@@ -69,6 +75,9 @@ namespace Thoth.AI.Game
             UIKit.Fill(FromTop(UIKit.Box("Edge", canvas.transform, 0, -4, Width, 4)), UIKit.Gold);
             title = UIKit.Text(FromTop(UIKit.Box("State", canvas.transform, 14, -HeaderHeight, Width - 28,
                 HeaderHeight - 6)), 25, UIKit.Paper, TextAlignmentOptions.MidlineLeft);
+            title.enableAutoSizing = true;
+            title.fontSizeMin = 14;
+            title.fontSizeMax = 25;
 
             for (int i = 0; i < count; i++)
             {
@@ -119,13 +128,22 @@ namespace Thoth.AI.Game
                 MindState.Guessing or MindState.AwaitingConfirm => now.IsConfident ? "I know this!" : "?",
                 MindState.Understood => "understood",
                 MindState.Confused => "confused",
+                MindState.Teaching => "teaching",
+                MindState.Watching => "watching",
+                MindState.Learned => "learned it",
                 _ => ""
             };
             title.text = mood.Length == 0 ? $"<b>{brain.Profile.Name}</b>" : $"<b>{brain.Profile.Name}</b>   {mood}";
-            title.color = now.State == MindState.Understood || now.IsConfident ? UIKit.Gold : UIKit.Paper;
+            title.color = now.State is MindState.Understood or MindState.Learned || now.IsConfident ? UIKit.Gold : UIKit.Paper;
 
-            card.SetActive(now.State == MindState.Understood);
-            if (now.State == MindState.Understood)
+            bool showsVariant = now.State == MindState.Learned && world.Spreading.IsVariant(now.GlyphId);
+            card.SetActive(showsVariant || now.State is MindState.Understood or MindState.Teaching);
+            if (showsVariant)
+            {
+                hieroglyph.Show(GlyphTemplateFile.FitToBox(world.DrawingOf(now.GlyphId)), 7);
+                cardText.text = "<b>changed sign</b>\n" + now.GlyphId;
+            }
+            else if (card.activeSelf)
             {
                 var concept = world.Concept(now.Guess);
                 hieroglyph.Show(concept.Hieroglyph, 7);
@@ -139,8 +157,46 @@ namespace Thoth.AI.Game
             var now = brain.Now;
             bool visible = villager && world.ShowMinds && (now.State != MindState.Idle || now.Beliefs.Count > 0);
             canvas.gameObject.SetActive(visible);
+            shift = Mathf.Lerp(shift, WantedShift(), 1 - Mathf.Exp(-10 * Time.deltaTime));
             if (visible)
                 UIKit.FaceCamera(canvas, world.View, Anchor);
+        }
+
+        private void OnEnable() => All.Add(this);
+        private void OnDisable() => All.Remove(this);
+
+        /// <summary>Two villagers who stand together would cover each other's panels, so each moves half the way.</summary>
+        private float WantedShift()
+        {
+            const float gap = 0.15f;
+            var view = world.View.transform;
+            var mine = Extent();
+            float move = 0;
+            foreach (var other in All)
+            {
+                if (other == this || !other.villager || !villager)
+                    continue;
+                var theirs = other.Extent();
+                var between = other.AboveHead - AboveHead;
+                float x = Vector3.Dot(between, view.right);
+                float y = Vector3.Dot(between, view.up);
+                if (mine.top <= 0 || theirs.top <= 0 || y > mine.top || -y > theirs.top)
+                    continue;
+                bool onTheLeft = x > 0 || x == 0 && All.IndexOf(this) < All.IndexOf(other);
+                float overlap = gap + (onTheLeft ? mine.right + theirs.left - x : theirs.right + mine.left + x);
+                if (overlap > 0)
+                    move += onTheLeft ? -overlap / 2 : overlap / 2;
+            }
+            return move;
+        }
+
+        /// <summary>How far the panel, its card and the bubble reach from the middle of the lower edge, in metres.</summary>
+        private (float left, float right, float top) Extent()
+        {
+            bool speaks = Bubble && Bubble.IsVisible;
+            float side = Mathf.Max(IsVisible ? Width / 2 * MetresPerPixel : 0, speaks ? Bubble.Size.x / 2 : 0);
+            float right = IsVisible && card.activeSelf ? (Width / 2 + 8 + CardWidth) * MetresPerPixel : side;
+            return (side, Mathf.Max(side, right), VisibleHeight + (speaks ? Bubble.Size.y : 0));
         }
 
         private void Animate()

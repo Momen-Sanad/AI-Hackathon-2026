@@ -1,0 +1,75 @@
+using System.IO;
+using System.Threading.Tasks;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace Thoth.AI.Game
+{
+    /// <summary>
+    /// The demo and debug keys. AITest has one of these. F1: show or hide minds. F2: forget everything. F3: print the
+    /// lexicons. F4: export the learning curve. F5: spread the last word. F7 belongs to <see cref="RecognizerBench"/>.
+    /// </summary>
+    public sealed class AIDebugHotkeys : MonoBehaviour
+    {
+        private bool exporting;
+
+        private void Update()
+        {
+            if (Keyboard.current is not { } keys || AIWorld.Instance is not { } world)
+                return;
+            if (keys.f1Key.wasPressedThisFrame)
+                world.ShowMinds = !world.ShowMinds;
+            if (keys.f2Key.wasPressedThisFrame)
+                world.ForgetEverything();
+            if (keys.f3Key.wasPressedThisFrame)
+                PrintLexicons(world);
+            if (keys.f4Key.wasPressedThisFrame && !exporting)
+                ExportLearningCurve();
+            if (keys.f5Key.wasPressedThisFrame && world.SpreadLastWord() is { } problem)
+                Debug.Log("[Thoth AI] " + problem);
+        }
+
+        private static void PrintLexicons(AIWorld world)
+        {
+            foreach (var mind in world.Minds)
+                Debug.Log($"[Thoth AI] What {mind.Brain.Profile.Name} believes, P(meaning | sign):\n"
+                    + (mind.Brain.Lexicon.KnownGlyphs.Count == 0 ? "nothing learned yet\n" : mind.Brain.Lexicon.ToTable()));
+        }
+
+        /// <summary>Plays the simulated lessons from the tests again, away from the main thread.</summary>
+        private async void ExportLearningCurve()
+        {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            await Task.CompletedTask;
+            Debug.Log("[Thoth AI] The learning curve cannot be exported from a web build.");
+#else
+            exporting = true;
+            try
+            {
+                string folder = Application.isEditor ? "Logs" : Application.persistentDataPath;
+                string path = Path.GetFullPath(Path.Combine(folder, "learning_curve.csv"));
+                var tuning = AIData.LoadTuning();
+                var concepts = AIData.LoadConcepts();
+                var templates = AIData.LoadTemplates();
+                var villager = AIData.LoadVillagers()[0];
+                Debug.Log($"[Thoth AI] Simulating {tuning.Simulation.Games} games with {villager.Name}...");
+                await Task.Run(() =>
+                {
+                    var curve = LearningCurve.Simulate(tuning, villager, concepts, templates, 1);
+                    Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                    File.WriteAllText(path, LearningCurve.ToCsv(curve));
+                });
+                Debug.Log("[Thoth AI] Saved " + path);
+            }
+            catch (System.Exception exception)
+            {
+                Debug.LogException(exception);
+            }
+            finally
+            {
+                exporting = false;
+            }
+#endif
+        }
+    }
+}

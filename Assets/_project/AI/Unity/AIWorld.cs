@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using System.Linq;
 using TMPro;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace Thoth.AI.Game
 {
@@ -22,7 +21,10 @@ namespace Thoth.AI.Game
 
         private readonly List<VillagerMind> minds = new();
         private List<VillagerProfile> profiles;
+        private readonly Dictionary<string, IReadOnlyList<IReadOnlyList<Point>>> drawings = new();
         private PlayerDictionary dictionary;
+        private VillagerMind lastTaught;
+        private string lastWord;
 
         public static AIWorld Instance { get; private set; }
 
@@ -34,8 +36,10 @@ namespace Thoth.AI.Game
         public VillagerLines Lines { get; private set; }
         /// <summary>Made in memory, so no font asset in the project changes. Null when no font is set.</summary>
         internal TMP_FontAsset ArabicFont { get; private set; }
-        /// <summary>The "AI view": shows what villagers are thinking. F1 switches it.</summary>
-        public bool ShowMinds { get; private set; } = true;
+        /// <summary>The "AI view": shows what villagers are thinking.</summary>
+        public bool ShowMinds { get; set; } = true;
+        public IReadOnlyList<VillagerMind> Minds => minds;
+        internal WordSpreading Spreading { get; private set; }
 
         private void Awake()
         {
@@ -53,22 +57,13 @@ namespace Thoth.AI.Game
                 Debug.LogWarning("AIWorld has no Arabic font, so villagers only speak in English subtitles.", this);
             dictionary = PlayerDictionary.Create(transform);
             Pad = SpeakPad.Create(this, useDictionarySketch);
+            Spreading = WordSpreading.Create(this);
         }
 
         private void OnDestroy()
         {
             if (Instance == this)
                 Instance = null;
-        }
-
-        private void Update()
-        {
-            if (Keyboard.current is not { } keys)
-                return;
-            if (keys.f1Key.wasPressedThisFrame)
-                ShowMinds = !ShowMinds;
-            if (keys.f2Key.wasPressedThisFrame)
-                ForgetEverything();
         }
 
         internal VillagerBrain CreateBrain(VillagerMind mind, string villagerId)
@@ -101,16 +96,36 @@ namespace Thoth.AI.Game
                 .Select(item => item.ObjectId), pointedAt ? pointedAt.ObjectId : null);
         }
 
-        internal void WordUnderstood(string glyphId, string conceptId, IReadOnlyList<IReadOnlyList<Point>> drawing)
+        internal void WordUnderstood(VillagerMind by, string glyphId, string conceptId,
+            IReadOnlyList<IReadOnlyList<Point>> drawing)
         {
+            lastTaught = by;
+            lastWord = conceptId;
+            RememberDrawing(glyphId, drawing);
             Recognizer.Learn(glyphId, drawing);
             dictionary.Remember(Concept(conceptId), drawing);
         }
+
+        /// <summary>
+        /// The villager who understood a word last walks to their neighbour and teaches it. Returns a reason when
+        /// that is not possible, otherwise null.
+        /// </summary>
+        public string SpreadLastWord() => Spreading.Begin(lastTaught, lastWord);
+
+        internal void RememberDrawing(string glyphId, IReadOnlyList<IReadOnlyList<Point>> drawing) =>
+            drawings[glyphId] = drawing;
+
+        /// <summary>How the sign was drawn last.</summary>
+        internal IReadOnlyList<IReadOnlyList<Point>> DrawingOf(string glyphId) => drawings[glyphId];
 
         /// <summary>Starts the lesson again: every villager forgets, and invented signs are gone.</summary>
         public void ForgetEverything()
         {
             Pad.Close();
+            Spreading.Restart();
+            drawings.Clear();
+            lastTaught = null;
+            lastWord = null;
             Recognizer = new PDollarRecognizer(Tuning.Recognizer, AIData.LoadTemplates());
             foreach (var mind in minds)
                 mind.Brain.Reset();

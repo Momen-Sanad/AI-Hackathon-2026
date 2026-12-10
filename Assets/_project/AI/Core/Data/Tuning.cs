@@ -11,6 +11,7 @@ namespace Thoth.AI
         public LexiconTuning Lexicon { get; }
         public PragmaticsTuning Pragmatics { get; }
         public BrainTuning Brain { get; }
+        public TransmissionTuning Transmission { get; }
         public SpeechTuning Speech { get; }
         public PresentationTuning Presentation { get; }
         public HandNoiseTuning HandNoise { get; }
@@ -23,6 +24,7 @@ namespace Thoth.AI
             Lexicon = new LexiconTuning(json["lexicon"]);
             Pragmatics = new PragmaticsTuning(json["pragmatics"]);
             Brain = new BrainTuning(json["brain"]);
+            Transmission = new TransmissionTuning(json["transmission"]);
             Speech = new SpeechTuning(json["speech"]);
             Presentation = new PresentationTuning(json["presentation"]);
             HandNoise = new HandNoiseTuning(json["handNoise"]);
@@ -120,6 +122,46 @@ namespace Thoth.AI
         }
     }
 
+    /// <summary>How words spread between villagers.</summary>
+    public sealed class TransmissionTuning
+    {
+        /// <summary>How sure a villager must be of a word before passing it on.</summary>
+        public double KnowThreshold { get; }
+        public double MutationProbability { get; }
+        public int Seed { get; }
+        public VariationTuning Variation { get; }
+
+        internal TransmissionTuning(JsonValue json)
+        {
+            KnowThreshold = json["knowThreshold"].AsDouble();
+            MutationProbability = json["mutationProbability"].AsDouble();
+            Seed = json["seed"].AsInt();
+            Variation = new VariationTuning(json["variation"]);
+            if (MutationProbability < 0 || MutationProbability > 1)
+                throw new AIDataException("tuning.transmission.mutationProbability must be from 0 to 1.");
+        }
+    }
+
+    /// <summary>The largest changes a mutated sign can have. Stretch and bend are shares of the sign's size.</summary>
+    public sealed class VariationTuning
+    {
+        public double MaxTurnDegrees { get; }
+        public double MaxStretch { get; }
+        public double MaxBend { get; }
+        /// <summary>How finely the change grows from nothing to the largest.</summary>
+        public int Steps { get; }
+
+        internal VariationTuning(JsonValue json)
+        {
+            MaxTurnDegrees = json["maxTurnDegrees"].AsDouble();
+            MaxStretch = json["maxStretch"].AsDouble();
+            MaxBend = json["maxBend"].AsDouble();
+            Steps = json["steps"].AsInt();
+            if (Steps < 1)
+                throw new AIDataException("tuning.transmission.variation.steps must be at least 1.");
+        }
+    }
+
     public sealed class SpeechTuning
     {
         /// <summary>Chooses between lines. The same seed always tells the same conversation.</summary>
@@ -147,6 +189,10 @@ namespace Thoth.AI
         public float TurnDegreesPerSecond { get; }
         public float WalkSpeed { get; }
         public float StopDistance { get; }
+        /// <summary>How far apart two villagers stand when one teaches the other.</summary>
+        public float MeetDistance { get; }
+        /// <summary>How long a villager looks at a sign before learning it.</summary>
+        public float LessonSeconds { get; }
         public float BobHeight { get; }
         public float HeadTiltDegrees { get; }
 
@@ -162,6 +208,8 @@ namespace Thoth.AI
             TurnDegreesPerSecond = (float)json["turnDegreesPerSecond"].AsDouble();
             WalkSpeed = (float)json["walkSpeed"].AsDouble();
             StopDistance = (float)json["stopDistance"].AsDouble();
+            MeetDistance = (float)json["meetDistance"].AsDouble();
+            LessonSeconds = (float)json["lessonSeconds"].AsDouble();
             BobHeight = (float)json["bobHeight"].AsDouble();
             HeadTiltDegrees = (float)json["headTiltDegrees"].AsDouble();
             if (BarSeconds <= 0 || TopBeliefs < 1 || TurnDegreesPerSecond <= 0 || WalkSpeed <= 0)

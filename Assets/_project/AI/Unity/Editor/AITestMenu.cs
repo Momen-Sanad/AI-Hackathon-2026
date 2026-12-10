@@ -14,7 +14,7 @@ using UnityEngine.InputSystem.UI;
 
 namespace Thoth.AI.Game.Editor
 {
-    /// <summary>Builds AITest from code: one villager, the player from the village, and one thing for each word.</summary>
+    /// <summary>Builds AITest from code: two villagers, the player from the village, and one thing for each word.</summary>
     public static class AITestMenu
     {
         public const string ScenePath = "Assets/Scenes/AITest.unity";
@@ -55,8 +55,10 @@ namespace Thoth.AI.Game.Editor
             Set(world, "viewCamera", camera);
             Set(world, "arabicFont", Load<Font>("Assets/_project/AI/Fonts/NotoNaskhArabic-Regular.ttf"));
             BuildVillager("Meryt", "meryt", new Vector3(0, 0, 0.4f));
+            BuildVillager("Amennakht", "amennakht", new Vector3(3.0f, 0, -4.2f), "Library Lapis.mat");
             BuildPlayer(camera, new Vector3(-4, 0, -2.5f));
             new GameObject("Recognizer Bench", typeof(RecognizerBench));
+            new GameObject("Debug Hotkeys", typeof(AIDebugHotkeys));
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             AssetDatabase.SaveAssetIfDirty(AssetDatabase.LoadMainAssetAtPath(NavMeshPath));
@@ -95,7 +97,7 @@ namespace Thoth.AI.Game.Editor
             RenderSettings.ambientLight = new Color(0.55f, 0.50f, 0.45f);
         }
 
-        /// <summary>The well is beside Meryt. Everything else is far enough away that the player has to point at it.</summary>
+        /// <summary>The well is beside Meryt and the bread beside Amennakht. The player has to point at the rest.</summary>
         private static void BuildProps(Transform parent)
         {
             var well = Thing("Well", parent, new Vector3(2.2f, 0, 0.3f));
@@ -104,7 +106,7 @@ namespace Thoth.AI.Game.Editor
                 Load<Material>(Materials + "Oasis Water.mat"));
             Mark(well, "well");
 
-            var bakery = Thing("Bread", parent, new Vector3(3.4f, 0, -2.8f));
+            var bakery = Thing("Bread", parent, new Vector3(4.5f, 0, -5.3f));
             var table = Model("LowPolyDesertBazaarPack_v1.0/FBX/low_table", bakery, Vector3.zero, 1);
             float top = Bounds(table).max.y;
             var crust = Paint("Crust", new Color(0.76f, 0.47f, 0.20f));
@@ -113,7 +115,7 @@ namespace Thoth.AI.Game.Editor
                     new Vector3(0.32f, 0.22f, 0.28f), crust);
             Mark(bakery, "bread");
 
-            var shrine = Thing("Sun shrine", parent, new Vector3(5.4f, 0, 1.2f));
+            var shrine = Thing("Sun shrine", parent, new Vector3(5.6f, 0, 3.2f));
             Shape(PrimitiveType.Cube, shrine, new Vector3(0, 0.5f, 0), new Vector3(0.5f, 1, 0.5f),
                 Load<Material>(Materials + "Limestone.mat"));
             var gold = Paint("Sun gold", new Color(1, 0.72f, 0.15f));
@@ -122,14 +124,14 @@ namespace Thoth.AI.Game.Editor
             Shape(PrimitiveType.Sphere, shrine, new Vector3(0, 1.45f, 0), Vector3.one * 0.85f, gold);
             Mark(shrine, "sun");
 
-            var bowl = Thing("Empty bowl", parent, new Vector3(1.1f, 0, -3.7f));
+            var bowl = Thing("Empty bowl", parent, new Vector3(-1.5f, 0, -4.0f));
             Shape(PrimitiveType.Cylinder, bowl, new Vector3(0, 0.12f, 0), new Vector3(0.85f, 0.12f, 0.85f),
                 Paint("Clay", new Color(0.66f, 0.36f, 0.22f)));
             Shape(PrimitiveType.Cylinder, bowl, new Vector3(0, 0.205f, 0), new Vector3(0.68f, 0.04f, 0.68f),
                 Paint("Clay shadow", new Color(0.25f, 0.13f, 0.08f)));
             Mark(bowl, "empty_bowl");
 
-            var jars = Thing("Row of jars", parent, new Vector3(6.0f, 0, -1.4f));
+            var jars = Thing("Row of jars", parent, new Vector3(6.1f, 0, 0.6f));
             for (int i = 0; i < 4; i++)
                 Model("LowPolyDesertOasisPack_v1.0/FBX/clay_jar", jars, new Vector3(-0.9f + 0.6f * i, 0, 0), 1);
             Mark(jars, "jar_row");
@@ -170,6 +172,13 @@ namespace Thoth.AI.Game.Editor
 
         private static void BakeNavMesh(Transform village)
         {
+            // Low things count as steps, and the walkable area would slope up to them. Walk around them instead.
+            foreach (Transform thing in village.Cast<Transform>().Where(child => child.name != "Ground"))
+            {
+                var modifier = thing.gameObject.AddComponent<NavMeshModifier>();
+                modifier.overrideArea = true;
+                modifier.area = NavMesh.GetAreaFromName("Not Walkable");
+            }
             var surface = village.gameObject.AddComponent<NavMeshSurface>();
             surface.collectObjects = CollectObjects.Children;
             surface.BuildNavMesh();
@@ -177,7 +186,7 @@ namespace Thoth.AI.Game.Editor
             AssetDatabase.CreateAsset(surface.navMeshData, NavMeshPath);
         }
 
-        private static void BuildVillager(string name, string id, Vector3 position)
+        private static void BuildVillager(string name, string id, Vector3 position, string skirt = null)
         {
             var root = new GameObject(name);
             root.transform.SetPositionAndRotation(position, Quaternion.Euler(0, 180, 0));
@@ -190,6 +199,10 @@ namespace Thoth.AI.Game.Editor
             Debug.Log($"[AITest] villager bounds {Bounds(model)}, parts " + string.Join(", ", model
                 .GetComponentsInChildren<Renderer>().Select(part => $"{part.name} {part.bounds} {part.sharedMaterial}")));
             head.GetComponentInChildren<Renderer>().sharedMaterial = Load<Material>(Materials + "Villager Face.mat");
+            // Another colour of cloth tells the villagers apart.
+            if (skirt != null)
+                foreach (var cloth in model.GetComponentsInChildren<Renderer>().Where(part => part.name is "Skirt" or "pCube1"))
+                    cloth.sharedMaterial = Load<Material>(Materials + skirt);
 
             var agent = root.AddComponent<NavMeshAgent>();
             agent.radius = 0.35f;
