@@ -28,6 +28,8 @@ public class DrawPadController : MonoBehaviour
     private List<Vector2> currentStroke;
     private bool isDrawing;
 
+    public IReadOnlyList<IReadOnlyList<Vector2>> Strokes => strokes;
+
     private void Awake()
     {
         if (drawToggleButton != null)

@@ -56,6 +56,7 @@ namespace Thoth.AI
 
         private readonly RecognizerTuning tuning;
         private readonly Dictionary<string, List<Gesture>> glyphs = new Dictionary<string, List<Gesture>>();
+        private readonly Dictionary<string, Queue<Gesture>> learned = new Dictionary<string, Queue<Gesture>>();
 
         public IReadOnlyCollection<string> GlyphIds => glyphs.Keys;
 
@@ -83,6 +84,26 @@ namespace Thoth.AI
             return true;
         }
 
+        /// <summary>
+        /// Adapts to the player's hand after a confirmed drawing. Only the newest few are kept, and the original
+        /// templates are never dropped. The limit comes from Mohammed Soliman's PointCloudRecognizer.
+        /// </summary>
+        public void Learn(string glyphId, IReadOnlyList<IReadOnlyList<Point>> strokes)
+        {
+            if (!glyphs.TryGetValue(glyphId, out var examples))
+                throw new ArgumentException($"Unknown glyph \"{glyphId}\".", nameof(glyphId));
+            var gesture = Gesture.FromStrokes(strokes, tuning.SampleCount);
+            if (gesture == null || tuning.MaxLearnedExamples == 0)
+                return;
+
+            if (!learned.TryGetValue(glyphId, out var recent))
+                learned.Add(glyphId, recent = new Queue<Gesture>());
+            if (recent.Count == tuning.MaxLearnedExamples)
+                examples.Remove(recent.Dequeue());
+            recent.Enqueue(gesture);
+            examples.Add(gesture);
+        }
+
         /// <summary>Scores the drawing against every known sign, best first. Changes nothing.</summary>
         public IReadOnlyList<GlyphScore> Recognize(IReadOnlyList<IReadOnlyList<Point>> strokes)
         {
@@ -94,7 +115,7 @@ namespace Thoth.AI
             var tilted = tuning.RotationSearchDegrees.Select(gesture.Rotated).ToList();
             return glyphs
                 .Select(glyph => new GlyphScore(glyph.Key, ToScore(glyph.Value
-                    .Min(template => tilted.Min(candidate => Distance(candidate.Cloud, template.Cloud))))))
+                    .Min(template => tilted.Min(candidate => Distance(candidate, template))))))
                 .OrderByDescending(result => result.Score).ThenBy(result => result.GlyphId, StringComparer.Ordinal)
                 .ToList();
         }
@@ -133,23 +154,28 @@ namespace Thoth.AI
         }
 
         /// <summary>Greedy cloud match: the cheapest alignment over several starting points, both ways round.</summary>
-        private double Distance(IReadOnlyList<Point> a, IReadOnlyList<Point> b)
+        private double Distance(Gesture first, Gesture second)
         {
-            int count = a.Count;
+            int count = first.Points.Length;
             int step = Math.Max(1, (int)Math.Floor(Math.Pow(count, 1 - tuning.Epsilon)));
+            // The weights below always add up to (count + 1) / 2, so dividing by that gives a mean distance.
+            double totalWeight = (count + 1) / 2.0;
             double best = double.MaxValue;
             for (int start = 0; start < count; start += step)
-                best = Math.Min(best, Math.Min(CloudDistance(a, b, start), CloudDistance(b, a, start)));
-            return best;
+            {
+                best = Math.Min(best, CloudDistance(first.Points, second.Points, start, best));
+                best = Math.Min(best, CloudDistance(second.Points, first.Points, start, best));
+            }
+            return best / totalWeight;
         }
 
-        private static double CloudDistance(IReadOnlyList<Point> a, IReadOnlyList<Point> b, int start)
+        /// <summary>Stops early once the sum passes the limit, because that alignment can no longer win.</summary>
+        private static double CloudDistance(Point[] a, Point[] b, int start, double limit)
         {
-            int count = a.Count;
+            int count = a.Length;
             var matched = new bool[count];
             double sum = 0;
-            double weights = 0;
-            for (int offset = 0; offset < count; offset++)
+            for (int offset = 0; offset < count && sum < limit; offset++)
             {
                 var point = a[(start + offset) % count];
                 int nearest = -1;
@@ -158,21 +184,21 @@ namespace Thoth.AI
                 {
                     if (matched[j])
                         continue;
-                    double distance = point.DistanceTo(b[j]);
-                    if (distance < shortest)
+                    double dx = point.X - b[j].X;
+                    double dy = point.Y - b[j].Y;
+                    double squared = dx * dx + dy * dy;
+                    if (squared < shortest)
                     {
-                        shortest = distance;
+                        shortest = squared;
                         nearest = j;
                     }
                 }
                 matched[nearest] = true;
 
                 // Early matches have more free partners, so they are trusted more.
-                double weight = 1 - (double)offset / count;
-                sum += weight * shortest;
-                weights += weight;
+                sum += (1 - (double)offset / count) * Math.Sqrt(shortest);
             }
-            return sum / weights;
+            return sum;
         }
     }
 }

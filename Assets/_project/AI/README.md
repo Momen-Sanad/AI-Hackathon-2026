@@ -63,6 +63,29 @@ acts on a belief of 0.60 or more, and otherwise asks. They try two meanings befo
 `accuracy` is the share of the 5 concepts that Meryt then understands from the drawing alone. She reaches 98% after 30
 lessons.
 
+## Phase 3: seeing a villager think
+
+```
+TeachableVillager  ->  SpeakPad  ->  PDollarRecognizer  ->  VillagerBrain  ->  VillagerMind (moves the body)
+ (name label)         (drawing)       (which sign?)        (which meaning?)  ->  MindOverlay (shows the bars)
+```
+
+- **`AIWorld`**: one per scene. Loads the data and holds the recognizer, the pad and the dictionary link.
+- **`SpeakPad`**: draws on Rana's `DrawPadController`, through `DrawPadStrokeSource`. Tick *Use Dictionary Sketch* on
+  `AIWorld` to draw on `DictionarySketch` instead. An invisible sheet behind the pad stops click-to-walk and camera
+  moves. A click on that sheet points at the nearest thing.
+- **`ConceptObject`**: put it on anything a sign can refer to, with an ID from the `objects` lists in `concepts.json`.
+- **`VillagerMind`**: turns, thinks for 0.6 seconds, then looks at the thing. When sure, the villager walks to it, if they
+  have a `NavMeshAgent`.
+- **`MindOverlay`**: the top three meanings. Grey is below 65%, amber from 65%, gold from 80%.
+
+When a word is understood, the drawing goes into the team's dictionary. It also becomes an extra example for the
+recognizer until the game closes (the newest 5 for each sign), so the recognizer adapts to the player's hand. Keeping
+only a few is Mohammed Soliman's idea, from his `PointCloudRecognizer`.
+
+Two small additions were made to existing scripts: `DrawPadController.Strokes` (read only) and
+`DictionaryController.AddExternal`.
+
 ## Data files
 
 They are in `Data/Resources/ThothAI`.
@@ -76,7 +99,19 @@ They are in `Data/Resources/ThothAI`.
 
 ## Trying it
 
-Open `Assets/Scenes/AITest.unity` and press Play.
+Open `Assets/Scenes/AITest.unity` and press Play. Click the ground to walk to Meryt, then click her name. Draw a wave,
+press **Speak**, and answer with the tick or the cross. To teach a word for something that is not beside her, click that
+thing first to point at it.
+
+| Key | Action |
+|---|---|
+| F1 | Show or hide what villagers are thinking. |
+| F2 | Make every villager forget everything. |
+| Enter | Speak. |
+| Esc | Close the pad. |
+| F7 | Open or close the recognizer bench. |
+
+On the recognizer bench:
 
 | Key | Action |
 |---|---|
@@ -85,7 +120,8 @@ Open `Assets/Scenes/AITest.unity` and press Play.
 | Tab | Choose which sign to record. |
 | F8 | Save the drawing as an example of that sign (Editor only). |
 
-The **Thoth AI** menu can rebuild the scene or reset the recorded examples.
+The **Thoth AI** menu can rebuild the scene or reset the recorded examples. `AITestSmoke.Run` plays a whole lesson by
+itself in batch mode and saves pictures in `Logs/`.
 
 ## Later: using Rana's HUD
 

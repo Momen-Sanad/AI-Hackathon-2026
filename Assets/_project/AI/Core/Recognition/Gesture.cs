@@ -13,12 +13,13 @@ namespace Thoth.AI
         private readonly Point[] resampled;
 
         /// <summary>The points scaled to a unit box (aspect ratio kept) and centred on their centroid.</summary>
-        public IReadOnlyList<Point> Cloud { get; }
+        public IReadOnlyList<Point> Cloud => Points;
+        internal readonly Point[] Points;
 
         private Gesture(Point[] resampled)
         {
             this.resampled = resampled;
-            Cloud = Normalize(resampled);
+            Points = Normalize(resampled);
         }
 
         /// <summary>Returns null when there is nothing to recognise: no points, or one single dot.</summary>

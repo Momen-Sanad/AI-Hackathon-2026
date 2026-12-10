@@ -5,7 +5,8 @@
     "distanceScale": 0.12,
     "rotationSearchDegrees": [-12, 0, 12],
     "newGlyphThreshold": 0.65,
-    "confidentThreshold": 0.8
+    "confidentThreshold": 0.8,
+    "maxLearnedExamples": 5
   },
   "recorder": {
     "minPointDistance": 0.004
@@ -25,6 +26,20 @@
   "brain": {
     "actThreshold": 0.6,
     "maxTries": 2
+  },
+  "presentation": {
+    "thinkSeconds": 0.6,
+    "barSeconds": 0.4,
+    "topBeliefs": 3,
+    "amberFrom": 0.65,
+    "goldFrom": 0.8,
+    "nearbyRadius": 3.0,
+    "pointRadius": 1.0,
+    "turnDegreesPerSecond": 300,
+    "walkSpeed": 1.6,
+    "stopDistance": 1.5,
+    "bobHeight": 0.05,
+    "headTiltDegrees": 14
   },
   "handNoise": {
     "maxRotationDegrees": 15,
