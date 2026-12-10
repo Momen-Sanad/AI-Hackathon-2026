@@ -41,6 +41,7 @@ namespace Thoth.AI.Game
 
         public VillagerBrain Brain { get; private set; }
         internal MindOverlay Overlay { get; private set; }
+        internal SpeechBubble Bubble { get; private set; }
 
         private void Awake()
         {
@@ -53,6 +54,7 @@ namespace Thoth.AI.Game
             }
             Brain = world.CreateBrain(this, villagerId);
             Overlay = MindOverlay.Create(world, Brain, transform, overlayHeight);
+            Bubble = SpeechBubble.Create(world, Overlay, Brain.Profile.Name);
             marker = ObjectMarker.Create($"{Brain.Profile.Name}'s guess", world);
 
             home = transform.position;
@@ -83,6 +85,8 @@ namespace Thoth.AI.Game
                 world.Remove(this);
             if (Overlay)
                 Destroy(Overlay.gameObject);
+            if (Bubble)
+                Destroy(Bubble.gameObject);
             if (marker)
                 Destroy(marker.gameObject);
         }
@@ -91,6 +95,7 @@ namespace Thoth.AI.Game
         internal void Listen(Transform player)
         {
             Stop();
+            Bubble.Hide();
             lookAt = partner = player;
             Brain.Listen();
         }
@@ -100,6 +105,7 @@ namespace Thoth.AI.Game
             Transform player)
         {
             Stop();
+            Bubble.Hide();
             drawing = strokes;
             lookAt = partner = player;
             Brain.Hear(glyphId, scene);
@@ -109,6 +115,8 @@ namespace Thoth.AI.Game
         internal void Answer(bool correct)
         {
             string glyph = Brain.Now.GlyphId;
+            string guess = Brain.Now.Guess;
+            bool wasConfident = Brain.Now.IsConfident;
             Brain.Answer(correct);
             if (Brain.Now.State == MindState.Guessing)
             {
@@ -117,9 +125,18 @@ namespace Thoth.AI.Game
             }
             marker.Show(null, UIKit.Gold);
             lookAt = partner;
-            if (Brain.Now.State == MindState.Understood)
-                world.WordUnderstood(glyph, Brain.Now.Guess, drawing);
+            if (Brain.Now.State == MindState.Confused)
+                Say(guess, SpeechEvent.Confused);
+            if (Brain.Now.State != MindState.Understood)
+                return;
+            // A confident villager already said so while walking there.
+            if (!wasConfident)
+                Say(guess, SpeechEvent.Understood);
+            world.WordUnderstood(glyph, guess, drawing);
         }
+
+        private void Say(string conceptId, SpeechEvent moment) =>
+            Bubble.Say(world.Lines.Pick(Brain.Profile.Id, conceptId, moment));
 
         /// <summary>The player closed the pad. The villager goes back to their place.</summary>
         internal void Leave()
@@ -151,6 +168,7 @@ namespace Thoth.AI.Game
         {
             var style = world.Tuning.Presentation;
             bool confident = Brain.Now.IsConfident;
+            Say(Brain.Now.Guess, confident ? SpeechEvent.Understood : SpeechEvent.Asking);
             var thing = world.FindObject(Brain.Now.Guess, transform.position);
             if (thing)
             {

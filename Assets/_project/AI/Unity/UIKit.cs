@@ -66,14 +66,15 @@ namespace Thoth.AI.Game
         }
 
         /// <summary>Turns a world canvas to the camera and brings it in front of nearby scenery.</summary>
-        public static void FaceCamera(Canvas canvas, Camera view, Vector3 position)
+        /// <param name="lift">Metres to move up on screen.</param>
+        public static void FaceCamera(Canvas canvas, Camera view, Vector3 position, float lift = 0)
         {
             const float towardsCamera = 3;
             var facing = view.transform.rotation;
             // The village camera is orthographic, so moving along its axis changes nothing but the depth.
             if (view.orthographic)
                 position -= facing * Vector3.forward * towardsCamera;
-            canvas.transform.SetPositionAndRotation(position, facing);
+            canvas.transform.SetPositionAndRotation(position + facing * Vector3.up * lift, facing);
         }
 
         public static RectTransform Rect(string name, Transform parent)

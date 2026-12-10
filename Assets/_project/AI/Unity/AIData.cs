@@ -12,6 +12,7 @@ namespace Thoth.AI.Game
         public static Tuning LoadTuning() => Tuning.Parse(Read("tuning"));
         public static List<Concept> LoadConcepts() => Concept.ParseFile(Read("concepts"));
         public static List<VillagerProfile> LoadVillagers() => VillagerProfile.ParseFile(Read("villagers"));
+        public static LineCache LoadLines() => LineCache.Parse(Read("lines_cache"));
         public static List<GlyphTemplates> LoadTemplates() => GlyphTemplateFile.Parse(Read(TemplatesFile));
 
         private static string Read(string file)
