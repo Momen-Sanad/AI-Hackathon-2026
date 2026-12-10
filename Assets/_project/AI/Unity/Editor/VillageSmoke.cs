@@ -22,6 +22,9 @@ namespace Thoth.AI.Game.Editor
         private static readonly Vector3 BesideMeryt = new(1.0f, 0, -2.8f);
         private static readonly Vector3 BesideAmennakht = new(4.5f, 0, 0.6f);
 
+        /// <summary>The word that Amennakht taught the player.</summary>
+        private static string learned;
+
         public static void Run() => Begin("village", VillageMenu.ScenePath);
 
         public static IEnumerator Check()
@@ -155,6 +158,12 @@ namespace Thoth.AI.Game.Editor
                 Require(Vector3.Distance(thing.transform.position, meryt.transform.position) > 3.5f,
                     "and far enough not to change her first guess");
             }
+
+            // The other way round: she teaches the player a word.
+            yield return PlayerLessonCheck.OneMistake(world, meryt, "sun", "bread", "10");
+            yield return Wait(0.5f);
+            RequireOnScreen(world, meryt);
+            yield return PlayerLessonCheck.Finish(world, meryt);
         }
 
         private static IEnumerator CheckSpreading(AIWorld world, VillagerMind meryt, VillagerMind amennakht,
@@ -207,7 +216,23 @@ namespace Thoth.AI.Game.Editor
             yield return Click(Centre(world.Pad.YesButton));
             yield return Wait(0.6f);
             RequireLine(amennakht, SpeechEvent.Understood, "water");
+
+            // From here the pad covers the well and the sun, so the camera has to move for his lesson.
+            yield return PlayerLessonCheck.Begin(world, amennakht);
+            string word = amennakht.Teacher.Now.Concept.Id;
+            RequireLine(amennakht, SpeechEvent.TeachPlayer, word);
+            yield return PlayerLessonCheck.Ready(amennakht.Teacher);
+            RequireOnScreen(world, amennakht);
+            yield return Capture("11-question");
+            yield return PlayerLessonCheck.Answer(world, amennakht, word);
+            Require(amennakht.Teacher.Now.State == LessonState.Correct, $"the player knows {word} at once");
+            RequireLine(amennakht, SpeechEvent.PlayerCorrect, word);
+            learned = word;
+            yield return Wait(1);
+            yield return Capture("11-correct");
             yield return Press(Key.Escape);
+            Require(!world.Pad.IsOpen && amennakht.Teacher.Now.State == LessonState.Idle, "Escape ends the lesson");
+            yield return Wait(2.5f);
             yield return Until(() => Flat(meryt.transform.position - home).magnitude < 0.3f, 10, "Meryt is back at the well");
         }
 
@@ -230,8 +255,9 @@ namespace Thoth.AI.Game.Editor
             Require(DictionaryController.IsAnyOpen, "the dictionary opens");
             yield return Wait(0.5f);
             int Entries() => Object.FindObjectsByType<TMP_InputField>(FindObjectsSortMode.None).Length;
-            Require(Object.FindObjectsByType<TMP_InputField>(FindObjectsSortMode.None).Any(field => field.text == "water")
-                && Entries() == 1, "it has the word water");
+            var words = Object.FindObjectsByType<TMP_InputField>(FindObjectsSortMode.None).Select(field => field.text).ToList();
+            Require(words.Contains("water") && words.Contains("sun") && words.Contains(learned) && words.Count == 3,
+                "it has the words " + string.Join(", ", words));
             yield return Capture("8-dictionary");
 
             Button Find(string name) => Object.FindObjectsByType<Button>(FindObjectsSortMode.None).First(item => item.name == name);
@@ -239,7 +265,7 @@ namespace Thoth.AI.Game.Editor
             yield return Draw(Wave, (RectTransform)Object.FindFirstObjectByType<DictionarySketch>().transform);
             yield return Click(Centre(Find("Save")));
             yield return Wait(0.5f);
-            Require(Entries() == 2, "a drawing made in the dictionary is saved");
+            Require(Entries() == 4, "a drawing made in the dictionary is saved");
             yield return Press(Key.Escape);
             Require(!DictionaryController.IsAnyOpen, "Escape closes it");
         }
@@ -283,7 +309,7 @@ namespace Thoth.AI.Game.Editor
             return label;
         }
 
-        private static void RequireOnScreen(AIWorld world, VillagerMind villager)
+        internal static void RequireOnScreen(AIWorld world, VillagerMind villager)
         {
             foreach (var canvas in new Component[] { villager.Overlay, villager.Bubble }
                          .SelectMany(item => item.GetComponentsInChildren<Canvas>()))
@@ -295,8 +321,8 @@ namespace Thoth.AI.Game.Editor
                     foreach (var corner in corners)
                     {
                         var at = world.View.WorldToViewportPoint(corner);
-                        if (at.x < 0 || at.x > 1 || at.y < 0 || at.y > 1)
-                            Require(false, $"{villager.Brain.Profile.Name}'s {canvas.name} is on the screen, not at {at}");
+                        if (at.x < world.Pad.FreeFrom || at.x > 1 || at.y < 0 || at.y > 1)
+                            Require(false, $"{villager.Brain.Profile.Name}'s {canvas.name} is on the screen beside the pad, not at {at}");
                     }
                 }
             }

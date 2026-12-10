@@ -24,6 +24,16 @@ namespace Thoth.AI.Game
             SetVerticesDirty();
         }
 
+        /// <summary>A drawing moved to the middle of its 100 by 100 box. A wide, flat one lies at the bottom otherwise.</summary>
+        public static IReadOnlyList<IReadOnlyList<Point>> Centred(IReadOnlyList<IReadOnlyList<Point>> drawing)
+        {
+            var all = drawing.SelectMany(stroke => stroke).ToList();
+            double x = 50 - (all.Min(point => point.X) + all.Max(point => point.X)) / 2;
+            double y = 50 - (all.Min(point => point.Y) + all.Max(point => point.Y)) / 2;
+            return drawing.Select(stroke => (IReadOnlyList<Point>)stroke
+                .Select(point => new Point(point.X + x, point.Y + y)).ToList()).ToList();
+        }
+
         protected override void OnPopulateMesh(VertexHelper mesh)
         {
             mesh.Clear();

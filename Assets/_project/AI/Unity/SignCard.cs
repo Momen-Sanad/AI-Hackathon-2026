@@ -1,0 +1,98 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using TMPro;
+using UnityEngine;
+
+namespace Thoth.AI.Game
+{
+    /// <summary>The papyrus on which a villager draws a sign for the player, stroke by stroke.</summary>
+    internal sealed class SignCard : MonoBehaviour
+    {
+        private const float CaptionHeight = 56;
+        private const float LineThickness = 13;
+        /// <summary>A dot has no length, but it takes a moment to draw too.</summary>
+        private const double DotLength = 15;
+
+        private HieroglyphRenderer ink;
+        private TMP_Text caption;
+        private IReadOnlyList<IReadOnlyList<Point>> drawing;
+        private float startedAt;
+        private float seconds;
+
+        public bool IsVisible => gameObject.activeSelf;
+        public string Caption => caption.text;
+        /// <summary>The sign's size, as a share of the card.</summary>
+        public float Size { get; private set; }
+
+        public static SignCard Create(RectTransform parent)
+        {
+            var rect = UIKit.Stretch(UIKit.Rect("Sign card", parent), 3);
+            UIKit.Fill(rect, UIKit.Paper, blocksClicks: true);
+            var card = rect.gameObject.AddComponent<SignCard>();
+            var paper = UIKit.Stretch(UIKit.Rect("Sign", rect));
+            paper.offsetMin = new Vector2(0, CaptionHeight);
+            card.ink = paper.gameObject.AddComponent<HieroglyphRenderer>();
+            card.ink.color = UIKit.Ink;
+            card.ink.raycastTarget = false;
+            card.caption = UIKit.Text(UIKit.Box("Word", rect, 0, 8, parent.sizeDelta.x - 6, CaptionHeight), 26,
+                UIKit.Ink, TextAlignmentOptions.Center);
+            card.caption.font = UIKit.Letters;
+            card.Hide();
+            return card;
+        }
+
+        /// <param name="sign">Strokes in a 100 by 100 box.</param>
+        /// <param name="size">The share of the card the sign fills.</param>
+        /// <param name="drawSeconds">How long it takes to draw. 0 shows it at once.</param>
+        public void Show(IReadOnlyList<IReadOnlyList<Point>> sign, float size, float drawSeconds, string text)
+        {
+            gameObject.SetActive(true);
+            drawing = HieroglyphRenderer.Centred(sign);
+            Size = size;
+            seconds = drawSeconds;
+            startedAt = Time.time;
+            caption.text = text;
+            ink.rectTransform.localScale = Vector3.one * (0.92f * size);
+            Update();
+        }
+
+        public void Hide() => gameObject.SetActive(false);
+
+        private void Update()
+        {
+            if (drawing == null)
+                return;
+            float done = seconds <= 0 ? 1 : Mathf.Clamp01((Time.time - startedAt) / seconds);
+            ink.Show(done >= 1 ? drawing : Beginning(done), LineThickness);
+            if (done >= 1)
+                drawing = null;
+        }
+
+        /// <summary>The first part of the sign, as the pen would draw it.</summary>
+        private List<IReadOnlyList<Point>> Beginning(double part)
+        {
+            static double Gap(Point a, Point b) => Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y));
+
+            double left = part * drawing.Sum(stroke => DotLength + stroke.Zip(stroke.Skip(1), Gap).Sum());
+            var begun = new List<IReadOnlyList<Point>>();
+            foreach (var stroke in drawing)
+            {
+                if (left <= 0)
+                    break;
+                left -= DotLength;
+                var line = new List<Point> { stroke[0] };
+                for (int i = 1; i < stroke.Count && left > 0; i++)
+                {
+                    Point from = stroke[i - 1], to = stroke[i];
+                    double gap = Gap(from, to);
+                    double share = gap <= left ? 1 : left / gap;
+                    line.Add(new Point(from.X + share * (to.X - from.X), from.Y + share * (to.Y - from.Y)));
+                    left -= gap;
+                }
+                begun.Add(line);
+            }
+            return begun;
+        }
+    }
+}

@@ -15,6 +15,11 @@ namespace Thoth.AI.Game
         public static readonly Color Grey = new(0.60f, 0.57f, 0.52f);
         public static readonly Color Amber = new(0.90f, 0.55f, 0.15f);
         public static readonly Color Gold = new(1.00f, 0.80f, 0.25f);
+        // Blue is for what villagers teach the player, and for what they think the player knows.
+        public static readonly Color Blue = new(0.36f, 0.72f, 1.00f);
+        public static readonly Color DimBlue = new(0.26f, 0.52f, 0.82f);
+        public static readonly Color DeepBlue = new(0.03f, 0.12f, 0.30f, 0.97f);
+        public static readonly Color TeachBlue = new(0.13f, 0.32f, 0.56f);
 
         private static TMP_FontAsset letters;
 

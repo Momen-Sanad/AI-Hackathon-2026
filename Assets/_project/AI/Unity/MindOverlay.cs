@@ -20,11 +20,12 @@ namespace Thoth.AI.Game
 
         private static readonly List<MindOverlay> All = new();
 
-        private readonly List<(GameObject row, TMP_Text name, Image bar, TMP_Text percent)> rows = new();
+        private readonly List<BeliefRow> rows = new();
         private readonly Dictionary<string, double> from = new();
         private readonly Dictionary<string, double> shown = new();
         private AIWorld world;
         private VillagerBrain brain;
+        private Teacher teacher;
         private Transform villager;
         private float height;
         private float tall;
@@ -42,23 +43,29 @@ namespace Thoth.AI.Game
         /// <summary>The middle of the panel's lower edge, in the world.</summary>
         public Vector3 Anchor => AboveHead + world.View.transform.rotation * shift;
         private Vector3 AboveHead => villager.position + Vector3.up * height;
-        /// <summary>The panel's height in metres, or 0 while it is hidden.</summary>
-        public float VisibleHeight => IsVisible ? ((RectTransform)canvas.transform).sizeDelta.y * MetresPerPixel : 0;
+        /// <summary>What this villager thinks the player knows.</summary>
+        public PlayerKnowledgePanel Player { get; private set; }
+        /// <summary>The height in metres of this panel and the blue one on top of it, or 0 while they are hidden.</summary>
+        public float VisibleHeight => MindHeight + (IsTeaching ? 0 : Player.VisibleHeight);
+        private float MindHeight => IsVisible ? ((RectTransform)canvas.transform).sizeDelta.y * MetresPerPixel : 0;
         public bool IsVisible => canvas.gameObject.activeSelf;
         public string Title => title.text;
 
         /// <param name="height">How far above the villager's position the panel's lower edge floats, in metres.</param>
-        public static MindOverlay Create(AIWorld world, VillagerBrain brain, Transform villager, float height)
+        public static MindOverlay Create(AIWorld world, VillagerBrain brain, Teacher teacher, Transform villager,
+            float height)
         {
             var overlay = new GameObject($"{brain.Profile.Name}'s mind").AddComponent<MindOverlay>();
             // Not a child of the villager: the model is scaled and turns around.
             overlay.transform.SetParent(world.transform, false);
             overlay.world = world;
             overlay.brain = brain;
+            overlay.teacher = teacher;
             overlay.villager = villager;
             overlay.height = height;
             overlay.Build();
             brain.Changed += overlay.Follow;
+            teacher.Changed += overlay.Follow;
             overlay.Follow(brain.Now);
             return overlay;
         }
@@ -81,17 +88,7 @@ namespace Thoth.AI.Game
             title.fontSizeMax = 25;
 
             for (int i = 0; i < count; i++)
-            {
-                var row = UIKit.Box("Belief", canvas.transform, 14, 8 + (count - 1 - i) * RowHeight, Width - 28, RowHeight - 8);
-                var name = UIKit.Text(UIKit.Box("Meaning", row, 0, 0, 92, RowHeight - 8), 24, UIKit.Paper,
-                    TextAlignmentOptions.MidlineLeft);
-                var track = UIKit.Box("Track", row, 96, 6, 138, RowHeight - 20);
-                UIKit.Fill(track, new Color(0, 0, 0, 0.45f));
-                var bar = UIKit.Fill(UIKit.Stretch(UIKit.Rect("Bar", track)), UIKit.Grey);
-                var percent = UIKit.Text(UIKit.Box("Percent", row, 240, 0, 62, RowHeight - 8), 24, UIKit.Paper,
-                    TextAlignmentOptions.MidlineRight);
-                rows.Add((row.gameObject, name, bar, percent));
-            }
+                rows.Add(new BeliefRow(canvas.transform, 8 + (count - 1 - i) * RowHeight, Width - 28, RowHeight - 8));
 
             var paper = UIKit.Box("Hieroglyph card", canvas.transform, Width + 8, 0, CardWidth, tall);
             UIKit.Fill(paper, UIKit.Paper);
@@ -103,6 +100,7 @@ namespace Thoth.AI.Game
             cardText = UIKit.Text(UIKit.Box("Word", paper, 4, 4, CardWidth - 8, 46), 20, UIKit.Ink,
                 TextAlignmentOptions.Center);
             cardText.font = UIKit.Letters;
+            Player = PlayerKnowledgePanel.Create(world, teacher, transform, Width, MetresPerPixel);
         }
 
         /// <summary>Keeps a box at the panel's top edge when the panel shrinks.</summary>
@@ -112,15 +110,19 @@ namespace Thoth.AI.Game
             return rect;
         }
 
+        /// <summary>There are none before the first sign, nor while this villager teaches the player.</summary>
+        private bool HasBars => brain.Now.Beliefs.Count > 0 && !IsTeaching;
+        private bool IsTeaching => teacher.Now.State != LessonState.Idle;
+
+        private void Follow(LessonSnapshot lesson) => Follow(brain.Now);
+
         private void Follow(MindSnapshot now)
         {
             from.Clear();
             foreach (var value in shown)
                 from[value.Key] = value.Value;
             changedAt = Time.time;
-            // Before the first sign there are no bars to show.
-            ((RectTransform)canvas.transform).sizeDelta =
-                new Vector2(Width, now.Beliefs.Count == 0 ? HeaderHeight : tall);
+            ((RectTransform)canvas.transform).sizeDelta = new Vector2(Width, HasBars ? tall : HeaderHeight);
 
             string mood = now.State switch
             {
@@ -134,6 +136,13 @@ namespace Thoth.AI.Game
                 MindState.Learned => "learned it",
                 _ => ""
             };
+            mood = teacher.Now.State switch
+            {
+                LessonState.Idle => mood,
+                LessonState.Correct => "proud of you",
+                LessonState.Revealed => "explaining",
+                _ => $"teaching you  {teacher.Now.Try}/{world.Tuning.Teaching.MaxTries}"
+            };
             title.text = mood.Length == 0 ? $"<b>{brain.Profile.Name}</b>" : $"<b>{brain.Profile.Name}</b>   {mood}";
             title.color = now.State is MindState.Understood or MindState.Learned || now.IsConfident ? UIKit.Gold : UIKit.Paper;
 
@@ -141,7 +150,8 @@ namespace Thoth.AI.Game
             card.SetActive(showsVariant || now.State is MindState.Understood or MindState.Teaching);
             if (showsVariant)
             {
-                hieroglyph.Show(GlyphTemplateFile.FitToBox(world.DrawingOf(now.GlyphId)), 7);
+                hieroglyph.Show(
+                    HieroglyphRenderer.Centred(GlyphTemplateFile.FitToBox(world.DrawingOf(now.GlyphId))), 7);
                 cardText.text = "<b>changed sign</b>\n" + now.GlyphId;
             }
             else if (card.activeSelf)
@@ -156,12 +166,43 @@ namespace Thoth.AI.Game
         {
             Animate();
             var now = brain.Now;
-            bool visible = villager && world.ShowMinds && (now.State != MindState.Idle || now.Beliefs.Count > 0);
+            // The player has to see what they can click, so the others keep their thoughts to themselves in a lesson.
+            bool allowed = villager && (IsTeaching || !world.Pad.InLesson);
+            bool visible = allowed && world.ShowMinds && (now.State != MindState.Idle || now.Beliefs.Count > 0);
             canvas.gameObject.SetActive(visible);
             shift = Vector2.Lerp(shift, KeptOnScreen(WantedShift()), 1 - Mathf.Exp(-10 * Time.deltaTime));
             if (visible)
                 UIKit.FaceCamera(canvas, world.View, Anchor);
+            if (IsTeaching)
+                Player.Place(allowed && world.ShowPlayerModels, BelowFeet(), 0);
+            else
+                Player.Place(allowed && world.ShowPlayerModels, Anchor, MindHeight);
         }
+
+        /// <summary>In a lesson the blue panel hangs under the villager, where it covers nothing the player can click.</summary>
+        private Vector3 BelowFeet()
+        {
+            const float margin = 0.12f;
+            const float gap = 0.4f;
+            var view = world.View;
+            Vector2 feet = view.transform.InverseTransformPoint(villager.position);
+            var place = feet + Vector2.down * (gap + Player.VisibleHeight);
+            if (view.orthographic)
+            {
+                var size = new Vector2(view.orthographicSize * view.aspect, view.orthographicSize);
+                float half = Width / 2 * MetresPerPixel;
+                place.x = Mathf.Clamp(place.x, PadEdge(size.x) + margin + half, size.x - margin - half);
+                place.y = Mathf.Max(place.y, margin - size.y);
+            }
+            return villager.position + view.transform.rotation * (Vector3)(place - feet);
+        }
+
+        /// <summary>
+        /// The pad covers the left of the screen, and the villager in the conversation must not hide behind it. For
+        /// everyone else this is the edge of the screen.
+        /// </summary>
+        private float PadEdge(float halfWidth) => world.Pad.Villager && world.Pad.Villager.Overlay == this
+            ? Mathf.Lerp(-halfWidth, halfWidth, world.Pad.FreeFrom) : -halfWidth;
 
         private void OnEnable() => All.Add(this);
         private void OnDisable() => All.Remove(this);
@@ -211,16 +252,17 @@ namespace Thoth.AI.Game
             float beyondX = letGo * Mathf.Max(0, Mathf.Abs(body.x) - size.x);
             float beyondY = letGo * Mathf.Max(0, body.y - size.y);
             float y = Mathf.Min(place.y, size.y - margin - top + beyondY);
+            float edge = PadEdge(size.x);
 
             float x = place.x + sideways;
             // Away from a neighbour, otherwise to the side with more room.
             if (sideways != 0)
                 side = Mathf.Sign(sideways);
             else if (y == place.y)
-                side = body.x > 0 ? -1 : 1;
+                side = body.x > (edge + size.x) / 2 ? -1 : 1;
             float beside = side < 0 ? Mathf.Min(x, body.x - bodyWidth - right) : Mathf.Max(x, body.x + bodyWidth + left);
             x = Mathf.Lerp(x, beside, (place.y - y) / 0.3f);
-            x = Mathf.Clamp(x, left + margin - size.x - beyondX, size.x - margin - right + beyondX);
+            x = Mathf.Clamp(x, left + margin + edge - beyondX, size.x - margin - right + beyondX);
             return new Vector2(x, y) - place;
         }
 
@@ -228,7 +270,7 @@ namespace Thoth.AI.Game
         private (float left, float right, float top) Extent()
         {
             bool speaks = Bubble && Bubble.IsVisible;
-            float side = Mathf.Max(IsVisible ? Width / 2 * MetresPerPixel : 0, speaks ? Bubble.Size.x / 2 : 0);
+            float side = Mathf.Max(IsVisible || Player.IsVisible && !IsTeaching ? Width / 2 * MetresPerPixel : 0, speaks ? Bubble.Size.x / 2 : 0);
             float right = IsVisible && card.activeSelf ? (Width / 2 + 8 + CardWidth) * MetresPerPixel : side;
             return (side, Mathf.Max(side, right), VisibleHeight + (speaks ? Bubble.Size.y : 0));
         }
@@ -248,16 +290,14 @@ namespace Thoth.AI.Game
 
             for (int i = 0; i < rows.Count; i++)
             {
-                bool used = i < beliefs.Count;
-                rows[i].row.SetActive(used);
-                if (!used)
+                if (i >= beliefs.Count || !HasBars)
+                {
+                    rows[i].Hide();
                     continue;
+                }
                 double value = shown[beliefs[i].Concept];
-                rows[i].name.text = world.Concept(beliefs[i].Concept).English;
-                rows[i].percent.text = $"{Mathf.RoundToInt((float)value * 100)}%";
-                rows[i].bar.rectTransform.anchorMax = new Vector2((float)value, 1);
-                rows[i].bar.color = value >= style.GoldFrom ? UIKit.Gold
-                    : value >= style.AmberFrom ? UIKit.Amber : UIKit.Grey;
+                rows[i].Show(world.Concept(beliefs[i].Concept).English, (float)value,
+                    value >= style.GoldFrom ? UIKit.Gold : value >= style.AmberFrom ? UIKit.Amber : UIKit.Grey);
             }
         }
 
@@ -265,6 +305,8 @@ namespace Thoth.AI.Game
         {
             if (brain != null)
                 brain.Changed -= Follow;
+            if (teacher != null)
+                teacher.Changed -= Follow;
         }
     }
 }

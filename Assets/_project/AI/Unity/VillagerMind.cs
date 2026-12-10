@@ -27,6 +27,9 @@ namespace Thoth.AI.Game
         private Vector3 home;
 
         public VillagerBrain Brain { get; private set; }
+        /// <summary>The other direction: this villager teaching the player.</summary>
+        public Teacher Teacher { get; private set; }
+        internal VillagerArms Arms => body.Arms;
         internal MindOverlay Overlay { get; private set; }
         internal SpeechBubble Bubble { get; private set; }
 
@@ -40,7 +43,8 @@ namespace Thoth.AI.Game
                 return;
             }
             Brain = world.CreateBrain(this, villagerId);
-            Overlay = MindOverlay.Create(world, Brain, transform, overlayHeight);
+            Teacher = new Teacher(world.Tuning, Brain, world.Concepts);
+            Overlay = MindOverlay.Create(world, Brain, Teacher, transform, overlayHeight);
             Bubble = SpeechBubble.Create(world, Overlay, Brain.Profile.Name);
             marker = ObjectMarker.Create($"{Brain.Profile.Name}'s guess", world);
 
@@ -103,6 +107,100 @@ namespace Thoth.AI.Game
             if (!wasConfident)
                 Say(guess, SpeechEvent.Understood);
             world.WordUnderstood(this, glyph, guess, drawing);
+            Teacher.SawSign(glyph, guess, drawing);
+        }
+
+        /// <summary>The player asks to be taught. Does nothing when this villager has no word left for them.</summary>
+        internal void Teach(SceneContext scene, Transform player)
+        {
+            Stop();
+            body.LookAt = partner = player;
+            Brain.Listen();
+            if (!Teacher.Begin(scene))
+                return;
+            // After a lesson at the bread, for example, the next one starts beside the player again.
+            body.WalkTo(home, 0);
+            acting = StartCoroutine(ShowSign());
+        }
+
+        /// <summary>The player clicked something that stands for a meaning.</summary>
+        internal void AnswerLesson(string conceptId)
+        {
+            Stop();
+            Teacher.Answer(conceptId);
+            var lesson = Teacher.Now;
+            body.LookAt = partner;
+            switch (lesson.State)
+            {
+                case LessonState.Showing:
+                    acting = StartCoroutine(ShowSign());
+                    break;
+                case LessonState.Correct:
+                    Say(lesson.Concept.Id, SpeechEvent.PlayerCorrect);
+                    world.WordRead(lesson.Concept.Id);
+                    break;
+                case LessonState.Revealed:
+                    Say(lesson.Concept.Id, SpeechEvent.ShowAnswer);
+                    acting = StartCoroutine(PointAt(world.FindObject(lesson.Concept.Id, transform.position)));
+                    break;
+            }
+        }
+
+        /// <summary>Back to the player drawing signs.</summary>
+        internal void EndLesson()
+        {
+            Stop();
+            Bubble.Hide();
+            Teacher.Leave();
+            body.LookAt = partner;
+            Brain.Listen();
+            body.WalkTo(home, 0);
+        }
+
+        /// <summary>One try: says something, and helps in the way the villager chose.</summary>
+        private IEnumerator ShowSign()
+        {
+            var lesson = Teacher.Now;
+            var style = world.Tuning.Presentation;
+            Say(lesson.Concept.Id, lesson.Try == 1 ? SpeechEvent.TeachPlayer : SpeechEvent.PlayerWrong);
+            var thing = world.FindObject(lesson.Concept.Id, transform.position);
+            switch (lesson.Strategy)
+            {
+                // The drawing itself happens on the player's pad.
+                case null:
+                    yield return new WaitForSeconds(style.SignSeconds);
+                    break;
+                case TeachingStrategy.Redraw:
+                    yield return new WaitForSeconds(style.RedrawSeconds);
+                    break;
+                case TeachingStrategy.Point when thing:
+                    yield return PointAt(thing);
+                    break;
+                case TeachingStrategy.Bring when thing:
+                    body.LookAt = thing.transform;
+                    yield return body.Walk(thing.transform.position, style.StopDistance);
+                    yield return body.Turn();
+                    Arms.Point(thing);
+                    break;
+                default:
+                    yield return body.Turn();
+                    Arms.Mime(lesson.Concept.Id);
+                    yield return new WaitForSeconds(style.GestureSeconds);
+                    break;
+            }
+            acting = null;
+            Teacher.WaitForAnswer();
+        }
+
+        private IEnumerator PointAt(ConceptObject thing)
+        {
+            if (!thing)
+                yield break;
+            body.LookAt = thing.transform;
+            yield return body.Turn();
+            Arms.Point(thing);
+            marker.Show(thing, UIKit.Gold);
+            yield return new WaitForSeconds(world.Tuning.Presentation.GestureSeconds);
         }
 
         internal void Say(string conceptId, SpeechEvent moment) =>
@@ -113,6 +211,7 @@ namespace Thoth.AI.Game
         {
             Stop();
             body.LookAt = null;
+            Teacher.Leave();
             Brain.Leave();
             body.WalkTo(home, 0);
         }
@@ -123,6 +222,7 @@ namespace Thoth.AI.Game
                 StopCoroutine(acting);
             acting = null;
             marker.Show(null, UIKit.Gold);
+            body.Arms.Rest();
             body.Stop();
         }
 

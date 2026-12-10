@@ -86,6 +86,19 @@ namespace Thoth.AI.Game.Editor
 
             yield return CheckSpreading(world, meryt, amennakht, player);
 
+            // Now the other way round: Meryt teaches the player.
+            yield return PlayerLessonCheck.OneMistake(world, meryt, "sun", "bread", "20");
+            yield return PlayerLessonCheck.OnlyMistakes(world, meryt, "21");
+            yield return PlayerLessonCheck.Finish(world, meryt);
+            yield return PlayerLessonCheck.Interrupt(world, meryt);
+            foreach (var concept in world.Concepts)
+            {
+                meryt.Arms.Mime(concept.Id);
+                yield return Wait(concept.Id == "sun" ? 2.8f : 1.15f);
+                yield return Capture("22-mime-" + concept.Id);
+            }
+            meryt.Arms.Rest();
+
             // Pointing beats standing nearby, and a ring with a dot needs a single click to draw.
             var sun = world.FindObject("sun", Vector3.zero);
             yield return Click(world.View.WorldToScreenPoint(sun.Middle));
@@ -115,8 +128,8 @@ namespace Thoth.AI.Game.Editor
             yield return Click(Centre(world.Pad.YesButton));
             yield return Wait(0.6f);
             yield return Capture("9-sun");
-            Require(File.ReadAllText(DictionaryPath).Split(new[] { "\"translation\"" }, StringSplitOptions.None).Length == 3,
-                "the dictionary has two words");
+            Require(File.ReadAllText(DictionaryPath).Split(new[] { "\"translation\"" }, StringSplitOptions.None).Length == 4,
+                "the dictionary has the player's two signs and one hieroglyph");
 
             yield return Press(Key.F1);
             Require(!world.ShowMinds && !meryt.Overlay.IsVisible, "F1 hides the minds");
@@ -138,7 +151,8 @@ namespace Thoth.AI.Game.Editor
                 "F4 exports the learning curve");
 
             yield return Press(Key.F2);
-            Require(world.Minds.All(mind => mind.Brain.Lexicon.KnownGlyphs.Count == 0), "F2 makes everyone forget");
+            Require(world.Minds.All(mind => mind.Brain.Lexicon.KnownGlyphs.Count == 0 && !mind.Teacher.Player.HasEvidence),
+                "F2 makes everyone forget");
             Require(world.SpreadLastWord() != null, "nobody can teach a forgotten word");
 
             // The same pad on the team's dictionary sketch.

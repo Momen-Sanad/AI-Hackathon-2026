@@ -1,0 +1,182 @@
+using UnityEngine;
+
+namespace Thoth.AI.Game
+{
+    /// <summary>
+    /// Points at things and acts out words with a villager's arms. The Animator poses the bones first, and then this
+    /// moves the hands to where they should be. No animation clips are needed, so it fits every humanoid.
+    /// </summary>
+    internal sealed class VillagerArms
+    {
+        private const float BlendSeconds = 0.35f;
+
+        private readonly Transform body;
+        private readonly Transform head;
+        private readonly Arm left;
+        private readonly Arm right;
+        private ConceptObject target;
+        private string word;
+        private float startedAt;
+
+        public VillagerArms(Animator animator)
+        {
+            body = animator.transform;
+            head = animator.GetBoneTransform(HumanBodyBones.Head);
+            left = new Arm(animator, HumanBodyBones.LeftUpperArm, HumanBodyBones.LeftLowerArm, HumanBodyBones.LeftHand);
+            right = new Arm(animator, HumanBodyBones.RightUpperArm, HumanBodyBones.RightLowerArm, HumanBodyBones.RightHand);
+        }
+
+        /// <summary>How far the head bows for what the arms do, in degrees. Up is negative.</summary>
+        public float Nod { get; private set; }
+        public bool IsBusy => target || word != null;
+        /// <summary>Which way the pointing arm goes.</summary>
+        public Vector3 PointingWay => (right.Hand - right.Shoulder).normalized;
+
+        /// <summary>Holds the right arm out to a thing.</summary>
+        public void Point(ConceptObject thing)
+        {
+            Rest();
+            target = thing;
+        }
+
+        /// <summary>Acts out a word, again and again.</summary>
+        public void Mime(string conceptId)
+        {
+            Rest();
+            word = conceptId;
+            startedAt = Time.time;
+        }
+
+        public void Rest()
+        {
+            target = null;
+            word = null;
+            Nod = 0;
+        }
+
+        /// <summary>Call this every frame after the Animator.</summary>
+        public void Apply()
+        {
+            Vector3? leftHand = null, rightHand = null;
+            var leftElbow = (-body.up - 0.6f * body.right).normalized;
+            var rightElbow = (-body.up + 0.6f * body.right).normalized;
+            if (target)
+                rightHand = right.Shoulder + (target.Middle - right.Shoulder).normalized * right.Length;
+            else if (word != null)
+                Act(Time.time - startedAt, ref leftHand, ref rightHand, ref leftElbow, ref rightElbow);
+            left.Reach(leftHand, leftElbow, body);
+            right.Reach(rightHand, rightElbow, body);
+        }
+
+        private void Act(float time, ref Vector3? leftHand, ref Vector3? rightHand, ref Vector3 leftElbow,
+            ref Vector3 rightElbow)
+        {
+            // Everything is measured in arm lengths, from the middle of the shoulders or from the head.
+            float arm = right.Length;
+            var chest = (left.Shoulder + right.Shoulder) / 2;
+            Vector3 At(Vector3 from, float side, float up, float forward) =>
+                from + arm * (side * body.right + up * body.up + forward * body.forward);
+
+            switch (word)
+            {
+                case "water":
+                    // Scoops water with one hand and drinks it.
+                    float lifted = Hold(time, 2.4f);
+                    rightHand = Vector3.Lerp(At(chest, 0.2f, -0.75f, 0.65f), At(head.position, 0.04f, -0.14f, 0.3f), lifted);
+                    Nod = Mathf.Lerp(14, -16, lifted);
+                    break;
+                case "bread":
+                    // Holds a loaf in both hands and takes bites.
+                    float bite = Swing(time, 0.9f);
+                    var loaf = Vector3.Lerp(At(chest, 0, -0.1f, 0.6f), At(head.position, 0, -0.16f, 0.32f), bite);
+                    leftHand = At(loaf, -0.16f, 0, 0);
+                    rightHand = At(loaf, 0.16f, 0, 0);
+                    Nod = 8 * bite;
+                    break;
+                case "sun":
+                    // Both hands draw a big circle, from the top down the sides.
+                    float angle = Mathf.Lerp(0.12f, 2.7f, Swing(time, 2.8f));
+                    var middle = At(chest, 0, 0.45f, 0.3f);
+                    leftHand = At(middle, -0.62f * Mathf.Sin(angle), 0.62f * Mathf.Cos(angle), 0);
+                    rightHand = At(middle, 0.62f * Mathf.Sin(angle), 0.62f * Mathf.Cos(angle), 0);
+                    leftElbow = (-body.right - 0.3f * body.up).normalized;
+                    rightElbow = (body.right - 0.3f * body.up).normalized;
+                    Nod = -14;
+                    break;
+                case "hungry":
+                    // Looks down and rubs the belly.
+                    float round = time * 2 * Mathf.PI / 1.3f;
+                    rightHand = At(chest, 0.04f + 0.14f * Mathf.Cos(round), -0.72f + 0.12f * Mathf.Sin(round), 0.36f);
+                    Nod = 20;
+                    break;
+                case "many":
+                    // The hands move apart, as if there were more and more.
+                    float apart = Swing(time, 1.6f);
+                    leftHand = At(chest, Mathf.Lerp(-0.12f, -0.85f, apart), 0.05f, 0.6f);
+                    rightHand = At(chest, Mathf.Lerp(0.12f, 0.85f, apart), 0.05f, 0.6f);
+                    break;
+                default:
+                    // A word without a gesture of its own: open hands.
+                    leftHand = At(chest, -0.55f, -0.35f, 0.5f);
+                    rightHand = At(chest, 0.55f, -0.35f, 0.5f);
+                    break;
+            }
+        }
+
+        /// <summary>From 0 to 1 and back, gently.</summary>
+        private static float Swing(float time, float seconds) => 0.5f - 0.5f * Mathf.Cos(2 * Mathf.PI * time / seconds);
+
+        /// <summary>From 0 to 1 and back, with a moment of rest at both ends.</summary>
+        private static float Hold(float time, float seconds) => Mathf.SmoothStep(0, 1, 2 * Swing(time, seconds) - 0.5f);
+
+        private sealed class Arm
+        {
+            private readonly Transform upper;
+            private readonly Transform lower;
+            private readonly Transform hand;
+            private readonly float upperLength;
+            private readonly float lowerLength;
+            private float strength;
+            private Vector3 last;
+
+            public Vector3 Shoulder => upper.position;
+            public Vector3 Hand => hand.position;
+            public float Length => upperLength + lowerLength;
+
+            public Arm(Animator animator, HumanBodyBones shoulder, HumanBodyBones elbow, HumanBodyBones wrist)
+            {
+                upper = animator.GetBoneTransform(shoulder);
+                lower = animator.GetBoneTransform(elbow);
+                hand = animator.GetBoneTransform(wrist);
+                upperLength = Vector3.Distance(upper.position, lower.position);
+                lowerLength = Vector3.Distance(lower.position, hand.position);
+            }
+
+            /// <summary>Two-bone inverse kinematics. Without a place the arm goes back to what the Animator wants.</summary>
+            public void Reach(Vector3? place, Vector3 elbowWay, Transform body)
+            {
+                strength = Mathf.MoveTowards(strength, place.HasValue ? 1 : 0, Time.deltaTime / BlendSeconds);
+                if (strength == 0)
+                    return;
+                // Kept relative to the body, so an arm on its way down turns with the villager.
+                if (place.HasValue)
+                    last = body.InverseTransformPoint(place.Value);
+                var shoulder = upper.position;
+                var way = body.TransformPoint(last) - shoulder;
+                float reach = Mathf.Clamp(way.magnitude, Mathf.Abs(upperLength - lowerLength) + 0.01f, 0.995f * Length);
+                way.Normalize();
+                float along = (upperLength * upperLength - lowerLength * lowerLength + reach * reach) / (2 * reach);
+                float aside = Mathf.Sqrt(Mathf.Max(0, upperLength * upperLength - along * along));
+                var elbow = shoulder + way * along + Vector3.ProjectOnPlane(elbowWay, way).normalized * aside;
+
+                float blend = Mathf.SmoothStep(0, 1, strength);
+                Aim(upper, lower.position, elbow, blend);
+                Aim(lower, hand.position, shoulder + way * reach, blend);
+            }
+
+            private static void Aim(Transform bone, Vector3 end, Vector3 goal, float blend) =>
+                bone.rotation = Quaternion.Slerp(Quaternion.identity,
+                    Quaternion.FromToRotation(end - bone.position, goal - bone.position), blend) * bone.rotation;
+        }
+    }
+}

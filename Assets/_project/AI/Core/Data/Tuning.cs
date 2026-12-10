@@ -235,6 +235,14 @@ namespace Thoth.AI
         public float HeadTiltDegrees { get; }
         /// <summary>A villager looks at a player who comes this close.</summary>
         public float NoticeRadius { get; }
+        /// <summary>How long a villager takes to draw a sign for the player, and how much of the card it fills.</summary>
+        public float SignSeconds { get; }
+        public float SignSize { get; }
+        /// <summary>The same for a sign that is drawn again, bigger and slower.</summary>
+        public float RedrawSeconds { get; }
+        public float RedrawSize { get; }
+        /// <summary>How long a villager points or acts before the player may answer. They go on until the answer.</summary>
+        public float GestureSeconds { get; }
 
         internal PresentationTuning(JsonValue json)
         {
@@ -254,8 +262,13 @@ namespace Thoth.AI
             HeadTurnDegrees = (float)json["headTurnDegrees"].AsDouble();
             NoticeRadius = (float)json["noticeRadius"].AsDouble();
             HeadTiltDegrees = (float)json["headTiltDegrees"].AsDouble();
+            SignSeconds = (float)json["signSeconds"].AsDouble();
+            SignSize = (float)json["signSize"].AsDouble();
+            RedrawSeconds = (float)json["redrawSeconds"].AsDouble();
+            RedrawSize = (float)json["redrawSize"].AsDouble();
+            GestureSeconds = (float)json["gestureSeconds"].AsDouble();
             if (BarSeconds <= 0 || TopBeliefs < 1 || TurnDegreesPerSecond <= 0 || WalkSpeed <= 0
-                || WalkAcceleration <= 0)
+                || WalkAcceleration <= 0 || SignSize <= 0 || SignSize > 1 || RedrawSize <= 0 || RedrawSize > 1)
                 throw new AIDataException("tuning.presentation has a value out of range.");
         }
     }

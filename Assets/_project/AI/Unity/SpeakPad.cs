@@ -14,7 +14,8 @@ namespace Thoth.AI.Game
     /// <summary>
     /// Where the player draws a sign for a villager and answers their guess. An invisible sheet behind it catches
     /// every click, so the village's own "is the pointer over UI" check stops walking and camera moves. Clicking
-    /// something through that sheet points at it.
+    /// something through that sheet points at it. The same pad shows the villager's sign when they teach the player,
+    /// and then a click on something is the player's answer.
     /// </summary>
     public sealed class SpeakPad : MonoBehaviour
     {
@@ -26,24 +27,35 @@ namespace Thoth.AI.Game
 
         private AIWorld world;
         private Canvas canvas;
+        private RectTransform panel;
+        private readonly Vector3[] corners = new Vector3[4];
         private DrawPadController pad;
         private IStrokeSource source;
         private ObjectMarker pointer;
+        private SignCard card;
+        private LessonCamera lessonCamera;
         private TMP_Text heading;
         private TMP_Text status;
         private Button speak;
         private Button clear;
+        private Button teach;
         private Button yes;
         private Button no;
         private VillagerMind villager;
         private VillageInteractionUI player;
 
         public bool IsOpen => villager;
+        /// <summary>The villager the player talks to, or null.</summary>
+        internal VillagerMind Villager => villager;
+        /// <summary>True while the villager teaches the player.</summary>
+        internal bool InLesson => villager && villager.Teacher.Now.State != LessonState.Idle;
         public IStrokeSource Source => source;
         public string Status => status.text;
         internal Canvas Canvas => canvas;
         internal RectTransform Paper { get; private set; }
+        internal SignCard Card => card;
         internal Button SpeakButton => speak;
+        internal Button TeachButton => teach;
         internal Button YesButton => yes;
         internal Button NoButton => no;
 
@@ -64,6 +76,7 @@ namespace Thoth.AI.Game
             villager = mind;
             player = from;
             villager.Brain.Changed += Follow;
+            villager.Teacher.Changed += Follow;
             if (player.TryGetComponent<NavMeshAgent>(out var agent) && agent.isOnNavMesh)
                 agent.ResetPath();
             // Hides the name labels, which would cover the villager. They come back when it is enabled again.
@@ -82,8 +95,11 @@ namespace Thoth.AI.Game
             var mind = villager;
             villager = null;
             mind.Brain.Changed -= Follow;
+            mind.Teacher.Changed -= Follow;
             mind.Leave();
             pointer.Show(null, UIKit.Teal);
+            card.Hide();
+            lessonCamera.Release();
             source.Clear();
             SetVisible(false);
             if (player)
@@ -93,15 +109,36 @@ namespace Thoth.AI.Game
         /// <summary>Shows the drawing to the villager. An unknown drawing becomes a new sign.</summary>
         public void Speak()
         {
-            if (!villager || !speak.interactable)
+            if (!villager || !speak.interactable || InLesson)
                 return;
             // The pad reuses its lists, so keep a copy.
             var drawing = source.Strokes.Select(stroke => (IReadOnlyList<Point>)stroke.ToList()).ToList();
             var sign = world.Recognizer.Identify(drawing);
             if (sign.Level == RecognitionLevel.NoInk)
                 return;
-            var scene = world.LookAround(player.transform.position, villager.transform.position, pointer.Target);
-            villager.Hear(sign.GlyphId, scene, drawing, player.transform);
+            villager.Hear(sign.GlyphId, LookAround(), drawing, player.transform);
+        }
+
+        /// <summary>Asks the villager for a lesson. Something the player points at comes first.</summary>
+        public void Teach()
+        {
+            if (!villager || !teach.interactable)
+                return;
+            var scene = LookAround();
+            source.Clear();
+            pointer.Show(null, UIKit.Teal);
+            villager.Teach(scene, player.transform);
+        }
+
+        private SceneContext LookAround() =>
+            world.LookAround(player.transform.position, villager.transform.position, pointer.Target);
+
+        private void SpeakOrDraw()
+        {
+            if (InLesson)
+                villager.EndLesson();
+            else
+                Speak();
         }
 
         private void Update()
@@ -120,8 +157,85 @@ namespace Thoth.AI.Game
                 villager.Answer(correct);
         }
 
+        /// <summary>Shows one moment of the villager's lesson for the player.</summary>
+        private void Follow(LessonSnapshot now)
+        {
+            Caption(speak, InLesson ? "Draw" : "Speak");
+            Caption(teach, now.State is LessonState.Correct or LessonState.Revealed ? "Next word" : "Teach me");
+            if (!InLesson)
+            {
+                card.Hide();
+                lessonCamera.Release();
+                Follow(villager.Brain.Now);
+                return;
+            }
+
+            string who = villager.Brain.Profile.Name;
+            string word = $"<b>{now.Concept.English}</b>";
+            var style = world.Tuning.Presentation;
+            bool isOwnSign = now.Sign.Sign != now.Concept.HieroglyphId;
+            switch (now.State)
+            {
+                case LessonState.Showing:
+                    if (now.Try == 1)
+                        lessonCamera.Frame(world.View, villager.transform.position, FreeFrom + 0.03f);
+                    bool again = now.Strategy == TeachingStrategy.Redraw;
+                    if (now.Try == 1 || again)
+                        card.Show(now.Sign.Drawing, again ? style.RedrawSize : style.SignSize,
+                            again ? style.RedrawSeconds : style.SignSeconds, isOwnSign ? "your own sign" : "");
+                    status.text = now.Strategy switch
+                    {
+                        null => isOwnSign ? $"{who} uses your own sign..." : $"{who} draws a sign for you...",
+                        TeachingStrategy.Redraw => $"Not that one. {who} draws it again,\nbigger and slower...",
+                        TeachingStrategy.Point => $"Not that one. {who} points at it...",
+                        TeachingStrategy.Mime => $"Not that one. {who} acts it out...",
+                        _ => $"Not that one. {who} goes there..."
+                    };
+                    break;
+                case LessonState.AwaitingAnswer:
+                    pointer.Show(null, UIKit.Teal);
+                    status.text = now.Strategy switch
+                    {
+                        null => "What does this sign mean?",
+                        TeachingStrategy.Redraw => "Look at the sign again.",
+                        TeachingStrategy.Point => $"{who} points at it.",
+                        TeachingStrategy.Mime => $"{who} acts it out.",
+                        _ => $"{who} went there."
+                    } + $"\nClick the thing it means. Try {now.Try} of {world.Tuning.Teaching.MaxTries}.";
+                    break;
+                case LessonState.Correct or LessonState.Revealed:
+                    // Even after a lesson with the player's own sign, this is the one to remember.
+                    card.Show(now.Concept.Hieroglyph, style.SignSize, 0, $"<b>{now.Concept.ArabicTransliteration}</b>   "
+                        + $"<i>{now.Concept.Egyptian}</i>   {now.Concept.Gardiner}");
+                    status.text = now.State == LessonState.Correct
+                        ? $"Right, it means {word}!\nThe hieroglyph is in your dictionary."
+                        : $"It means {word}.\n{who} will ask you again another time.";
+                    break;
+            }
+            source.Locked = true;
+            yes.interactable = no.interactable = false;
+            RefreshButtons();
+        }
+
+        /// <summary>Where the pad ends, as a share of the screen's width. 0 while it is closed.</summary>
+        internal float FreeFrom
+        {
+            get
+            {
+                if (!villager)
+                    return 0;
+                panel.GetWorldCorners(corners);
+                return corners[2].x / canvas.pixelRect.width;
+            }
+        }
+
+        private static void Caption(Button button, string text) => button.GetComponentInChildren<TMP_Text>().text = text;
+
         private void Follow(MindSnapshot now)
         {
+            // She goes on listening while she teaches.
+            if (InLesson)
+                return;
             string who = villager.Brain.Profile.Name;
             string guess = now.Guess == null ? "" : $"<b>{world.Concept(now.Guess).English}</b>";
             status.text = now.State switch
@@ -147,19 +261,46 @@ namespace Thoth.AI.Game
             RefreshButtons();
         }
 
-        private void RefreshButtons() =>
-            speak.interactable = clear.interactable = !source.Locked && source.Strokes.Count > 0;
+        private void RefreshButtons()
+        {
+            bool hasInk = !source.Locked && source.Strokes.Count > 0;
+            speak.interactable = hasInk || InLesson;
+            clear.interactable = hasInk;
+            if (!villager)
+                return;
+            bool hasLesson = villager.Teacher.HasLesson;
+            teach.gameObject.SetActive(hasLesson || InLesson);
+            teach.interactable = hasLesson && (InLesson
+                ? villager.Teacher.Now.State is LessonState.Correct or LessonState.Revealed : !source.Locked);
+        }
 
         private void PointAt(Vector2 screen)
         {
-            if (!villager || source.Locked)
+            if (!villager)
                 return;
+            if (InLesson)
+            {
+                if (villager.Teacher.Now.State != LessonState.AwaitingAnswer || ThingAt(screen) is not { } answer
+                    || world.MeaningOf(answer) is not { } meaning)
+                    return;
+                pointer.Show(answer, meaning == villager.Teacher.Now.Concept.Id ? UIKit.Teal : UIKit.Red);
+                villager.AnswerLesson(meaning);
+                return;
+            }
+            if (source.Locked)
+                return;
+            var thing = ThingAt(screen);
+            pointer.Show(thing == pointer.Target ? null : thing, UIKit.Teal);
+        }
+
+        /// <summary>The thing the player clicked, or null.</summary>
+        private ConceptObject ThingAt(Vector2 screen)
+        {
             var ray = world.View.ScreenPointToRay(screen);
-            var thing = ConceptObject.All
+            return ConceptObject.All
                 .Select(item => (item, gap: Vector3.Cross(ray.direction, item.Middle - ray.origin).magnitude))
                 .Where(found => found.gap <= world.Tuning.Presentation.PointRadius)
                 .OrderBy(found => found.gap).Select(found => found.item).FirstOrDefault();
-            pointer.Show(thing == pointer.Target ? null : thing, UIKit.Teal);
         }
 
         private void SetVisible(bool visible)
@@ -175,12 +316,13 @@ namespace Thoth.AI.Game
         private void Build(bool useDictionarySketch)
         {
             pointer = ObjectMarker.Create("What the player points at", world);
+            lessonCamera = LessonCamera.Create(transform);
             canvas = UIKit.Canvas("Speak Pad UI", transform, SortingOrder, clickable: true);
             var sheet = UIKit.Stretch(UIKit.Rect("Click catcher", canvas.transform));
             UIKit.Fill(sheet, Color.clear, blocksClicks: true);
             sheet.gameObject.AddComponent<ClickCatcher>().Clicked += PointAt;
 
-            var panel = UIKit.Box("Panel", canvas.transform, 40, 0, PanelWidth, PanelHeight);
+            panel = UIKit.Box("Panel", canvas.transform, 40, 0, PanelWidth, PanelHeight);
             panel.anchorMin = panel.anchorMax = panel.pivot = new Vector2(0, 0.5f);
             // A little below the middle, so it does not touch Rana's day panel.
             panel.anchoredPosition += Vector2.down * 14;
@@ -198,8 +340,9 @@ namespace Thoth.AI.Game
 
             status = UIKit.Text(UIKit.Box("Status", panel, Margin, 148, width, 70), 22, UIKit.Ink,
                 TextAlignmentOptions.MidlineLeft);
-            speak = Button(panel, "Speak", Margin, 88, 300, 52, UIKit.Teal, Speak);
-            clear = Button(panel, "Clear", Margin + 310, 88, 150, 52, UIKit.Grey, () => source.Clear());
+            speak = Button(panel, "Speak", Margin, 88, 165, 52, UIKit.Teal, SpeakOrDraw);
+            clear = Button(panel, "Clear", Margin + 175, 88, 110, 52, UIKit.Grey, () => source.Clear());
+            teach = Button(panel, "Teach me", Margin + 295, 88, 165, 52, UIKit.TeachBlue, Teach);
             yes = Button(panel, "", Margin, 24, 225, 52, UIKit.Teal, () => Answer(true));
             no = Button(panel, "", Margin + 235, 24, 225, 52, UIKit.Red, () => Answer(false));
             // The project's font has no tick or cross, so they are drawn.
@@ -229,6 +372,7 @@ namespace Thoth.AI.Game
                 source = holder.AddComponent<DrawPadStrokeSource>();
                 holder.SetActive(true);
             }
+            card = SignCard.Create(edge);
             source.Changed += RefreshButtons;
         }
 

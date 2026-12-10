@@ -68,7 +68,12 @@
     "lessonSeconds": 2.2,
     "noticeRadius": 4.0,
     "headTurnDegrees": 65,
-    "headTiltDegrees": 14
+    "headTiltDegrees": 14,
+    "signSeconds": 1.2,
+    "signSize": 0.6,
+    "redrawSeconds": 2.8,
+    "redrawSize": 1.0,
+    "gestureSeconds": 1.2
   },
   "handNoise": {
     "maxRotationDegrees": 15,

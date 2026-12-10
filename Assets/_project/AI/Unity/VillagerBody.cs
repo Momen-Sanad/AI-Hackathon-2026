@@ -51,6 +51,9 @@ namespace Thoth.AI.Game
         private float nextGlance;
         private float rhythm;
 
+        /// <summary>For pointing and acting out words.</summary>
+        internal VillagerArms Arms { get; private set; }
+
         /// <summary>A villager who is not sure tilts their head.</summary>
         internal bool IsPuzzled { get; set; }
         internal bool IsWalking => goal.HasValue;
@@ -84,6 +87,7 @@ namespace Thoth.AI.Game
             head = animator.GetBoneTransform(HumanBodyBones.Head);
             spine = animator.GetBoneTransform(HumanBodyBones.Spine);
             FindCloth();
+            Arms = new VillagerArms(animator);
 
             animator.applyRootMotion = false;
             // The walk clips ask for footstep sounds. Villagers make none.
@@ -253,6 +257,7 @@ namespace Thoth.AI.Game
                 return;
             Sway();
             TurnHead();
+            Arms.Apply();
             Drape();
         }
 
@@ -268,7 +273,7 @@ namespace Thoth.AI.Game
 
         private void TurnHead()
         {
-            var wanted = Gaze();
+            var wanted = Gaze() + Arms.Nod * Vector2.up;
             gaze.x = Mathf.SmoothDampAngle(gaze.x, wanted.x, ref gazeSpeed.x, 0.22f);
             gaze.y = Mathf.SmoothDampAngle(gaze.y, wanted.y, ref gazeSpeed.y, 0.22f);
             gaze.z = Mathf.SmoothDampAngle(gaze.z, IsPuzzled ? style.HeadTiltDegrees : 0, ref gazeSpeed.z, 0.22f);

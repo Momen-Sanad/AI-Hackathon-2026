@@ -1,4 +1,5 @@
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -7,7 +8,8 @@ namespace Thoth.AI.Game
 {
     /// <summary>
     /// The demo and debug keys. AITest has one of these. F1: show or hide minds. F2: forget everything. F3: print the
-    /// lexicons. F4: export the learning curve. F5: spread the last word. F7 belongs to <see cref="RecognizerBench"/>.
+    /// lexicons. F4: export the learning curve. F5: spread the last word. F6: show or hide what villagers think
+    /// the player knows. F7 belongs to <see cref="RecognizerBench"/>.
     /// </summary>
     public sealed class AIDebugHotkeys : MonoBehaviour
     {
@@ -27,13 +29,22 @@ namespace Thoth.AI.Game
                 ExportLearningCurve();
             if (keys.f5Key.wasPressedThisFrame && world.SpreadLastWord() is { } problem)
                 Debug.Log("[Thoth AI] " + problem);
+            if (keys.f6Key.wasPressedThisFrame)
+                world.ShowPlayerModels = !world.ShowPlayerModels;
         }
 
         private static void PrintLexicons(AIWorld world)
         {
             foreach (var mind in world.Minds)
-                Debug.Log($"[Thoth AI] What {mind.Brain.Profile.Name} believes, P(meaning | sign):\n"
+            {
+                string name = mind.Brain.Profile.Name;
+                var ways = mind.Teacher.Strategies;
+                Debug.Log($"[Thoth AI] What {name} believes, P(meaning | sign):\n"
                     + (mind.Brain.Lexicon.KnownGlyphs.Count == 0 ? "nothing learned yet\n" : mind.Brain.Lexicon.ToTable()));
+                Debug.Log($"[Thoth AI] What {name} thinks you know: {string.Join(", ", mind.Teacher.PlayerKnowledge())}\n"
+                    + "How often their help worked: " + string.Join(", ", TeachingStrategyBandit.All.Select(way =>
+                        $"{way} {ways.SuccessRate(way) * ways.Tries(way):0} of {ways.Tries(way)}")));
+            }
         }
 
         /// <summary>Plays the simulated lessons from the tests again, away from the main thread.</summary>

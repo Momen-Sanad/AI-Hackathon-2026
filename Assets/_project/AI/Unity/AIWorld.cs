@@ -40,6 +40,8 @@ namespace Thoth.AI.Game
         internal TMP_FontAsset ArabicFont { get; private set; }
         /// <summary>The "AI view": shows what villagers are thinking.</summary>
         public bool ShowMinds { get; set; } = true;
+        /// <summary>Shows what villagers think the player knows.</summary>
+        public bool ShowPlayerModels { get; set; }
         public IReadOnlyList<VillagerMind> Minds => minds;
         internal WordSpreading Spreading { get; private set; }
 
@@ -82,6 +84,10 @@ namespace Thoth.AI.Game
 
         public Concept Concept(string id) => Concepts.First(concept => concept.Id == id);
 
+        /// <summary>The meaning a thing in the scene stands for, or null.</summary>
+        internal string MeaningOf(ConceptObject thing) =>
+            Concepts.FirstOrDefault(concept => concept.Objects.Contains(thing.ObjectId))?.Id;
+
         /// <summary>The closest thing in the scene that stands for a meaning, or null.</summary>
         public ConceptObject FindObject(string conceptId, Vector3 from)
         {
@@ -110,6 +116,9 @@ namespace Thoth.AI.Game
             dictionary.Remember(Concept(conceptId), drawing);
         }
 
+        /// <summary>The player knew what a villager's sign means, so they get the real hieroglyph.</summary>
+        internal void WordRead(string conceptId) => dictionary.RememberHieroglyph(Concept(conceptId));
+
         /// <summary>
         /// The villager who understood a word last walks to their neighbour and teaches it. Returns a reason when
         /// that is not possible, otherwise null.
@@ -132,7 +141,10 @@ namespace Thoth.AI.Game
             lastWord = null;
             Recognizer = new PDollarRecognizer(Tuning.Recognizer, AIData.LoadTemplates());
             foreach (var mind in minds)
+            {
                 mind.Brain.Reset();
+                mind.Teacher.Reset();
+            }
         }
     }
 }

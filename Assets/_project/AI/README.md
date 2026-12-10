@@ -1,6 +1,7 @@
 # THOTH & MA'AT: the AI
 
-The player draws signs, and each villager learns what they mean. Villagers then teach each other.
+The player draws signs, and each villager learns what they mean. Villagers then teach each other, and they teach the
+player their real hieroglyphs.
 
 ## Architecture
 
@@ -14,6 +15,10 @@ drawing --> PDollarRecognizer          which sign is it?      <-- SpeakPad, IStr
         --> VillagerLines, ArabicText  what they say          --> SpeechBubble
         --> Transmission               teaching a neighbour   --> WordSpreading (the meeting)
               SignVariation            a sign remembered wrongly
+        --> Teacher                    a lesson for you       --> SpeakPad, SignCard, VillagerArms
+              PlayerModel              what you know          --> PlayerKnowledgePanel (F6)
+              Speaker                  which word, which sign
+              TeachingStrategyBandit   how to help
             Tuning                     every number           <-- Data/Resources/ThothAI/*.json
 ```
 
@@ -122,6 +127,8 @@ Villagers speak Egyptian Arabic in a speech bubble, with an English subtitle. It
 | `understood` | The villager acts on a confident guess, or the player confirms an unsure one. |
 | `confused` | Both guesses were wrong. |
 | `taught_other`, `learned_from_other` | A word spreads (phase 5). |
+| `teach_player`, `player_wrong` | A villager shows the player a sign, or helps after a wrong answer (phase 6). These give a hint but never the word. |
+| `player_correct`, `show_answer` | The player was right, or is told the answer. |
 
 **Font:** [Noto Naskh Arabic](https://github.com/notofonts/arabic), copyright 2022 The Noto Project Authors, under the
 SIL Open Font License 1.1 (`Fonts/NotoNaskhArabic-OFL.txt`). The TextMesh Pro version is made in memory when the game
@@ -152,6 +159,69 @@ mutation          with probability 0.05, B learns a variant g' instead of g
   panel shows the changed sign. To see one, set `mutationProbability` to 1 in `tuning.json`.
 - **Opening the pad** stops a meeting, so the player always comes first.
 
+## Phase 6: villagers teach the player
+
+Open the pad and press **Teach me**. The villager draws a sign, and the player clicks the thing it means. The button is
+there while the villager knows a word that the player has not learned. Click a thing first to be taught its word.
+
+**What the villager thinks the player knows.** Every villager has their own `PlayerModel`, with the maths of `Lexicon`:
+
+| What happens | Change to `N_player[sign, concept]` |
+|---|---|
+| The player answers correctly | + 1.0 |
+| The player answers wrong | × 0.7, and the meaning they chose gains 0.2 |
+| The player used the sign to teach this villager | + 0.6: if you drew it, you know it |
+
+A word counts as learned from 0.60. With one sign that takes three right answers, so villagers come back to a word.
+
+**What to teach, and with which sign.** This is the speaker of the Rational Speech Acts model, in `Speaker`:
+
+```
+word   the highest of   1 - P_player(c)  +  0.4 × (prior(c | context) - 1)
+sign   m* = argmax over m of   ln P_player(c | m) - cost(m)
+cost   0.1 × strokes  +  0.05 × length of the lines / width of the sign
+```
+
+- The villager must know the sign with at least 0.60. Villagers know the real hieroglyphs from the start (`literacy` in
+  `villagers.json`).
+- The candidates are the real hieroglyph and the signs that the player invented and taught this villager. So somebody who
+  learned your wave may use your wave.
+- The word that the player has just got right is left out.
+- λ, the villager's rationality, does not change which sign wins an argmax. It says how clearly the winner stands out:
+  `P(m) is proportional to exp(λ × utility)`.
+
+**How to help after a wrong answer.** `TeachingStrategyBandit` chooses, and gets 1 if the next answer is right, else 0:
+
+| Strategy | What the villager does |
+|---|---|
+| `Redraw` | Draws the sign again, bigger and slower. |
+| `Point` | Turns to the thing and points at it, under a gold arrow. |
+| `Mime` | Acts the word out: drinks, eats, draws a sun, rubs the belly, or spreads the hands. |
+| `Bring` | Walks to the thing. |
+
+```
+UCB1:  choose the highest of   mean reward + 0.5 × sqrt(2 × ln(all tries) / tries of this one)
+```
+
+We chose UCB1 over ε-greedy because a player makes only a few mistakes in one game. ε-greedy would spend some of them on
+a random choice. UCB1 tries everything once, in an order that comes from the seed, and then explores only what it is
+still unsure about. Every villager has their own bandit. After 3 wrong answers the villager shows the answer.
+
+**In the dictionary.** After a right answer the real hieroglyph goes into the team's dictionary, next to the player's own
+drawing if there is one. A word that the villager had to explain does not go in.
+
+**On the screen.** `Teacher` runs the lesson without a clock, and these show it:
+
+- **`SignCard`** draws the sign on the pad, stroke by stroke.
+- **`VillagerArms`** moves the hands with two-bone inverse kinematics, after the Animator. There are no new animation clips.
+- **`LessonCamera`** is a second Cinemachine camera. It takes over during a lesson only if something the player could click
+  is off the screen, behind the pad or under the HUD. The team's camera is unchanged.
+- **`PlayerKnowledgePanel`** is blue, and shows one bar for every word. F6 shows and hides it.
+
+**Learning curve.** The tests play 200 simulated games with a player who guesses at first, and write
+`Logs/player_learning_curve.csv`. The player's accuracy rises from 20% to 94% in 30 lessons. How much each strategy helps
+this player is in `tuning.json` under `simulation.student`, and the villager never sees it.
+
 ## Data files
 
 They are in `Data/Resources/ThothAI`.
@@ -161,27 +231,31 @@ They are in `Data/Resources/ThothAI`.
 | `tuning.json` | Every number you may want to change. |
 | `glyph_templates.json` | Example drawings for each sign. |
 | `concepts.json` | The five meanings, their Arabic words and real hieroglyphs. |
-| `villagers.json` | How each villager learns. |
+| `villagers.json` | How each villager learns, and how well they know the real hieroglyphs. |
 | `lines_cache.json` | What villagers say, written in advance. |
 
 ## Trying it
 
 Open `Assets/Scenes/AITest.unity` and press Play. Click the ground to walk to Meryt, then click her name. Draw a wave,
-press **Speak**, and answer with the tick or the cross. Then press F5, and Meryt teaches Amennakht. To teach a word for something that is not beside her, click that
-thing first to point at it.
+press **Speak**, and answer with the tick or the cross. Then press F5, and Meryt teaches Amennakht. To teach a word for
+something that is not beside her, click that thing first to point at it.
+
+For the other direction, press F6 and then **Teach me**. Click the thing that the sign means, or a wrong one to see how
+she helps. **Next word** goes on, and **Draw** goes back to teaching her.
 
 | Key | Action |
 |---|---|
 | F1 | Show or hide what villagers are thinking. |
 | F2 | Make every villager forget everything. |
-| F3 | Print every villager's lexicon, P(meaning \| sign), to the console. |
+| F3 | Print every villager's lexicon, P(meaning \| sign), to the console, what they think you know, and how often their help worked. |
 | F4 | Simulate 40 games and write `learning_curve.csv`, in `Logs/` in the Editor. It takes a moment. |
 | F5 | The villager who understood a word last teaches it to their neighbour. |
+| F6 | Show or hide what villagers think you know, in blue. |
 | Enter | Speak. |
 | Esc | Close the pad. |
 | F7 | Open or close the recognizer bench. |
 
-F1 to F5 need an `AIDebugHotkeys` component in the scene, and F7 a `RecognizerBench`. `AITest` has both.
+F1 to F6 need an `AIDebugHotkeys` component in the scene, and F7 a `RecognizerBench`. `AITest` has both.
 
 On the recognizer bench:
 
@@ -194,8 +268,8 @@ On the recognizer bench:
 
 The same keys work in `EgyptianVillage.unity`, except F7 and F8.
 
-The **Thoth AI** menu can rebuild AITest and the villagers, add the AI to the village, or reset the recorded examples. `AITestSmoke.Run`
-and `VillageSmoke.Run` play the whole demo by themselves in batch mode and save pictures in `Logs/`. The village check
+The **Thoth AI** menu can rebuild AITest and the villagers, add the AI to the village, or reset the recorded examples.
+`AITestSmoke.Run` and `VillageSmoke.Run` play the whole demo by themselves in batch mode and save pictures in `Logs/`. The village check
 also tries walking, the camera, fading houses, the other villagers, the dictionary and the HUD. Both measure how Meryt
 walks: her speed, whether she turns first, and whether her feet slide.
 
@@ -264,4 +338,4 @@ These are planned, and none of them is in this demo:
 - the Thoth guide, which answers from source cards (RAG)
 - the Ma'at trust and provenance system, and the strike cascade
 - generative memory for villagers
-- a contextual bandit that chooses how villagers teach
+- a contextual bandit for teaching, which also looks at the word and the scene

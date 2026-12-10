@@ -54,6 +54,8 @@ namespace Thoth.AI.Game.Editor
                 File.Exists(DictionaryPath) ? Convert.ToBase64String(File.ReadAllBytes(DictionaryPath)) : "");
             File.Delete(DictionaryPath);
             EditorSceneManager.OpenScene(scene);
+            // The size the UI is made for. Batch mode would use 640 by 480.
+            PlayModeWindow.SetCustomRenderingResolution(1600, 900, "Thoth AI check");
             SessionState.SetBool(Running, true);
             EditorApplication.EnterPlaymode();
         }
@@ -73,11 +75,12 @@ namespace Thoth.AI.Game.Editor
                 };
                 Steps.Push(Name == "village" ? VillageSmoke.Check() : AITestSmoke.Check());
                 Steps.Push(UseVirtualInput());
+                Log($"ok: the game runs at {Screen.width} by {Screen.height}");
             }
 
             try
             {
-                if (Time.realtimeSinceStartup - startedAt > 400)
+                if (Time.realtimeSinceStartup - startedAt > 560)
                     throw new TimeoutException("The check took too long.");
                 if (!Steps.Peek().MoveNext())
                     Steps.Pop();

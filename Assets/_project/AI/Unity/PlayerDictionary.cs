@@ -5,13 +5,17 @@ using UnityEngine;
 
 namespace Thoth.AI.Game
 {
-    /// <summary>Writes every understood word into the team's dictionary, once, with the player's own drawing.</summary>
+    /// <summary>
+    /// Writes words into the team's dictionary: once with the player's own drawing when a villager understood it, and
+    /// once with the real hieroglyph when the player could read it.
+    /// </summary>
     internal sealed class PlayerDictionary : MonoBehaviour
     {
         private const int Width = 768;
         private const int Height = 320;
         private const int Margin = 36;
         private const int PenRadius = 4;
+        private const string RealSign = "hieroglyph-";
         private static readonly Color32 White = new(255, 255, 255, 255);
         private static readonly Color32 Ink = new(45, 28, 20, 255);
 
@@ -27,19 +31,29 @@ namespace Thoth.AI.Game
             return book;
         }
 
-        public void Remember(Concept concept, IReadOnlyList<IReadOnlyList<Point>> drawing)
+        public void Remember(Concept concept, IReadOnlyList<IReadOnlyList<Point>> drawing) =>
+            Write(concept, drawing, Guid.NewGuid().ToString("N"),
+                entry => entry.translation == concept.English && !entry.id.StartsWith(RealSign));
+
+        public void RememberHieroglyph(Concept concept) =>
+            Write(concept, concept.Hieroglyph, RealSign + concept.HieroglyphId,
+                entry => entry.id == RealSign + concept.HieroglyphId);
+
+        /// <param name="isSame">Finds the word when it was learned in an earlier session.</param>
+        private void Write(Concept concept, IReadOnlyList<IReadOnlyList<Point>> drawing, string id,
+            Func<DictionaryDrawing, bool> isSame)
         {
-            if (!known.Add(concept.Id))
+            string key = id.StartsWith(RealSign) ? id : concept.Id;
+            if (!known.Add(key))
                 return;
 
             storage.Load((entries, error) =>
             {
-                // A word learned in an earlier session is already there.
-                if (!this || entries != null && entries.Any(entry => entry.translation == concept.English))
+                if (!this || entries != null && entries.Any(isSame))
                     return;
                 var page = new DictionaryDrawing
                 {
-                    id = Guid.NewGuid().ToString("N"),
+                    id = id,
                     createdAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
                     png = Picture(drawing),
                     translation = concept.English
@@ -51,7 +65,7 @@ namespace Thoth.AI.Game
                     if (!string.IsNullOrEmpty(problem))
                     {
                         Debug.LogWarning($"The word \"{concept.English}\" was not saved: {problem}");
-                        known.Remove(concept.Id);
+                        known.Remove(key);
                         return;
                     }
                     var panel = FindFirstObjectByType<DictionaryController>(FindObjectsInactive.Include);
