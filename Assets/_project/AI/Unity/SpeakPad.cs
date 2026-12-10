@@ -182,6 +182,8 @@ namespace Thoth.AI.Game
 
             var panel = UIKit.Box("Panel", canvas.transform, 40, 0, PanelWidth, PanelHeight);
             panel.anchorMin = panel.anchorMax = panel.pivot = new Vector2(0, 0.5f);
+            // A little below the middle, so it does not touch Rana's day panel.
+            panel.anchoredPosition += Vector2.down * 14;
             UIKit.Fill(panel, UIKit.Paper, blocksClicks: true);
 
             float width = PanelWidth - 2 * Margin;

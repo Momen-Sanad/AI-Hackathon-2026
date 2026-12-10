@@ -28,7 +28,8 @@ namespace Thoth.AI.Game
         private Transform villager;
         private float height;
         private float tall;
-        private float shift;
+        private Vector2 shift;
+        private float side = 1;
         private Canvas canvas;
         private TMP_Text title;
         private GameObject card;
@@ -39,7 +40,7 @@ namespace Thoth.AI.Game
         /// <summary>Sits on top of this panel.</summary>
         public SpeechBubble Bubble { get; set; }
         /// <summary>The middle of the panel's lower edge, in the world.</summary>
-        public Vector3 Anchor => AboveHead + world.View.transform.right * shift;
+        public Vector3 Anchor => AboveHead + world.View.transform.rotation * shift;
         private Vector3 AboveHead => villager.position + Vector3.up * height;
         /// <summary>The panel's height in metres, or 0 while it is hidden.</summary>
         public float VisibleHeight => IsVisible ? ((RectTransform)canvas.transform).sizeDelta.y * MetresPerPixel : 0;
@@ -157,7 +158,7 @@ namespace Thoth.AI.Game
             var now = brain.Now;
             bool visible = villager && world.ShowMinds && (now.State != MindState.Idle || now.Beliefs.Count > 0);
             canvas.gameObject.SetActive(visible);
-            shift = Mathf.Lerp(shift, WantedShift(), 1 - Mathf.Exp(-10 * Time.deltaTime));
+            shift = Vector2.Lerp(shift, KeptOnScreen(WantedShift()), 1 - Mathf.Exp(-10 * Time.deltaTime));
             if (visible)
                 UIKit.FaceCamera(canvas, world.View, Anchor);
         }
@@ -188,6 +189,39 @@ namespace Thoth.AI.Game
                     move += onTheLeft ? -overlap / 2 : overlap / 2;
             }
             return move;
+        }
+
+        /// <summary>
+        /// Moves the panel, its card and the bubble until all of it is on the screen. Without room above the villager
+        /// they go beside the villager, not in front. They let go when the villager leaves the screen, so panels
+        /// never stick to its edge.
+        /// </summary>
+        private Vector2 KeptOnScreen(float sideways)
+        {
+            const float margin = 0.12f;
+            const float letGo = 3;
+            const float bodyWidth = 0.55f;
+            var view = world.View;
+            if (!view.orthographic || !villager)
+                return new Vector2(sideways, 0);
+            var size = new Vector2(view.orthographicSize * view.aspect, view.orthographicSize);
+            Vector2 body = view.transform.InverseTransformPoint(villager.position);
+            Vector2 place = view.transform.InverseTransformPoint(AboveHead);
+            var (left, right, top) = Extent();
+            float beyondX = letGo * Mathf.Max(0, Mathf.Abs(body.x) - size.x);
+            float beyondY = letGo * Mathf.Max(0, body.y - size.y);
+            float y = Mathf.Min(place.y, size.y - margin - top + beyondY);
+
+            float x = place.x + sideways;
+            // Away from a neighbour, otherwise to the side with more room.
+            if (sideways != 0)
+                side = Mathf.Sign(sideways);
+            else if (y == place.y)
+                side = body.x > 0 ? -1 : 1;
+            float beside = side < 0 ? Mathf.Min(x, body.x - bodyWidth - right) : Mathf.Max(x, body.x + bodyWidth + left);
+            x = Mathf.Lerp(x, beside, (place.y - y) / 0.3f);
+            x = Mathf.Clamp(x, left + margin - size.x - beyondX, size.x - margin - right + beyondX);
+            return new Vector2(x, y) - place;
         }
 
         /// <summary>How far the panel, its card and the bubble reach from the middle of the lower edge, in metres.</summary>
