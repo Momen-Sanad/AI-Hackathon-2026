@@ -84,11 +84,15 @@ namespace Thoth.AI.Tests
             foreach (var concept in Concept.ParseFile(TestData.Read("concepts.json")))
             foreach (SpeechEvent moment in Enum.GetValues(typeof(SpeechEvent)))
             {
+                // While the player is still guessing, her hints must not give the word away.
+                bool secret = moment == SpeechEvent.TeachPlayer || moment == SpeechEvent.PlayerWrong;
                 string key = LineCache.Key(villager, concept.Id, moment);
                 Assert.That(cache.Lines.ContainsKey(key), key);
                 foreach (var line in cache.Lines[key])
                 {
-                    Assert.That(line.Arabic, Does.Contain(concept.Arabic), key);
+                    Assert.That(line.Arabic, secret ? Does.Not.Contain(concept.Arabic) : Does.Contain(concept.Arabic), key);
+                    if (secret)
+                        Assert.That(line.English, Does.Not.Match($"(?i)\\b{concept.Id}\\b"), key);
                     Assert.That(line.Arabic.Split(' ').Length, Is.LessThanOrEqualTo(12), key);
                     Assert.That(line.Transliteration, Is.Not.Empty, key);
                 }
@@ -99,7 +103,11 @@ namespace Thoth.AI.Tests
         public void MissingLinesFallBackStepByStep()
         {
             const string reply = "[{\"arabic\":\"X\",\"transliteration\":\"x\",\"english\":\"x\"}]";
-            string generic = string.Join(",", new[] { "asking", "confused", "understood", "taught_other", "learned_from_other" }
+            string generic = string.Join(",", new[]
+                {
+                    "asking", "confused", "understood", "taught_other", "learned_from_other",
+                    "teach_player", "player_correct", "player_wrong", "show_answer"
+                }
                 .Select(name => $"\"any.any.{name}\":{reply.Replace("X", "generic")}"));
             var small = LineCache.Parse("{\"request\":{\"maxWords\":40},\"lines\":{" + generic
                 + ",\"meryt.sun.asking\":" + reply.Replace("X", "exact")
@@ -137,7 +145,7 @@ namespace Thoth.AI.Tests
             {
                 var lines = new VillagerLines(cache, seed);
                 return Enumerable.Range(0, 30).Select(i =>
-                    lines.Pick(i % 2 == 0 ? "meryt" : "amennakht", i % 3 == 0 ? "sun" : "bread", (SpeechEvent)(i % 5)).Arabic).ToList();
+                    lines.Pick(i % 2 == 0 ? "meryt" : "amennakht", i % 3 == 0 ? "sun" : "bread", (SpeechEvent)(i % 9)).Arabic).ToList();
             }
             Assert.That(Play(5), Is.EqualTo(Play(5)));
             Assert.That(Play(5), Is.Not.EqualTo(Play(6)));

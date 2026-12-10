@@ -68,7 +68,8 @@ namespace Thoth.AI
             concepts.Where(concept => concept.Objects.Any(item =>
                 item == context.PointedObject || context.NearbyObjects.Contains(item))).Select(concept => concept.Id);
 
-        private double Prior(Concept concept, SceneContext context)
+        /// <summary>How much the scene brings a concept to mind, where 1 is not at all.</summary>
+        public double Prior(Concept concept, SceneContext context)
         {
             double prior = 1;
             foreach (string item in concept.Objects)

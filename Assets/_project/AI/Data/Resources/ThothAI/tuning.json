@@ -38,6 +38,16 @@
       "steps": 20
     }
   },
+  "teaching": {
+    "knowThreshold": 0.6,
+    "learnedThreshold": 0.6,
+    "contextWeight": 0.4,
+    "strokeCost": 0.1,
+    "inkCost": 0.05,
+    "maxTries": 3,
+    "exploration": 0.5,
+    "seed": 1
+  },
   "speech": {
     "seed": 7,
     "bubbleSeconds": 3.0
@@ -77,6 +87,17 @@
       "sun": "g_ring_dot",
       "hungry": "g_figure",
       "many": "g_three_bars"
+    },
+    "student": {
+      "games": 200,
+      "lessons": 30,
+      "rationality": 2.0,
+      "understands": {
+        "redraw": 0.2,
+        "point": 0.9,
+        "mime": 0.5,
+        "bring": 0.7
+      }
     }
   }
 }

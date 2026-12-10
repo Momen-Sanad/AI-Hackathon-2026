@@ -28,6 +28,22 @@
       {"arabic": "بجد؟ دي مية؟ هجربها دلوقتي!", "transliteration": "Bi-gadd? Di mayya? Hagarrabha dilwaʾti!", "english": "Really? That's water? I'll try it right now!"},
       {"arabic": "الله! يعني دي مية… عجبتني.", "transliteration": "Allah! Yaʿni di mayya… ʿagabitni.", "english": "Oh! So that's water… I love it."}
     ],
+    "meryt.water.teach_player": [
+      {"arabic": "دي علامتي المفضلة! بنملاها كل يوم الصبح.", "transliteration": "Di ʿalamti il-mufaḍḍala! Binimlāha kull yōm iṣ-ṣubḥ.", "english": "This is my favourite sign! We fill up on it every morning."},
+      {"arabic": "بص، بتتموج… تفتكر دي إيه؟", "transliteration": "Buṣṣ, bititmawwig… tiftikir di ēh?", "english": "Look, it ripples… what do you think it is?"}
+    ],
+    "meryt.water.player_correct": [
+      {"arabic": "برافو! دي مية، زي النيل!", "transliteration": "Bravo! Di mayya, zayy in-Nīl!", "english": "Bravo! It's water, like the Nile!"},
+      {"arabic": "أيوه، مية! بتتعلم بسرعة قوي.", "transliteration": "Aywa, mayya! Bititʿallim bi-surʿa ʾawi.", "english": "Yes, water! You learn so fast."}
+    ],
+    "meryt.water.player_wrong": [
+      {"arabic": "لأ، مش دي… فكر لما تعطش.", "transliteration": "Laʾ, mish di… fakkar lamma tiʿṭash.", "english": "No, not that one… think of being thirsty."},
+      {"arabic": "قربت! بص عليها تاني معايا.", "transliteration": "ʾArrabt! Buṣṣ ʿalēha tāni maʿāya.", "english": "Close! Look at it again with me."}
+    ],
+    "meryt.water.show_answer": [
+      {"arabic": "ولا يهمك! دي مية، زي البير.", "transliteration": "Wala yhimmak! Di mayya, zayy il-bīr.", "english": "Don't worry! It's water, like the well."},
+      {"arabic": "العلامة دي مية. هنجربها تاني بعدين!", "transliteration": "Il-ʿalāma di mayya. Hanigarrabha tāni baʿdēn!", "english": "This sign is water. We'll try it again later!"}
+    ],
     "meryt.bread.asking": [
       {"arabic": "عيش؟ الريحة دي طالعة من الفرن؟", "transliteration": "ʿĒsh? Ir-rīḥa di ṭalʿa min il-furn?", "english": "Bread? Is that smell from the oven?"},
       {"arabic": "قصدك عيش؟ عيش سخن؟", "transliteration": "ʾAsdak ʿēsh? ʿĒsh sukhn?", "english": "You mean bread? Warm bread?"}
@@ -47,6 +63,22 @@
     "meryt.bread.learned_from_other": [
       {"arabic": "عيش؟ دي أحلى علامة في الدنيا!", "transliteration": "ʿĒsh? Di aḥla ʿalāma fid-dunya!", "english": "Bread? That's the best sign in the world!"},
       {"arabic": "آه، دي يعني عيش! مش هنساها.", "transliteration": "Āh, di yaʿni ʿēsh! Mish hansāha.", "english": "Ah, that means bread! I won't forget it."}
+    ],
+    "meryt.bread.teach_player": [
+      {"arabic": "دي ريحتها حلوة قوي… تعرفها؟", "transliteration": "Di riḥitha ḥilwa ʾawi… tiʿrafha?", "english": "This one smells so good… do you know it?"},
+      {"arabic": "بنعملها في الفرن كل يوم. خمن!", "transliteration": "Biniʿmilha fil-furn kull yōm. Khammin!", "english": "We make it in the oven every day. Guess!"}
+    ],
+    "meryt.bread.player_correct": [
+      {"arabic": "صح! عيش! تاخد حتة؟", "transliteration": "Ṣaḥḥ! ʿĒsh! Tākhud ḥitta?", "english": "Right! Bread! Want a piece?"},
+      {"arabic": "شاطر! دي عيش سخن من الفرن.", "transliteration": "Shāṭir! Di ʿēsh sukhn min il-furn.", "english": "Clever! That's warm bread from the oven."}
+    ],
+    "meryt.bread.player_wrong": [
+      {"arabic": "مش دي… فكر في الفطار.", "transliteration": "Mish di… fakkar fil-fiṭār.", "english": "Not that… think of breakfast."},
+      {"arabic": "لأ لسه… حاجة بتتاكل، جرب تاني!", "transliteration": "Laʾ lissa… ḥāga btittākil, garrab tāni!", "english": "Not yet… it's something you eat, try again!"}
+    ],
+    "meryt.bread.show_answer": [
+      {"arabic": "دي عيش! بص، شكلها زي الرغيف.", "transliteration": "Di ʿēsh! Buṣṣ, shaklaha zayy ir-righīf.", "english": "It's bread! Look, it's shaped like a loaf."},
+      {"arabic": "معلش، دي عيش. المرة الجاية هتعرفها.", "transliteration": "Maʿlish, di ʿēsh. Il-marra ig-gayya hatiʿrafha.", "english": "Never mind, it's bread. You'll know it next time."}
     ],
     "meryt.sun.asking": [
       {"arabic": "شمس؟ اللي فوق دي؟", "transliteration": "Shams? Illi fōʾ di?", "english": "Sun? The one up there?"},
@@ -68,6 +100,22 @@
       {"arabic": "الشمس؟ يا سلام! فكرة حلوة.", "transliteration": "Ish-shams? Ya salām! Fikra ḥilwa.", "english": "The sun? Wow! What a lovely idea."},
       {"arabic": "شمس… هرسمها كل يوم الصبح.", "transliteration": "Shams… harsimha kull yōm iṣ-ṣubḥ.", "english": "Sun… I'll draw it every morning."}
     ],
+    "meryt.sun.teach_player": [
+      {"arabic": "بص فوق… لأ، ما تبصش قوي! دي إيه؟", "transliteration": "Buṣṣ fōʾ… laʾ, ma tibuṣṣish ʾawi! Di ēh?", "english": "Look up… no, don't stare! What is this?"},
+      {"arabic": "دي بتصحينا كل يوم. عرفتها؟", "transliteration": "Di bitṣaḥḥīna kull yōm. ʿIriftaha?", "english": "This one wakes us every day. Got it?"}
+    ],
+    "meryt.sun.player_correct": [
+      {"arabic": "أيوه! الشمس! نورت الدنيا.", "transliteration": "Aywa! Ish-shams! Nawwart id-dunya.", "english": "Yes! The sun! You lit up the world."},
+      {"arabic": "صح، شمس! إحنا الاتنين شاطرين.", "transliteration": "Ṣaḥḥ, shams! Iḥna il-itnēn shaṭrīn.", "english": "Right, sun! We're both clever."}
+    ],
+    "meryt.sun.player_wrong": [
+      {"arabic": "لأ… دي بعيدة قوي ومدورة.", "transliteration": "Laʾ… di biʿīda ʾawi wi mdawwara.", "english": "No… this one is very far away, and round."},
+      {"arabic": "مش دي، فكر في حاجة دافية.", "transliteration": "Mish di, fakkar f-ḥāga dafya.", "english": "Not that one, think of something warm."}
+    ],
+    "meryt.sun.show_answer": [
+      {"arabic": "دي الشمس! دايرة وفي النص نقطة.", "transliteration": "Di ish-shams! Dayra wi fin-nuṣṣ nuʾṭa.", "english": "It's the sun! A circle with a dot in the middle."},
+      {"arabic": "ما تزعلش، دي شمس. بص فوق!", "transliteration": "Ma tizʿalsh, di shams. Buṣṣ fōʾ!", "english": "Don't be sad, it's the sun. Look up!"}
+    ],
     "meryt.hungry.asking": [
       {"arabic": "جعان؟ مين اللي جعان؟", "transliteration": "Gaʿān? Mīn illi gaʿān?", "english": "Hungry? Who's hungry?"},
       {"arabic": "قصدك حد جعان؟ أجيب أكل؟", "transliteration": "ʾAsdak ḥadd gaʿān? Agīb akl?", "english": "You mean someone's hungry? Shall I bring food?"}
@@ -87,6 +135,22 @@
     "meryt.hungry.learned_from_other": [
       {"arabic": "جعان؟ دي هتنفعني كل يوم!", "transliteration": "Gaʿān? Di hatinfaʿni kull yōm!", "english": "Hungry? I'll use that one every day!"},
       {"arabic": "يعني دي جعان… فهمت بسرعة، صح؟", "transliteration": "Yaʿni di gaʿān… fihimt bi-surʿa, ṣaḥḥ?", "english": "So that's hungry… I got it fast, right?"}
+    ],
+    "meryt.hungry.teach_player": [
+      {"arabic": "الراجل ده ماسك بقه… ليه يا ترى؟", "transliteration": "Ir-rāgil da māsik buʾʾu… lēh ya tara?", "english": "This man has a hand at his mouth… I wonder why?"},
+      {"arabic": "لما بطنك تصوصو، بتبقى إيه؟", "transliteration": "Lamma baṭnak tiṣawṣaw, bitibʾa ēh?", "english": "When your tummy rumbles, what are you?"}
+    ],
+    "meryt.hungry.player_correct": [
+      {"arabic": "جعان! صح! نروح ناكل سوا؟", "transliteration": "Gaʿān! Ṣaḥḥ! Nirūḥ nākul sawa?", "english": "Hungry! Right! Shall we go and eat together?"},
+      {"arabic": "برافو، دي جعان! فهمتني من أول مرة.", "transliteration": "Bravo, di gaʿān! Fihimtini min awwil marra.", "english": "Bravo, it's hungry! You really understand me."}
+    ],
+    "meryt.hungry.player_wrong": [
+      {"arabic": "لأ، بص على إيده رايحة فين.", "transliteration": "Laʾ, buṣṣ ʿala īdu rayḥa fēn.", "english": "No, look where the hand is going."},
+      {"arabic": "مش دي… فكر في طبق فاضي.", "transliteration": "Mish di… fakkar f-ṭabaʾ fāḍi.", "english": "Not that… think of an empty plate."}
+    ],
+    "meryt.hungry.show_answer": [
+      {"arabic": "دي جعان، زيي قبل الغدا!", "transliteration": "Di gaʿān, zayyi ʾabl il-ghada!", "english": "It's hungry, like me before lunch!"},
+      {"arabic": "ولا يهمك، دي معناها جعان. سهلة، صح؟", "transliteration": "Wala yhimmak, di maʿnāha gaʿān. Sahla, ṣaḥḥ?", "english": "Don't worry, it means hungry. Easy, right?"}
     ],
     "meryt.many.asking": [
       {"arabic": "كتير؟ يعني حاجات كتير؟", "transliteration": "Kitīr? Yaʿni ḥagāt kitīr?", "english": "Many? Like lots of things?"},
@@ -108,6 +172,22 @@
       {"arabic": "كتير؟ عندي كلام كتير أقوله بيها!", "transliteration": "Kitīr? ʿAndi kalām kitīr aʾūlu bīha!", "english": "Many? I have so many things to say with it!"},
       {"arabic": "آه، كتير! عايزة أتعلم كتير كمان.", "transliteration": "Āh, kitīr! ʿAyza atʿallim kitīr kamān.", "english": "Ah, many! I want to learn many more."}
     ],
+    "meryt.many.teach_player": [
+      {"arabic": "واحد، اتنين، تلاتة… يعني إيه بقى؟", "transliteration": "Wāḥid, itnēn, talāta… yaʿni ēh baʾa?", "english": "One, two, three… so what does it mean?"},
+      {"arabic": "بص، شرطة جنب شرطة جنب شرطة. خمن!", "transliteration": "Buṣṣ, sharṭa gamb sharṭa gamb sharṭa. Khammin!", "english": "Look, a line next to a line next to a line. Guess!"}
+    ],
+    "meryt.many.player_correct": [
+      {"arabic": "كتير! صح! زي أسئلتي بالظبط.", "transliteration": "Kitīr! Ṣaḥḥ! Zayy asʾilti biẓ-ẓabṭ.", "english": "Many! Right! Just like my questions."},
+      {"arabic": "أيوه كتير! مبسوطة منك قوي.", "transliteration": "Aywa kitīr! Mabsūṭa minnak ʾawi.", "english": "Yes, many! I'm so pleased with you."}
+    ],
+    "meryt.many.player_wrong": [
+      {"arabic": "لأ… عد الشرط معايا تاني.", "transliteration": "Laʾ… ʿidd ish-shuraṭ maʿāya tāni.", "english": "No… count the lines with me again."},
+      {"arabic": "مش حاجة واحدة… بص كويس!", "transliteration": "Mish ḥāga waḥda… buṣṣ kuwayyis!", "english": "It isn't just one thing… look closely!"}
+    ],
+    "meryt.many.show_answer": [
+      {"arabic": "دي كتير! زي الجرار دي كلها.", "transliteration": "Di kitīr! Zayy ig-girār di kullaha.", "english": "It's many! Like all those jars."},
+      {"arabic": "معلش، معناها كتير. هنعيدها بعدين.", "transliteration": "Maʿlish, maʿnāha kitīr. Hanʿidha baʿdēn.", "english": "Never mind, it means many. We'll come back to it."}
+    ],
     "amennakht.water.asking": [
       {"arabic": "أظن إنها مية. هل ده صحيح؟", "transliteration": "Aẓunn innaha mayya. Hal da ṣaḥīḥ?", "english": "I believe it is water. Is that correct?"},
       {"arabic": "مية، على ما أعتقد… محتاج تأكيد.", "transliteration": "Mayya, ʿala ma aʿtaqid… miḥtāg taʾkīd.", "english": "Water, I presume… I need confirmation."}
@@ -127,6 +207,22 @@
     "amennakht.water.learned_from_other": [
       {"arabic": "مية؟ مقبولة. هضيفها للسجل حالا.", "transliteration": "Mayya? Maʾbūla. Haḍīfha lis-sigill ḥālan.", "english": "Water? Acceptable. I'll add it to the register at once."},
       {"arabic": "مية… ما كنتش أعرفها. محدش يقول.", "transliteration": "Mayya… ma kuntish aʿrafha. Maḥaddish yiʾūl.", "english": "Water… I did not know that. Tell no one."}
+    ],
+    "amennakht.water.teach_player": [
+      {"arabic": "انتبه للدرس. ما معنى هذه الموجة؟", "transliteration": "Intabih lid-dars. Ma maʿna hāzihi il-mōga?", "english": "Attend to the lesson. What does this wave mean?"},
+      {"arabic": "علامة قديمة زي النيل. ما معناها؟", "transliteration": "ʿAlāma ʾadīma zayy in-Nīl. Ma maʿnāha?", "english": "A sign as old as the Nile. What does it mean?"}
+    ],
+    "amennakht.water.player_correct": [
+      {"arabic": "مية. إجابة صحيحة، هسجلها باسمك.", "transliteration": "Mayya. Igāba ṣaḥīḥa, hasaggilha b-ismak.", "english": "Water. Correct, I shall record it under your name."},
+      {"arabic": "مية، مظبوط. تنفع كاتب مبتدئ.", "transliteration": "Mayya, maẓbūṭ. Tinfaʿ kātib mubtadiʾ.", "english": "Water, correct. You would make a junior scribe."}
+    ],
+    "amennakht.water.player_wrong": [
+      {"arabic": "غلط. تأمل الخطوط المتموجة من فضلك.", "transliteration": "Ghalaṭ. Taʾammal il-khuṭūṭ il-mutamawwiga min faḍlak.", "english": "Wrong. Consider the wavy lines, please."},
+      {"arabic": "إجابة غير مقبولة. فكر في النيل.", "transliteration": "Igāba ghēr maʾbūla. Fakkar fin-Nīl.", "english": "That answer is not acceptable. Think of the Nile."}
+    ],
+    "amennakht.water.show_answer": [
+      {"arabic": "الإجابة: مية. اكتبها عندك.", "transliteration": "Il-igāba: mayya. Iktibha ʿandak.", "english": "The answer is water. Write it down."},
+      {"arabic": "هذه مية. هنراجعها في الدرس الجاي.", "transliteration": "Hāzihi mayya. Hanrāgiʿha fid-dars ig-gayy.", "english": "This is water. We shall review it next lesson."}
     ],
     "amennakht.bread.asking": [
       {"arabic": "عيش؟ لازم أتأكد قبل ما أكتب.", "transliteration": "ʿĒsh? Lāzim atʾakkid ʾabl ma aktib.", "english": "Bread? I must be sure before I write."},
@@ -148,6 +244,22 @@
       {"arabic": "عيش… تمام. القلم جاهز.", "transliteration": "ʿĒsh… tamām. Il-ʾalam gāhiz.", "english": "Bread… very well. My pen is ready."},
       {"arabic": "عيش؟ معلومة مفيدة. هراجعها بنفسي.", "transliteration": "ʿĒsh? Maʿlūma mufīda. Haragiʿha bi-nafsi.", "english": "Bread? Useful information. I'll check it myself."}
     ],
+    "amennakht.bread.teach_player": [
+      {"arabic": "أجري اليومي بيتدفع بالعلامة دي. ما هي؟", "transliteration": "Agri il-yōmi byiddifiʿ bil-ʿalāma di. Ma hiya?", "english": "My daily wage is paid in this sign. What is it?"},
+      {"arabic": "علامة صغيرة، وأهميتها كبيرة. تعرفها؟", "transliteration": "ʿAlāma ṣughayyara, wi ahammiyyitha kbīra. Tiʿrafha?", "english": "A small sign of great importance. Do you know it?"}
+    ],
+    "amennakht.bread.player_correct": [
+      {"arabic": "عيش. صحيح. الملاحظة دقيقة.", "transliteration": "ʿĒsh. Ṣaḥīḥ. Il-mulaḥẓa daʾīʾa.", "english": "Bread. Correct. Precisely observed."},
+      {"arabic": "عيش، بالظبط. سطر نظيف في السجل.", "transliteration": "ʿĒsh, biẓ-ẓabṭ. Saṭr niḍīf fis-sigill.", "english": "Bread, exactly. A clean line in the register."}
+    ],
+    "amennakht.bread.player_wrong": [
+      {"arabic": "لا. راجع الشكل: قاعدة مستوية وقبة.", "transliteration": "La. Rāgiʿ ish-shakl: qāʿida mustawiya wi ʾubba.", "english": "No. Review the shape: a flat base and a dome."},
+      {"arabic": "خطأ بسيط. فكر في المخبز.", "transliteration": "Khaṭaʾ basīṭ. Fakkar fil-makhbaz.", "english": "A minor error. Think of the bakery."}
+    ],
+    "amennakht.bread.show_answer": [
+      {"arabic": "الإجابة الصحيحة: عيش. لا تنساها.", "transliteration": "Il-igāba iṣ-ṣaḥīḥa: ʿēsh. La tinsāha.", "english": "The correct answer is bread. Do not forget it."},
+      {"arabic": "دي علامة العيش. اتكتبت كده من زمان.", "transliteration": "Di ʿalāmit il-ʿēsh. Itkatabit kida min zamān.", "english": "This is the sign for bread. It has long been written so."}
+    ],
     "amennakht.sun.asking": [
       {"arabic": "شمس؟ العلامة دي مهمة، لازم أتأكد.", "transliteration": "Shams? Il-ʿalāma di muhimma, lāzim atʾakkid.", "english": "The sun? This sign matters, so I must be sure."},
       {"arabic": "أعتقد إنها الشمس. صح كده؟", "transliteration": "Aʿtaqid innaha ish-shams. Ṣaḥḥ kida?", "english": "I believe it is the sun. Is that right?"}
@@ -167,6 +279,22 @@
     "amennakht.sun.learned_from_other": [
       {"arabic": "الشمس؟ إضافة تليق بسجلي.", "transliteration": "Ish-shams? Iḍāfa tilīʾ bi-sigilli.", "english": "The sun? An addition worthy of my register."},
       {"arabic": "شمس… هكتبها قبل الغروب.", "transliteration": "Shams… haktibha ʾabl il-ghurūb.", "english": "Sun… I'll write it down before sunset."}
+    ],
+    "amennakht.sun.teach_player": [
+      {"arabic": "دايرة ونقطة. سؤال سهل لأي كاتب.", "transliteration": "Dayra wi nuʾṭa. Suʾāl sahl l-ayy kātib.", "english": "A circle and a dot. An easy question for any scribe."},
+      {"arabic": "بهذه العلامة نحسب الأيام. ما هي؟", "transliteration": "Bi-hāzihi il-ʿalāma niḥsib il-ayyām. Ma hiya?", "english": "With this sign we count the days. What is it?"}
+    ],
+    "amennakht.sun.player_correct": [
+      {"arabic": "الشمس. إجابة تستحق الحبر الأحمر.", "transliteration": "Ish-shams. Igāba tistaḥaʾʾ il-ḥibr il-aḥmar.", "english": "The sun. An answer worthy of red ink."},
+      {"arabic": "شمس، صحيح. رع راضي عنك.", "transliteration": "Shams, ṣaḥīḥ. Raʿ rāḍi ʿannak.", "english": "Sun, correct. Ra is pleased with you."}
+    ],
+    "amennakht.sun.player_wrong": [
+      {"arabic": "غير صحيح. ارفع راسك وفكر.", "transliteration": "Ghēr ṣaḥīḥ. Irfaʿ rāsak wi fakkar.", "english": "Incorrect. Raise your head and think."},
+      {"arabic": "لا. السجل بيقول حاجة أعلى من كده.", "transliteration": "La. Is-sigill biyʾūl ḥāga aʿla min kida.", "english": "No. The register says something higher than that."}
+    ],
+    "amennakht.sun.show_answer": [
+      {"arabic": "الإجابة: شمس. تشرق كل يوم في موعدها.", "transliteration": "Il-igāba: shams. Tushriq kull yōm fi mawʿidha.", "english": "The answer is the sun. It rises on time every day."},
+      {"arabic": "هذه علامة الشمس. احفظها جيدا.", "transliteration": "Hāzihi ʿalāmit ish-shams. Iḥfaẓha gayyidan.", "english": "This is the sign for the sun. Learn it well."}
     ],
     "amennakht.hungry.asking": [
       {"arabic": "جعان؟ ده طلب رسمي ولا كلمة؟", "transliteration": "Gaʿān? Da ṭalab rasmi walla kilma?", "english": "Hungry? Is that a formal request or a word?"},
@@ -188,6 +316,22 @@
       {"arabic": "جعان؟ هسجلها تحت بند الأكل.", "transliteration": "Gaʿān? Hasaggilha taḥt band il-akl.", "english": "Hungry? I'll file it under food."},
       {"arabic": "آه، جعان. كنت فاكرها حاجة تانية.", "transliteration": "Āh, gaʿān. Kunt fakirha ḥāga tanya.", "english": "Ah, hungry. I had thought it was something else."}
     ],
+    "amennakht.hungry.teach_player": [
+      {"arabic": "رجل ويده عند فمه. فسر من فضلك.", "transliteration": "Ragul wi yadu ʿand famu. Fassar min faḍlak.", "english": "A man with his hand at his mouth. Explain, please."},
+      {"arabic": "حالة معروفة للكاتب قبل الغدا. ما هي؟", "transliteration": "Ḥāla maʿrūfa lil-kātib ʾabl il-ghada. Ma hiya?", "english": "A state every scribe knows before lunch. What is it?"}
+    ],
+    "amennakht.hungry.player_correct": [
+      {"arabic": "جعان. صحيح. وأنا أقدر الشعور ده.", "transliteration": "Gaʿān. Ṣaḥīḥ. W-ana aʾaddar ish-shuʿūr da.", "english": "Hungry. Correct. And I sympathise."},
+      {"arabic": "جعان، تفسير سليم. مكتوب ومختوم.", "transliteration": "Gaʿān, tafsīr salīm. Maktūb wi makhtūm.", "english": "Hungry, a sound reading. Written and sealed."}
+    ],
+    "amennakht.hungry.player_wrong": [
+      {"arabic": "لا. لاحظ حركة اليد بدقة.", "transliteration": "La. Lāḥiẓ ḥarakit il-yadd bi-diqqa.", "english": "No. Observe the gesture of the hand carefully."},
+      {"arabic": "تفسير غلط. فكر في ساعة الغدا.", "transliteration": "Tafsīr ghalaṭ. Fakkar f-sāʿit il-ghada.", "english": "A wrong reading. Think of the lunch hour."}
+    ],
+    "amennakht.hungry.show_answer": [
+      {"arabic": "الإجابة: جعان. سجلها قبل الأكل.", "transliteration": "Il-igāba: gaʿān. Saggilha ʾabl il-akl.", "english": "The answer is hungry. Record it before you eat."},
+      {"arabic": "معناها جعان. التفسير رسمي ونهائي.", "transliteration": "Maʿnāha gaʿān. It-tafsīr rasmi wi nihāʾi.", "english": "It means hungry. The reading is official and final."}
+    ],
     "amennakht.many.asking": [
       {"arabic": "كتير؟ كام بالظبط؟", "transliteration": "Kitīr? Kām biẓ-ẓabṭ?", "english": "Many? How many exactly?"},
       {"arabic": "المقصود كتير، مش كده؟", "transliteration": "Il-maʾṣūd kitīr, mish kida?", "english": "It means many, does it not?"}
@@ -208,6 +352,22 @@
       {"arabic": "كتير؟ هتوفر عليا حبر كتير.", "transliteration": "Kitīr? Hatwaffar ʿalayya ḥibr kitīr.", "english": "Many? That will save me a lot of ink."},
       {"arabic": "كتير… كلمة تنفع لكل كاتب.", "transliteration": "Kitīr… kilma tinfaʿ li-kull kātib.", "english": "Many… a word every scribe can use."}
     ],
+    "amennakht.many.teach_player": [
+      {"arabic": "تلات شرط في آخر الكلمة. ليه؟", "transliteration": "Talat shuraṭ f-ākhir il-kilma. Lēh?", "english": "Three strokes at the end of a word. Why?"},
+      {"arabic": "علامة لا يستغني عنها أي محاسب. ما معناها؟", "transliteration": "ʿAlāma la yastaghni ʿanha ayy muḥāsib. Ma maʿnāha?", "english": "No accountant can do without this sign. What does it mean?"}
+    ],
+    "amennakht.many.player_correct": [
+      {"arabic": "كتير. حساب مظبوط، أحسنت.", "transliteration": "Kitīr. Ḥisāb maẓbūṭ, aḥsant.", "english": "Many. The count is right, well done."},
+      {"arabic": "كتير، صحيح. زي صفحات سجلي.", "transliteration": "Kitīr, ṣaḥīḥ. Zayy ṣafaḥāt sigilli.", "english": "Many, correct. Like the pages of my register."}
+    ],
+    "amennakht.many.player_wrong": [
+      {"arabic": "لا. عد الشرط مرة أخرى بهدوء.", "transliteration": "La. ʿIdd ish-shuraṭ marra ukhra bi-hudūʾ.", "english": "No. Count the strokes again, calmly."},
+      {"arabic": "الحساب غلط. دي مش حاجة واحدة.", "transliteration": "Il-ḥisāb ghalaṭ. Di mish ḥāga waḥda.", "english": "The count is off. This is not one single thing."}
+    ],
+    "amennakht.many.show_answer": [
+      {"arabic": "الإجابة: كتير. تلات شرط تكفي.", "transliteration": "Il-igāba: kitīr. Talat shuraṭ tikfi.", "english": "The answer is many. Three strokes are enough."},
+      {"arabic": "هذه علامة كتير. راجعها قبل الامتحان.", "transliteration": "Hāzihi ʿalāmit kitīr. Ragiʿha ʾabl il-imtiḥān.", "english": "This is the sign for many. Review it before the exam."}
+    ],
     "any.any.asking": [
       {"arabic": "هو ده المعنى؟", "transliteration": "Huwwa da il-maʿna?", "english": "Is this the meaning?"},
       {"arabic": "قصدك اللي هناك ده؟", "transliteration": "ʾAsdak illi hināk da?", "english": "Do you mean that one over there?"}
@@ -227,6 +387,22 @@
     "any.any.learned_from_other": [
       {"arabic": "كلمة جديدة! شكرا.", "transliteration": "Kilma gidīda! Shukran.", "english": "A new word! Thank you."},
       {"arabic": "حلو، بقت معروفة دلوقتي.", "transliteration": "Ḥilw, baʾit maʿrūfa dilwaʾti.", "english": "Good, I know it now."}
+    ],
+    "any.any.teach_player": [
+      {"arabic": "تعرف معنى العلامة دي؟", "transliteration": "Tiʿraf maʿna il-ʿalāma di?", "english": "Do you know what this sign means?"},
+      {"arabic": "بص على دي. بتفكرك بإيه؟", "transliteration": "Buṣṣ ʿala di. Bitfakkarak bi-ēh?", "english": "Look at this one. What does it remind you of?"}
+    ],
+    "any.any.player_correct": [
+      {"arabic": "صح! هي دي.", "transliteration": "Ṣaḥḥ! Hiyya di.", "english": "Right! That's it."},
+      {"arabic": "مظبوط، عرفتها.", "transliteration": "Maẓbūṭ, ʿiriftaha.", "english": "Correct, you've got it."}
+    ],
+    "any.any.player_wrong": [
+      {"arabic": "لأ، مش دي. جرب تاني.", "transliteration": "Laʾ, mish di. Garrab tāni.", "english": "No, not that one. Try again."},
+      {"arabic": "لسه… فكر شوية كمان.", "transliteration": "Lissa… fakkar shwayya kamān.", "english": "Not yet… think a little more."}
+    ],
+    "any.any.show_answer": [
+      {"arabic": "الإجابة أهي. هنراجعها بعدين.", "transliteration": "Il-igāba ahi. Hanrāgiʿha baʿdēn.", "english": "Here is the answer. We'll review it later."},
+      {"arabic": "معلش، هو ده معناها.", "transliteration": "Maʿlish, huwwa da maʿnāha.", "english": "Never mind, this is what it means."}
     ]
   }
 }

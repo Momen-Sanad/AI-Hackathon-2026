@@ -11,7 +11,11 @@ namespace Thoth.AI
         Confused,
         Understood,
         TaughtOther,
-        LearnedFromOther
+        LearnedFromOther,
+        TeachPlayer,
+        PlayerCorrect,
+        PlayerWrong,
+        ShowAnswer
     }
 
     /// <summary>One thing a villager can say. A live language model would return exactly these three fields.</summary>
@@ -44,7 +48,11 @@ namespace Thoth.AI
             [SpeechEvent.Confused] = "confused",
             [SpeechEvent.Understood] = "understood",
             [SpeechEvent.TaughtOther] = "taught_other",
-            [SpeechEvent.LearnedFromOther] = "learned_from_other"
+            [SpeechEvent.LearnedFromOther] = "learned_from_other",
+            [SpeechEvent.TeachPlayer] = "teach_player",
+            [SpeechEvent.PlayerCorrect] = "player_correct",
+            [SpeechEvent.PlayerWrong] = "player_wrong",
+            [SpeechEvent.ShowAnswer] = "show_answer"
         };
 
         private readonly Dictionary<string, IReadOnlyList<SpokenLine>> lines;

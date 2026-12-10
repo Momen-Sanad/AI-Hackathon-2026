@@ -6,6 +6,7 @@
       "learningRate": 1.2,
       "forgettingRate": 0.06,
       "rationality": 1.5,
+      "literacy": 4.0,
       "trust": 40
     },
     {
@@ -14,6 +15,7 @@
       "learningRate": 0.8,
       "forgettingRate": 0.02,
       "rationality": 3.0,
+      "literacy": 12.0,
       "temperature": 0.5,
       "trust": 20
     },
@@ -23,6 +25,7 @@
       "learningRate": 0.5,
       "forgettingRate": 0.01,
       "rationality": 2.0,
+      "literacy": 5.0,
       "temperature": 0.3,
       "trust": 10
     }

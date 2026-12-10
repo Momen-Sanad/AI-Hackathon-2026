@@ -12,6 +12,7 @@ namespace Thoth.AI
         public PragmaticsTuning Pragmatics { get; }
         public BrainTuning Brain { get; }
         public TransmissionTuning Transmission { get; }
+        public TeachingTuning Teaching { get; }
         public SpeechTuning Speech { get; }
         public PresentationTuning Presentation { get; }
         public HandNoiseTuning HandNoise { get; }
@@ -25,6 +26,7 @@ namespace Thoth.AI
             Pragmatics = new PragmaticsTuning(json["pragmatics"]);
             Brain = new BrainTuning(json["brain"]);
             Transmission = new TransmissionTuning(json["transmission"]);
+            Teaching = new TeachingTuning(json["teaching"]);
             Speech = new SpeechTuning(json["speech"]);
             Presentation = new PresentationTuning(json["presentation"]);
             HandNoise = new HandNoiseTuning(json["handNoise"]);
@@ -162,6 +164,40 @@ namespace Thoth.AI
         }
     }
 
+    /// <summary>How villagers teach the player.</summary>
+    public sealed class TeachingTuning
+    {
+        /// <summary>A villager only teaches words they know at least this well.</summary>
+        public double KnowThreshold { get; }
+        /// <summary>The player has learned a word when a villager believes it this strongly.</summary>
+        public double LearnedThreshold { get; }
+        /// <summary>How much things in view matter next to what the player still has to learn.</summary>
+        public double ContextWeight { get; }
+        /// <summary>What every stroke of a sign costs, in units of ln P.</summary>
+        public double StrokeCost { get; }
+        /// <summary>What a line as long as the sign is wide costs.</summary>
+        public double InkCost { get; }
+        /// <summary>Answers the player may give before they are told.</summary>
+        public int MaxTries { get; }
+        public double Exploration { get; }
+        public int Seed { get; }
+
+        internal TeachingTuning(JsonValue json)
+        {
+            KnowThreshold = json["knowThreshold"].AsDouble();
+            LearnedThreshold = json["learnedThreshold"].AsDouble();
+            ContextWeight = json["contextWeight"].AsDouble();
+            StrokeCost = json["strokeCost"].AsDouble();
+            InkCost = json["inkCost"].AsDouble();
+            MaxTries = json["maxTries"].AsInt();
+            Exploration = json["exploration"].AsDouble();
+            Seed = json["seed"].AsInt();
+            if (KnowThreshold <= 0 || KnowThreshold > 1 || LearnedThreshold <= 0 || LearnedThreshold > 1
+                || ContextWeight < 0 || StrokeCost < 0 || InkCost < 0 || MaxTries < 1 || Exploration < 0)
+                throw new AIDataException("tuning.teaching has a value out of range.");
+        }
+    }
+
     public sealed class SpeechTuning
     {
         /// <summary>Chooses between lines. The same seed always tells the same conversation.</summary>
@@ -232,6 +268,7 @@ namespace Thoth.AI
         public double RightObjectChance { get; }
         /// <summary>The sign this player happens to use for each concept. Villagers never see this.</summary>
         public IReadOnlyDictionary<string, string> Signs { get; }
+        public StudentTuning Student { get; }
 
         internal SimulationTuning(JsonValue json)
         {
@@ -239,6 +276,27 @@ namespace Thoth.AI
             Interactions = json["interactions"].AsInt();
             RightObjectChance = json["rightObjectChance"].AsDouble();
             Signs = json["signs"].Members.ToDictionary(sign => sign.Key, sign => sign.Value.AsString());
+            Student = new StudentTuning(json["student"]);
+        }
+    }
+
+    /// <summary>The simulated player who is taught by a villager.</summary>
+    public sealed class StudentTuning
+    {
+        public int Games { get; }
+        public int Lessons { get; }
+        /// <summary>How strictly the player follows what they remember. 1 guesses in proportion to it.</summary>
+        public double Rationality { get; }
+        /// <summary>How likely each way of helping makes the meaning clear. Villagers never see this.</summary>
+        public IReadOnlyDictionary<TeachingStrategy, double> Understands { get; }
+
+        internal StudentTuning(JsonValue json)
+        {
+            Games = json["games"].AsInt();
+            Lessons = json["lessons"].AsInt();
+            Rationality = json["rationality"].AsDouble();
+            Understands = TeachingStrategyBandit.All.ToDictionary(strategy => strategy,
+                strategy => json["understands"][strategy.ToString().ToLowerInvariant()].AsDouble());
         }
     }
 
