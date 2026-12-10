@@ -8,8 +8,11 @@ namespace Thoth.AI.Tests
     {
         public static Tuning Tuning => Tuning.Parse(Read("tuning.json"));
 
-        public static string Read(string file, [CallerFilePath] string here = "") =>
-            File.ReadAllText(Path.Combine(Path.GetDirectoryName(here), "..", "..", "Data", "Resources", "ThothAI",
-                file));
+        public static string ProjectFolder => Path.GetFullPath(Path.Combine(Here(), "..", "..", "..", "..", ".."));
+
+        public static string Read(string file) =>
+            File.ReadAllText(Path.Combine(Here(), "..", "..", "Data", "Resources", "ThothAI", file));
+
+        private static string Here([CallerFilePath] string file = "") => Path.GetDirectoryName(file);
     }
 }

@@ -8,13 +8,21 @@ namespace Thoth.AI
     {
         public RecognizerTuning Recognizer { get; }
         public RecorderTuning Recorder { get; }
+        public LexiconTuning Lexicon { get; }
+        public PragmaticsTuning Pragmatics { get; }
+        public BrainTuning Brain { get; }
         public HandNoiseTuning HandNoise { get; }
+        public SimulationTuning Simulation { get; }
 
         private Tuning(JsonValue json)
         {
             Recognizer = new RecognizerTuning(json["recognizer"]);
             Recorder = new RecorderTuning(json["recorder"]);
+            Lexicon = new LexiconTuning(json["lexicon"]);
+            Pragmatics = new PragmaticsTuning(json["pragmatics"]);
+            Brain = new BrainTuning(json["brain"]);
             HandNoise = new HandNoiseTuning(json["handNoise"]);
+            Simulation = new SimulationTuning(json["simulation"]);
         }
 
         public static Tuning Parse(string json) => new Tuning(JsonValue.Parse(json, "tuning"));
@@ -50,6 +58,77 @@ namespace Thoth.AI
         public double MinPointDistance { get; }
 
         internal RecorderTuning(JsonValue json) => MinPointDistance = json["minPointDistance"].AsDouble();
+    }
+
+    public sealed class LexiconTuning
+    {
+        /// <summary>The Dirichlet prior α0: how open a villager stays to any meaning.</summary>
+        public double Prior { get; }
+        public double Teach { get; }
+        public double Success { get; }
+        public double Failure { get; }
+        public double FailureSpread { get; }
+        public double Social { get; }
+
+        internal LexiconTuning(JsonValue json)
+        {
+            Prior = json["prior"].AsDouble();
+            Teach = json["teach"].AsDouble();
+            Success = json["success"].AsDouble();
+            Failure = json["failure"].AsDouble();
+            FailureSpread = json["failureSpread"].AsDouble();
+            Social = json["social"].AsDouble();
+            if (Prior <= 0 || Teach < 0 || Success < 0 || Failure < 0 || Failure > 1 || FailureSpread < 0 || Social < 0)
+                throw new AIDataException("tuning.lexicon has a value out of range.");
+        }
+    }
+
+    public sealed class PragmaticsTuning
+    {
+        /// <summary>How much likelier a meaning is when one of its objects is nearby.</summary>
+        public double NearbyBoost { get; }
+        /// <summary>The same, when the player points at the object.</summary>
+        public double PointedBoost { get; }
+
+        internal PragmaticsTuning(JsonValue json)
+        {
+            NearbyBoost = json["nearbyBoost"].AsDouble();
+            PointedBoost = json["pointedBoost"].AsDouble();
+            if (NearbyBoost < 1 || PointedBoost < 1)
+                throw new AIDataException("tuning.pragmatics boosts must be at least 1.");
+        }
+    }
+
+    public sealed class BrainTuning
+    {
+        public double ActThreshold { get; }
+        public int MaxTries { get; }
+
+        internal BrainTuning(JsonValue json)
+        {
+            ActThreshold = json["actThreshold"].AsDouble();
+            MaxTries = json["maxTries"].AsInt();
+            if (MaxTries < 1)
+                throw new AIDataException("tuning.brain.maxTries must be at least 1.");
+        }
+    }
+
+    /// <summary>The simulated player behind the learning curve.</summary>
+    public sealed class SimulationTuning
+    {
+        public int Games { get; }
+        public int Interactions { get; }
+        public double RightObjectChance { get; }
+        /// <summary>The sign this player happens to use for each concept. Villagers never see this.</summary>
+        public IReadOnlyDictionary<string, string> Signs { get; }
+
+        internal SimulationTuning(JsonValue json)
+        {
+            Games = json["games"].AsInt();
+            Interactions = json["interactions"].AsInt();
+            RightObjectChance = json["rightObjectChance"].AsDouble();
+            Signs = json["signs"].Members.ToDictionary(sign => sign.Key, sign => sign.Value.AsString());
+        }
     }
 
     /// <summary>How sloppy the simulated hand is, for tests and the learning curve.</summary>

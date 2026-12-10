@@ -10,11 +10,39 @@
   "recorder": {
     "minPointDistance": 0.004
   },
+  "lexicon": {
+    "prior": 0.5,
+    "teach": 1.0,
+    "success": 0.6,
+    "failure": 0.3,
+    "failureSpread": 0.2,
+    "social": 0.4
+  },
+  "pragmatics": {
+    "nearbyBoost": 1.25,
+    "pointedBoost": 2.0
+  },
+  "brain": {
+    "actThreshold": 0.6,
+    "maxTries": 2
+  },
   "handNoise": {
     "maxRotationDegrees": 15,
     "minScale": 0.4,
     "maxScale": 2.5,
     "maxStretch": 0.2,
     "wobble": 0.025
+  },
+  "simulation": {
+    "games": 40,
+    "interactions": 30,
+    "rightObjectChance": 0.7,
+    "signs": {
+      "water": "g_wave",
+      "bread": "g_dome",
+      "sun": "g_ring_dot",
+      "hungry": "g_figure",
+      "many": "g_three_bars"
+    }
   }
 }

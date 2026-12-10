@@ -32,17 +32,20 @@ namespace Thoth.AI
                 if (glyph.Id.Length == 0 || result.Exists(other => other.Id == glyph.Id))
                     throw new AIDataException($"glyph_templates has an empty or repeated ID \"{glyph.Id}\".");
                 foreach (var drawing in item["drawings"].Items)
-                    glyph.Drawings.Add(drawing.Items.Select(ReadStroke).ToList());
+                    glyph.Drawings.Add(ReadDrawing(drawing));
                 result.Add(glyph);
             }
             return result;
         }
 
+        internal static IReadOnlyList<IReadOnlyList<Point>> ReadDrawing(JsonValue drawing) =>
+            drawing.Items.Select(ReadStroke).ToList();
+
         private static IReadOnlyList<Point> ReadStroke(JsonValue stroke)
         {
             var numbers = stroke.Items;
             if (numbers.Count == 0 || numbers.Count % 2 != 0)
-                throw new AIDataException("glyph_templates has a stroke without x, y pairs.");
+                throw new AIDataException("A drawing has a stroke without x, y pairs.");
             var points = new List<Point>(numbers.Count / 2);
             for (int i = 0; i < numbers.Count; i += 2)
                 points.Add(new Point(numbers[i].AsDouble(), numbers[i + 1].AsDouble()));
