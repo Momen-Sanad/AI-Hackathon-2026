@@ -159,11 +159,13 @@ namespace Thoth.AI.Game.Editor
                 "first she asks: " + string.Join(", ", meryt.Brain.Now.Beliefs));
             yield return Wait(0.6f);
             Require(Near(meryt.Overlay.Shown("water"), 0.24), "the water bar shows 24%");
+            RequireLine(meryt, SpeechEvent.Asking, "water");
             yield return Capture("3-asking");
             yield return Click(Centre(world.Pad.YesButton));
             Require(meryt.Brain.Now.State == MindState.Understood, "yes teaches her");
             yield return Wait(0.6f);
             Require(Near(meryt.Overlay.Shown("water"), 0.66), "the water bar grew to 66%");
+            RequireLine(meryt, SpeechEvent.Understood, "water");
             yield return Capture("4-understood");
             Require(File.Exists(DictionaryPath) && File.ReadAllText(DictionaryPath).Contains("\"translation\":\"water\""),
                 "the word is in the dictionary file");
@@ -199,6 +201,7 @@ namespace Thoth.AI.Game.Editor
             yield return Click(Centre(world.Pad.NoButton));
             Require(meryt.Brain.Now.State == MindState.Confused, "two wrong guesses confuse her");
             yield return Wait(0.6f);
+            RequireLine(meryt, SpeechEvent.Confused, "water");
             yield return Capture("8-confused");
 
             // She recovers, and the transliteration of "sun" needs letters outside plain ASCII.
@@ -235,7 +238,24 @@ namespace Thoth.AI.Game.Editor
             Require(meryt.Brain.Now.GlyphId == SeedGlyphs.Wave, "the pad also works with DictionarySketch");
             fallback.Close();
 
+            foreach (var line in AIData.LoadLines().Lines.Values.SelectMany(lines => lines))
+            {
+                meryt.Bubble.Say(line);
+                if (meryt.Bubble.MissingLetters().Length > 0)
+                    Require(false, "the font has every letter of: " + line.English);
+            }
+            Log("ok: the font can draw every line");
+            yield return Wait(AIWorld.Instance.Tuning.Speech.BubbleSeconds + 0.2f);
+            Require(!meryt.Bubble.IsVisible, "the bubble goes away by itself");
+
             yield return CheckBench();
+        }
+
+        private static void RequireLine(VillagerMind villager, SpeechEvent moment, string concept)
+        {
+            var lines = AIData.LoadLines().Find(villager.Brain.Profile.Id, concept, moment);
+            Require(villager.Bubble.IsVisible && lines.Any(line => line.Arabic == villager.Bubble.Line.Arabic),
+                $"{villager.Brain.Profile.Name} says: {villager.Bubble.Line?.English}");
         }
 
         private static IEnumerator DrawSun()

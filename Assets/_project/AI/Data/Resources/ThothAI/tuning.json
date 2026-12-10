@@ -27,6 +27,10 @@
     "actThreshold": 0.6,
     "maxTries": 2
   },
+  "speech": {
+    "seed": 7,
+    "bubbleSeconds": 3.0
+  },
   "presentation": {
     "thinkSeconds": 0.6,
     "barSeconds": 0.4,

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -16,6 +17,8 @@ namespace Thoth.AI.Game
         [SerializeField] private Camera viewCamera;
         [Tooltip("Draw on the team's DictionarySketch instead of Rana's DrawPadController.")]
         [SerializeField] private bool useDictionarySketch;
+        [Tooltip("Assets/_project/AI/Fonts/NotoNaskhArabic-Regular. Speech bubbles show only English without it.")]
+        [SerializeField] private Font arabicFont;
 
         private readonly List<VillagerMind> minds = new();
         private List<VillagerProfile> profiles;
@@ -28,6 +31,9 @@ namespace Thoth.AI.Game
         public PDollarRecognizer Recognizer { get; private set; }
         public SpeakPad Pad { get; private set; }
         public Camera View => viewCamera;
+        public VillagerLines Lines { get; private set; }
+        /// <summary>Made in memory, so no font asset in the project changes. Null when no font is set.</summary>
+        internal TMP_FontAsset ArabicFont { get; private set; }
         /// <summary>The "AI view": shows what villagers are thinking. F1 switches it.</summary>
         public bool ShowMinds { get; private set; } = true;
 
@@ -40,6 +46,11 @@ namespace Thoth.AI.Game
             Concepts = AIData.LoadConcepts();
             profiles = AIData.LoadVillagers();
             Recognizer = new PDollarRecognizer(Tuning.Recognizer, AIData.LoadTemplates());
+            Lines = new VillagerLines(AIData.LoadLines(), Tuning.Speech.Seed);
+            if (arabicFont)
+                ArabicFont = TMP_FontAsset.CreateFontAsset(arabicFont);
+            else
+                Debug.LogWarning("AIWorld has no Arabic font, so villagers only speak in English subtitles.", this);
             dictionary = PlayerDictionary.Create(transform);
             Pad = SpeakPad.Create(this, useDictionarySketch);
         }

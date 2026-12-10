@@ -11,6 +11,7 @@ namespace Thoth.AI
         public LexiconTuning Lexicon { get; }
         public PragmaticsTuning Pragmatics { get; }
         public BrainTuning Brain { get; }
+        public SpeechTuning Speech { get; }
         public PresentationTuning Presentation { get; }
         public HandNoiseTuning HandNoise { get; }
         public SimulationTuning Simulation { get; }
@@ -22,6 +23,7 @@ namespace Thoth.AI
             Lexicon = new LexiconTuning(json["lexicon"]);
             Pragmatics = new PragmaticsTuning(json["pragmatics"]);
             Brain = new BrainTuning(json["brain"]);
+            Speech = new SpeechTuning(json["speech"]);
             Presentation = new PresentationTuning(json["presentation"]);
             HandNoise = new HandNoiseTuning(json["handNoise"]);
             Simulation = new SimulationTuning(json["simulation"]);
@@ -115,6 +117,19 @@ namespace Thoth.AI
             MaxTries = json["maxTries"].AsInt();
             if (MaxTries < 1)
                 throw new AIDataException("tuning.brain.maxTries must be at least 1.");
+        }
+    }
+
+    public sealed class SpeechTuning
+    {
+        /// <summary>Chooses between lines. The same seed always tells the same conversation.</summary>
+        public int Seed { get; }
+        public float BubbleSeconds { get; }
+
+        internal SpeechTuning(JsonValue json)
+        {
+            Seed = json["seed"].AsInt();
+            BubbleSeconds = (float)json["bubbleSeconds"].AsDouble();
         }
     }
 

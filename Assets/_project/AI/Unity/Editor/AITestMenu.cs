@@ -53,6 +53,7 @@ namespace Thoth.AI.Game.Editor
 
             var world = new GameObject("AI World").AddComponent<AIWorld>();
             Set(world, "viewCamera", camera);
+            Set(world, "arabicFont", Load<Font>("Assets/_project/AI/Fonts/NotoNaskhArabic-Regular.ttf"));
             BuildVillager("Meryt", "meryt", new Vector3(0, 0, 0.4f));
             BuildPlayer(camera, new Vector3(-4, 0, -2.5f));
             new GameObject("Recognizer Bench", typeof(RecognizerBench));

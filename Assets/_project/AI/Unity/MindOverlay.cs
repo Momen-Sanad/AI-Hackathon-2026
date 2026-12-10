@@ -33,7 +33,10 @@ namespace Thoth.AI.Game
         private TMP_Text cardText;
         private float changedAt = float.NegativeInfinity;
 
-        public Canvas Canvas => canvas;
+        /// <summary>The middle of the panel's lower edge, in the world.</summary>
+        public Vector3 Anchor => villager.position + Vector3.up * height;
+        /// <summary>The panel's height in metres, or 0 while it is hidden.</summary>
+        public float VisibleHeight => IsVisible ? ((RectTransform)canvas.transform).sizeDelta.y * MetresPerPixel : 0;
         public bool IsVisible => canvas.gameObject.activeSelf;
         public string Title => title.text;
 
@@ -137,7 +140,7 @@ namespace Thoth.AI.Game
             bool visible = villager && world.ShowMinds && (now.State != MindState.Idle || now.Beliefs.Count > 0);
             canvas.gameObject.SetActive(visible);
             if (visible)
-                UIKit.FaceCamera(canvas, world.View, villager.position + Vector3.up * height);
+                UIKit.FaceCamera(canvas, world.View, Anchor);
         }
 
         private void Animate()

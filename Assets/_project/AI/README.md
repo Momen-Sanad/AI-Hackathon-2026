@@ -86,6 +86,30 @@ only a few is Mohammed Soliman's idea, from his `PointCloudRecognizer`.
 Two small additions were made to existing scripts: `DrawPadController.Strokes` (read only) and
 `DictionaryController.AddExternal`.
 
+## Phase 4: what villagers say
+
+Villagers speak Egyptian Arabic in a speech bubble, with an English subtitle. It is text only: there is no sound.
+
+- **`lines_cache.json`** holds the lines, under keys such as `meryt.water.asking`. They were written in advance. **No
+  language model is called**, and there is no API key or network code. Each line has the three fields that a live model
+  would return (`arabic`, `transliteration`, `english`), and `request` records the limits for such a call: 40 words,
+  temperature 0.7, 4 seconds, then this cache.
+- **`VillagerLines`** picks a line: villager and concept, then villager and `any`, then `any` and concept, then
+  `any.any`. A villager never says the same line twice in a row.
+- **`ArabicText`** prepares Arabic for TextMesh Pro, which draws letters one by one from left to right. It picks the
+  joined form of each letter, merges lam and alef, breaks long lines and then reverses them. Vowel marks are left out.
+
+| Event | When |
+|---|---|
+| `asking` | The villager guesses without being sure. |
+| `understood` | The villager acts on a confident guess, or the player confirms an unsure one. |
+| `confused` | Both guesses were wrong. |
+| `taught_other`, `learned_from_other` | A word spreads (phase 5). |
+
+**Font:** [Noto Naskh Arabic](https://github.com/notofonts/arabic), copyright 2022 The Noto Project Authors, under the
+SIL Open Font License 1.1 (`Fonts/NotoNaskhArabic-OFL.txt`). The TextMesh Pro version is made in memory when the game
+starts, so no shared font asset changes.
+
 ## Data files
 
 They are in `Data/Resources/ThothAI`.
@@ -96,6 +120,7 @@ They are in `Data/Resources/ThothAI`.
 | `glyph_templates.json` | Example drawings for each sign. |
 | `concepts.json` | The five meanings, their Arabic words and real hieroglyphs. |
 | `villagers.json` | How each villager learns. |
+| `lines_cache.json` | What villagers say, written in advance. |
 
 ## Trying it
 
