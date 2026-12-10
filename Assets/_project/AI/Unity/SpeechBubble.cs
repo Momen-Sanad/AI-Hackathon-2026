@@ -25,6 +25,8 @@ namespace Thoth.AI.Game
         private TMP_Text english;
         private float hideAt;
 
+        /// <summary>Metres on screen, with the gap below it.</summary>
+        public Vector2 Size => (((RectTransform)canvas.transform).sizeDelta + Vector2.up * Gap) * MetresPerPixel;
         public bool IsVisible => canvas.gameObject.activeSelf;
         /// <summary>The line on screen, or the last one.</summary>
         public SpokenLine Line { get; private set; }
@@ -36,6 +38,7 @@ namespace Thoth.AI.Game
             bubble.world = world;
             bubble.overlay = overlay;
             bubble.Build();
+            overlay.Bubble = bubble;
             return bubble;
         }
 

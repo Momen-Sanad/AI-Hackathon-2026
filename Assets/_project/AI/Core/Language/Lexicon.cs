@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
+using System.Text;
 
 namespace Thoth.AI
 {
@@ -70,6 +72,16 @@ namespace Thoth.AI
         }
 
         public void Reset() => weights.Clear();
+
+        /// <summary>P(c | g) for every sign this villager has experienced, one row for each sign.</summary>
+        public string ToTable()
+        {
+            var table = new StringBuilder("sign".PadRight(14)).Append(string.Concat(concepts.Select(c => c.PadLeft(9)))).Append('\n');
+            foreach (string glyph in weights.Keys.OrderBy(glyph => glyph, StringComparer.Ordinal))
+                table.Append(glyph.PadRight(14)).Append(string.Concat(concepts.Select(concept =>
+                    Probability(glyph, concept).ToString("0.00", CultureInfo.InvariantCulture).PadLeft(9)))).Append('\n');
+            return table.ToString();
+        }
 
         private void Add(string glyph, string concept, double amount)
         {

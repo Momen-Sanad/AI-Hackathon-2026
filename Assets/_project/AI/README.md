@@ -1,6 +1,24 @@
 # THOTH & MA'AT: the AI
 
-The player draws signs, and each villager learns what they mean. This file grows with each phase.
+The player draws signs, and each villager learns what they mean. Villagers then teach each other.
+
+## Architecture
+
+```
+            Core: plain C#, no Unity, no network, tested          Unity: shows what the core decides
+            ------------------------------------------------      ----------------------------------------
+drawing --> PDollarRecognizer          which sign is it?      <-- SpeakPad, IStrokeSource (the team's pads)
+        --> VillagerBrain              the conversation       --> VillagerMind (body), MindOverlay (bars)
+              Lexicon                  what they remember
+              Pragmatics               what is in view        <-- ConceptObject (things a sign can mean)
+        --> VillagerLines, ArabicText  what they say          --> SpeechBubble
+        --> Transmission               teaching a neighbour   --> WordSpreading (the meeting)
+              SignVariation            a sign remembered wrongly
+            Tuning                     every number           <-- Data/Resources/ThothAI/*.json
+```
+
+`AIWorld` connects the two sides. There is one per scene. All randomness in `Core` comes from seeds in `tuning.json`, so
+the same actions always give the same result.
 
 ## Phase 1: reading drawings
 
@@ -110,6 +128,31 @@ Villagers speak Egyptian Arabic in a speech bubble, with an English subtitle. It
 SIL Open Font License 1.1 (`Fonts/NotoNaskhArabic-OFL.txt`). The TextMesh Pro version is made in memory when the game
 starts, so no shared font asset changes.
 
+## Phase 5: words spread
+
+Press F5 after a villager has understood a word. They walk to their nearest neighbour, show their sign and teach it.
+`Transmission` holds the rules and `WordSpreading` plays the scene.
+
+```
+sign for c      = the known sign g with the highest L1(c | g, empty context), if that is at least 0.6
+social update     N_B[g, c] += 0.4 × η_B
+mutation          with probability 0.05, B learns a variant g' instead of g
+```
+
+- **A does not know the word:** nothing changes. F5 then says why in the console.
+- **B learns less than from the player.** One meeting takes Amennakht from 20% to 52%. That is below 60%, so he still asks,
+  but he now asks the right question. Before, he stood beside the bread and would have guessed bread.
+- **A mutation** is the same drawing, turned, stretched and bent:
+
+  ```
+  y' = y × stretch + bend × x²,  then a turn
+  ```
+
+  The change grows in 20 steps and stops as soon as the recognizer scores it below 0.65. So it is the smallest change
+  that counts as a different sign, and it gets its own ID (`p_001`). The original sign keeps working. The learner's
+  panel shows the changed sign. To see one, set `mutationProbability` to 1 in `tuning.json`.
+- **Opening the pad** stops a meeting, so the player always comes first.
+
 ## Data files
 
 They are in `Data/Resources/ThothAI`.
@@ -125,16 +168,21 @@ They are in `Data/Resources/ThothAI`.
 ## Trying it
 
 Open `Assets/Scenes/AITest.unity` and press Play. Click the ground to walk to Meryt, then click her name. Draw a wave,
-press **Speak**, and answer with the tick or the cross. To teach a word for something that is not beside her, click that
+press **Speak**, and answer with the tick or the cross. Then press F5, and Meryt teaches Amennakht. To teach a word for something that is not beside her, click that
 thing first to point at it.
 
 | Key | Action |
 |---|---|
 | F1 | Show or hide what villagers are thinking. |
 | F2 | Make every villager forget everything. |
+| F3 | Print every villager's lexicon, P(meaning \| sign), to the console. |
+| F4 | Simulate 40 games and write `learning_curve.csv`, in `Logs/` in the Editor. It takes a moment. |
+| F5 | The villager who understood a word last teaches it to their neighbour. |
 | Enter | Speak. |
 | Esc | Close the pad. |
 | F7 | Open or close the recognizer bench. |
+
+F1 to F5 need an `AIDebugHotkeys` component in the scene, and F7 a `RecognizerBench`. `AITest` has both.
 
 On the recognizer bench:
 
@@ -148,6 +196,62 @@ On the recognizer bench:
 The **Thoth AI** menu can rebuild the scene or reset the recorded examples. `AITestSmoke.Run` plays a whole lesson by
 itself in batch mode and saves pictures in `Logs/`.
 
+## Adding the AI to EgyptianVillage.unity
+
+`EgyptianVillage.unity` has not been changed. These steps were tried on a copy of it, which was then deleted: Meryt
+learned "water" at the Market Well and taught it to Amennakht.
+
+**1. The world**
+
+1. Create an empty object called `AI World` and add `AIWorld`.
+2. Set *View Camera* to `Player Camera`.
+3. Set *Arabic Font* to `Assets/_project/AI/Fonts/NotoNaskhArabic-Regular.ttf`.
+4. For a demo, also add an empty object with `AIDebugHotkeys`.
+
+**2. The villagers**
+
+Do this for both villagers, on the scene object named in the first row.
+
+| | Meryt | Amennakht |
+|---|---|---|
+| Scene object | `Customer at the Well` | `Spice Seller` |
+| *Villager Id* | `meryt` | `amennakht` |
+| *Display Name* | `Meryt` | `Amennakht` |
+
+1. Add `NavMeshAgent` with *Radius* 0.037, *Height* 0.19, *Base Offset* 0.16 and *Acceleration* 12. The numbers are small
+   because the models are scaled up 9.46 times. Without an agent the villager glides in a straight line, through
+   anything in the way.
+2. Add `VillagerMind`. Set *Villager Id* from the table, *Overlay Height* to 0.7 and *Model Yaw* to 180. Leave *Body* and
+   *Head* empty.
+3. Open the `Interaction` child. Note the *Label Height* of `InteractableVillager` (about 0.33), then remove that
+   component. Two of them would show two labels.
+4. On the same child add `TeachableVillager`. Set *Display Name* from the table and *Label Height* to the number you noted.
+
+**3. The things a sign can mean**
+
+Add `ConceptObject` to each one, with its *Object Id*. *Marker Height* is where the arrow appears, in metres above the
+object's position.
+
+| Scene object | *Object Id* | Meaning |
+|---|---|---|
+| `Market Well` | `well` (*Marker Height* 2) | water |
+| `Water Jar by the Well` | `water_jar` | water |
+| Something to add to the scene | `bread`, `sun`, `empty_bowl`, `jar_row` | bread, sun, hungry, many |
+
+Only the well was part of the trial. The village has no bread, bowl or row of jars yet. Until those are marked, villagers
+can still learn the other words, but nothing in view helps them guess.
+
+**4. Check it**
+
+1. Press Play, walk to the well, click Meryt's name and draw a wave. She should ask about water.
+2. Press the tick, then F5. She should walk to the spice seller.
+
+**Good to know**
+
+- The camera follows the player. If the player stays south of the well during a meeting, the top of the two panels is
+  off the screen. Stand closer to the spice seller.
+- `DayTimeHudController` uses `T` and `N` in this scene. The AI does not.
+
 ## Later: using Rana's HUD
 
 Nothing calls these yet, and the HUD scripts are unchanged.
@@ -159,3 +263,14 @@ Nothing calls these yet, and the HUD scripts are unchanged.
   villager at that moment. The method raises no event, so the code that calls `NextDay()` should also call the AI.
   `AdvanceTime()` can pass midnight too, so it needs the same care.
 - **Key clash:** `DayTimeHudController` uses `T` and `N` as debug keys in the village scene, so word spreading uses `F5`.
+
+## Final version
+
+These are planned, and none of them is in this demo:
+
+- a CNN sketch classifier trained on Quick, Draw! (Unity Inference Engine), and camera input
+- live language model calls through a proxy server, in place of the prepared lines
+- the Thoth guide, which answers from source cards (RAG)
+- the Ma'at trust and provenance system, and the strike cascade
+- generative memory for villagers
+- a contextual bandit that chooses how villagers teach

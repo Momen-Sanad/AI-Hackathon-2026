@@ -75,8 +75,8 @@ namespace Thoth.AI.Game.Editor
 
             try
             {
-                if (Time.realtimeSinceStartup - startedAt > 180)
-                    throw new TimeoutException("The check took longer than three minutes.");
+                if (Time.realtimeSinceStartup - startedAt > 400)
+                    throw new TimeoutException("The check took too long.");
                 if (!Steps.Peek().MoveNext())
                     Steps.Pop();
                 else if (Steps.Peek().Current is IEnumerator inner)
@@ -123,7 +123,8 @@ namespace Thoth.AI.Game.Editor
             keyboard.MakeCurrent();
 
             var world = AIWorld.Instance;
-            var meryt = UnityEngine.Object.FindFirstObjectByType<VillagerMind>();
+            var meryt = world.Minds.First(mind => mind.Brain.Profile.Id == "meryt");
+            var amennakht = world.Minds.First(mind => mind.Brain.Profile.Id == "amennakht");
             var player = UnityEngine.Object.FindFirstObjectByType<VillageInteractionUI>();
             var agent = player.GetComponent<NavMeshAgent>();
             Require(world && meryt && player, "the world, Meryt and the player are in the scene");
@@ -145,7 +146,7 @@ namespace Thoth.AI.Game.Editor
             Require(meryt.Brain.Now.State == MindState.Listening, "she listens");
 
             // The pad must hold the player in place.
-            yield return Click(new Vector2(Screen.width * 0.9f, Screen.height * 0.12f));
+            yield return Click(new Vector2(Screen.width * 0.6f, Screen.height * 0.92f));
             yield return Wait(0.5f);
             Require(agent.velocity.magnitude < 0.1f && !agent.hasPath, "clicking beside the pad does not walk");
 
@@ -183,6 +184,8 @@ namespace Thoth.AI.Game.Editor
             yield return Wait(0.6f);
             Require(Near(meryt.Overlay.Shown("water"), 0.86), "the water bar grew to 86%");
             yield return Capture("6-gold");
+
+            yield return CheckSpreading(world, meryt, amennakht, player);
 
             // Pointing beats standing nearby, and a ring with a dot needs a single click to draw.
             var sun = world.FindObject("sun", Vector3.zero);
@@ -226,8 +229,18 @@ namespace Thoth.AI.Game.Editor
             yield return Until(() => Vector3.Distance(meryt.transform.position, new Vector3(0, 0, 0.4f)) < 0.4f, 10,
                 "she walks back to her place");
 
+            yield return CheckMutation(world, meryt, amennakht);
+
+            yield return Press(Key.F3);
+            string curve = Path.GetFullPath("Logs/learning_curve.csv");
+            File.Delete(curve);
+            yield return Press(Key.F4);
+            yield return Until(() => File.Exists(curve) && File.ReadAllLines(curve).Length == 32, 180,
+                "F4 exports the learning curve");
+
             yield return Press(Key.F2);
-            Require(meryt.Brain.Lexicon.KnownGlyphs.Count == 0, "F2 makes her forget");
+            Require(world.Minds.All(mind => mind.Brain.Lexicon.KnownGlyphs.Count == 0), "F2 makes everyone forget");
+            Require(world.SpreadLastWord() != null, "nobody can teach a forgotten word");
 
             // The same pad on the team's dictionary sketch.
             var fallback = SpeakPad.Create(world, useDictionarySketch: true);
@@ -249,6 +262,89 @@ namespace Thoth.AI.Game.Editor
             Require(!meryt.Bubble.IsVisible, "the bubble goes away by itself");
 
             yield return CheckBench();
+        }
+
+        /// <summary>Meryt teaches Amennakht, and the player notices the difference.</summary>
+        private static IEnumerator CheckSpreading(AIWorld world, VillagerMind meryt, VillagerMind amennakht,
+            VillageInteractionUI player)
+        {
+            var bakery = world.LookAround(new Vector3(2.0f, 0, -4.9f), amennakht.transform.position, null);
+            var before = amennakht.Brain.Interpret(SeedGlyphs.Wave, bakery);
+            Require(before[0].Concept == "bread", "before, Amennakht would guess: " + string.Join(", ", before));
+
+            yield return Press(Key.F5);
+            Require(world.Spreading.IsRunning && !world.Pad.IsOpen, "F5 closes the pad and sends Meryt off");
+            yield return Until(() => meryt.Brain.Now.State == MindState.Teaching, 15, "Meryt reaches Amennakht");
+            RequireOnGround(meryt.transform);
+            float apart = Vector3.Distance(meryt.transform.position, amennakht.transform.position);
+            Require(apart > 1.2f && apart < 2.4f, $"they stand {apart:0.0} m apart");
+            float hers = AngleTo(meryt, amennakht), his = AngleTo(amennakht, meryt);
+            Require(hers < 15 && his < 15, $"they face each other, {hers:0} and {his:0} degrees off");
+            yield return Wait(0.9f);
+            RequireLine(meryt, SpeechEvent.TaughtOther, "water");
+            Require(Near(amennakht.Overlay.Shown("water"), 0.20), "his water bar shows 20%");
+            yield return Capture("10-teaching");
+            yield return Until(() => amennakht.Brain.Now.State == MindState.Learned, 10, "Amennakht learns the word");
+            yield return Wait(0.9f);
+            RequireLine(amennakht, SpeechEvent.LearnedFromOther, "water");
+            Require(Math.Abs(amennakht.Overlay.Shown("water") - 0.52) < 0.01, "his water bar grew to 52%");
+            Require(!world.Spreading.Last.Mutated, "the sign did not change");
+            yield return Capture("11-learned");
+            yield return Until(() => !world.Spreading.IsRunning, 10, "the lesson ends");
+
+            // The player draws the same sign for Amennakht, who stands beside the bread.
+            yield return WalkTo(world, player, new Vector3(2.0f, 0, -4.9f));
+            yield return OpenPad(world, player, "Amennakht");
+            yield return Draw(Wave);
+            yield return Click(Centre(world.Pad.SpeakButton));
+            yield return Until(() => amennakht.Brain.Now.State == MindState.AwaitingConfirm, 10, "Amennakht guesses");
+            var after = amennakht.Brain.Now;
+            Require(after.Guess == "water" && after.Beliefs[0].Probability > 0.45,
+                "now he guesses: " + string.Join(", ", after.Beliefs));
+            yield return Wait(0.6f);
+            yield return Capture("12-amennakht");
+            yield return Click(Centre(world.Pad.YesButton));
+            yield return Wait(0.6f);
+            RequireLine(amennakht, SpeechEvent.Understood, "water");
+            yield return Press(Key.Escape);
+
+            yield return WalkTo(world, player, new Vector3(-0.8f, 0, -0.7f));
+            yield return OpenPad(world, player, "Meryt");
+        }
+
+        private static void RequireOnGround(Transform who) =>
+            Require(who.position.y < 0.2f, $"{who.name} stands on the ground, at {who.position.y:0.00} m");
+
+        private static float AngleTo(VillagerMind from, VillagerMind to) =>
+            Vector3.Angle(from.transform.forward, Vector3.ProjectOnPlane(to.transform.position - from.transform.position, Vector3.up));
+
+        private static IEnumerator CheckMutation(AIWorld world, VillagerMind meryt, VillagerMind amennakht)
+        {
+            string json = Resources.Load<TextAsset>("ThothAI/tuning").text;
+            world.Spreading.Transmission = new Transmission(Tuning.Parse(
+                json.Replace("\"mutationProbability\": 0.05", "\"mutationProbability\": 1")).Transmission);
+            Require(world.Spreading.Begin(meryt, "water") == null, "Meryt sets off again");
+            yield return Until(() => amennakht.Brain.Now.State == MindState.Learned, 20, "Amennakht learns again");
+            Require(world.Spreading.Last.Mutated, "a forced mutation gives him " + world.Spreading.Last.LearnedGlyph);
+            yield return Wait(0.9f);
+            yield return Capture("13-mutation");
+            yield return Until(() => !world.Spreading.IsRunning, 10, "that lesson ends too");
+        }
+
+        private static IEnumerator WalkTo(AIWorld world, VillageInteractionUI player, Vector3 place)
+        {
+            yield return Click(world.View.WorldToScreenPoint(place));
+            yield return Until(() => Vector3.Distance(player.transform.position, place) < 0.5f, 15, $"the player walks to {place}");
+            RequireOnGround(player.transform);
+            yield return Wait(1);
+        }
+
+        private static IEnumerator OpenPad(AIWorld world, VillageInteractionUI player, string name)
+        {
+            Button Label() => player.GetComponentsInChildren<Button>().FirstOrDefault(button => button.name == name);
+            yield return Until(() => Label(), 10, $"{name}'s name label appears");
+            yield return Click(Centre(Label()));
+            Require(world.Pad.IsOpen, $"the pad opens for {name}");
         }
 
         private static void RequireLine(VillagerMind villager, SpeechEvent moment, string concept)

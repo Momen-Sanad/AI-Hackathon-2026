@@ -27,6 +27,17 @@
     "actThreshold": 0.6,
     "maxTries": 2
   },
+  "transmission": {
+    "knowThreshold": 0.6,
+    "mutationProbability": 0.05,
+    "seed": 1,
+    "variation": {
+      "maxTurnDegrees": 60,
+      "maxStretch": 1.0,
+      "maxBend": 0.6,
+      "steps": 20
+    }
+  },
   "speech": {
     "seed": 7,
     "bubbleSeconds": 3.0
@@ -42,6 +53,8 @@
     "turnDegreesPerSecond": 300,
     "walkSpeed": 1.6,
     "stopDistance": 1.5,
+    "meetDistance": 1.7,
+    "lessonSeconds": 2.2,
     "bobHeight": 0.05,
     "headTiltDegrees": 14
   },

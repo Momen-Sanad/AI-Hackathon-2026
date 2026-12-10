@@ -12,7 +12,13 @@ namespace Thoth.AI
         Guessing,
         AwaitingConfirm,
         Understood,
-        Confused
+        Confused,
+        /// <summary>Shows a sign to another villager.</summary>
+        Teaching,
+        /// <summary>Looks at a sign another villager shows.</summary>
+        Watching,
+        /// <summary>Took over a word from another villager.</summary>
+        Learned
     }
 
     /// <summary>Everything the screen needs to show one moment of a villager's thinking.</summary>
@@ -22,7 +28,7 @@ namespace Thoth.AI
         public string GlyphId { get; }
         /// <summary>The whole distribution, most likely first. Empty until a sign was heard.</summary>
         public IReadOnlyList<Belief> Beliefs { get; }
-        /// <summary>The meaning being proposed or just confirmed, or null.</summary>
+        /// <summary>The meaning being proposed, confirmed, taught or learned, or null.</summary>
         public string Guess { get; }
         /// <summary>True when the villager acts on the guess, false when it is a question.</summary>
         public bool IsConfident { get; }
@@ -119,6 +125,28 @@ namespace Thoth.AI
                 Propose();
             else
                 Show(MindState.Confused, glyph, Think(glyph), null, false);
+        }
+
+        /// <summary>This villager shows another one their sign for a word.</summary>
+        public void Teach(string glyph, string concept)
+        {
+            Expect(MindState.Idle);
+            Show(MindState.Teaching, glyph, Interpret(glyph, SceneContext.Empty), concept, true);
+        }
+
+        /// <summary>Another villager shows a sign. Nothing is learned yet.</summary>
+        public void Watch(string glyph)
+        {
+            Expect(MindState.Idle);
+            Show(MindState.Watching, glyph, Interpret(glyph, SceneContext.Empty), null, false);
+        }
+
+        /// <summary>Takes over a word from another villager. It counts less than a lesson from the player.</summary>
+        public void Learn(string glyph, string concept)
+        {
+            Expect(MindState.Idle, MindState.Watching, MindState.Learned);
+            Lexicon.Hear(glyph, concept);
+            Show(MindState.Learned, glyph, Interpret(glyph, SceneContext.Empty), concept, false);
         }
 
         /// <summary>The player walked away. Beliefs stay, the conversation ends.</summary>
