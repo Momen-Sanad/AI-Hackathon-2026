@@ -36,6 +36,11 @@ namespace Thoth.AI.Game.Editor
             Require(world.Minds.All(mind => mind.GetComponent<NavMeshAgent>().isOnNavMesh), "both villagers stand on the NavMesh");
 
             yield return LanguageCheck.AtTheStart(world);
+            Require(GameObject.Find("Water quest marker"), "the available opening quest has its exclamation marker");
+            var atmosphere = Object.FindFirstObjectByType<VillageAtmosphere>();
+            Require(atmosphere && atmosphere.GetComponentsInChildren<AudioSource>().Count(source => source.loop && source.isPlaying) == 3,
+                "the desert has three playing ambient loops");
+            Require(atmosphere.GetComponentsInChildren<ParticleSystem>().Count() >= 8, "environmental particles are placed and active");
             yield return CheckArrival(world, player);
             yield return CheckCamera(world);
             yield return CheckOtherVillager(player, world);
@@ -50,6 +55,15 @@ namespace Thoth.AI.Game.Editor
             yield return LanguageCheck.WaterCarrier(world, player, known, "12-after");
             yield return LanguageCheck.Library(world, player, known);
             LanguageCheck.RequireClean();
+            var restart = world.Guide.GetComponentsInChildren<Button>().Single(button => button.name == "Restart");
+            yield return Tap(Centre(restart));
+            yield return Until(() => AIWorld.Instance && AIWorld.Instance != world && AIWorld.Instance.Guide.ShowsVillager,
+                15, "Restart reloads the village and restores the opening guide");
+            var fresh = AIWorld.Instance;
+            Require(!fresh.Pad.IsOpen && !fresh.Spreading.IsRunning && fresh.Minds.All(mind => mind.Brain.Lexicon.KnownGlyphs.Count == 0),
+                "Restart clears conversations, transmissions and villagers' learned signs");
+            Require(!GameObject.Find("Shared glyph"), "Restart removes the transmission effect");
+            yield return Capture("13-restart");
         }
 
         /// <summary>The player walks in through the gate and runs on.</summary>
@@ -62,7 +76,7 @@ namespace Thoth.AI.Game.Editor
             IEnumerator Go(Vector3 place, bool run)
             {
                 var at = world.View.WorldToScreenPoint(place);
-                yield return run ? DoubleClick(at) : Click(at);
+                yield return run ? DoubleClick(at) : Tap(at);
                 yield return Until(() =>
                 {
                     fastest = Mathf.Max(fastest, animator.GetFloat("Speed"));
@@ -133,13 +147,22 @@ namespace Thoth.AI.Game.Editor
             Require(gaze < 15, $"she looks at the player who came near, {gaze:0} degrees off");
             yield return Capture("2-arriving");
             yield return OpenPad(world, player, "Meryt");
-            yield return Say(world, meryt, "water", 0.24, sure: false);
+            yield return Say(world, meryt, "water", 0.24, sure: false, touch: true);
             RequireLine(meryt, SpeechEvent.Asking, "water");
             RequireOnScreen(world, meryt);
             yield return Capture("3-asking");
-            yield return Click(Centre(world.Pad.YesButton));
-            yield return Wait(0.6f);
+            yield return Tap(Centre(world.Pad.YesButton));
+            Require(GameObject.Find("Shared glyph"), "player teaching creates a real traveling glyph");
+            Require(GameObject.Find("Discovered glyph"), "new dictionary entry starts a screen-space discovery flight");
+            yield return Wait(0.95f);
+            Require(GameObject.Find("New dictionary entry"), "new dictionary discovery arrives with its notification");
+            Require(!GameObject.Find("Water quest marker"), "completed opening quest hides the exclamation mark");
             Require(Near(meryt.Overlay.Shown("water"), 0.66), "the water bar grew to 66%");
+            var minds = world.Guide.GetComponentsInChildren<Button>().Single(button => button.name == "Mind view");
+            yield return Tap(Centre(minds));
+            Require(!world.ShowMinds && !meryt.Overlay.IsVisible, "the visible Mind view button hides the mind overlay");
+            yield return Tap(Centre(minds));
+            Require(world.ShowMinds && meryt.Overlay.IsVisible, "the Mind view button restores the actual confidence bars");
             RequireLine(meryt, SpeechEvent.Understood, "water");
             yield return Capture("4-understood");
             Require(File.ReadAllText(DictionaryPath).Contains("\"translation\":\"water\""), "the word is in the dictionary file");
@@ -175,8 +198,10 @@ namespace Thoth.AI.Game.Editor
             var home = meryt.transform.position;
 
             var walk = new MotionWatch(meryt);
-            yield return Press(Key.F5);
-            Require(world.Spreading.IsRunning && !world.Pad.IsOpen, "F5 closes the pad and sends Meryt off");
+            var share = world.Guide.GetComponentsInChildren<Button>().Single(button => button.name == "Share glyph");
+            Require(share.interactable, "the real lesson enables the visible Share glyph button");
+            yield return Tap(Centre(share));
+            Require(world.Spreading.IsRunning && !world.Pad.IsOpen, "Share glyph closes the pad and sends Meryt off");
             for (float end = Time.time + 2; Time.time < end;)
             {
                 walk.Look();
@@ -195,11 +220,14 @@ namespace Thoth.AI.Game.Editor
             Require(hers < 15 && his < 15, $"they face each other, {hers:0} and {his:0} degrees off");
             yield return Wait(0.9f);
             RequireLine(meryt, SpeechEvent.TaughtOther, "water");
+            Require(GameObject.Find("Communication arc"), "active NPC communication has its golden arc");
             // The player is still south of the well, where the panels used to leave the screen.
             RequireOnScreen(world, meryt);
             RequireOnScreen(world, amennakht);
             yield return Capture("5-teaching");
             yield return Until(() => amennakht.Brain.Now.State == MindState.Learned, 10, "Amennakht learns the word");
+            Require(GameObject.Find("Shared glyph"), "the actual transmission creates its traveling glyph");
+            yield return Capture("6-transferring");
             yield return Wait(0.9f);
             RequireLine(amennakht, SpeechEvent.LearnedFromOther, "water");
             Require(Mathf.Abs((float)amennakht.Overlay.Shown("water") - 0.52f) < 0.01f, "his water bar grew from 20% to 52%");
@@ -231,8 +259,8 @@ namespace Thoth.AI.Game.Editor
             learned = word;
             yield return Wait(1);
             yield return Capture("11-correct");
-            yield return Press(Key.Escape);
-            Require(!world.Pad.IsOpen && amennakht.Teacher.Now.State == LessonState.Idle, "Escape ends the lesson");
+            yield return Tap(Centre(world.Pad.GetComponentsInChildren<Button>().Single(button => button.name == "X")));
+            Require(!world.Pad.IsOpen && amennakht.Teacher.Now.State == LessonState.Idle, "the touch close button ends the lesson");
             yield return Wait(2.5f);
             yield return Until(() => Flat(meryt.transform.position - home).magnitude < 0.3f, 10, "Meryt is back at the well");
         }
@@ -267,8 +295,8 @@ namespace Thoth.AI.Game.Editor
             yield return Click(Centre(Find("Save")));
             yield return Wait(0.5f);
             Require(Entries() == 4, "a drawing made in the dictionary is saved");
-            yield return Press(Key.Escape);
-            Require(!DictionaryController.IsAnyOpen, "Escape closes it");
+            yield return Tap(Centre(book));
+            Require(!DictionaryController.IsAnyOpen, "the dictionary icon closes it on touch");
         }
 
         private static IEnumerator CheckHud()
@@ -276,10 +304,13 @@ namespace Thoth.AI.Game.Editor
             var clock = Object.FindFirstObjectByType<DayTimeHudController>();
             var meters = Object.FindFirstObjectByType<ResourceMetersController>();
             float time = clock.NormalizedDayProgress;
-            yield return Press(Key.T);
-            Require(clock.NormalizedDayProgress > time, "T moves the day on");
-            yield return Press(Key.N);
-            Require(clock.CurrentDay == 2, "N starts the next day");
+            Button GuideButton(string name) => AIWorld.Instance.Guide.GetComponentsInChildren<Button>().Single(button => button.name == name);
+            yield return Tap(Centre(GuideButton("Controls")));
+            yield return Tap(Centre(GuideButton("Advance time")));
+            Require(clock.NormalizedDayProgress > time, "touch Advance time moves the day on");
+            yield return Tap(Centre(GuideButton("Next day")));
+            Require(clock.CurrentDay == 2, "touch Next day starts the next day");
+            yield return Tap(Centre(GuideButton("Close controls")));
             float maat = meters.Maat;
             meters.ModifyMaat(-5);
             Require(Mathf.Approximately(meters.Maat, maat - 5), "the Ma'at meter moves");
@@ -287,10 +318,21 @@ namespace Thoth.AI.Game.Editor
         }
 
         /// <summary>Draws the wave, presses Speak and waits for the guess.</summary>
-        private static IEnumerator Say(AIWorld world, VillagerMind villager, string guess, double chance, bool sure)
+        private static IEnumerator Say(AIWorld world, VillagerMind villager, string guess, double chance, bool sure, bool touch = false)
         {
-            yield return Draw(Wave);
-            yield return Click(Centre(world.Pad.SpeakButton));
+            var player = world.Player;
+            var position = player.position;
+            if (touch)
+            {
+                yield return TouchDraw(Wave);
+                yield return Tap(Centre(world.Pad.SpeakButton));
+                Require(Vector3.Distance(position, player.position) < 0.05f, "touch drawing and Submit do not move the player");
+            }
+            else
+            {
+                yield return Draw(Wave);
+                yield return Click(Centre(world.Pad.SpeakButton));
+            }
             yield return Until(() => villager.Brain.Now.State == MindState.AwaitingConfirm, 12, "a guess");
             var now = villager.Brain.Now;
             Require(now.Guess == guess && now.IsConfident == sure && (chance == 0 || Near(Chance(now.Beliefs, guess), chance)),

@@ -4,6 +4,7 @@ using System.Linq;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.UI;
 using static Thoth.AI.Game.Editor.PlayModeCheck;
 
 namespace Thoth.AI.Game.Editor
@@ -18,9 +19,11 @@ namespace Thoth.AI.Game.Editor
             string who = villager.Brain.Profile.Name;
             var blue = villager.Overlay.Player;
             Require(!blue.IsVisible, "the blue panel is hidden at first");
-            yield return Press(Key.F6);
+            var modelButton = world.Guide.GetComponentsInChildren<Button>().FirstOrDefault(button => button.name == "Player knowledge");
+            if (modelButton) yield return Tap(Centre(modelButton));
+            else yield return Press(Key.F6);
             yield return Wait(0.6f);
-            Require(blue.IsVisible && blue.Title == $"What {who} thinks you know", $"F6 shows \"{blue.Title}\"");
+            Require(blue.IsVisible && blue.Title == $"What {who} thinks you know", $"Player knowledge control shows \"{blue.Title}\"");
             float before = blue.Shown(word);
             Require(Near(before, teacher.PlayerKnowledge().First(belief => belief.Concept == word).Probability),
                 $"its bar for {word} shows {before:0.00}");
@@ -44,6 +47,7 @@ namespace Thoth.AI.Game.Editor
             var used = teacher.Now.Strategy.Value;
             yield return Answer(world, villager, word);
             Require(teacher.Now.State == LessonState.Correct, "the second answer is right");
+            if (world.Player) Require(GameObject.Find("Shared glyph"), "villager teaching the player creates a real traveling glyph");
             RequireLine(villager, SpeechEvent.PlayerCorrect, word);
             Require(teacher.Strategies.Tries(used) == 1 && teacher.Strategies.SuccessRate(used) == 1,
                 $"{who} remembers that {used} worked");
@@ -53,8 +57,9 @@ namespace Thoth.AI.Game.Editor
             yield return Wait(0.8f);
             Require(blue.Shown(word) > before + 0.15f, $"the blue bar for {word} grew to {blue.Shown(word):0.00}");
             yield return Capture(picture + "-correct");
-            yield return Press(Key.F6);
-            Require(!blue.IsVisible, "F6 hides the blue panel");
+            if (modelButton) yield return Tap(Centre(modelButton));
+            else yield return Press(Key.F6);
+            Require(!blue.IsVisible, "Player knowledge control hides the blue panel");
         }
 
         /// <summary>Wrong answers only, until every way of helping was used and the villager told the answer.</summary>
