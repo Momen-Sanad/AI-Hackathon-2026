@@ -93,6 +93,8 @@ namespace Thoth.AI.Game
             string guess = Brain.Now.Guess;
             bool wasConfident = Brain.Now.IsConfident;
             Brain.Answer(correct);
+            if (!correct && Brain.Now.State != MindState.Confused)
+                world.PlayFailure();
             if (Brain.Now.State == MindState.Guessing)
             {
                 acting = StartCoroutine(ShowGuess());
@@ -101,7 +103,11 @@ namespace Thoth.AI.Game
             marker.Show(null, UIKit.Gold);
             body.LookAt = partner;
             if (Brain.Now.State == MindState.Confused)
+            {
                 Say(guess, SpeechEvent.Confused);
+                world.Guide.Ripple(transform.position, UIKit.Red);
+                world.PlayFailure();
+            }
             if (Brain.Now.State != MindState.Understood)
                 return;
             // A confident villager already said so while walking there.
@@ -138,7 +144,7 @@ namespace Thoth.AI.Game
                     break;
                 case LessonState.Correct:
                     Say(lesson.Concept.Id, SpeechEvent.PlayerCorrect);
-                    world.WordRead(lesson.Concept.Id);
+                    world.WordRead(this, lesson);
                     break;
                 case LessonState.Revealed:
                     Say(lesson.Concept.Id, SpeechEvent.ShowAnswer);

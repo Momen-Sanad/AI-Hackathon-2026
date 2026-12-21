@@ -1,4 +1,5 @@
 using System.Linq;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 
@@ -23,6 +24,7 @@ namespace Thoth.AI.Game
         private RectTransform signs;
         private TMP_Text footer;
         private float hideAt;
+        private readonly HashSet<int> revealedSigns = new();
 
         public bool IsVisible => canvas.gameObject.activeSelf;
         /// <summary>What the player could read when the bubble was drawn last.</summary>
@@ -81,8 +83,15 @@ namespace Thoth.AI.Game
             // Without a word to show, the signs need no room under them.
             float word = row.Any(sign => sign.IsKnown) ? GlyphCell.WordShare * SignSize : 0;
             float lower = FooterHeight + 6 + word - GlyphCell.WordShare * SignSize;
+            bool newlyReadable = false;
             for (int i = 0; i < row.Count; i++)
-                GlyphCell.Add(signs, Padding + i * (SignSize + Gap), lower, SignSize, row[i], world.ArabicFont);
+            {
+                bool reveal = row[i].IsKnown && revealedSigns.Add(i);
+                if (!row[i].IsKnown) revealedSigns.Remove(i);
+                newlyReadable |= reveal;
+                GlyphCell.Add(signs, Padding + i * (SignSize + Gap), lower, SignSize, row[i], world.ArabicFont, reveal);
+            }
+            if (newlyReadable) world.PlayInscriptionSound();
             footer.text = Reading.Summary;
             ((RectTransform)canvas.transform).sizeDelta = new Vector2(
                 2 * Padding + row.Count * (SignSize + Gap) - Gap, FooterHeight + 6 + word + SignSize + Padding / 2);

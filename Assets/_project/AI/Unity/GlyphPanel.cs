@@ -1,4 +1,5 @@
 using System.Linq;
+using System.Collections.Generic;
 using EgyptianVillage;
 using TMPro;
 using UnityEngine;
@@ -32,6 +33,7 @@ namespace Thoth.AI.Game
         private RectTransform title;
         private RectTransform signs;
         private TMP_Text footer;
+        private readonly HashSet<string> revealedSigns = new();
 
         public bool IsOpen => canvas.gameObject.activeSelf;
         public Reading Reading { get; private set; }
@@ -109,17 +111,26 @@ namespace Thoth.AI.Game
             float column = area.x / Reading.Lines.Count;
             float row = area.y / Reading.Lines.Max(line => line.Count);
             float size = Mathf.Min(column / 1.45f, row / (1 + GlyphCell.WordShare + gap));
+            bool newlyReadable = false;
             for (int x = 0; x < Reading.Lines.Count; x++)
             {
                 if (x > 0)
                     UIKit.Fill(UIKit.Box("Line", signs, x * column - 1, 8, 2, area.y - 16),
                         new Color(Frame.r, Frame.g, Frame.b, 0.45f));
                 for (int y = 0; y < Reading.Lines[x].Count; y++)
+                {
+                    var sign = Reading.Lines[x][y];
+                    string key = $"{text.Name}:{x}:{y}";
+                    bool reveal = sign.IsKnown && revealedSigns.Add(key);
+                    if (!sign.IsKnown) revealedSigns.Remove(key);
+                    newlyReadable |= reveal;
                     GlyphCell.Add(signs, x * column + (column - size) / 2,
                         area.y - (y + 1) * row + (row - size * (1 + GlyphCell.WordShare)) / 2, size,
-                        Reading.Lines[x][y], world.ArabicFont);
+                        sign, world.ArabicFont, reveal);
+                }
             }
             footer.text = Reading.Summary;
+            if (newlyReadable) world.PlayInscriptionSound();
         }
 
         private void Update()

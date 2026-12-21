@@ -1,4 +1,5 @@
 using System.Linq;
+using System.Collections.Generic;
 using Unity.Cinemachine;
 using UnityEngine;
 
@@ -12,7 +13,7 @@ namespace Thoth.AI.Game
     {
         // The free part of the screen, between the pad and the team's HUD.
         private const float Right = 0.9f;
-        private const float Bottom = 0.1f;
+        private const float Bottom = 0.16f;
         private const float Top = 0.86f;
         private const float BodyHeight = 1.8f;
 
@@ -32,12 +33,20 @@ namespace Thoth.AI.Game
         /// <param name="left">Where the free part of the screen begins, from 0 to 1.</param>
         public void Frame(Camera view, Vector3 villager, float left)
         {
+            var places = ConceptObject.All.SelectMany(thing => new[] { thing.transform.position, thing.MarkerPosition })
+                .Append(villager).Append(villager + Vector3.up * BodyHeight);
+            FramePlaces(view, places, left);
+        }
+
+        public void FrameMeeting(Camera view, Vector3 teacher, Vector3 learner) => FramePlaces(view,
+            new[] { teacher, teacher + Vector3.up * 3, learner, learner + Vector3.up * 3 }, 0.10f);
+
+        private void FramePlaces(Camera view, IEnumerable<Vector3> points, float left)
+        {
             if (gameObject.activeSelf || !view.orthographic || !view.TryGetComponent<CinemachineBrain>(out _))
                 return;
             var eye = view.transform;
-            var places = ConceptObject.All.SelectMany(thing => new[] { thing.transform.position, thing.MarkerPosition })
-                .Append(villager).Append(villager + Vector3.up * BodyHeight)
-                .Select(place => (Vector2)eye.InverseTransformPoint(place)).ToList();
+            var places = points.Select(place => (Vector2)eye.InverseTransformPoint(place)).ToList();
             var min = places.Aggregate(Vector2.Min);
             var max = places.Aggregate(Vector2.Max);
 

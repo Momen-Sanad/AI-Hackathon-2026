@@ -91,17 +91,59 @@ namespace Thoth.AI.Game
             teacher.Brain.Teach(sign, conceptId);
             teacher.Say(conceptId, SpeechEvent.TaughtOther);
             learner.Brain.Watch(sign);
+            BeginArc();
+            world.Pad.FrameMeeting(teacher.transform.position, learner.transform.position);
             yield return new WaitForSeconds(style.LessonSeconds);
 
             Last = Transmission.Share(teacher.Brain, learner.Brain, conceptId, Vary);
-            learner.Say(conceptId, SpeechEvent.LearnedFromOther);
+            if (Last != null)
+            {
+                learner.Say(conceptId, SpeechEvent.LearnedFromOther);
+                world.Guide.Shared(Last.Concept);
+                world.Effects.Transfer(teacher.transform, learner.transform, world.DisplayDrawing(Last.ShownGlyph));
+            }
             yield return new WaitForSeconds(world.Tuning.Speech.BubbleSeconds);
             End();
+        }
+
+        private LineRenderer arc;
+
+        private void BeginArc()
+        {
+            if (!world.LearningMaterial)
+                return;
+            var line = new GameObject("Communication arc");
+            line.transform.SetParent(transform, false);
+            arc = line.AddComponent<LineRenderer>();
+            arc.sharedMaterial = world.LearningMaterial;
+            arc.useWorldSpace = true;
+            arc.positionCount = 20;
+            arc.startWidth = arc.endWidth = 0.026f;
+        }
+
+        private void LateUpdate()
+        {
+            if (!arc || !teacher || !learner)
+                return;
+            var from = teacher.transform.position + Vector3.up * 1.8f;
+            var to = learner.transform.position + Vector3.up * 1.8f;
+            float opacity = 0.32f + Mathf.Sin(Time.time * 4) * 0.12f;
+            arc.startColor = arc.endColor = new Color(1f, 0.75f, 0.24f, opacity);
+            for (int i = 0; i < arc.positionCount; i++)
+            {
+                float t = (float)i / (arc.positionCount - 1);
+                float lift = Mathf.Sin(t * Mathf.PI) * (0.5f + Mathf.Sin(Time.time * 2.5f) * 0.09f);
+                arc.SetPosition(i, Vector3.Lerp(from, to, t) + Vector3.up * lift);
+            }
         }
 
         private void End()
         {
             meeting = null;
+            world.Pad.ReleaseMeetingFrame();
+            if (arc)
+                Destroy(arc.gameObject);
+            arc = null;
             teacher.Leave();
             learner.Leave();
         }

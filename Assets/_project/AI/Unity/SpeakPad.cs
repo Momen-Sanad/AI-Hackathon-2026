@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using EgyptianVillage;
+using DG.Tweening;
 using TMPro;
 using UnityEngine;
 using UnityEngine.AI;
@@ -28,6 +29,8 @@ namespace Thoth.AI.Game
         private AIWorld world;
         private Canvas canvas;
         private RectTransform panel;
+        private CanvasGroup panelFade;
+        private Tween panelTween;
         private readonly Vector3[] corners = new Vector3[4];
         private DrawPadController pad;
         private IStrokeSource source;
@@ -72,6 +75,8 @@ namespace Thoth.AI.Game
         {
             if (villager)
                 Close();
+            DictionaryController.CloseOpen();
+            world.Scroll.Close();
             world.Spreading.Cancel();
             villager = mind;
             player = from;
@@ -83,8 +88,14 @@ namespace Thoth.AI.Game
             player.enabled = false;
 
             SetVisible(true);
+            panelTween?.Kill();
+            panelFade.alpha = 0;
+            panelTween = DOTween.To(() => panelFade.alpha, value => panelFade.alpha = value, 1, 0.2f)
+                .SetUpdate(true).SetLink(gameObject);
+            world.PlayOpen();
             source.Clear();
             heading.text = $"Speak to {mind.Brain.Profile.Name}";
+            lessonCamera.Frame(world.View, mind.transform.position, FreeFrom + 0.03f);
             mind.Listen(player.transform);
         }
 
@@ -93,6 +104,7 @@ namespace Thoth.AI.Game
             if (!villager)
                 return;
             var mind = villager;
+            world.PlayClose();
             villager = null;
             mind.Brain.Changed -= Follow;
             mind.Teacher.Changed -= Follow;
@@ -101,6 +113,8 @@ namespace Thoth.AI.Game
             card.Hide();
             lessonCamera.Release();
             source.Clear();
+            panelTween?.Kill();
+            panelFade.alpha = 1;
             SetVisible(false);
             if (player)
                 player.enabled = true;
@@ -117,6 +131,9 @@ namespace Thoth.AI.Game
             if (sign.Level == RecognitionLevel.NoInk)
                 return;
             villager.Hear(sign.GlyphId, LookAround(), drawing, player.transform);
+            status.text = sign.Level == RecognitionLevel.NewGlyph ? "New sign. Investigating its meaning..."
+                : sign.Level == RecognitionLevel.Unsure ? "Similar sign. Checking its meaning..."
+                : "Drawing recognized. Interpreting its meaning...";
         }
 
         /// <summary>Asks the villager for a lesson. Something the player points at comes first.</summary>
@@ -140,6 +157,11 @@ namespace Thoth.AI.Game
             else
                 Speak();
         }
+
+        internal void FrameMeeting(Vector3 teacher, Vector3 learner) => lessonCamera.FrameMeeting(world.View, teacher, learner);
+        internal void ReleaseMeetingFrame() => lessonCamera.Release();
+
+        private void OnDestroy() => panelTween?.Kill();
 
         private void Update()
         {
@@ -165,7 +187,6 @@ namespace Thoth.AI.Game
             if (!InLesson)
             {
                 card.Hide();
-                lessonCamera.Release();
                 Follow(villager.Brain.Now);
                 return;
             }
@@ -327,6 +348,7 @@ namespace Thoth.AI.Game
             // A little below the middle, so it does not touch Rana's day panel.
             panel.anchoredPosition += Vector2.down * 14;
             UIKit.Fill(panel, UIKit.Paper, blocksClicks: true);
+            panelFade = panel.gameObject.AddComponent<CanvasGroup>();
 
             float width = PanelWidth - 2 * Margin;
             heading = UIKit.Text(UIKit.Box("Heading", panel, Margin, 634, width - 60, 50), 32, UIKit.Ink,
@@ -381,7 +403,7 @@ namespace Thoth.AI.Game
         {
             var button = UIKit.Button(UIKit.Box(caption.Length == 0 ? "Answer" : caption, parent, x, y, width, height),
                 caption, color);
-            button.onClick.AddListener(() => clicked());
+            button.onClick.AddListener(() => { AIWorld.Instance.PlayClick(); clicked(); });
             return button;
         }
 

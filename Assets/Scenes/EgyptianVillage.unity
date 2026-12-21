@@ -1164,6 +1164,16 @@ MonoBehaviour:
   viewCamera: {fileID: 2004284463}
   useDictionarySketch: 0
   arabicFont: {fileID: 12800000, guid: 00a2b18cf4b62084889057a7c045b9f6, type: 3}
+  interfaceClick: {fileID: 8300000, guid: aff7df451bf2dda4ba33c29463ea54a8, type: 3}
+  interfaceHover: {fileID: 8300000, guid: c7bf89cd3ceb67645b6d9762aa84665e, type: 3}
+  interfaceOpen: {fileID: 8300000, guid: bbdc9fb09e1642a4e9b303d2b8b5d112, type: 3}
+  interfaceClose: {fileID: 8300000, guid: 8e59a56bd020c634890e240639c87680, type: 3}
+  confirmation: {fileID: 8300000, guid: 6e781638daf2bd34a9ed964a2ebf2830, type: 3}
+  uncertainty: {fileID: 8300000, guid: 504f74f9b95ecf947a09a40c24cdcf0b, type: 3}
+  discoveryJingle: {fileID: 8300000, guid: 40fbaff1ec39b0341abe8a901d7aa353, type: 3}
+  learningBurst: {fileID: 180128, guid: 6586ff0f14125534cae2f5d8f04b7871, type: 3}
+  learningMaterial: {fileID: 2100000, guid: cbd97a3a0f0d5c04f8d0225f1ea847d8, type: 2}
+  questIcon: {fileID: 2800000, guid: a204c8c798b10c343bc79d46d673569e, type: 3}
 --- !u!1 &92046142
 GameObject:
   m_ObjectHideFlags: 0
@@ -3161,6 +3171,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -5754084199372789682, guid: c40618830e3d1f04c892a9287e08ace6, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: 4300000, guid: 24735d9b17a54494c922a8947fd0d880, type: 2}
     - target: {fileID: 919132149155446097, guid: c40618830e3d1f04c892a9287e08ace6, type: 3}
       propertyPath: m_Name
       value: Rug Display
@@ -9000,7 +9014,7 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 67c8b33e424ccdc4486edf538ab91c5a, type: 3}
   - {fileID: 8300000, guid: 274649b0e221539409070ebf6c18918b, type: 3}
   - {fileID: 8300000, guid: a3194b8bbc96ef84fab1f98f4b7dae3e, type: 3}
-  footstepVolume: 0.3
+  footstepVolume: 0.6
 --- !u!195 &783430369
 NavMeshAgent:
   m_ObjectHideFlags: 0
@@ -12503,6 +12517,7 @@ Transform:
   m_Children:
   - {fileID: 1882304330}
   - {fileID: 618396097}
+  - {fileID: 1455179342}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1117701818
@@ -16187,6 +16202,92 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 9c13ea9d564674345a4182c90a6798bc, type: 3}
   m_PrefabInstance: {fileID: 1449474927}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1455179341
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1455179342}
+  - component: {fileID: 1455179344}
+  - component: {fileID: 1455179343}
+  m_Layer: 0
+  m_Name: Desert Atmosphere
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1455179342
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1455179341}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1102019324}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1455179343
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1455179341}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 172515602e62fb746b5d573b38a5fe58, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Core.Runtime::UnityEngine.Rendering.Volume
+  m_IsGlobal: 1
+  priority: 5
+  blendDistance: 0
+  weight: 1
+  sharedProfile: {fileID: 11400000, guid: f1e8b70cdd69768439427cf11ee8b14e, type: 2}
+--- !u!114 &1455179344
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1455179341}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 929225d8ba81d14479a91c8f5ef4137d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EgyptianVillage.VillageAtmosphere
+  dustPrefab: {fileID: 175590, guid: c83a45822d0d3f94991e76a87670125c, type: 3}
+  smokePrefab: {fileID: 100000, guid: ab1112643ee572748b01dede71158272, type: 3}
+  firePrefab: {fileID: 100000, guid: 756d99540142b5e4a8d174e18a6310d9, type: 3}
+  ripplesPrefab: {fileID: 5137123306192418792, guid: 5a8d99fb95262ea458a7b580f2a1611c, type: 3}
+  windPrefab: {fileID: 3696007233179127096, guid: c248f95ffea8b8543bc7ad0fffe0216d, type: 3}
+  dustMaterial: {fileID: 2100000, guid: 7840d900dc0a4ed4dbcd26e23f064dd8, type: 2}
+  glowMaterial: {fileID: 2100000, guid: cbd97a3a0f0d5c04f8d0225f1ea847d8, type: 2}
+  teaService: {fileID: 1892289444}
+  well: {fileID: 905263672}
+  braziers:
+  - {fileID: 1287994005}
+  - {fileID: 954047615}
+  - {fileID: 853073172}
+  - {fileID: 1916178203}
+  desertAtmosphere: {fileID: 8300000, guid: de096ce7822cf7a4da5bb283873d2ab5, type: 3}
+  desertCountryside: {fileID: 8300000, guid: b28784f6133297b43ad824b4987c3d7f, type: 3}
+  distantBirds: {fileID: 8300000, guid: 3ed0e32d58a86034d81ad7d6eff075b5, type: 3}
+  atmosphereVolume: 0.24
+  countrysideVolume: 0.55
+  birdVolume: 0.12
+  marketSounds:
+  - {fileID: 8300000, guid: b3e90144e08430f40bd6b5cf336bfd32, type: 3}
+  - {fileID: 8300000, guid: 156142e9bb393bb4f8184cb2eb56bfb0, type: 3}
+  - {fileID: 8300000, guid: 93e59026403a0f146a107842128c152e, type: 3}
 --- !u!1001 &1481008552
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -20295,7 +20396,7 @@ Light:
   m_Enabled: 1
   serializedVersion: 12
   m_Type: 1
-  m_Color: {r: 1, g: 0.9490196, b: 0.85490197, a: 1}
+  m_Color: {r: 1, g: 0.8784314, b: 0.6901961, a: 1}
   m_Intensity: 1.18
   m_Range: 10
   m_SpotAngle: 30
@@ -20305,7 +20406,7 @@ Light:
     m_Type: 2
     m_Resolution: -1
     m_CustomResolution: -1
-    m_Strength: 0.88
+    m_Strength: 0.78
     m_Bias: 0.12
     m_NormalBias: 0.22
     m_NearPlane: 0.2
@@ -21520,8 +21621,12 @@ PrefabInstance:
     m_TransformParent: {fileID: 851441119}
     m_Modifications:
     - target: {fileID: -25053584768784384, guid: f6d148d888ffbf54b9afe9936dfaec1f, type: 3}
+      propertyPath: m_RenderPostProcessing
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -25053584768784384, guid: f6d148d888ffbf54b9afe9936dfaec1f, type: 3}
       propertyPath: m_VolumeLayerMask.m_Bits
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 8944336655422409496, guid: f6d148d888ffbf54b9afe9936dfaec1f, type: 3}
       propertyPath: orthographic
