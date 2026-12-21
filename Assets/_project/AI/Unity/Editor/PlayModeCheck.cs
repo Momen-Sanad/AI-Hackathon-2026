@@ -30,6 +30,7 @@ namespace Thoth.AI.Game.Editor
         private static float startedAt;
         private static Mouse mouse;
         private static Keyboard keyboard;
+        private static Touchscreen touchscreen;
 
         private static string Name => SessionState.GetString(CheckName, "aitest");
         private static string Report => $"Logs/{Name}-smoke.txt";
@@ -128,6 +129,8 @@ namespace Thoth.AI.Game.Editor
             mouse.MakeCurrent();
             keyboard = InputSystem.AddDevice<Keyboard>("Test Keyboard");
             keyboard.MakeCurrent();
+            touchscreen = InputSystem.AddDevice<Touchscreen>("Test Touchscreen");
+            touchscreen.MakeCurrent();
             yield break;
         }
 
@@ -206,6 +209,36 @@ namespace Thoth.AI.Game.Editor
             for (int i = 0; i <= steps; i++)
                 yield return Move(At((float)i / steps), true);
             yield return Move(At(1), false);
+            yield return null;
+        }
+
+        public static IEnumerator Tap(Vector2 at)
+        {
+            InputSystem.QueueStateEvent(touchscreen, new TouchState { touchId = 1, position = at, phase = UnityEngine.InputSystem.TouchPhase.Began });
+            yield return null;
+            InputSystem.QueueStateEvent(touchscreen, new TouchState { touchId = 1, position = at, phase = UnityEngine.InputSystem.TouchPhase.Ended });
+            yield return null;
+            yield return null;
+        }
+
+        public static IEnumerator TouchDraw(Func<float, Vector2> path)
+        {
+            var corners = new Vector3[4];
+            AIWorld.Instance.Pad.Paper.GetWorldCorners(corners);
+            Vector2 At(float t)
+            {
+                var point = path(t);
+                return new Vector2(Mathf.Lerp(corners[0].x, corners[2].x, point.x), Mathf.Lerp(corners[0].y, corners[2].y, point.y));
+            }
+            InputSystem.QueueStateEvent(touchscreen, new TouchState { touchId = 1, position = At(0), phase = UnityEngine.InputSystem.TouchPhase.Began });
+            yield return null;
+            for (int i = 1; i <= 50; i++)
+            {
+                InputSystem.QueueStateEvent(touchscreen, new TouchState { touchId = 1, position = At(i / 50f), phase = UnityEngine.InputSystem.TouchPhase.Moved });
+                yield return null;
+            }
+            InputSystem.QueueStateEvent(touchscreen, new TouchState { touchId = 1, position = At(1), phase = UnityEngine.InputSystem.TouchPhase.Ended });
+            yield return null;
             yield return null;
         }
 

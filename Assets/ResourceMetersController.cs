@@ -155,7 +155,7 @@ public class ResourceMetersController : MonoBehaviour
 
         CreateMeterRow(
             safeArea,
-            "Grammery",
+            "Granary (preview)",
             grammeryIconSprite,
             GrammeryColor,
             out grammeryFillImage,
@@ -163,7 +163,7 @@ public class ResourceMetersController : MonoBehaviour
 
         CreateMeterRow(
             safeArea,
-            "Maat",
+            "Ma'at (preview)",
             maatIconSprite,
             MaatColor,
             out maatFillImage,

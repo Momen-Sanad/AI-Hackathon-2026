@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using TMPro;
+using DG.Tweening;
 using UnityEngine;
 
 namespace Thoth.AI.Game
@@ -19,6 +20,8 @@ namespace Thoth.AI.Game
         private IReadOnlyList<IReadOnlyList<Point>> drawing;
         private float startedAt;
         private float seconds;
+        private CanvasGroup appearance;
+        private Tween reveal;
 
         public bool IsVisible => gameObject.activeSelf;
         public string Caption => caption.text;
@@ -32,6 +35,7 @@ namespace Thoth.AI.Game
             var card = rect.gameObject.AddComponent<SignCard>();
             var paper = UIKit.Stretch(UIKit.Rect("Sign", rect));
             paper.offsetMin = new Vector2(0, CaptionHeight);
+            card.appearance = rect.gameObject.AddComponent<CanvasGroup>();
             card.ink = paper.gameObject.AddComponent<HieroglyphRenderer>();
             card.ink.color = UIKit.Ink;
             card.ink.raycastTarget = false;
@@ -48,6 +52,11 @@ namespace Thoth.AI.Game
         public void Show(IReadOnlyList<IReadOnlyList<Point>> sign, float size, float drawSeconds, string text)
         {
             gameObject.SetActive(true);
+            reveal?.Kill();
+            appearance.alpha = drawSeconds <= 0 ? 0.35f : 1;
+            if (drawSeconds <= 0)
+                reveal = DOTween.To(() => appearance.alpha, value => appearance.alpha = value, 1, 0.22f)
+                    .SetUpdate(true).SetLink(gameObject);
             drawing = HieroglyphRenderer.Centred(sign);
             Size = size;
             seconds = drawSeconds;
@@ -57,7 +66,13 @@ namespace Thoth.AI.Game
             Update();
         }
 
-        public void Hide() => gameObject.SetActive(false);
+        public void Hide()
+        {
+            reveal?.Kill();
+            gameObject.SetActive(false);
+        }
+
+        private void OnDestroy() => reveal?.Kill();
 
         private void Update()
         {

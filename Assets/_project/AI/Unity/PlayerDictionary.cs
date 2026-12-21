@@ -24,6 +24,7 @@ namespace Thoth.AI.Game
 
         /// <summary>A word was added.</summary>
         public event Action Changed;
+        public event Action<Concept, IReadOnlyList<IReadOnlyList<Point>>, Transform> Discovered;
 
         public static PlayerDictionary Create(Transform parent)
         {
@@ -34,12 +35,12 @@ namespace Thoth.AI.Game
             return book;
         }
 
-        public void Remember(Concept concept, IReadOnlyList<IReadOnlyList<Point>> drawing) =>
-            Write(concept, drawing, Guid.NewGuid().ToString("N"),
+        public void Remember(Concept concept, IReadOnlyList<IReadOnlyList<Point>> drawing, Transform source) =>
+            Write(concept, drawing, source, Guid.NewGuid().ToString("N"),
                 entry => entry.translation == concept.English && !entry.id.StartsWith(RealSign));
 
-        public void RememberHieroglyph(Concept concept) =>
-            Write(concept, concept.Hieroglyph, RealSign + concept.HieroglyphId,
+        public void RememberHieroglyph(Concept concept, Transform source) =>
+            Write(concept, concept.Hieroglyph, source, RealSign + concept.HieroglyphId,
                 entry => entry.id == RealSign + concept.HieroglyphId);
 
         /// <summary>Every translation in the dictionary, also those the player typed in.</summary>
@@ -50,7 +51,7 @@ namespace Thoth.AI.Game
         });
 
         /// <param name="isSame">Finds the word when it was learned in an earlier session.</param>
-        private void Write(Concept concept, IReadOnlyList<IReadOnlyList<Point>> drawing, string id,
+        private void Write(Concept concept, IReadOnlyList<IReadOnlyList<Point>> drawing, Transform source, string id,
             Func<DictionaryDrawing, bool> isSame)
         {
             string key = id.StartsWith(RealSign) ? id : concept.Id;
@@ -82,6 +83,7 @@ namespace Thoth.AI.Game
                     if (panel)
                         panel.AddExternal(page);
                     Changed?.Invoke();
+                    Discovered?.Invoke(concept, drawing, source);
                 });
             });
         }

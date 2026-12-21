@@ -1,4 +1,5 @@
 using System;
+using DG.Tweening;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
@@ -158,12 +159,20 @@ internal sealed class DictionaryPanelView : IDisposable
         list.verticalNormalizedPosition = 1;
     }
 
-    public void AddEntry(DictionaryDrawing entry, Action<TMP_InputField, TMP_Text> editTranslation)
+    public void AddEntry(DictionaryDrawing entry, Action<TMP_InputField, TMP_Text> editTranslation, bool newlyDiscovered = false)
     {
         var row = Rect("Drawing entry", rows);
         row.SetSiblingIndex(1);
         row.gameObject.AddComponent<LayoutElement>().preferredHeight = 106;
-        Fill(row, new Color(0.55f, 0.34f, 0.14f, 0.13f)).raycastTarget = false;
+        var rowBackground = Fill(row, new Color(0.55f, 0.34f, 0.14f, 0.13f));
+        rowBackground.raycastTarget = false;
+        if (newlyDiscovered)
+        {
+            var baseColor = rowBackground.color;
+            rowBackground.color = new Color(0.83f, 0.65f, 0.3f, 0.85f);
+            DOTween.To(() => rowBackground.color, value => rowBackground.color = value, baseColor, 0.9f)
+                .SetUpdate(true).SetLink(row.gameObject);
+        }
 
         var frame = Rect("Drawing preview", row);
         Place(frame, Vector2.zero, Vector2.up, new Vector2(6, 6), new Vector2(231, -6));

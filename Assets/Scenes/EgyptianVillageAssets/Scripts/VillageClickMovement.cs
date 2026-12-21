@@ -40,9 +40,13 @@ namespace EgyptianVillage
 
         private void Update()
         {
-            if (Mouse.current is { } mouse && mouse.leftButton.wasPressedThisFrame)
+            var touch = Touchscreen.current?.primaryTouch;
+            var mouse = Mouse.current;
+            bool touchPressed = touch != null && touch.press.wasPressedThisFrame;
+            bool touchActive = touch != null && (touch.press.isPressed || touch.press.wasReleasedThisFrame);
+            if (touchPressed || !touchActive && mouse != null && mouse.leftButton.wasPressedThisFrame)
             {
-                var pointer = mouse.position.ReadValue();
+                var pointer = touchPressed ? touch.position.ReadValue() : mouse.position.ReadValue();
                 if (DictionaryController.IsAnyOpen || VillageInteractionUI.PointerOverUI(pointer))
                     lastClickTime = float.NegativeInfinity;
                 else
@@ -70,6 +74,12 @@ namespace EgyptianVillage
             if (!Physics.Raycast(ray, out var hit, viewCamera.farClipPlane, world, QueryTriggerInteraction.Ignore))
                 return;
 
+            if (TryGetComponent<VillageInteractionUI>(out var interaction) && interaction.TryInteractAt(hit))
+            {
+                lastClickTime = float.NegativeInfinity;
+                return;
+            }
+
             var point = hit.point;
             if (occlusion != null && occlusion.IsFaded(hit.collider))
             {
@@ -90,7 +100,8 @@ namespace EgyptianVillage
                 && (pointer - lastClickPosition).sqrMagnitude <= doubleClickRadius * doubleClickRadius;
 
             agent.speed = sprint ? sprintSpeed : walkSpeed;
-            agent.SetPath(path);
+            if (agent.SetPath(path))
+                Thoth.AI.Game.AIWorld.Instance?.MarkDestination(destination.position);
             lastClickTime = sprint ? float.NegativeInfinity : now;
             lastClickPosition = pointer;
         }

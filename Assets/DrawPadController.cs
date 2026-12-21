@@ -88,18 +88,19 @@ public class DrawPadController : MonoBehaviour
         if (drawPanel == null || !drawPanel.activeSelf || drawingArea == null)
             return;
 
-        Mouse mouse = Mouse.current;
-        if (mouse == null)
+        var touch = Touchscreen.current?.primaryTouch;
+        var mouse = Mouse.current;
+        bool useTouch = touch != null && (touch.press.isPressed || touch.press.wasReleasedThisFrame);
+        if (!useTouch && mouse == null)
             return;
-
-        Vector2 screenPos = mouse.position.ReadValue();
-        bool pressedThisFrame = mouse.leftButton.wasPressedThisFrame;
-        bool isHeld = mouse.leftButton.isPressed;
-        bool releasedThisFrame = mouse.leftButton.wasReleasedThisFrame;
+        Vector2 screenPos = useTouch ? touch.position.ReadValue() : mouse.position.ReadValue();
+        bool pressedThisFrame = useTouch ? touch.press.wasPressedThisFrame : mouse.leftButton.wasPressedThisFrame;
+        bool isHeld = useTouch ? touch.press.isPressed : mouse.leftButton.isPressed;
+        bool releasedThisFrame = useTouch ? touch.press.wasReleasedThisFrame : mouse.leftButton.wasReleasedThisFrame;
 
         Vector2 localPoint;
         bool inside = RectTransformUtility.ScreenPointToLocalPointInRectangle(
-            drawingArea, screenPos, uiCamera, out localPoint);
+            drawingArea, screenPos, uiCamera, out localPoint) && drawingArea.rect.Contains(localPoint);
 
         if (pressedThisFrame)
         {

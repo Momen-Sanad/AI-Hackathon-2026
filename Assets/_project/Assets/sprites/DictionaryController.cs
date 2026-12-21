@@ -1,4 +1,5 @@
 using System;
+using DG.Tweening;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -29,9 +30,20 @@ public class DictionaryController : MonoBehaviour
     private bool loading;
     private bool savingDrawing;
     private bool drawingTab;
+    private Tween panelFade;
+    private Tween discoveryFlash;
+    private Tween discoveryPulse;
+    private Vector3 discoveryBaseScale;
+    internal RectTransform IconRect => toggleButton ? (RectTransform)toggleButton.transform : null;
+    private Color discoveryBaseColor;
 
     public bool IsOpen => dictionaryPanel && dictionaryPanel.activeInHierarchy;
     public static bool IsAnyOpen => openDictionary && openDictionary.IsOpen;
+    public static void CloseOpen()
+    {
+        if (openDictionary)
+            openDictionary.CloseDictionary();
+    }
 
     public static bool IsPointerOverUI() =>
         EventSystem.current && EventSystem.current.IsPointerOverGameObject();
@@ -64,10 +76,20 @@ public class DictionaryController : MonoBehaviour
         if (!dictionaryPanel || IsOpen)
             return;
 
+        Thoth.AI.Game.AIWorld.Instance?.Pad.Close();
+        Thoth.AI.Game.AIWorld.Instance?.Scroll.Close();
+        Thoth.AI.Game.AIWorld.Instance?.PlayOpen();
         if (openDictionary && openDictionary != this)
             openDictionary.CloseDictionary();
         dictionaryPanel.SetActive(true);
         openDictionary = this;
+        var group = dictionaryPanel.GetComponent<CanvasGroup>();
+        if (!group)
+            group = dictionaryPanel.AddComponent<CanvasGroup>();
+        panelFade?.Kill();
+        group.alpha = 0;
+        panelFade = DOTween.To(() => group.alpha, value => group.alpha = value, 1, 0.2f)
+            .SetUpdate(true).SetLink(dictionaryPanel);
         if (view == null)
         {
             var database = new GameObject($"VillageDictionaryStorage-{Guid.NewGuid():N}");
@@ -102,6 +124,8 @@ public class DictionaryController : MonoBehaviour
         if (system && system.currentSelectedGameObject
             && system.currentSelectedGameObject.transform.IsChildOf(panelRect))
             system.SetSelectedGameObject(null);
+        panelFade?.Kill();
+        Thoth.AI.Game.AIWorld.Instance?.PlayClose();
         dictionaryPanel.SetActive(false);
         if (openDictionary == this)
             openDictionary = null;
@@ -211,7 +235,7 @@ public class DictionaryController : MonoBehaviour
         view.DiscardDrawing.interactable = !savingDrawing && view.Sketch.HasInk;
     }
 
-    private void AddEntry(DictionaryDrawing entry)
+    private void AddEntry(DictionaryDrawing entry, bool newlyDiscovered = false)
     {
         bool writing = false;
         void SaveTranslation(TMP_InputField field, TMP_Text status)
@@ -238,16 +262,42 @@ public class DictionaryController : MonoBehaviour
                     status.text = "Couldn’t save. Select the field and try again.";
             });
         }
-        view.AddEntry(entry, SaveTranslation);
+        view.AddEntry(entry, SaveTranslation, newlyDiscovered);
     }
 
     internal void AddExternal(DictionaryDrawing entry)
     {
-        if (loaded) AddEntry(entry);
+        if (loaded) AddEntry(entry, newlyDiscovered: true);
+    }
+
+    internal void PulseDiscovery()
+    {
+        if (!toggleButton || !toggleButton.targetGraphic)
+            return;
+        var graphic = toggleButton.targetGraphic;
+        if (discoveryPulse != null && discoveryPulse.IsActive())
+        {
+            discoveryPulse.Kill();
+            toggleButton.transform.localScale = discoveryBaseScale;
+        }
+        else
+            discoveryBaseScale = toggleButton.transform.localScale;
+        discoveryPulse = DOTween.Sequence().Append(toggleButton.transform.DOScale(discoveryBaseScale * 1.14f, 0.16f))
+            .Append(toggleButton.transform.DOScale(discoveryBaseScale, 0.25f)).SetUpdate(true).SetLink(toggleButton.gameObject);
+        if (discoveryFlash != null && discoveryFlash.IsActive())
+            discoveryFlash.Kill();
+        else
+            discoveryBaseColor = graphic.color;
+        graphic.color = new Color(1, 0.78f, 0.3f);
+        discoveryFlash = DOTween.To(() => graphic.color, value => graphic.color = value, discoveryBaseColor, 0.8f)
+            .SetUpdate(true).SetLink(toggleButton.gameObject);
     }
 
     private void OnDestroy()
     {
+        panelFade?.Kill();
+        discoveryFlash?.Kill();
+        discoveryPulse?.Kill();
         if (openDictionary == this)
             openDictionary = null;
         view?.Dispose();

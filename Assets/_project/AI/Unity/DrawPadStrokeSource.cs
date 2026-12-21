@@ -50,7 +50,7 @@ namespace Thoth.AI.Game
         // The pad raises no events. It changes during Update, and a stroke is finished when the button is up.
         private void LateUpdate()
         {
-            if (Mouse.current?.leftButton.isPressed != true)
+            if (Mouse.current?.leftButton.isPressed != true && Touchscreen.current?.primaryTouch.press.isPressed != true)
                 Refresh();
         }
 

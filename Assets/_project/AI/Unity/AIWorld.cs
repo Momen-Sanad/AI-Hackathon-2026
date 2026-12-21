@@ -18,6 +18,23 @@ namespace Thoth.AI.Game
         [SerializeField] private bool useDictionarySketch;
         [Tooltip("Assets/_project/AI/Fonts/NotoNaskhArabic-Regular. Speech bubbles show only English without it.")]
         [SerializeField] private Font arabicFont;
+        [SerializeField] private AudioClip interfaceClick;
+        [SerializeField] private AudioClip interfaceHover;
+        [SerializeField] private AudioClip interfaceOpen;
+        [SerializeField] private AudioClip interfaceClose;
+        [SerializeField] private AudioClip confirmation;
+        [SerializeField] private AudioClip uncertainty;
+        [SerializeField] private AudioClip discoveryJingle;
+        [SerializeField] private GameObject learningBurst;
+        [SerializeField] private Material learningMaterial;
+        [SerializeField] private Texture2D questIcon;
+        internal Material LearningMaterial => learningMaterial;
+        internal Texture2D QuestIcon => questIcon;
+        internal KnowledgeEffects Effects { get; private set; }
+        internal bool CanShareWord => lastTaught && lastWord != null;
+        private AudioSource presentationAudio;
+        private float lastJingle = -10;
+        private float lastHover = -10;
 
         private readonly List<VillagerMind> minds = new();
         private List<VillagerProfile> profiles;
@@ -59,6 +76,9 @@ namespace Thoth.AI.Game
         private void Awake()
         {
             Instance = this;
+            presentationAudio = gameObject.AddComponent<AudioSource>();
+            presentationAudio.playOnAwake = false;
+            presentationAudio.spatialBlend = 0;
             if (!viewCamera)
                 viewCamera = Camera.main;
             if (FindFirstObjectByType<EgyptianVillage.VillageInteractionUI>() is { } player)
@@ -76,6 +96,8 @@ namespace Thoth.AI.Game
             Vocabulary = new PlayerVocabulary(Tuning.Teaching, teachers);
             dictionary = PlayerDictionary.Create(transform);
             dictionary.Changed += ReadDictionary;
+            Effects = KnowledgeEffects.Create(this);
+            dictionary.Discovered += Effects.Discover;
             Pad = SpeakPad.Create(this, useDictionarySketch);
             Spreading = WordSpreading.Create(this);
             Scroll = GlyphPanel.Create(this);
@@ -152,11 +174,29 @@ namespace Thoth.AI.Game
             lastWord = conceptId;
             RememberDrawing(glyphId, drawing);
             Recognizer.Learn(glyphId, drawing);
-            dictionary.Remember(Concept(conceptId), drawing);
+            dictionary.Remember(Concept(conceptId), drawing, by.transform);
+            Guide.Understood(by, conceptId);
+            Effects.Transfer(Player, by.transform, drawing);
         }
 
         /// <summary>The player knew what a villager's sign means, so they get the real hieroglyph.</summary>
-        internal void WordRead(string conceptId) => dictionary.RememberHieroglyph(Concept(conceptId));
+        internal void WordRead(VillagerMind teacher, LessonSnapshot lesson)
+        {
+            Effects.Transfer(teacher.transform, Player, lesson.Sign.Drawing);
+            dictionary.RememberHieroglyph(lesson.Concept, teacher.transform);
+        }
+
+        public void MarkDestination(Vector3 position)
+        {
+            Guide.Ripple(position, UIKit.Teal);
+            ReleaseMeetingFrame();
+        }
+
+        internal void ReleaseMeetingFrame()
+        {
+            if (Spreading.IsRunning && !Pad.IsOpen)
+                Pad.ReleaseMeetingFrame();
+        }
 
         /// <summary>
         /// The villager who understood a word last walks to their neighbour and teaches it. Returns a reason when
@@ -164,17 +204,72 @@ namespace Thoth.AI.Game
         /// </summary>
         public string SpreadLastWord() => Spreading.Begin(lastTaught, lastWord);
 
+        internal void PlayClick() => PlayCue(interfaceClick, 0.25f);
+        internal void PlayOpen() => PlayCue(interfaceOpen, 0.2f);
+        internal void PlayClose() => PlayCue(interfaceClose, 0.2f);
+        internal void PlayHover()
+        {
+            if (Time.unscaledTime - lastHover < 0.12f)
+                return;
+            lastHover = Time.unscaledTime;
+            PlayCue(interfaceHover, 0.12f);
+        }
+        internal void PlayFailure() => PlayCue(uncertainty, 0.22f);
+        internal void PlayDiscoverySound()
+        {
+            if (Time.unscaledTime - lastJingle < 0.8f)
+                return;
+            PlayCue(discoveryJingle, 0.2f);
+            lastJingle = Time.unscaledTime;
+        }
+
+        internal void PlayInscriptionSound() => PlayCue(confirmation, 0.12f);
+        private void PlayCue(AudioClip clip, float volume)
+        {
+            if (clip && presentationAudio)
+                presentationAudio.PlayOneShot(clip, volume);
+        }
+
+        internal void LearningEffect(Transform learner)
+        {
+            Guide.Ripple(learner.position, UIKit.Gold);
+            PlayCue(confirmation, 0.28f);
+            if (!learningBurst || !learningMaterial || !learningMaterial.shader.isSupported)
+                return;
+            var effect = Instantiate(learningBurst, learner.position + Vector3.up * 0.25f,
+                Quaternion.identity, transform);
+            effect.transform.localScale *= 0.35f;
+            foreach (var particles in effect.GetComponentsInChildren<ParticleSystem>())
+            {
+                var main = particles.main;
+                main.startColor = UIKit.Gold;
+                main.loop = false;
+                main.maxParticles = Mathf.Min(main.maxParticles, 20);
+                main.startSize3D = false;
+                main.startSize = new ParticleSystem.MinMaxCurve(0.25f, 0.45f);
+                main.startLifetime = new ParticleSystem.MinMaxCurve(0.25f, 0.65f);
+                main.startSpeed = new ParticleSystem.MinMaxCurve(0.7f, 1.4f);
+                particles.GetComponent<ParticleSystemRenderer>().sharedMaterial = learningMaterial;
+            }
+            Destroy(effect, 2f);
+        }
+
         internal void RememberDrawing(string glyphId, IReadOnlyList<IReadOnlyList<Point>> drawing) =>
             drawings[glyphId] = drawing;
 
         /// <summary>How the sign was drawn last.</summary>
         internal IReadOnlyList<IReadOnlyList<Point>> DrawingOf(string glyphId) => drawings[glyphId];
 
+        internal IReadOnlyList<IReadOnlyList<Point>> DisplayDrawing(string glyphId) => drawings.TryGetValue(glyphId, out var drawing)
+            ? drawing : Concepts.FirstOrDefault(concept => concept.HieroglyphId == glyphId)?.Hieroglyph
+                ?? AIData.LoadTemplates().First(template => template.Id == glyphId).Drawings[0];
+
         /// <summary>Starts the lesson again: every villager forgets, and invented signs are gone.</summary>
         public void ForgetEverything()
         {
             Pad.Close();
             Spreading.Restart();
+            Effects.Clear();
             drawings.Clear();
             lastTaught = null;
             lastWord = null;

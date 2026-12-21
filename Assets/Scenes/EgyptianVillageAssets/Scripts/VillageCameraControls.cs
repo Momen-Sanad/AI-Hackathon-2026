@@ -44,6 +44,8 @@ namespace EgyptianVillage
                 ReadMouse(mouse);
 
             var rotation = Quaternion.Euler(pitch, yaw, 0);
+            if (Application.IsPlaying(gameObject))
+                rotation = Quaternion.Slerp(transform.rotation, rotation, 1 - Mathf.Exp(-12 * Time.deltaTime));
             if (Quaternion.Angle(transform.rotation, rotation) > 0.01f)
                 transform.rotation = rotation;
 
@@ -54,7 +56,8 @@ namespace EgyptianVillage
             var lens = virtualCamera.Lens;
             if (!Mathf.Approximately(lens.OrthographicSize, zoom))
             {
-                lens.OrthographicSize = zoom;
+                lens.OrthographicSize = Application.IsPlaying(gameObject)
+                    ? Mathf.Lerp(lens.OrthographicSize, zoom, 1 - Mathf.Exp(-12 * Time.deltaTime)) : zoom;
                 virtualCamera.Lens = lens;
             }
         }
@@ -75,6 +78,7 @@ namespace EgyptianVillage
 
             if (dragging && overGame)
             {
+                Thoth.AI.Game.AIWorld.Instance?.ReleaseMeetingFrame();
                 var delta = mouse.delta.ReadValue();
                 yaw = Mathf.Repeat(yaw + delta.x * degreesPerPixel + 180f, 360f) - 180f;
                 pitch = Mathf.Clamp(pitch - delta.y * degreesPerPixel, 28f, 72f);
@@ -82,9 +86,28 @@ namespace EgyptianVillage
 
             if (overGame && !Mathf.Approximately(scroll, 0f))
             {
+                Thoth.AI.Game.AIWorld.Instance?.ReleaseMeetingFrame();
                 float steps = Mathf.Sign(scroll) * Mathf.Max(1f, Mathf.Abs(scroll) / 120f);
                 zoom = Mathf.Clamp(zoom - steps * zoomStep, 2.8f, 7f);
             }
+        }
+
+        public void RotateBy(float degrees)
+        {
+            Thoth.AI.Game.AIWorld.Instance?.ReleaseMeetingFrame();
+            yaw = Mathf.Repeat(yaw + degrees + 180, 360) - 180;
+        }
+
+        public void TiltBy(float degrees)
+        {
+            Thoth.AI.Game.AIWorld.Instance?.ReleaseMeetingFrame();
+            pitch = Mathf.Clamp(pitch + degrees, 28, 72);
+        }
+
+        public void ZoomBy(float steps)
+        {
+            Thoth.AI.Game.AIWorld.Instance?.ReleaseMeetingFrame();
+            zoom = Mathf.Clamp(zoom - steps * zoomStep, 2.8f, 7f);
         }
 
         private static void ReleaseCursor()

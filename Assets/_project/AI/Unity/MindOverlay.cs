@@ -147,18 +147,23 @@ namespace Thoth.AI.Game
             title.color = now.State is MindState.Understood or MindState.Learned || now.IsConfident ? UIKit.Gold : UIKit.Paper;
 
             bool showsVariant = now.State == MindState.Learned && world.Spreading.IsVariant(now.GlyphId);
-            card.SetActive(showsVariant || now.State is MindState.Understood or MindState.Teaching);
+            card.SetActive(showsVariant || now.State is MindState.Understood or MindState.Teaching or MindState.Learned);
             if (showsVariant)
             {
                 hieroglyph.Show(
-                    HieroglyphRenderer.Centred(GlyphTemplateFile.FitToBox(world.DrawingOf(now.GlyphId))), 7);
-                cardText.text = "<b>changed sign</b>\n" + now.GlyphId;
+                    HieroglyphRenderer.Centred(GlyphTemplateFile.FitToBox(world.DisplayDrawing(now.GlyphId))), 7);
+                cardText.text = "<b>changed sign</b>\n" + world.Concept(now.Guess).English;
             }
             else if (card.activeSelf)
             {
                 var concept = world.Concept(now.Guess);
                 hieroglyph.Show(concept.Hieroglyph, 7);
                 cardText.text = $"<b>{concept.ArabicTransliteration}</b>\n<i>{concept.Egyptian}</i>  {concept.Gardiner}";
+                if (now.State is MindState.Teaching or MindState.Learned)
+                {
+                    hieroglyph.Show(HieroglyphRenderer.Centred(GlyphTemplateFile.FitToBox(world.DisplayDrawing(now.GlyphId))), 7);
+                    cardText.text = $"<b>{concept.English}</b>\n{now.Beliefs.First(belief => belief.Concept == now.Guess).Probability:P0}";
+                }
             }
         }
 
@@ -297,7 +302,8 @@ namespace Thoth.AI.Game
                 }
                 double value = shown[beliefs[i].Concept];
                 rows[i].Show(world.Concept(beliefs[i].Concept).English, (float)value,
-                    value >= style.GoldFrom ? UIKit.Gold : value >= style.AmberFrom ? UIKit.Amber : UIKit.Grey);
+                    Color.Lerp(value >= style.GoldFrom ? UIKit.Gold : value >= style.AmberFrom ? UIKit.Amber : UIKit.Grey,
+                        Color.white, Mathf.Sin(progress * Mathf.PI) * 0.35f));
             }
         }
 

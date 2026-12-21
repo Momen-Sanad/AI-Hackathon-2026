@@ -32,6 +32,7 @@ namespace EgyptianVillage
         private TextMeshProUGUI title;
         private TextMeshProUGUI body;
         private ScrollRect scroll;
+        public bool IsReading => reader && reader.gameObject.activeSelf;
 
         private void Awake()
         {
@@ -107,6 +108,24 @@ namespace EgyptianVillage
                         null, out var position))
                     label.anchoredPosition = position;
             }
+        }
+
+        internal bool TryInteractAt(RaycastHit hit)
+        {
+            if (!isActiveAndEnabled || IsReading)
+                return false;
+            foreach (var target in labels.Keys)
+            {
+                if (!target || Vector3.Distance(hit.point, target.transform.position) > 1.3f)
+                    continue;
+                var root = target.transform.parent;
+                if (hit.collider.transform == target.transform || root && hit.collider.transform.IsChildOf(root))
+                {
+                    target.TryInteract(this);
+                    return true;
+                }
+            }
+            return false;
         }
 
         internal bool IsProximityProbe(Collider other) => isActiveAndEnabled && other == probe;

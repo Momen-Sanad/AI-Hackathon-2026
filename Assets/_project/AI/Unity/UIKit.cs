@@ -1,4 +1,5 @@
 using TMPro;
+using UnityEngine.EventSystems;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -10,11 +11,11 @@ namespace Thoth.AI.Game
         public static readonly Color Ink = new(0.20f, 0.11f, 0.07f);
         public static readonly Color Paper = new(0.95f, 0.87f, 0.68f);
         public static readonly Color Night = new(0.11f, 0.07f, 0.05f, 0.90f);
-        public static readonly Color Teal = new(0.12f, 0.36f, 0.33f);
-        public static readonly Color Red = new(0.58f, 0.19f, 0.13f);
+        public static readonly Color Teal = new(0.15f, 0.45f, 0.42f);
+        public static readonly Color Red = new(0.75f, 0.38f, 0.28f);
         public static readonly Color Grey = new(0.60f, 0.57f, 0.52f);
         public static readonly Color Amber = new(0.90f, 0.55f, 0.15f);
-        public static readonly Color Gold = new(1.00f, 0.80f, 0.25f);
+        public static readonly Color Gold = new(0.83f, 0.65f, 0.30f);
         // Blue is for what villagers teach the player, and for what they think the player knows.
         public static readonly Color Blue = new(0.36f, 0.72f, 1.00f);
         public static readonly Color DimBlue = new(0.26f, 0.52f, 0.82f);
@@ -132,6 +133,14 @@ namespace Thoth.AI.Game
             var button = rect.gameObject.AddComponent<Button>();
             button.targetGraphic = Fill(rect, color, blocksClicks: true);
             // Keyboard focus would let Space or Enter press the button again while drawing.
+            var colors = button.colors;
+            colors.highlightedColor = new Color(1, 0.93f, 0.75f);
+            colors.pressedColor = new Color(0.72f, 0.82f, 0.78f);
+            colors.disabledColor = new Color(0.48f, 0.43f, 0.39f, 0.60f);
+            button.colors = colors;
+            var hover = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
+            hover.callback.AddListener(_ => { if (button.interactable && AIWorld.Instance) AIWorld.Instance.PlayHover(); });
+            rect.gameObject.AddComponent<EventTrigger>().triggers.Add(hover);
             button.navigation = new Navigation { mode = Navigation.Mode.None };
             if (!string.IsNullOrEmpty(caption))
             {
