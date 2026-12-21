@@ -10,6 +10,7 @@ internal sealed class DictionaryPanelView : IDisposable
     public struct CustomSprites
     {
         public Sprite drawBackground;
+        public Sprite drawPaper;
         public Sprite dictionaryTab;
         public Sprite drawTab;
         public Sprite saveButton;
@@ -98,15 +99,23 @@ internal sealed class DictionaryPanelView : IDisposable
             bgImage.color = Color.clear;
         }
 
-       // 2. Drawing paper inside customBg (850x850) so it matches your prefab layout
+        // 2. Drawing paper inside customBg (850x850) with papyrus texture underneath
         var paper = Rect("Drawing paper", customBg);
         Stretch(paper, new Vector2(115.1131f, 120f), new Vector2(-120.0118f, -120f));
-        Fill(paper, Gold).raycastTarget = false;
+        var paperBg = Fill(paper, sprites.drawPaper != null ? Color.white : Gold);
+        paperBg.raycastTarget = false;
+        if (sprites.drawPaper != null)
+        {
+            paperBg.sprite = sprites.drawPaper;
+            paperBg.type = Image.Type.Simple;
+        }
 
         var surface = Rect("Drawing canvas", paper);
         Stretch(surface, new Vector2(2, 2), new Vector2(-2, -2));
-        surface.gameObject.AddComponent<RawImage>();
+        var raw = surface.gameObject.AddComponent<RawImage>();
+        raw.color = Color.white;
         Sketch = surface.gameObject.AddComponent<DictionarySketch>();
+        Sketch.SetBackgroundSprite(sprites.drawPaper);
 
         // 3. Save & Discard buttons inside the panel (right bottom area)
         var footer = Rect("Drawing actions", drawPage);
