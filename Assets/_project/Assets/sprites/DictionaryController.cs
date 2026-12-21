@@ -13,6 +13,7 @@ public class DictionaryController : MonoBehaviour
 
     [Header("Custom UI Sprites")]
     [SerializeField] private Sprite drawCustomBackgroundSprite;
+    [SerializeField] private Sprite drawPaperSprite;
     [SerializeField] private Sprite dictionaryTabSprite;
     [SerializeField] private Sprite drawTabSprite;
     [SerializeField] private Sprite saveButtonSprite;
@@ -77,6 +78,7 @@ public class DictionaryController : MonoBehaviour
             var customSprites = new DictionaryPanelView.CustomSprites
             {
                 drawBackground = drawCustomBackgroundSprite,
+                drawPaper = drawPaperSprite,
                 dictionaryTab = dictionaryTabSprite,
                 drawTab = drawTabSprite,
                 saveButton = saveButtonSprite,
