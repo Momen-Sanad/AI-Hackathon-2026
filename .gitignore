@@ -179,6 +179,7 @@ $RECYCLE.BIN/
 # an explicit exception below (and its .meta file), following the DOTween example.
 !DOTween.dll
 !DOTween.dll.meta
+!Assets/Plugins/Demigiant/DOTween/Editor/DOTweenEditor.dll
 
 
 # -----------------------------------------------------------------------------
