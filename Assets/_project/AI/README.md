@@ -364,7 +364,8 @@ the strike in at most six lines, and Ma'at checks every line before anybody read
   Nothing on it is prepared. The Arabic lines always come from the templates.
 - The model is loaded while the title is on the screen, and it writes when the strike is complete. No frame waits for it.
   After 10 seconds, or without Ollama, the templates write everything, and the page says so.
-- Setting it up: `Tools/SETUP_LLM.md`. Switching it off: `features.scribe` in `tuning.json`.
+- **It is switched off**, so the game never needs Ollama. To switch it on, set `features.scribe` to `true` in
+  `tuning.json` and build the game again. Setting up Ollama: `Tools/SETUP_LLM.md`.
 
 `Core/Learning` holds villagers whose choices were learned by trial and error. They came with the scribe and are **not
 used in the game**.

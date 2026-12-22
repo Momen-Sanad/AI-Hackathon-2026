@@ -106,7 +106,7 @@
     "historyMirror": true,
     "strikeSentence": true,
     "official": true,
-    "scribe": true
+    "scribe": false
   },
   "sound": {
     "enabled": true,
