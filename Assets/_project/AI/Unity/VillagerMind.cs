@@ -126,6 +126,7 @@ namespace Thoth.AI.Game
             if (!wasConfident)
                 Say(guess, SpeechEvent.Understood);
             world.WordUnderstood(this, glyph, guess, drawing);
+            world.Dashboard.Learned(this);
             Teacher.SawSign(glyph, guess, drawing);
         }
 

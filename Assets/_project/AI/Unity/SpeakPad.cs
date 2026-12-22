@@ -131,6 +131,7 @@ namespace Thoth.AI.Game
             var sign = world.Recognizer.Identify(drawing);
             if (sign.Level == RecognitionLevel.NoInk)
                 return;
+            world.Dashboard.Saw(drawing, sign);
             villager.Hear(sign.GlyphId, LookAround(), drawing, player.transform);
             status.text = sign.Level == RecognitionLevel.NewGlyph ? "New sign. Investigating its meaning..."
                 : sign.Level == RecognitionLevel.Unsure ? "Similar sign. Checking its meaning..."

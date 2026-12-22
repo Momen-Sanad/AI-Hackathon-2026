@@ -76,6 +76,9 @@ namespace Thoth.AI.Game
         internal PlaceDemo Experience { get; private set; }
         /// <summary>The days of the village, its rations and the strike.</summary>
         internal VillageLife Village { get; private set; }
+        /// <summary>F9: everything the models know right now.</summary>
+        internal MindDashboard Dashboard { get; private set; }
+        internal VillagerMind LastTaught => lastTaught;
         internal IReadOnlyList<VillagerProfile> Profiles => profiles;
 
         /// <summary>The player may be able to read more now.</summary>
@@ -117,6 +120,7 @@ namespace Thoth.AI.Game
             GlyphLabels.Create(this);
             Experience = PlaceDemo.Create(this);
             Village = VillageLife.Create(this);
+            Dashboard = MindDashboard.Create(this);
             ReadDictionary();
         }
 
@@ -312,6 +316,7 @@ namespace Thoth.AI.Game
             Guide.Restart();
             Experience.Restart();
             Village.Restart();
+            Dashboard.Clear();
             Recognizer = new PDollarRecognizer(Tuning.Recognizer, AIData.LoadTemplates());
             foreach (var mind in minds)
             {
