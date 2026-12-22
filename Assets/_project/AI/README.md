@@ -279,6 +279,26 @@ F9 opens one page with live values: your drawing and its $P scores, the table P(
 UCB1 bandit, the certainty after each confirmed lesson, and every villager's hunger, choice and reason. A section
 without values is not shown.
 
+## The story
+
+The game opens with a title: **Begin the story**, **Free play** or **Quit**. The story adds no AI model. It connects the
+ones above into seven chapters, from the arrival in Deir el-Medina to a stone that the player carves.
+
+- `Core/Story` holds everything that can be tested without Unity. `StoryProgress` opens the next chapter only when the
+  condition of this one is true. `StoryLog` writes down what happened: words taught, who passed them on, every
+  villager's choice with its reason, and who joined the strike.
+- **The journal** asks "What did you see today?" on at most three days. One line comes from the log. The other two are
+  actions that this villager did not take that day.
+- **The stone** shows at most 6 lines, and each one comes from the log. Whatever a presenter skipped is left out.
+- **Nobody is told to strike.** The story only lets days pass. Over 20 seeds, with "hungry" and "many" taught to Meryt,
+  the first villager stops 4 days after the wages stop, and all five have stopped on day 7.
+- **The two meters** read the simulation and never change it. Granary is the average grain as a share of a full store.
+  Ma'at falls with the days the wages are late, with hunger and with the villagers on strike.
+- All texts are in `story.json`, in English and Arabic.
+
+In the story, F1, F3, F4, F6 and F9 work as below. **Ctrl + Right Arrow** goes to the next chapter, for a presentation.
+The other keys belong to free play. **Controls > Back to the title** leaves either one.
+
 ## Every model at a glance
 
 | Model | Formula | Its data |
@@ -328,6 +348,7 @@ They are in `Data/Resources/ThothAI`.
 | `tuning.json` | Every number you may want to change. |
 | `glyph_templates.json` | Example drawings for each sign. |
 | `concepts.json` | The 13 meanings, their Arabic words and real hieroglyphs, and words nobody can learn yet. |
+| `story.json` | The story's chapters, goals, hints and record, in English and Arabic. |
 | `places.json` | The zones for the learned places, and the lessons that F10 loads. |
 | `MarketThings.prefab` | House, door, jar, road, field and scroll. Made by *Thoth AI > Rebuild the things for the newer words*. |
 | `villagers.json` | How each villager learns and lives, and for every field whether it is Attested, Inferred or Imagined. |
@@ -373,9 +394,12 @@ On the recognizer bench:
 The same keys work in `EgyptianVillage.unity`, except F7 and F8.
 
 The **Thoth AI** menu can rebuild AITest and the villagers, add the AI to the village, or reset the recorded examples.
-**Build for Windows** writes to `Builds/Windows`, which is not committed.
+**Build for Windows** writes to `Builds/Story`, which is not committed. A build can check itself:
+`ThothMaat.exe -storycheck folder` plays the whole story and saves pictures and `result.txt`, and `-selfcheck folder`
+does the same for the free game.
 
-`AITestSmoke.Run`, `VillageSmoke.Run` and `StrikeCheck.Run` play the game by themselves in batch mode and save pictures
+`StoryCheck.Run` plays the story from the title to the last line, plays it again, and skips through it. `StoryMistakes.Run`
+plays it with wrong answers. `AITestSmoke.Run`, `VillageSmoke.Run` and `StrikeCheck.Run` play the game by themselves in batch mode and save pictures
 in `Logs/`. `StrikeCheck` plays the learned places, the strike and the dashboard. The village check also tries walking,
 the camera, fading houses, the other villagers, the dictionary and the HUD. The first two measure how Meryt walks: her
 speed, whether she turns first, and whether her feet slide.
