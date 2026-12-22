@@ -106,8 +106,9 @@
     "historyMirror": true,
     "strikeSentence": true,
     "official": true,
-    "scribe": false,
-    "film": true
+    "scribe": true,
+    "film": true,
+    "learnedVillagers": true
   },
   "sound": {
     "enabled": true,

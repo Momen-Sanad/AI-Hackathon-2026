@@ -1,8 +1,10 @@
+using System;
 using System.Collections;
 using System.Linq;
 using EgyptianVillage;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using Object = UnityEngine.Object;
 using static Thoth.AI.Game.Editor.PlayModeCheck;
 
 namespace Thoth.AI.Game.Editor
@@ -30,6 +32,7 @@ namespace Thoth.AI.Game.Editor
 
             yield return Places(world, meryt, player);
             yield return OnTime(world);
+            yield return Learned(world);
             yield return Strike(world);
         }
 
@@ -72,6 +75,55 @@ namespace Thoth.AI.Game.Editor
                 "the panel says why: " + meryt.Overlay.Reason);
             Require(meryt.Bubble.Word == world.Concept(word).Egyptian, $"her bubble shows the Egyptian word {meryt.Bubble.Word}");
             yield return Capture(picture);
+        }
+
+        /// <summary>The villagers from reinforcement learning, on the page of the AI and with their button.</summary>
+        private static IEnumerator Learned(AIWorld world)
+        {
+            yield return Press(Key.F2);
+            var village = world.Village;
+            Require(!village.LearnedDecide, "our own villagers decide at first");
+            yield return Press(Key.F11);
+            yield return Press(Key.F9);
+            yield return Wait(0.5f);
+            string Page() => string.Join("\n", world.Dashboard.GetComponentsInChildren<TMPro.TMP_Text>().Select(text => text.text));
+            Require(Page().Contains("Our villager: ") && Page().Contains("RL villager would: "), "two lines for each villager");
+            yield return Capture("5-learned-lines");
+            yield return Click(Centre(world.Dashboard.LearningButton));
+            yield return Wait(0.5f);
+            Require(world.Dashboard.IsOpen && world.Dashboard.ShowsLearning && Page().Contains("0.403") && Page().Contains("0.258") && Page().Contains("0.236")
+                && Page().Contains("stopped sharing food"), "the page about the training");
+            yield return Capture("5-learning");
+            yield return Click(Centre(world.Dashboard.LearningButton));
+            yield return Wait(0.4f);
+            Require(world.Dashboard.IsOpen && !world.Dashboard.ShowsLearning, "and back");
+            yield return Press(Key.F9);
+
+            yield return Click(Centre(world.Bar["learned"].Button));
+            yield return Wait(0.2f);
+            Require(village.LearnedDecide && village.StripText.Contains("RL villagers, trained on 40,000 simulated games"), "the button lets them decide, and the strip says so");
+            yield return Press(Key.L);
+            int followed = 0, different = 0;
+            for (int day = 0; day < 4; day++)
+            {
+                yield return Press(Key.F11);
+                foreach (var agent in village.Society.Agents)
+                {
+                    var choice = village.Society.Learned.Of(agent.Id);
+                    if (agent.Chosen.Action != (choice.Learned ?? choice.Ours))
+                        throw new InvalidOperationException($"{agent.Name} did not follow the table");
+                    followed++;
+                    different += choice.Differs ? 1 : 0;
+                }
+            }
+            Require(followed == 20, $"{followed} decisions by the learned villagers, {different} different from ours");
+            yield return Press(Key.F9);
+            yield return Wait(0.5f);
+            Require(Page().Contains("RL villager decides: "), "the page says who decides");
+            yield return Capture("5-learned-decide");
+            yield return Press(Key.F9);
+            yield return Press(Key.F2);
+            Require(!village.LearnedDecide, "starting again gives the village back to ours");
         }
 
         private static IEnumerator OnTime(AIWorld world)

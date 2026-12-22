@@ -27,6 +27,8 @@ namespace Thoth.AI.Game
         private float drawAt;
         private IReadOnlyList<IReadOnlyList<Point>> drawing;
         private Recognition match;
+        private bool showsLearning;
+        private Texture2D learningCurve;
         private readonly List<(string villager, string concept, double belief)> lessons = new();
 
         internal bool IsOpen => canvas.gameObject.activeSelf;
@@ -45,6 +47,15 @@ namespace Thoth.AI.Game
             // Always 1600 by 900, in the middle of the screen, whatever its shape.
             dashboard.page = UIKit.Rect("Page", dashboard.canvas.transform);
             dashboard.page.sizeDelta = new Vector2(1600, 900);
+            if (world.Tuning.Features.LearnedVillagers)
+            {
+                dashboard.learningCurve = AIData.LoadLearningCurve();
+                // Outside the page, which is drawn again several times a second.
+                var middle = UIKit.Rect("Buttons", dashboard.canvas.transform);
+                middle.sizeDelta = new Vector2(1600, 900);
+                dashboard.LearningButton = UIKit.Button(UIKit.Box("Learning", middle, 620, 848, 360, 42), "RL villagers", UIKit.Teal);
+                dashboard.LearningButton.onClick.AddListener(dashboard.SwitchPage);
+            }
             dashboard.canvas.gameObject.SetActive(false);
             return dashboard;
         }
@@ -71,9 +82,20 @@ namespace Thoth.AI.Game
             lessons.Clear();
         }
 
+        /// <summary>To the page about reinforcement learning, and back.</summary>
+        internal Button LearningButton { get; private set; }
+        internal bool ShowsLearning => showsLearning;
+
+        private void SwitchPage()
+        {
+            showsLearning = !showsLearning;
+            drawAt = 0;
+        }
+
         internal void Toggle()
         {
             canvas.gameObject.SetActive(!IsOpen);
+            showsLearning = false;
             drawAt = 0;
         }
 
@@ -95,6 +117,13 @@ namespace Thoth.AI.Game
             Sections.Clear();
             Label(page, 30, 846, 900, 44, 34, "<b>AI Mind</b>   live values", UIKit.Gold);
             Label(page, 1270, 846, 300, 44, 22, "F9 or a click closes this page", UIKit.Grey, TextAlignmentOptions.MidlineRight);
+            if (LearningButton)
+                LearningButton.GetComponentInChildren<TMP_Text>().text = showsLearning ? "Back to the live values" : "RL villagers: how they learned";
+            if (showsLearning)
+            {
+                DrawLearning();
+                return;
+            }
             var villager = Current;
             if (villager)
             {
@@ -245,14 +274,25 @@ namespace Thoth.AI.Game
             {
                 var row = UIKit.Box(agent.Name, box, 14, y, 582, 96);
                 UIKit.Fill(row, Empty);
-                Label(row, 12, 56, 250, 34, 23, $"<b>{agent.Name}</b>", agent.OnStrike ? UIKit.Gold : UIKit.Paper);
-                Label(row, 270, 56, 74, 34, 18, "hunger", UIKit.Grey);
-                Bar(row, 346, 64, 150, 18, (float)agent.Hunger, UIKit.Red);
-                Label(row, 504, 56, 74, 34, 19, $"{100 * agent.Hunger:0}%", UIKit.Paper);
-                if (agent.Chosen is { } choice)
+                var learned = society.Learned?.Of(agent.Id);
+                float up = learned == null ? 0 : 8;
+                Label(row, 12, 56 + up, 250, 34 - up / 2, 23, $"<b>{agent.Name}</b>", agent.OnStrike ? UIKit.Gold : UIKit.Paper);
+                Label(row, 270, 56 + up, 74, 34 - up / 2, 18, "hunger", UIKit.Grey);
+                Bar(row, 346, 64 + up, 150, 18, (float)agent.Hunger, UIKit.Red);
+                Label(row, 504, 56 + up, 74, 34 - up / 2, 19, $"{100 * agent.Hunger:0}%", UIKit.Paper);
+                if (learned != null)
+                {
+                    bool decides = society.Learned.Decide && learned.Learned != null;
+                    Label(row, 12, 42, 560, 24, 18, $"Our villager: {Name(learned.Ours)}"
+                        + (decides ? "" : $", {agent.Chosen.Reason}"), decides ? UIKit.Grey : UIKit.Paper);
+                    string would = learned.Learned is { } action ? Name(action) : "not seen in training";
+                    Label(row, 12, 20, 560, 24, 18, (decides ? "RL villager decides: " : "RL villager would: ") + would
+                        + (learned.Differs ? "   <b>(different)</b>" : ""), learned.Differs ? UIKit.Gold : UIKit.Paper);
+                }
+                else if (agent.Chosen is { } choice)
                     Label(row, 12, 28, 560, 30, 21, $"{Name(choice.Action)}: {choice.Reason}", UIKit.Paper);
                 string words = string.Join(", ", new[] { "hungry", "many" }.Where(word => society.Knows(agent, word)));
-                Label(row, 12, 4, 560, 26, 16, words.Length == 0 ? "knows no word to pass it on"
+                Label(row, 12, 4 - up / 4, 560, 26 - up, 16 - up / 4, words.Length == 0 ? "knows no word to pass it on"
                     : $"can pass on: {words}", words.Length == 0 ? UIKit.Grey : UIKit.Amber);
                 y -= 104;
             }
@@ -263,6 +303,37 @@ namespace Thoth.AI.Game
                 + string.Join("\n", society.Agents.OrderBy(agent => agent.Profile.Threshold)
                     .Select((agent, i) => (text: $"{agent.Name} {100 * agent.Profile.Threshold:0}%", i)).GroupBy(item => item.i / 3)
                     .Select(line => string.Join("   ", line.Select(item => item.text)))), UIKit.Paper);
+        }
+
+        /// <summary>What Tools/VillageTraining measured. The numbers are those of its results.csv.</summary>
+        private void DrawLearning()
+        {
+            Label(page, 30, 794, 1540, 40, 26, "<b>Reinforcement learning:</b> five villagers played 40,000 simulated games to learn when to work, borrow, complain or strike.", UIKit.Paper);
+            var numbers = Section("Average hunger in 200 new simulated games (lower is better)", 30, 400, 560, 380);
+            float y = 240;
+            foreach (var (name, hunger, colour) in new[] { ("Random choices", 0.403f, UIKit.Grey), ("Our own rules", 0.258f, UIKit.Amber), ("Learned", 0.236f, UIKit.Teal) })
+            {
+                Label(numbers, 16, y + 34, 300, 34, 23, name, UIKit.Paper);
+                Bar(numbers, 16, y, 420, 30, hunger / 0.5f, colour);
+                Label(numbers, 446, y - 4, 100, 38, 26, $"<b>{hunger:0.000}</b>", UIKit.Paper);
+                y -= 104;
+            }
+            var why = Section("What we did with it", 30, 60, 560, 320);
+            var story = UIKit.Text(UIKit.Box("Story", why, 16, 14, 528, 262), 22, UIKit.Paper, TextAlignmentOptions.TopLeft);
+            story.textWrappingMode = TextWrappingModes.Normal;
+            story.text = "The learned villagers stopped sharing food, so our own villagers play the story.\n\n"
+                + "In the story, this page only shows what the learned ones would do. In free play, <b>RL villagers</b> lets them decide.\n\n"
+                + "All of this is a simulation. That the wages come after three evenings of strike is our own assumption.";
+            if (!learningCurve)
+                return;
+            var curve = Section("The learning curve", 610, 60, 960, 720);
+            var picture = UIKit.Rect("Curve", curve).gameObject.AddComponent<RawImage>();
+            picture.texture = learningCurve;
+            picture.raycastTarget = false;
+            picture.rectTransform.anchorMin = picture.rectTransform.anchorMax = picture.rectTransform.pivot = Vector2.zero;
+            picture.rectTransform.anchoredPosition = new Vector2(16, 74);
+            picture.rectTransform.sizeDelta = new Vector2(928, 928 * 992 / 1760f);
+            Label(curve, 16, 14, 928, 52, 17, "The curve was measured during training with another 200 games than the bars on the left, so its numbers differ a little.", UIKit.Grey);
         }
 
         private static string Name(AgentAction action) => action switch

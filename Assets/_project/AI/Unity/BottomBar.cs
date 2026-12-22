@@ -92,6 +92,7 @@ namespace Thoth.AI.Game
             Add("late", "L", 0, Bowl, () => Commands.LateWages(world), () => world.Village.RationsLate);
             Add("strike", "F12", 0, Hand, () => Commands.Strike(world));
             Add("place", "F10", 0, House, () => Commands.PlaceDemo(world), () => world.Experience.IsInLibrary);
+            Add("learned", null, 0, Brain, () => world.Village.LearnedDecide = !world.Village.LearnedDecide, () => world.Village.LearnedDecide);
             Add("restart", null, 0, Round, () => SceneManager.LoadScene(SceneManager.GetActiveScene().name));
             Add("more", null, 0, Dots, () => hasMore = !hasMore, () => hasMore);
 
@@ -322,7 +323,7 @@ namespace Thoth.AI.Game
                     Put(6, "sound", "mind");
                     break;
                 case Mode.Free:
-                    Fill(width, "share", "mind", "nextDay", "late", "strike", "place", "sound", "restart", "menu", "more");
+                    Fill(width, "share", "mind", "nextDay", "late", "strike", "place", "learned", "sound", "restart", "menu", "more");
                     if (hasMore)
                         Fill(width, "minds", "forget", "print", "curve", "player", "time", "left", "right", "nearer", "farther", "up", "down");
                     break;
@@ -340,6 +341,7 @@ namespace Thoth.AI.Game
 
         private void Fill(float width, params string[] ids)
         {
+            ids = ids.Where(id => id != "learned" || world.Tuning.Features.LearnedVillagers).ToArray();
             float each = (width - 12 - Gap * (ids.Length - 1)) / ids.Length;
             for (int i = 0; i < ids.Length; i++)
                 Place(this[ids[i]], 6 + i * (each + Gap), each);
@@ -374,6 +376,7 @@ namespace Thoth.AI.Game
         private static readonly Point[][] Bowl = { Path(10, 54, 90, 54), Circle(50, 54, 38, 180, 360), Path(34, 14, 66, 14) };
         private static readonly Point[][] Hand = { Path(28, 10, 28, 50, 28, 74), Path(28, 50, 42, 50, 42, 88), Path(42, 50, 56, 50, 56, 90), Path(56, 50, 70, 50, 70, 80), Path(70, 50, 84, 60, 78, 10, 28, 10) };
         private static readonly Point[][] House = { Path(10, 50, 50, 88, 90, 50), Path(22, 60, 22, 10, 78, 10, 78, 60), Path(42, 10, 42, 38, 58, 38, 58, 10) };
+        private static readonly Point[][] Brain = { Circle(50, 82, 11), Circle(18, 18, 11), Circle(82, 18, 11), Path(45, 72, 23, 28), Path(55, 72, 77, 28), Path(29, 18, 71, 18) };
         private static readonly Point[][] Round = { Circle(50, 48, 34, 60, 360), Path(50, 98, 67, 77, 44, 66) };
         private static readonly Point[][] Dots = { Circle(18, 50, 5), Circle(50, 50, 5), Circle(82, 50, 5) };
         private static readonly Point[][] Cross = { Path(20, 20, 80, 80), Path(20, 80, 80, 20) };

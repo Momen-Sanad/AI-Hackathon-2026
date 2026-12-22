@@ -121,6 +121,8 @@ namespace Thoth.AI
         public bool Scribe { get; }
         /// <summary>The film between the title and the village.</summary>
         public bool Film { get; }
+        /// <summary>The villagers from reinforcement learning on the page of the AI, and their button in free play.</summary>
+        public bool LearnedVillagers { get; }
 
         internal FeatureTuning(JsonValue json)
         {
@@ -130,6 +132,7 @@ namespace Thoth.AI
             Official = json["official"].AsBool();
             Scribe = json["scribe"].AsBool();
             Film = json["film"].AsBool();
+            LearnedVillagers = json["learnedVillagers"].AsBool();
         }
     }
 }

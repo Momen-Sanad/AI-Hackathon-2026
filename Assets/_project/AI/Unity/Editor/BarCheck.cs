@@ -84,6 +84,12 @@ namespace Thoth.AI.Game.Editor
             yield return Wait(0.5f);
             yield return Same("sound", Key.M, () => World.Sound.IsMuted);
 
+            foreach (bool on in new[] { true, false })
+            {
+                yield return Press("learned");
+                Require(village.LearnedDecide == on, "RL villagers " + (on ? "on" : "off"));
+            }
+
             yield return Press("more");
             yield return Look("more");
             yield return Same("minds", Key.F1, () => World.ShowMinds);
@@ -243,7 +249,7 @@ namespace Thoth.AI.Game.Editor
 
         private static AIWorld before;
         private static IEnumerable<string> AllItems() => new[] { "journal", "sources", "mind", "day", "sound", "menu", "next", "nextDay", "late", "strike",
-            "place", "restart", "more", "minds", "forget", "print", "curve", "player", "time", "left", "right", "nearer", "farther", "up", "down" };
+            "place", "learned", "restart", "more", "minds", "forget", "print", "curve", "player", "time", "left", "right", "nearer", "farther", "up", "down" };
 
         private static IEnumerator Village(Chapter chapter)
         {

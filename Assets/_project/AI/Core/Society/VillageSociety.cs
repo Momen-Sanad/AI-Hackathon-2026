@@ -119,6 +119,12 @@ namespace Thoth.AI
 
         public event Action Changed;
 
+        /// <summary>
+        /// The villagers who learned by themselves, or null. They look at every decision and only make it when
+        /// <see cref="LearnedNeighbours.Decide"/> is on. They use no random number, so ours choose the same with or without them.
+        /// </summary>
+        public LearnedNeighbours Learned { get; set; }
+
         public VillageSociety(Tuning tuning, IEnumerable<VillagerBrain> villagers)
         {
             this.tuning = tuning.Society;
@@ -140,6 +146,7 @@ namespace Thoth.AI
             Last = null;
             foreach (var agent in Agents)
                 agent.Reset();
+            Learned?.Reset();
             Changed?.Invoke();
         }
 
@@ -157,7 +164,7 @@ namespace Thoth.AI
             {
                 agent.Options = Weigh(agent).Select(option => (option, luck: tuning.Noise * (2 * random.NextDouble() - 1)))
                     .OrderByDescending(item => item.option.Utility + item.luck).Select(item => item.option).ToList();
-                agent.Chosen = agent.Options[0];
+                agent.Chosen = agent.Options[Learned?.Look(this, agent, agent.Options) ?? 0];
             }
             var joined = new List<Agent>();
             foreach (var agent in Agents)

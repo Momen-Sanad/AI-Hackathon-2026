@@ -387,11 +387,24 @@ the strike in at most six lines, and Ma'at checks every line before anybody read
   Nothing on it is prepared. The Arabic lines always come from the templates.
 - The model is loaded while the title is on the screen, and it writes when the strike is complete. No frame waits for it.
   After 10 seconds, or without Ollama, the templates write everything, and the page says so.
-- **It is switched off**, so the game never needs Ollama. To switch it on, set `features.scribe` to `true` in
-  `tuning.json` and build the game again. Setting up Ollama: `Tools/SETUP_LLM.md`.
+- `features.scribe` in `tuning.json` switches it off. Setting up Ollama: `Tools/SETUP_LLM.md`.
 
-`Core/Learning` holds villagers whose choices were learned by trial and error. They came with the scribe and are **not
-used in the game**.
+## The villagers who learned by themselves
+
+`Core/Learning` holds five villagers whose choices come from reinforcement learning (tabular Q-learning) over 40,000
+simulated games, made by `Tools/VillageTraining`. **In the story they never decide.**
+
+- **AI Mind (F9)** shows two lines for each villager every day: "Our villager" with the reason, and "RL villager would",
+  marked when they differ. `LearnedNeighbours` asks the learned table with the same numbers and the same possible actions,
+  at the moment our villager decides. A situation that never came up in training says "not seen in training".
+- **RL villagers: how they learned**, on the same page, shows the average hunger in 200 new simulated games (random 0.403,
+  our rules 0.258, learned 0.236) and the learning curve. The learned villagers stopped sharing food, so our own
+  villagers play the story.
+- **RL villagers**, a button of free play, lets them decide. Where the table is empty our utilities decide. It is off at
+  the start and after Restart.
+- Looking uses no random number, so the strike comes on the same day with or without it: `LearnedNeighboursTests`.
+- `features.learnedVillagers` in `tuning.json` switches it off. `learned_villagers.json` and `learning_curve.png` are
+  copies of the files in `Tools/VillageTraining`.
 
 ## Every model at a glance
 

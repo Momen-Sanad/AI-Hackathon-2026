@@ -52,6 +52,20 @@ namespace Thoth.AI.Game
             .All(member => !member.Body.IsWalking);
         internal string LabelOf(string id) => members.First(member => member.Agent.Id == id).Text.text;
 
+        /// <summary>Free play only: the learned villagers decide. The story always belongs to our own.</summary>
+        internal bool LearnedDecide
+        {
+            get => Society?.Learned is { Decide: true };
+            set
+            {
+                if (Society?.Learned == null || world.Story.IsRunning)
+                    return;
+                Society.Learned.Decide = value;
+                strip.gameObject.SetActive(true);
+                Refresh();
+            }
+        }
+
         /// <summary>True when the grain, the wage of the village, does not come.</summary>
         internal bool RationsLate
         {
@@ -105,6 +119,8 @@ namespace Thoth.AI.Game
                 brains.Add(mind ? mind.Brain : new VillagerBrain(world.Tuning, profile, world.Concepts));
             }
             Society = new VillageSociety(world.Tuning, brains);
+            if (world.Tuning.Features.LearnedVillagers)
+                Society.Learned = new LearnedNeighbours(AIData.LoadLearned());
             foreach (var agent in Society.Agents)
             {
                 var mind = world.Minds.FirstOrDefault(item => item.Brain == agent.Mind);
@@ -218,6 +234,8 @@ namespace Thoth.AI.Game
             if (clock)
                 clock.SetDayAndTime(1, 0.08f);
             clockDay = clock ? clock.CurrentDay : 0;
+            if (Society.Learned != null)
+                Society.Learned.Decide = false;
             Society.Reset();
             foreach (var agent in Society.Agents)
                 if (world.Minds.All(mind => mind.Brain != agent.Mind))
@@ -322,7 +340,8 @@ namespace Thoth.AI.Game
             string rations = Society.DaysLate == 0 ? late ? "late from tomorrow" : "on time"
                 : late ? $"{Society.DaysLate} {(Society.DaysLate == 1 ? "day" : "days")} late" : "arrive tomorrow";
             stripText.text = $"Day {Society.Day + 1}   |   Grain rations (wages): <b>{rations}</b>   |   "
-                + $"On strike: <b>{Society.Joined} of {Society.Agents.Count}</b>" + (prepared ? "   |   prepared with F12" : "");
+                + $"On strike: <b>{Society.Joined} of {Society.Agents.Count}</b>" + (prepared ? "   |   prepared with F12" : "")
+                + (LearnedDecide ? "\n<size=80%>RL villagers, trained on 40,000 simulated games</size>" : "");
             stripText.color = Society.IsStrike ? UIKit.Gold : UIKit.Paper;
             foreach (var member in members)
                 Follow(member);

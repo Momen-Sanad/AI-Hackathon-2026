@@ -29,6 +29,9 @@ namespace Thoth.AI.Game
         }
 
         /// <summary>The intro film. Null when it is missing.</summary>
+        /// <summary>The villagers trained by Tools/VillageTraining.</summary>
+        internal static LearnedPolicy LoadLearned() => LearnedPolicy.Parse(Read("learned_villagers"));
+        internal static Texture2D LoadLearningCurve() => Resources.Load<Texture2D>(Folder + "learning_curve");
         internal static FilmReel LoadFilm() => Resources.Load<FilmReel>(Folder + "intro_film");
 
         public static List<GlyphTemplates> LoadTemplates() => GlyphTemplateFile.Parse(Read(TemplatesFile));

@@ -273,6 +273,14 @@
     }
   ],
   "texts": {
+    "barLearned": {
+      "english": "RL villagers",
+      "arabic": "قرويون مدربون"
+    },
+    "barLearnedTip": {
+      "english": "RL villagers, trained on 40,000 simulated games, decide instead of ours.",
+      "arabic": "قرويون تدرّبوا على ٤٠ ألف لعبة محاكاة يقررون بدلًا من قرويينا."
+    },
     "yes": {
       "english": "Yes",
       "arabic": "نعم"
