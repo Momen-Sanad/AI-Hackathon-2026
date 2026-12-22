@@ -117,6 +117,8 @@ namespace Thoth.AI
         public bool StrikeSentence { get; }
         /// <summary>The official, the trust of the villagers and the three endings.</summary>
         public bool Official { get; }
+        /// <summary>The local language model that writes a record, and Ma'at, who checks it.</summary>
+        public bool Scribe { get; }
 
         internal FeatureTuning(JsonValue json)
         {
@@ -124,6 +126,7 @@ namespace Thoth.AI
             HistoryMirror = json["historyMirror"].AsBool();
             StrikeSentence = json["strikeSentence"].AsBool();
             Official = json["official"].AsBool();
+            Scribe = json["scribe"].AsBool();
         }
     }
 }

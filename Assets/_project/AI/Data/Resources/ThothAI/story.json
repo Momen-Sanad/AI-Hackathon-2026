@@ -504,6 +504,46 @@
       "english": "Close",
       "arabic": "إغلاق"
     },
+    "scribeTitle": {
+      "english": "Ma'at checks the scribe",
+      "arabic": "ماعت تراجع الكاتب"
+    },
+    "scribeRecord": {
+      "english": "Imagined record of a simulated game",
+      "arabic": "سجل متخيل للعبة محاكاة"
+    },
+    "scribeHow": {
+      "english": "A small language model on this computer writes.\nMa'at lets a line pass only if the game's events prove it.",
+      "arabic": "نموذج لغوي صغير على هذا الحاسوب يكتب.\nلا تسمح ماعت بسطر إلا إذا أثبتته أحداث اللعبة."
+    },
+    "byModel": {
+      "english": "Written by the model",
+      "arabic": "كتبه النموذج"
+    },
+    "byTemplate": {
+      "english": "Written by the template",
+      "arabic": "كتبه القالب"
+    },
+    "scribeRefused": {
+      "english": "Ma'at refused this line",
+      "arabic": "رفضت ماعت هذا السطر"
+    },
+    "scribeMissing": {
+      "english": "The model did not write this line",
+      "arabic": "لم يكتب النموذج هذا السطر"
+    },
+    "scribeCount": {
+      "english": "The model wrote {model} of {all} lines. Ma'at refused {refused}.\nThe Arabic lines are all from the template.",
+      "arabic": "كتب النموذج {model} من {all} أسطر. رفضت ماعت {refused}.\nكل الأسطر العربية من القالب."
+    },
+    "scribeLate": {
+      "english": "The language model was not ready in time.\nThe template wrote every line.",
+      "arabic": "لم يجهز النموذج اللغوي في الوقت المناسب.\nكتب القالب كل الأسطر."
+    },
+    "scribeTemplates": {
+      "english": "No language model answered.\nThe template wrote every line.",
+      "arabic": "لم يجب أي نموذج لغوي.\nكتب القالب كل الأسطر."
+    },
     "mirrorTitle": {
       "english": "The History Mirror",
       "arabic": "مرآة التاريخ"

@@ -26,6 +26,7 @@ namespace Thoth.AI.Game
         private readonly List<CanvasGroup> parts = new();
         private Coroutine carving;
         private bool next;
+        private ScribeDesk scribe;
 
         /// <summary>1 for the player's stone, <see cref="LastPage"/> for the last page, 0 while it is closed.</summary>
         public int Page { get; private set; }
@@ -35,7 +36,11 @@ namespace Thoth.AI.Game
         /// <summary>What the History Mirror showed.</summary>
         public IReadOnlyList<MirrorRow> Mirror { get; private set; } = Array.Empty<MirrorRow>();
         /// <summary>The page with the mirror, or 0.</summary>
-        public int MirrorPage => world.Tuning.Features.HistoryMirror ? 2 : 0;
+        public int MirrorPage => !world.Tuning.Features.HistoryMirror ? 0 : ScribePage > 0 ? 3 : 2;
+        /// <summary>The page where Ma'at checks the scribe, or 0. There is none when a part of the strike was skipped.</summary>
+        public int ScribePage => scribe is { HasRecord: true } ? 2 : 0;
+        /// <summary>What the scribe's page showed.</summary>
+        public ScribeRecord Written { get; private set; }
         public Button SourcesButton { get; private set; }
         /// <summary>The lines on the player's stone.</summary>
         public IReadOnlyList<StoryEvent> Record { get; private set; } = Array.Empty<StoryEvent>();
@@ -60,12 +65,16 @@ namespace Thoth.AI.Game
         }
 
         /// <param name="ending">The player's answer to the official, or null.</param>
-        public IEnumerator Play(StoryLog log, Answer? ending)
+        /// <param name="desk">The scribe, or null.</param>
+        public IEnumerator Play(StoryLog log, Answer? ending, ScribeDesk desk = null)
         {
+            scribe = desk;
             canvas.gameObject.SetActive(true);
             var pages = new List<Action> { () => Carve(log, ending), RealRecord, RealStone, LastLine };
             if (MirrorPage > 0)
                 pages.Insert(1, () => Reflect(log));
+            if (ScribePage > 0)
+                pages.Insert(1, ShowScribe);
             LastPage = pages.Count;
             foreach (var show in pages)
             {
@@ -239,6 +248,55 @@ namespace Thoth.AI.Game
             TwoLanguages.Create(Part("Imagined", 150, 150, 1300, 110), 27, UIKit.Amber).Show(script.Text("imagined"));
             Tag("imagined", 116);
         }
+
+        /// <summary>What the scribe wrote, who wrote it, and what Ma'at refused. Nothing here is prepared.</summary>
+        private void ShowScribe()
+        {
+            Written = scribe.Record();
+            TwoLanguages.Create(UIKit.Box("Title", page, 90, 800, 700, 88), 38, UIKit.Gold, TextAlignmentOptions.MidlineLeft).Show(script.Text("scribeTitle"));
+            TruthTag.Create(page, 90, 758, Truth.Imagined);
+            TwoLanguages.Create(UIKit.Box("Record", page, 306, 750, 480, 48), 19, UIKit.Amber, TextAlignmentOptions.MidlineLeft).Show(script.Text("scribeRecord"));
+            TwoLanguages.Create(UIKit.Box("How", page, 810, 756, 700, 130), 21, UIKit.Paper, TextAlignmentOptions.TopLeft).Show(script.Text("scribeHow"));
+            const float height = 100;
+            for (int i = 0; i < Written.Lines.Count; i++)
+            {
+                var line = Written.Lines[i];
+                var box = Part("Line " + (i + 1), 90, 742 - height * (i + 1), 1420, height - 8);
+                bool isModel = line.EnglishBy == ScribeAuthor.Model;
+                UIKit.Fill(box, new Color(1, 1, 1, 0.05f));
+                var by = UIKit.Box("By", box, 1190, 24, 222, 44);
+                UIKit.Fill(by, isModel ? UIKit.Teal : UIKit.Ink);
+                TwoLanguages.Create(UIKit.Box("Text", by, 6, 0, 210, 44), 17, UIKit.Paper).Show(script.Text(isModel ? "byModel" : "byTemplate"));
+                float top = 90;
+                if (line.Rejected != null)
+                {
+                    bool isMissing = line.RejectedEnglish == null;
+                    var refused = UIKit.Text(UIKit.Box("Refused", box, 14, 46, 660, 42), 17, UIKit.Red, TextAlignmentOptions.MidlineLeft);
+                    refused.richText = true;
+                    refused.enableAutoSizing = true;
+                    refused.fontSizeMin = 11;
+                    refused.fontSizeMax = 17;
+                    refused.text = isMissing ? "" : $"<s><noparse>{line.RejectedEnglish.Replace("<", "")}</noparse></s>";
+                    TwoLanguages.Create(UIKit.Box("Verdict", box, 690, 46, 210, 42), 15, UIKit.Red, TextAlignmentOptions.MidlineLeft)
+                        .Show(script.Text(isMissing ? "scribeMissing" : "scribeRefused"));
+                    var reason = UIKit.Text(UIKit.Box("Reason", box, 905, 46, 280, 42), 15, UIKit.Amber, TextAlignmentOptions.MidlineLeft);
+                    reason.enableAutoSizing = true;
+                    reason.fontSizeMin = 11;
+                    reason.fontSizeMax = 15;
+                    reason.text = isMissing ? "" : $"<noparse>{line.Rejected.Replace("<", "")}</noparse>";
+                    top = 46;
+                }
+                TwoLanguages.Create(UIKit.Box("Line", box, 14, 2, 1160, top - 4), top > 60 ? 23 : 17, UIKit.Paper, TextAlignmentOptions.MidlineLeft)
+                    .Show(new StoryText(line.English, line.Arabic));
+            }
+            bool answered = Written.Accepted + Written.Lines.Count(line => line.RejectedEnglish != null) > 0;
+            TwoLanguages.Create(UIKit.Box("Count", page, 90, 16, 1200, 112), 22, UIKit.Gold, TextAlignmentOptions.TopLeft).Show(answered
+                ? script.Text("scribeCount").With(("model", Plain(Written.Accepted)), ("all", Plain(Written.Lines.Count)),
+                    ("refused", Plain(Written.Lines.Count(line => line.RejectedEnglish != null))))
+                : script.Text(scribe.WasLate ? "scribeLate" : "scribeTemplates"));
+        }
+
+        private static StoryText Plain(int number) => new(number.ToString(), number.ToString());
 
         private void RealStone()
         {

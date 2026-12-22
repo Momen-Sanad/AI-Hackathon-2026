@@ -98,8 +98,15 @@ namespace Thoth.AI.Game.Editor
             Require(World.Sound.Loop == StoryScore.Lament, "the lament goes on: " + World.Sound.Loop);
             yield return Capture("7-stone");
             yield return Click(Centre(Story.Stone.NextButton));
-            yield return Until(() => Story.Stone.Page == 2 && Story.Stone.IsCarved, 15, "the mirror");
-            yield return Capture("7-page2");
+            if (Story.Stone.ScribePage > 0)
+            {
+                yield return Until(() => Story.Stone.Page == Story.Stone.ScribePage && Story.Stone.IsCarved, 15, "the scribe's page");
+                CheckScribe();
+                yield return Capture("7-scribe");
+                yield return Click(Centre(Story.Stone.NextButton));
+            }
+            yield return Until(() => Story.Stone.Page == Story.Stone.MirrorPage && Story.Stone.IsCarved, 15, "the mirror");
+            yield return Capture("7-mirror");
             Require(Story.Stone.Mirror[0].IsSkipped && Story.Stone.Mirror.Skip(1).All(row => !row.IsSkipped), "only the first line was skipped");
             Require(World.Sound.Loop == "7_the_stone", "from the mirror on the music is the same after every ending: " + World.Sound.Loop);
             Require(silent < 0.2f && World.Sound.Restarts == 0, $"the music never stopped, at most {silent:0.00} s");
@@ -464,6 +471,29 @@ namespace Thoth.AI.Game.Editor
             Require(answer == Answer.Truth == (World.Sound.Instead == null), $"the music after {answer}: {World.Sound.Loop}");
         }
 
+        /// <summary>Every line on the scribe's page is true, and says who wrote it.</summary>
+        private static void CheckScribe()
+        {
+            var stone = Story.Stone;
+            var written = stone.Written;
+            Log($"   scribe: {written.Accepted} lines by the model, {written.Lines.Count(line => line.RejectedEnglish != null)} refused, {written.Seconds:0.0} s, {written.Problem ?? "no problem"}");
+            var request = StoryScribe.Ask(Story.Log, World.Village.Society.Agents.ToDictionary(agent => agent.Id, agent => agent.Name));
+            var maat = new MaatVerifier(request);
+            Require(written.Lines.Count is >= 1 and <= ScribeRecord.MaxLines, $"{written.Lines.Count} lines by the scribe");
+            string shown = string.Join(" ", stone.GetComponentsInChildren<TMP_Text>().Select(text => text.text));
+            foreach (var line in written.Lines)
+            {
+                Log($"   {line.EnglishBy}: {line.English}" + (line.Rejected == null ? "" : $"   refused: {line.RejectedEnglish} ({line.Rejected})"));
+                Require(maat.CheckEnglish(line.English, line.Events).Passed && maat.CheckArabic(line.Arabic, line.Events).Passed, "Ma'at lets both languages pass");
+                Require(shown.Contains(line.English), "the line is on the page");
+            }
+            foreach (var item in Story.Log.Events.Where(item => item.Day > 0 && item.Kind != StoryEventKind.Passed))
+                if (request.DaysLate(item.Day) != item.DaysLate)
+                    throw new InvalidOperationException($"The scribe counts {request.DaysLate(item.Day)} late days on day {item.Day} and the village {item.DaysLate}.");
+            Require(shown.Contains("Imagined record of a simulated game"), "it is labelled as imagined");
+            Require(written.Accepted > 0 || shown.Contains("The template wrote every line") == written.Lines.All(line => line.RejectedEnglish == null), "it says who wrote");
+        }
+
         private static IEnumerator Stone()
         {
             yield return Until(() => Story.Now == Chapter.Stone && Story.Stone.Page == 1, 60, "the stone");
@@ -480,11 +510,13 @@ namespace Thoth.AI.Game.Editor
             Require(stone.Record.Count is > 3 and <= 6, $"{stone.Record.Count} lines on the stone");
             Require(stone.Words.SequenceEqual(new[] { "water", "hungry", "many" }) && stone.OwnSigns == 3, "three hieroglyphs and three signs of the player");
             yield return Capture("7-stone");
-            Require(stone.LastPage == (stone.MirrorPage > 0 ? 5 : 4), $"{stone.LastPage} pages");
+            Require(stone.LastPage == 4 + (stone.MirrorPage > 0 ? 1 : 0) + (stone.ScribePage > 0 ? 1 : 0), $"{stone.LastPage} pages");
             for (int page = 2; page <= stone.LastPage; page++)
             {
                 yield return Click(Centre(stone.NextButton));
                 yield return Until(() => stone.Page == page && stone.IsCarved, 15, $"page {page}");
+                if (page == stone.ScribePage)
+                    CheckScribe();
                 if (page == stone.MirrorPage)
                 {
                     foreach (var row in stone.Mirror)
@@ -548,6 +580,7 @@ namespace Thoth.AI.Game.Editor
             }
             Require(World.Village.Society.IsStrike && World.Village.Society.Joined == 5, "the villagers chose the strike themselves");
             yield return Until(() => Story.Stone.Page == 1, 10, "the stone");
+            Require(Story.Stone.ScribePage == 0, "the scribe wasn't asked, because the strike was skipped");
             yield return Wait(0.5f);
             Require(Story.Stone.Record.Count == 0 && Story.Stone.Words.Count == 0, "what was skipped is not on the stone");
             yield return Capture("8-stone");

@@ -58,6 +58,9 @@ namespace Thoth.AI.Game
         /// <summary>Null when the scene is switched off.</summary>
         internal OfficialScreen Official { get; private set; }
         internal bool IsWithOfficial { get; private set; }
+        /// <summary>The scribe who writes the record of this game, or null when it is switched off.</summary>
+        internal ScribeDesk Scribe { get; private set; }
+        private bool skippedDays;
         /// <summary>How far the villagers trust the player. After the official it includes the answer.</summary>
         internal TrustModel Trust => Log == null || !world.Tuning.Features.Official ? null
             : Official && Official.Trust != null ? Official.Trust : TrustModel.From(Log, world.Village.Society.Agents.Select(agent => agent.Id));
@@ -102,6 +105,11 @@ namespace Thoth.AI.Game
             Sources = SourceScreen.Create(world, transform, script);
             if (world.Tuning.Features.Official)
                 Official = OfficialScreen.Create(world, transform, script);
+            if (world.Tuning.Features.Scribe)
+            {
+                Scribe = new ScribeDesk();
+                Scribe.WarmUp();
+            }
             Screen.SourcesAsked += ShowSources;
             Stone.SourcesAsked += ShowSources;
             Screen.Begun += Begin;
@@ -228,6 +236,8 @@ namespace Thoth.AI.Game
                     Follow(chapter);
                     yield return null;
                 }
+                if (chapter == Chapter.WeAreHungry && !skippedDays)
+                    Scribe?.Write(Log, world.Village.Society);
                 yield return Linger(chapter);
                 Leave(chapter);
                 if (chapter == Chapter.Scribe && !skip && Papyrus)
@@ -240,7 +250,7 @@ namespace Thoth.AI.Game
             Screen.ShowWork(false);
             Screen.ShowGoal(null, null, false, false);
             yield return Introduce();
-            yield return Stone.Play(Log, Official && !Official.IsSkipped ? Official.Chosen : null);
+            yield return Stone.Play(Log, Official && !Official.IsSkipped ? Official.Chosen : null, Scribe);
         }
 
         /// <summary>The scene between chapters 4 and 5. The story is complete without it.</summary>
@@ -547,6 +557,7 @@ namespace Thoth.AI.Game
                     TeachMeryt(Many, SeedGlyphs.ThreeBars);
                     break;
                 case Chapter.WeAreHungry:
+                    skippedDays = true;
                     if (passing != null)
                         StopCoroutine(passing);
                     isPassing = false;
@@ -616,6 +627,7 @@ namespace Thoth.AI.Game
         private void OnDestroy()
         {
             reader?.Dispose();
+            Scribe?.Close();
             if (progress != null && world && world.Village && world.Village.Society != null)
                 world.Village.Society.Changed -= Restless;
         }
