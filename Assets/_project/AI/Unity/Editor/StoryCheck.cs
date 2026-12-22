@@ -47,6 +47,7 @@ namespace Thoth.AI.Game.Editor
         {
             float start = Time.time;
             yield return Title();
+            yield return PassFilm("clicks");
             yield return Arrival();
             yield return FirstWord(false);
             yield return WordTravels();
@@ -68,6 +69,7 @@ namespace Thoth.AI.Game.Editor
         public static IEnumerator CheckMistakes()
         {
             yield return Title();
+            yield return PassFilm("escape");
             yield return Arrival();
             yield return FirstWord(true);
             yield return WordTravels();
@@ -83,6 +85,7 @@ namespace Thoth.AI.Game.Editor
         {
             yield return Wait(1);
             yield return Click(Centre(Story.Screen.BeginButton));
+            yield return PassFilm("shortcut");
             yield return Until(() => Story.Now == Chapter.Arrival && Story.Screen.Labels.Count == 2, 30, "a card with two labels");
             yield return Wait(0.6f);
             yield return Capture("1-labels");
@@ -110,6 +113,90 @@ namespace Thoth.AI.Game.Editor
             Require(Story.Stone.Mirror[0].IsSkipped && Story.Stone.Mirror.Skip(1).All(row => !row.IsSkipped), "only the first line was skipped");
             Require(World.Sound.Loop == "7_the_stone", "from the mirror on the music is the same after every ending: " + World.Sound.Loop);
             Require(silent < 0.2f && World.Sound.Restarts == 0, $"the music never stopped, at most {silent:0.00} s");
+        }
+
+        /// <summary>The film: played to its end, skipped in each way, switched off, missing and broken.</summary>
+        public static IEnumerator CheckFilm()
+        {
+            foreach (var (trial, way) in new[] { (IntroFilm.Trial.None, "watch"), (IntroFilm.Trial.None, "escape"), (IntroFilm.Trial.Off, ""),
+                (IntroFilm.Trial.Missing, ""), (IntroFilm.Trial.Broken, "") })
+            {
+                Log($"== film: {trial} {way}");
+                var before = World;
+                IntroFilm.Forget();
+                IntroFilm.Try = trial;
+                StoryMode.Open(StoryMode.Opening.Title);
+                yield return Until(() => World && World != before && Story.Screen && Story.Screen.IsTitleVisible, 20, "the title");
+                yield return Wait(1.5f);
+                float begun = Time.realtimeSinceStartup;
+                yield return Click(Centre(Story.Screen.BeginButton));
+                if (way != "")
+                    yield return PassFilm(way);
+                bool isTold = way == "";
+                yield return Until(() => Story.Now == Chapter.Arrival && Story.Screen.IsCardVisible, 12, "the first chapter begins");
+                Log($"   the chapter came {Time.realtimeSinceStartup - begun:0.0} s after the click; {Story.Film?.End}, {Story.Film?.Problem}");
+                Require(!Story.Film || !Story.Film.IsRunning, "the film is over");
+                Require(IntroFilm.WasShown != isTold, isTold ? "the cards tell the beginning" : "the film told the beginning");
+                string first = isTold ? "You were" : "You woke up";
+                yield return Until(() => !Story.Screen.Card.StartsWith("The arrival"), 6, "the title card goes by itself");
+                Require(Story.Screen.Card.StartsWith(first), "the next card: " + Story.Screen.Card);
+                yield return Until(() => World.Sound.Calm >= 1, 3, "the village can be heard again");
+                Require(World.Sound.Loop == "1_arrival", "the music of the chapter");
+                yield return Until(() => !Story.CoversGame, 30, "the village");
+                Require(Story.Screen.Goal.StartsWith("Walk to"), "the goal: " + Story.Screen.Goal);
+            }
+            IntroFilm.Try = IntroFilm.Trial.None;
+        }
+
+        /// <summary>Goes through the film. Nothing of the village may happen meanwhile.</summary>
+        private static IEnumerator PassFilm(string way)
+        {
+            var film = Story.Film;
+            Require(film, "there is a film");
+            yield return Until(() => film.IsPlaying && film.Position > 0.5 || film.Problem != null, 8, "the film plays");
+            Require(film.Problem == null, "without a problem " + film.Problem);
+            Require(film.CoversAll && Story.Now == Chapter.Title && World.Sound.Calm < 0.05f && !Story.IsRunning, "it covers everything, and the village and its music rest");
+            var at = Player.transform.position;
+            if (way == "watch")
+            {
+                var heard = new float[1024];
+                float loudest = 0;
+                double lag = 0;
+                double from = film.Position;
+                float since = Time.realtimeSinceStartup;
+                int picture = 0;
+                double[] moments = { 5, 14, 31, 45, 53, 56.5 };
+                yield return Click(new Vector2(1000, 450));
+                yield return Wait(0.2f);
+                Require(film.IsHintVisible, "the first click asks for a second one");
+                yield return Capture("film-hint");
+                yield return Until(() => !film.IsHintVisible, 4, "the hint goes");
+                while (film.End == IntroFilm.Ending.None)
+                {
+                    film.Sound.GetOutputData(heard, 0);
+                    loudest = Mathf.Max(loudest, heard.Max(value => Mathf.Abs(value)));
+                    if (film.IsPlaying && film.Position > from)
+                        lag = Math.Max(lag, Math.Abs(Time.realtimeSinceStartup - since - (film.Position - from)));
+                    if (picture < moments.Length && film.Position >= moments[picture])
+                        yield return Capture($"film-{moments[picture++]:0}");
+                    yield return null;
+                }
+                Log($"   {film.Length:0.0} s, at most {lag:0.00} s away from the clock, loudest {loudest:0.00}");
+                Require(film.End == IntroFilm.Ending.Watched && picture == moments.Length, "it played to its end");
+                Require(loudest > 0.02f, "with sound");
+            }
+            else if (way == "clicks")
+                for (int i = 0; i < 2; i++)
+                {
+                    yield return Click(new Vector2(1000, 450));
+                    Require(film.End == (i == 0 ? IntroFilm.Ending.None : IntroFilm.Ending.Skipped), $"click {i + 1}: {film.End}");
+                }
+            else
+            {
+                yield return way == "escape" ? Press(Key.Escape) : PressCtrl(Key.RightArrow);
+                Require(film.End == IntroFilm.Ending.Skipped, way + " skips the film");
+            }
+            Require(Vector3.Distance(at, Player.transform.position) < 0.1f && World.Village.Society.Day == 0 && Story.Now == Chapter.Title, "nothing happened in the village");
         }
 
         private static IEnumerator Title()
@@ -149,7 +236,8 @@ namespace Thoth.AI.Game.Editor
             yield return Until(() => Story.Now == Chapter.Arrival && Story.Screen.IsCardVisible, 5, "the first chapter begins");
             yield return Wait(0.6f);
             yield return Capture("1-chapter");
-            yield return Until(() => Story.Screen.Card.StartsWith("You were"), 6, "the title card goes by itself");
+            string first = IntroFilm.WasShown ? "You woke up" : "You were";
+            yield return Until(() => Story.Screen.Card.StartsWith(first), 6, $"the title card goes by itself, then: {first}");
             yield return Wait(0.8f);
             yield return Capture("1-card");
             yield return Opens(Chapter.Arrival);
@@ -599,6 +687,12 @@ namespace Thoth.AI.Game.Editor
     internal static class StoryEnding
     {
         public static void Run() => Begin("storyend", VillageMenu.ScenePath);
+    }
+
+    /// <summary>The intro film and everything that can go wrong with it: Unity -batchmode -executeMethod Thoth.AI.Game.Editor.StoryFilm.Run</summary>
+    internal static class StoryFilm
+    {
+        public static void Run() => Begin("storyfilm", VillageMenu.ScenePath);
     }
 
     /// <summary>The story again, with every mistake: Unity -batchmode -executeMethod Thoth.AI.Game.Editor.StoryMistakes.Run</summary>

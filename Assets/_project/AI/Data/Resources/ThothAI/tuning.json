@@ -106,12 +106,14 @@
     "historyMirror": true,
     "strikeSentence": true,
     "official": true,
-    "scribe": false
+    "scribe": false,
+    "film": true
   },
   "sound": {
     "enabled": true,
     "music": 0.45,
     "effects": 0.6,
+    "film": 0.8,
     "fadeSeconds": 4,
     "ducked": 0.6,
     "quiet": 0.5,

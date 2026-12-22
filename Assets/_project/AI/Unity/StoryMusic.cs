@@ -60,6 +60,10 @@ namespace Thoth.AI.Game
 
         /// <summary>The endings may ask for another loop than their chapter has.</summary>
         internal string Instead { get; set; }
+        /// <summary>While the film plays, neither the music nor the village is heard. The loops go on without a sound.</summary>
+        internal bool Rests { get; set; }
+        /// <summary>1 when everything is heard, 0 when all of it rests.</summary>
+        public float Calm { get; private set; } = 1;
 
         public static StoryMusic Create(AIWorld world)
         {
@@ -197,8 +201,14 @@ namespace Thoth.AI.Game
         {
             if (Keyboard.current is { } keys && keys.mKey.wasPressedThisFrame && !IsTyping())
                 Mute(!isMuted);
+            float passed = Time.unscaledDeltaTime;
+            Calm = Mathf.MoveTowards(Calm, Rests ? 0 : 1, passed);
             if (!IsOn)
+            {
+                if (village)
+                    village.SetBalance(Calm, Calm);
                 return;
+            }
             var story = world.Story;
             var society = world.Village.Society;
             if (society == null)
@@ -207,7 +217,6 @@ namespace Thoth.AI.Game
             Play(free ? StoryScore.FreePlay : Instead ?? StoryScore.LoopFor(story.Now, strike));
 
             KeepPlaying();
-            float passed = Time.unscaledDeltaTime;
             fade.Step(passed / tuning.FadeSeconds);
             bool talking = world.Pad.IsOpen || story.Screen && story.Screen.IsCardVisible;
             float goal = (free || Instead != null ? tuning.Quiet : 1) * (talking ? tuning.Ducked : 1);
@@ -218,13 +227,13 @@ namespace Thoth.AI.Game
             float cutoff = (float)StoryScore.Cutoff(trouble * (1 - voice), tuning.OpenHertz, tuning.DullHertz);
             for (int i = 0; i < 2; i++)
             {
-                layers[i].volume = tuning.Music * level * (float)fade.Gain(i);
+                layers[i].volume = tuning.Music * level * Calm * (float)fade.Gain(i);
                 filters[i].cutoffFrequency = cutoff;
                 if (layers[i].isPlaying && i != fade.Now && fade.Gain(i) < 0.001)
                     layers[i].Stop();
             }
             if (village)
-                village.SetBalance(Mathf.Lerp(1, tuning.Birds, trouble), Mathf.Lerp(1, tuning.Wind, trouble));
+                village.SetBalance(Calm * Mathf.Lerp(1, tuning.Birds, trouble), Calm * Mathf.Lerp(1, tuning.Wind, trouble));
         }
 
         private static bool IsTyping() => EventSystem.current && EventSystem.current.currentSelectedGameObject is { } chosen

@@ -68,6 +68,8 @@ namespace Thoth.AI
         public bool Enabled { get; }
         public float Music { get; }
         public float Effects { get; }
+        /// <summary>The sound of the intro film.</summary>
+        public float Film { get; }
         public float FadeSeconds { get; }
         /// <summary>What is left of the music while the pad or a card is open.</summary>
         public float Ducked { get; }
@@ -88,6 +90,7 @@ namespace Thoth.AI
             Enabled = json["enabled"].AsBool();
             Music = Read("music");
             Effects = Read("effects");
+            Film = Read("film");
             FadeSeconds = Read("fadeSeconds");
             Ducked = Read("ducked");
             Quiet = Read("quiet");
@@ -97,7 +100,7 @@ namespace Thoth.AI
             Birds = Read("birds");
             Wind = Read("wind");
             RepeatSeconds = Read("repeatSeconds");
-            if (Music < 0 || Music > 1 || Effects < 0 || Effects > 1 || FadeSeconds <= 0 || VoiceSeconds <= 0
+            if (Music < 0 || Music > 1 || Effects < 0 || Effects > 1 || Film < 0 || Film > 1 || FadeSeconds <= 0 || VoiceSeconds <= 0
                 || DullHertz < 10 || OpenHertz > 22000 || DullHertz > OpenHertz)
                 throw new AIDataException("tuning.sound has a value out of range.");
         }

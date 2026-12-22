@@ -28,6 +28,9 @@ namespace Thoth.AI.Game
             return things ? things : throw new AIDataException($"Resources/{Folder}MarketThings.prefab was not found.");
         }
 
+        /// <summary>The intro film. Null when it is missing.</summary>
+        internal static FilmReel LoadFilm() => Resources.Load<FilmReel>(Folder + "intro_film");
+
         public static List<GlyphTemplates> LoadTemplates() => GlyphTemplateFile.Parse(Read(TemplatesFile));
 
         private static string Read(string file)

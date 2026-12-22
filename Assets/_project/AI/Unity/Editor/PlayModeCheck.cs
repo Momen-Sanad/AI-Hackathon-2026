@@ -75,7 +75,8 @@ namespace Thoth.AI.Game.Editor
                 EditorApplication.LockReloadAssemblies();
                 Application.logMessageReceived += (text, _, type) =>
                 {
-                    if (type is LogType.Error or LogType.Exception or LogType.Assert)
+                    // The film that a check breaks on purpose.
+                    if ((type is LogType.Error or LogType.Exception or LogType.Assert) && !text.Contains(IntroFilm.NoFilm))
                         Errors.Add(text);
                 };
                 Steps.Push(Name switch
@@ -85,6 +86,7 @@ namespace Thoth.AI.Game.Editor
                     "sound" => SoundCheck.Check(),
                     "story" => StoryCheck.Check(),
                     "storyend" => StoryCheck.CheckEnding(),
+                    "storyfilm" => StoryCheck.CheckFilm(),
                     "storywrong" => StoryCheck.CheckMistakes(),
                     _ => AITestSmoke.Check()
                 });

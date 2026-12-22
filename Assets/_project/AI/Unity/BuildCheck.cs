@@ -17,7 +17,7 @@ namespace Thoth.AI.Game
         private string papyrus = "";
         private bool isStory;
         private Answer answer = Answer.Truth;
-        private bool mutes;
+        private bool mutes, watchesFilm;
         private int frames;
         private float measuredFrom;
 
@@ -36,6 +36,7 @@ namespace Thoth.AI.Game
             if (ending >= 0 && ending + 1 < words.Length)
                 Enum.TryParse(words[ending + 1], true, out check.answer);
             check.mutes = words.Contains("-muted");
+            check.watchesFilm = words.Contains("-film");
             check.folder = Path.GetFullPath(words[at + 1]);
         }
 
@@ -111,6 +112,14 @@ namespace Thoth.AI.Game
                 world.Sound.Mute(true);
             bool sawSentence = false, sawSources = false;
             story.Begin();
+            if (story.Film)
+            {
+                yield return Film(story.Film);
+                report += film;
+                yield return new WaitForSeconds(0.2f);
+                yield return Picture("0-village");
+                Measure();
+            }
             var chapter = Chapter.Title;
             int clicks = 0, pictures = 0;
             while (Time.time - start < 420 && !(story.Stone.Page == story.Stone.LastPage && story.Stone.IsCarved))
@@ -208,6 +217,49 @@ namespace Thoth.AI.Game
             Application.targetFrameRate = -1;
             File.WriteAllText(Path.Combine(folder, "result.txt"), report + (errors == "" ? "No errors.\n" : errors));
             Application.Quit();
+        }
+
+        private string film = "";
+
+        /// <summary>Watches the whole film, or skips it after a few seconds.</summary>
+        private IEnumerator Film(IntroFilm shown)
+        {
+            var sound = new float[1024];
+            float loudest = 0, begun = Time.realtimeSinceStartup, first = 0, longest = 0;
+            double lag = 0, from = 0;
+            int counted = 0, next = 0;
+            double[] moments = { 0.3, 5, 14, 31, 45, 53, 56 };
+            while (shown.End == IntroFilm.Ending.None && Time.realtimeSinceStartup - begun < 90)
+            {
+                if (first == 0 && shown.IsPlaying && shown.Position > 0)
+                {
+                    first = Time.realtimeSinceStartup;
+                    from = shown.Position;
+                }
+                if (first > 0 && shown.IsPlaying)
+                {
+                    counted++;
+                    longest = Mathf.Max(longest, Time.unscaledDeltaTime);
+                    lag = Math.Max(lag, Math.Abs(Time.realtimeSinceStartup - first - (shown.Position - from)));
+                    shown.Sound.GetOutputData(sound, 0);
+                    loudest = Mathf.Max(loudest, sound.Max(value => Mathf.Abs(value)));
+                    if (next < moments.Length && shown.Position >= moments[next])
+                        ScreenCapture.CaptureScreenshot(Path.Combine(folder, $"0-film-{moments[next++]:00}.png"));
+                    if (!watchesFilm && shown.Position > 6)
+                        shown.Skip();
+                }
+                yield return null;
+            }
+            float took = Time.realtimeSinceStartup - first;
+            film = $"film: {shown.End}, {took:0.0} of {shown.Length:0.0} s, first picture {first - begun:0.0} s after the click, {counted / Mathf.Max(0.1f, took):0} frames a second, "
+                + $"longest frame {longest:0.00} s, at most {lag:0.00} s away from the clock, loudest sound {loudest:0.00}, music {(AIWorld.Instance.Sound.Calm < 0.05f ? "silent" : "HEARD")}; {shown.Problem ?? "no problem"}\n";
+            for (int i = 0; i < 4; i++)
+            {
+                ScreenCapture.CaptureScreenshot(Path.Combine(folder, $"0-opening-{i}.png"));
+                yield return new WaitForSecondsRealtime(0.5f);
+            }
+            while (shown && shown.IsRunning)
+                yield return null;
         }
 
         private static string Scribe(StoryMode story)

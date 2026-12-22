@@ -60,6 +60,8 @@ namespace Thoth.AI.Game
         internal bool IsWithOfficial { get; private set; }
         /// <summary>The scribe who writes the record of this game, or null when it is switched off.</summary>
         internal ScribeDesk Scribe { get; private set; }
+        /// <summary>The film after the title. Null when it is switched off, and after Play again.</summary>
+        internal IntroFilm Film { get; private set; }
         private bool skippedDays;
         /// <summary>How far the villagers trust the player. After the official it includes the answer.</summary>
         internal TrustModel Trust => Log == null || !world.Tuning.Features.Official ? null
@@ -122,7 +124,10 @@ namespace Thoth.AI.Game
             if (Next == Opening.Story)
                 Begin();
             else
+            {
                 ShowTitle();
+                Film = IntroFilm.Create(world, transform, script);
+            }
             StartCoroutine(Tell());
         }
 
@@ -145,6 +150,8 @@ namespace Thoth.AI.Game
             Next = Opening.FreePlay;
             freePlay = true;
             StopAllCoroutines();
+            if (Film)
+                Destroy(Film.gameObject);
             world.UseWholeDictionary();
             HideTitle();
             Screen.ShowTeamPanels(true);
@@ -216,6 +223,15 @@ namespace Thoth.AI.Game
 
         private IEnumerator Tell()
         {
+            while (!hasBegun)
+                yield return null;
+            // The title chapter lasts until the film is over, so the village and its days wait.
+            if (Film)
+            {
+                yield return Film.Play(world.Sound);
+                HideTitle();
+                yield return Film.Open();
+            }
             while (!progress.Advance(Facts()))
                 yield return null;
             HideTitle();
@@ -289,7 +305,8 @@ namespace Thoth.AI.Game
             Screen.ShowWork(false);
             world.Sound.Cue("chapter");
             yield return Screen.ShowCard((int)Now, text.Title, CardSeconds, () => skip);
-            foreach (var card in text.Cards)
+            // The film told the beginning already, so only the last card is left.
+            foreach (var card in Now == Chapter.Arrival && IntroFilm.WasShown ? text.Cards.Skip(text.Cards.Count - 1) : text.Cards)
                 if (!skip)
                     yield return Screen.ShowCard(0, card, TextSeconds, () => skip);
             inCard = false;
@@ -513,7 +530,9 @@ namespace Thoth.AI.Game
         /// <summary>For the presenter: on to the next chapter, with everything in place that it needs.</summary>
         internal void Skip()
         {
-            if (Now == Chapter.Title)
+            if (Film && Film.IsRunning)
+                Film.Skip();
+            else if (Now == Chapter.Title)
                 Begin();
             else if (Stone.Page > 0)
                 Stone.Continue();

@@ -119,6 +119,8 @@ namespace Thoth.AI
         public bool Official { get; }
         /// <summary>The local language model that writes a record, and Ma'at, who checks it.</summary>
         public bool Scribe { get; }
+        /// <summary>The film between the title and the village.</summary>
+        public bool Film { get; }
 
         internal FeatureTuning(JsonValue json)
         {
@@ -127,6 +129,7 @@ namespace Thoth.AI
             StrikeSentence = json["strikeSentence"].AsBool();
             Official = json["official"].AsBool();
             Scribe = json["scribe"].AsBool();
+            Film = json["film"].AsBool();
         }
     }
 }

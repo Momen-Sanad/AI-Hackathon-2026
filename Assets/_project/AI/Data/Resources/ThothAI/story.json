@@ -273,6 +273,10 @@
     }
   ],
   "texts": {
+    "filmSkip": {
+      "english": "Click again to skip",
+      "arabic": "انقر مرة أخرى للتخطي"
+    },
     "soundOff": {
       "english": "Sound off (M)",
       "arabic": "الصوت مغلق"

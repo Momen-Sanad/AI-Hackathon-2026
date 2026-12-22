@@ -300,6 +300,18 @@ ones above into seven chapters, from the arrival in Deir el-Medina to a stone th
 In the story, F1, F3, F4, F6 and F9 work as below. **Ctrl + Right Arrow** goes to the next chapter, for a presentation.
 The other keys belong to free play. **Controls > Back to the title** leaves either one.
 
+### The intro film
+
+**Begin the story** plays `Film/game_intro.mp4` (57 seconds, with its subtitles inside) before the first chapter.
+`IntroFilm` gets it ready behind the title. The village, its music and the player rest until it is over, and then only
+the last card of the arrival is shown.
+
+- A click asks for a second one, which skips the film. **Esc** and **Ctrl + Right Arrow** skip it at once. **M** turns
+  its sound off, too.
+- The film can never stop the story. When it is missing, broken, not ready after 3 seconds or stands still for 3
+  seconds, the four old text cards tell the beginning.
+- `features.film` in `tuning.json` switches it off, and `sound.film` is its volume.
+
 ### Music and sounds
 
 `StoryMusic` plays one loop for each chapter and fades between them over 4 seconds at the same place in the music. The
