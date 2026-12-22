@@ -92,8 +92,12 @@ namespace Thoth.AI.Game.Editor
         private static IEnumerator Strike(AIWorld world)
         {
             var village = world.Village;
+            yield return Press(Key.F10);
+            yield return Wait(0.5f);
+            Require(world.Experience.IsInLibrary, "Meryt is in the House of Life again");
             yield return Press(Key.F12);
             yield return Wait(1);
+            Require(!world.Experience.IsInLibrary, "F12 brings her back to the village");
             Require(village.Society.DaysLate > 0 && village.Society.Joined == 0, "F12: nobody has stopped working yet: " + village.StripText);
             Require(world.Guide.SharedLanguageText.StartsWith("Shared language: 2 of"), "hungry and many are shared: " + world.Guide.SharedLanguageText);
             Require(village.StripText.Contains("late"), "the strip says that the wages are late");

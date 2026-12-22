@@ -130,6 +130,8 @@ namespace Thoth.AI.Game
         {
             world.Pad.Close();
             world.Spreading.Cancel();
+            if (world.Experience.IsInLibrary)
+                world.Experience.Switch();
             Restart();
             foreach (string id in new[] { "meryt", "amennakht" })
             foreach (var (word, sign) in new[] { ("hungry", SeedGlyphs.Figure), ("many", SeedGlyphs.ThreeBars) })

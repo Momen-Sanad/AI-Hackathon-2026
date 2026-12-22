@@ -56,7 +56,7 @@ namespace Thoth.AI.Game
             var from = transform.position;
             float wide = shot.Lens.OrthographicSize;
             Vector2 off = transform.InverseTransformPoint(place);
-            var to = from + transform.right * off.x + transform.up * (off.y - 0.05f * size);
+            var to = from + transform.right * off.x + transform.up * off.y;
             for (float t = 0; t < 1 && gameObject.activeSelf; t += Time.deltaTime / seconds)
             {
                 float part = Mathf.SmoothStep(0, 1, t);
