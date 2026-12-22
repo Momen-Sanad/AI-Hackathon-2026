@@ -350,6 +350,25 @@ reads each one while the player watches, and shows its three likeliest answers.
   answers with `signs.json`. Without the folder, or with `papyrus.enabled` off in `tuning.json`, the story goes straight
   on to chapter 5.
 
+## The scribe and Ma'at
+
+A small language model, `qwen3.5:4b`, runs on this computer through [Ollama](https://ollama.com). It writes a record of
+the strike in at most six lines, and Ma'at checks every line before anybody reads it.
+
+- `StoryScribe` turns the story's log into the notes for the scribe. It sends only what has a day, so the lessons before
+  the strike are left out. If the presenter skipped a part of the strike, the scribe isn't asked.
+- `ScribeFallback` first writes a true record from templates. The model may then write each line more freely.
+- `MaatVerifier` is a set of rules and not a model. It turns a line into claims (who did what, to whom, on which day, how
+  many) and lets it pass only if the events of this game prove every claim. A word it doesn't know is refused, too.
+- **The page after the player's stone** shows the lines, who wrote each one, and what Ma'at refused, with her reason.
+  Nothing on it is prepared. The Arabic lines always come from the templates.
+- The model is loaded while the title is on the screen, and it writes when the strike is complete. No frame waits for it.
+  After 10 seconds, or without Ollama, the templates write everything, and the page says so.
+- Setting it up: `Tools/SETUP_LLM.md`. Switching it off: `features.scribe` in `tuning.json`.
+
+`Core/Learning` holds villagers whose choices were learned by trial and error. They came with the scribe and are **not
+used in the game**.
+
 ## Every model at a glance
 
 | Model | Formula | Its data |
@@ -362,9 +381,12 @@ reads each one while the player watches, and shows its three likeliest answers.
 | Word spreading | + 0.4 × η, 5% mutation | Meetings between villagers |
 | Village | Utilities, and Granovetter's threshold | `villagers.json`, chosen by us |
 | Trust | Beta(2, 2) for each villager | Lessons, true journal lines and the answer to the official |
+| Scribe | A language model with 4 billion parameters, on this computer | The events of this game |
+| Ma'at | Rules that need proof for every claim | The events of this game |
 | Papyrus reader | A small convolutional network, 27 signs | Hieratic signs from AKU-PAL, before the game |
 
-Only the papyrus reader was trained on a data set before the game starts, and it only reads the papyrus.
+Only the papyrus reader and the language model were trained before the game starts. The first only reads the papyrus,
+and the second only writes the record. Neither one decides anything in the village.
 
 ## What is history and what is not
 

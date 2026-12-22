@@ -201,12 +201,23 @@ namespace Thoth.AI.Game
                 + world.Guide.CountSharedWords() + "\n"
                 + $"answer: {story.Official?.Chosen}, trust: {(story.Trust == null ? "" : string.Join(", ", story.Trust.Villagers.Select(id => $"{id} {100 * story.Trust.Trust(id):0}%")))}\n"
                 + string.Concat(story.Stone.Mirror.Select(row => $"  {row.Yours.English} | {row.Real?.English} ({row.Truth})\n"))
+                + Scribe(story)
                 + $"sound {(world.Sound.IsMuted ? "off" : "on")}, loops: {string.Join(", ", world.Sound.Loops)}\n"
                 + "effects: " + string.Join(", ", world.Sound.Played.GroupBy(cue => cue).Select(same => $"{same.Key} {same.Count()}")) + "\n";
             QualitySettings.vSyncCount = sync;
             Application.targetFrameRate = -1;
             File.WriteAllText(Path.Combine(folder, "result.txt"), report + (errors == "" ? "No errors.\n" : errors));
             Application.Quit();
+        }
+
+        private static string Scribe(StoryMode story)
+        {
+            if (story.Stone.Written is not { } written)
+                return "no page of the scribe\n";
+            return $"scribe: the model {(story.Scribe.HasModel == true ? $"was ready after {story.Scribe.WarmSeconds:0.0} s" : "did not answer")}; "
+                + $"{written.Seconds:0.00} s, {written.Accepted} lines by the model, {written.Lines.Count(line => line.RejectedEnglish != null)} refused; {written.Problem ?? "no problem"}\n"
+                + string.Concat(written.Lines.Select(line => $"  {line.EnglishBy}: {line.English}" + (line.Rejected == null ? "\n"
+                    : $"\n     refused: {line.RejectedEnglish} ({line.Rejected})\n")));
         }
 
         private IEnumerator MeetOfficial(OfficialScreen screen)
