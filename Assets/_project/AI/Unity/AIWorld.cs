@@ -51,6 +51,8 @@ namespace Thoth.AI.Game
 
         public Tuning Tuning { get; private set; }
         public IReadOnlyList<Concept> Concepts { get; private set; }
+        /// <summary>The parts of the village where villagers learn different habits.</summary>
+        public IReadOnlyList<Place> Places { get; private set; }
         public PDollarRecognizer Recognizer { get; private set; }
         public SpeakPad Pad { get; private set; }
         public Camera View => viewCamera;
@@ -71,6 +73,7 @@ namespace Thoth.AI.Game
         internal PlayerVocabulary Vocabulary { get; private set; }
         internal GlyphPanel Scroll { get; private set; }
         internal StartGuide Guide { get; private set; }
+        internal PlaceDemo Experience { get; private set; }
 
         /// <summary>The player may be able to read more now.</summary>
         internal event System.Action KnowledgeChanged;
@@ -87,6 +90,7 @@ namespace Thoth.AI.Game
                 Player = player.transform;
             Tuning = AIData.LoadTuning();
             Concepts = AIData.LoadConcepts();
+            Places = AIData.LoadPlaces();
             profiles = AIData.LoadVillagers();
             Recognizer = new PDollarRecognizer(Tuning.Recognizer, AIData.LoadTemplates());
             Lines = new VillagerLines(AIData.LoadLines(), Tuning.Speech.Seed);
@@ -108,6 +112,7 @@ namespace Thoth.AI.Game
             Scroll = GlyphPanel.Create(this);
             Guide = StartGuide.Create(this);
             GlyphLabels.Create(this);
+            Experience = PlaceDemo.Create(this);
             ReadDictionary();
         }
 
@@ -175,7 +180,8 @@ namespace Thoth.AI.Game
             return new SceneContext(ConceptObject.All.Where(item => !item.Owner).Where(item =>
                     Vector3.Distance(item.transform.position, player) <= radius
                     || Vector3.Distance(item.transform.position, villager) <= radius)
-                .Select(item => item.ObjectId), pointedAt ? pointedAt.ObjectId : null);
+                .Select(item => item.ObjectId), pointedAt ? pointedAt.ObjectId : null,
+                Place.At(Places, villager.x, villager.z)?.Id);
         }
 
         internal void WordUnderstood(VillagerMind by, string glyphId, string conceptId,
@@ -300,6 +306,7 @@ namespace Thoth.AI.Game
             lastWord = null;
             met.Clear();
             Guide.Restart();
+            Experience.Restart();
             Recognizer = new PDollarRecognizer(Tuning.Recognizer, AIData.LoadTemplates());
             foreach (var mind in minds)
             {

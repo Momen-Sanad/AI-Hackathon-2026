@@ -16,6 +16,7 @@ namespace Thoth.AI.Game
         private const float Bottom = 0.16f;
         private const float Top = 0.86f;
         private const float BodyHeight = 1.8f;
+        private const float FarAway = 16;
 
         private CinemachineCamera shot;
 
@@ -33,8 +34,10 @@ namespace Thoth.AI.Game
         /// <param name="left">Where the free part of the screen begins, from 0 to 1.</param>
         public void Frame(Camera view, Vector3 villager, float left)
         {
-            // One thing for each meaning is enough: a scroll in the library does not have to be in the picture.
-            var places = AIWorld.Instance.NearestThings(villager).SelectMany(thing => new[] { thing.transform.position, thing.MarkerPosition })
+            // One thing for each meaning is enough: a scroll in the library does not have to be in the picture. In the
+            // library, on the other hand, the market is too far away to click.
+            var places = AIWorld.Instance.NearestThings(villager)
+                .Where(thing => Vector3.Distance(thing.transform.position, villager) < FarAway).SelectMany(thing => new[] { thing.transform.position, thing.MarkerPosition })
                 .Append(villager).Append(villager + Vector3.up * BodyHeight);
             FramePlaces(view, places, left);
         }

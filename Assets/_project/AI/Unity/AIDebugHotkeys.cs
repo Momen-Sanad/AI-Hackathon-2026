@@ -10,6 +10,7 @@ namespace Thoth.AI.Game
     /// The demo and debug keys. AITest has one of these. F1: show or hide minds. F2: forget everything. F3: print the
     /// lexicons. F4: export the learning curve. F5: spread the last word. F6: show or hide what villagers think
     /// the player knows. F7 belongs to <see cref="RecognizerBench"/>.
+    /// F10: a pre-trained Meryt in the House of Life, and back at the well.
     /// </summary>
     public sealed class AIDebugHotkeys : MonoBehaviour
     {
@@ -29,6 +30,8 @@ namespace Thoth.AI.Game
                 ExportLearningCurve();
             if (keys.f5Key.wasPressedThisFrame && world.SpreadLastWord() is { } problem)
                 Debug.Log("[Thoth AI] " + problem);
+            if (keys.f10Key.wasPressedThisFrame)
+                world.Experience.Switch();
             if (keys.f6Key.wasPressedThisFrame)
                 world.ShowPlayerModels = !world.ShowPlayerModels;
         }

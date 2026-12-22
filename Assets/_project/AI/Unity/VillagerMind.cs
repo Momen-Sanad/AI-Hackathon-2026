@@ -32,7 +32,11 @@ namespace Thoth.AI.Game
 
         public VillagerBrain Brain { get; private set; }
         /// <summary>Where the villager stands when nobody needs them.</summary>
-        internal Vector3 Home => home;
+        internal Vector3 Home
+        {
+            get => home;
+            set => home = value;
+        }
         /// <summary>The other direction: this villager teaching the player.</summary>
         public Teacher Teacher { get; private set; }
         internal VillagerArms Arms => body.Arms;

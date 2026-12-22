@@ -112,6 +112,14 @@ namespace Thoth.AI.Game
             apron = leftLeg.parent.Find("Apron");
         }
 
+        /// <summary>Puts the villager somewhere else at once.</summary>
+        internal void Warp(Vector3 place)
+        {
+            goal = null;
+            speed = 0;
+            agent.Warp(place);
+        }
+
         /// <summary>Starts walking until the place is a given distance away.</summary>
         internal void WalkTo(Vector3 place, float stopDistance)
         {

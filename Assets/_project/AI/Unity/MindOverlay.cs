@@ -17,6 +17,7 @@ namespace Thoth.AI.Game
         private const float RowHeight = 40;
         private const float HeaderHeight = 48;
         private const float CardWidth = 170;
+        private const float ReasonHeight = 34;
 
         private static readonly List<MindOverlay> All = new();
 
@@ -33,6 +34,7 @@ namespace Thoth.AI.Game
         private float side = 1;
         private Canvas canvas;
         private TMP_Text title;
+        private TMP_Text reason;
         private GameObject card;
         private HieroglyphRenderer hieroglyph;
         private TMP_Text cardText;
@@ -50,6 +52,8 @@ namespace Thoth.AI.Game
         private float MindHeight => IsVisible ? ((RectTransform)canvas.transform).sizeDelta.y * MetresPerPixel : 0;
         public bool IsVisible => canvas.gameObject.activeSelf;
         public string Title => title.text;
+        /// <summary>Why the place helped a meaning, or an empty text.</summary>
+        public string Reason => reason.gameObject.activeSelf ? reason.text : "";
 
         /// <param name="height">How far above the villager's position the panel's lower edge floats, in metres.</param>
         public static MindOverlay Create(AIWorld world, VillagerBrain brain, Teacher teacher, Transform villager,
@@ -87,6 +91,13 @@ namespace Thoth.AI.Game
             title.fontSizeMin = 14;
             title.fontSizeMax = 25;
 
+            reason = UIKit.Text(FromTop(UIKit.Box("Reason", canvas.transform, 14, -HeaderHeight - ReasonHeight + 4, Width - 28,
+                ReasonHeight - 6)), 19, UIKit.Gold, TextAlignmentOptions.MidlineLeft);
+            reason.font = UIKit.Letters;
+            reason.enableAutoSizing = true;
+            reason.fontSizeMin = 11;
+            reason.fontSizeMax = 19;
+
             for (int i = 0; i < count; i++)
                 rows.Add(new BeliefRow(canvas.transform, 8 + (count - 1 - i) * RowHeight, Width - 28, RowHeight - 8));
 
@@ -122,7 +133,13 @@ namespace Thoth.AI.Game
             foreach (var value in shown)
                 from[value.Key] = value.Value;
             changedAt = Time.time;
-            ((RectTransform)canvas.transform).sizeDelta = new Vector2(Width, HasBars ? tall : HeaderHeight);
+            bool hasReason = HasBars && now.Place != null && now.PlaceBoost > 1.05;
+            reason.gameObject.SetActive(hasReason);
+            if (hasReason)
+                reason.text = $"Place: {world.Places.First(place => place.Id == now.Place).English} \u2192 "
+                    + $"{world.Concept(now.Beliefs[0].Concept).English} \u2191" + (world.Experience.IsPretrained(brain) ? "  (pre-trained)" : "");
+            ((RectTransform)canvas.transform).sizeDelta = new Vector2(Width,
+                HasBars ? tall + (hasReason ? ReasonHeight : 0) : HeaderHeight);
 
             string mood = now.State switch
             {
