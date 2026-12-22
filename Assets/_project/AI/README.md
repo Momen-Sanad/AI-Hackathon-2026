@@ -294,7 +294,8 @@ ones above into seven chapters, from the arrival in Deir el-Medina to a stone th
   the first villager stops 4 days after the wages stop, and all five have stopped on day 7.
 - **The two meters** read the simulation and never change it. Granary is the average grain as a share of a full store.
   Ma'at falls with the days the wages are late, with hunger and with the villagers on strike.
-- All texts are in `story.json`, in English and Arabic.
+- All texts are in `story.json`, in English and Arabic. A `team.txt` beside the built game replaces the team's name on
+  the last page: the first line in English, the second in Arabic.
 
 In the story, F1, F3, F4, F6 and F9 work as below. **Ctrl + Right Arrow** goes to the next chapter, for a presentation.
 The other keys belong to free play. **Controls > Back to the title** leaves either one.
