@@ -112,11 +112,9 @@ namespace Thoth.AI.Game
                 Scribe = new ScribeDesk();
                 Scribe.WarmUp();
             }
-            Screen.SourcesAsked += ShowSources;
             Stone.SourcesAsked += ShowSources;
             Screen.Begun += Begin;
             Screen.FreePlay += PlayFreely;
-            Screen.DayAsked += () => { if (!isPassing) passing = StartCoroutine(PassDays()); };
             Screen.Chosen += Record;
             Stone.Again += () => Open(Opening.Story);
             world.Village.Society.Changed += Restless;
@@ -139,7 +137,14 @@ namespace Thoth.AI.Game
 
         internal void Begin() => hasBegun = true;
 
-        private void ShowSources()
+        /// <summary>The button of chapter 6.</summary>
+        internal void LetDayPass()
+        {
+            if (Now == Chapter.WeAreHungry && !isPassing && days is { IsOver: false })
+                passing = StartCoroutine(PassDays());
+        }
+
+        internal void ShowSources()
         {
             Sources.Show();
             seenSources = Sources.Opened.Count;
@@ -340,7 +345,7 @@ namespace Thoth.AI.Game
                 Chapter.WeAreHungry => 4,
                 _ => 0.6f
             };
-            Screen.ShowDayButton(false, false);
+            world.Bar.ShowDay(false, false);
             for (float end = Time.time + seconds; Time.time < end && !skip;)
                 yield return null;
             // The scene between the two villagers ends by itself. An open question may be answered first.
@@ -404,8 +409,8 @@ namespace Thoth.AI.Game
             Screen.ShowGoal(reading ? null : text.Goals[goalKey], stuck ? text.Hints[goalKey] : null, world.Pad.IsOpen, strip);
             Screen.ShowWork(!reading && !world.Pad.IsOpen);
             Screen.ShowJournal(Log, chapter > Chapter.Arrival);
-            Screen.ShowSources(Sources.Opened.Count, Sources.Count, Sources.Opened.Count <= seenSources);
-            Screen.ShowDayButton(chapter == Chapter.WeAreHungry && !days.IsOver, !isPassing);
+            world.Bar.ShowSources(Sources.Opened.Count, Sources.Count, Sources.Opened.Count <= seenSources);
+            world.Bar.ShowDay(chapter == Chapter.WeAreHungry && !days.IsOver, !isPassing);
         }
 
         private void FollowLesson(bool withAmennakht)

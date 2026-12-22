@@ -19,9 +19,7 @@ namespace Thoth.AI.Game.Editor
             string who = villager.Brain.Profile.Name;
             var blue = villager.Overlay.Player;
             Require(!blue.IsVisible, "the blue panel is hidden at first");
-            var modelButton = world.Guide.GetComponentsInChildren<Button>().FirstOrDefault(button => button.name == "Player knowledge");
-            if (modelButton) yield return Tap(Centre(modelButton));
-            else yield return Press(Key.F6);
+            yield return Press(Key.F6);
             yield return Wait(0.6f);
             Require(blue.IsVisible && blue.Title == $"What {who} thinks you know", $"Player knowledge control shows \"{blue.Title}\"");
             float before = blue.Shown(word);
@@ -57,8 +55,7 @@ namespace Thoth.AI.Game.Editor
             yield return Wait(0.8f);
             Require(blue.Shown(word) > before + 0.15f, $"the blue bar for {word} grew to {blue.Shown(word):0.00}");
             yield return Capture(picture + "-correct");
-            if (modelButton) yield return Tap(Centre(modelButton));
-            else yield return Press(Key.F6);
+            yield return Press(Key.F6);
             Require(!blue.IsVisible, "Player knowledge control hides the blue panel");
         }
 

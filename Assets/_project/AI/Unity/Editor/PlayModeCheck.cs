@@ -84,6 +84,7 @@ namespace Thoth.AI.Game.Editor
                     "village" => VillageSmoke.Check(),
                     "strike" => StrikeCheck.Check(),
                     "sound" => SoundCheck.Check(),
+                    "bar" => BarCheck.Check(),
                     "story" => StoryCheck.Check(),
                     "storyend" => StoryCheck.CheckEnding(),
                     "storyfilm" => StoryCheck.CheckFilm(),
@@ -282,6 +283,12 @@ namespace Thoth.AI.Game.Editor
             yield return null;
         }
 
+        public static IEnumerator Point(Vector2 at)
+        {
+            yield return Move(at, false);
+            yield return null;
+        }
+
         /// <summary>Two clicks in quick succession, which make the player run.</summary>
         public static IEnumerator DoubleClick(Vector2 at)
         {
@@ -341,13 +348,13 @@ namespace Thoth.AI.Game.Editor
         public static bool Near(double value, double expected) => Math.Abs(value - expected) < 0.006;
 
         /// <summary>A picture of the game with its panels. Batch mode has no Game view to copy from.</summary>
-        public static IEnumerator Capture(string name)
+        public static IEnumerator Capture(string name, int width = 1600, int height = 900)
         {
             yield return null;
             if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null)
                 yield break;
             var camera = AIWorld.Instance.View;
-            var target = new RenderTexture(1600, 900, 24);
+            var target = new RenderTexture(width, height, 24);
             var overlays = UnityEngine.Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None)
                 .Where(canvas => canvas.isRootCanvas && canvas.renderMode == RenderMode.ScreenSpaceOverlay).ToList();
             camera.targetTexture = target;
@@ -358,6 +365,12 @@ namespace Thoth.AI.Game.Editor
                 canvas.planeDistance = 1 - canvas.sortingOrder * 0.01f;
             }
             Canvas.ForceUpdateCanvases();
+            if (width != 1600)
+            {
+                // The bar arranges itself for the width of the canvas at the end of a frame.
+                yield return null;
+                Canvas.ForceUpdateCanvases();
+            }
             camera.Render();
             RenderTexture.active = target;
             var image = new Texture2D(target.width, target.height, TextureFormat.RGB24, false);

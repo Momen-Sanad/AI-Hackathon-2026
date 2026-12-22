@@ -31,7 +31,7 @@ namespace Thoth.AI.Game
             demo.transform.SetParent(world.transform, false);
             demo.world = world;
             demo.canvas = UIKit.Canvas("Pre-trained note", demo.transform, 30, false);
-            var box = UIKit.Box("Note", demo.canvas.transform, 85, 134, 620, 32);
+            var box = UIKit.Box("Note", demo.canvas.transform, 85, 194, 620, 32);
             box.anchorMin = box.anchorMax = box.pivot = new Vector2(0.5f, 0);
             UIKit.Fill(box, UIKit.Night);
             demo.note = UIKit.Text(UIKit.Stretch(UIKit.Rect("Text", box)), 17, UIKit.Amber, TextAlignmentOptions.Center);

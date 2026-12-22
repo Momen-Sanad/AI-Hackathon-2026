@@ -35,10 +35,14 @@ namespace Thoth.AI.Game
 
         public Button BeginButton { get; private set; }
         public Button FreeButton { get; private set; }
-        public Button DayButton { get; private set; }
+        /// <summary>The bar at the bottom has these two.</summary>
+        public Button DayButton => AIWorld.Instance.Bar["day"].Button;
         public Button CloseQuestion { get; private set; }
         /// <summary>Opens the source cards. Null when the labels are switched off.</summary>
-        public Button SourcesButton { get; private set; }
+        public Button SourcesButton => AIWorld.Instance.Tuning.Features.TruthLabels ? AIWorld.Instance.Bar["sources"].Button : null;
+        public bool IsJournalOpen { get; private set; } = true;
+        public bool IsJournalVisible => journal.gameObject.activeInHierarchy;
+        public void ToggleJournal() => IsJournalOpen = !IsJournalOpen;
         /// <summary>The labels on the card, for the check.</summary>
         public IReadOnlyList<TruthLabel> Labels { get; private set; } = Array.Empty<TruthLabel>();
         public IReadOnlyList<Button> Choices => choices;
@@ -51,7 +55,7 @@ namespace Thoth.AI.Game
         public string Result => questionResult.English;
         public bool IsSkippedVisible => skippedText.transform.parent.gameObject.activeInHierarchy;
 
-        public event Action Begun, FreePlay, DayAsked, SourcesAsked;
+        public event Action Begun, FreePlay;
         public event Action<StoryEvent> Chosen;
 
         public static StoryScreen Create(Transform parent, StoryScript script, StoryWriter writer)
@@ -147,7 +151,7 @@ namespace Thoth.AI.Game
 
         public void ShowJournal(StoryLog log, bool on)
         {
-            journal.gameObject.SetActive(on && !question.gameObject.activeSelf);
+            journal.gameObject.SetActive(on && IsJournalOpen && !question.gameObject.activeSelf);
             if (!journal.gameObject.activeSelf)
                 return;
             // Every choice of every day would be too much. What the player recorded is always here.
@@ -162,26 +166,7 @@ namespace Thoth.AI.Game
                 entries[i].Show(i < told.Count ? writer.Short(told[i]) : i == 0 && told.Count == 0 ? script.Text("journalEmpty") : null);
         }
 
-        private TwoLanguages sourcesText;
-        private int openedSources;
-
-        /// <summary>The button turns gold when a new card has opened.</summary>
-        public void ShowSources(int opened, int all, bool isSeen)
-        {
-            if (!SourcesButton)
-                return;
-            if (opened != openedSources)
-                sourcesText.Show(new StoryText($"{script.Text("sources").English} {opened}/{all}", script.Text("sources").Arabic));
-            openedSources = opened;
-            SourcesButton.targetGraphic.color = isSeen ? UIKit.Teal : UIKit.Gold;
-        }
-
         public void ShowWork(bool on) => workCanvas.gameObject.SetActive(on);
-        public void ShowDayButton(bool on, bool ready)
-        {
-            DayButton.gameObject.SetActive(on);
-            DayButton.interactable = ready;
-        }
 
         public void Ask(JournalQuestion item)
         {
@@ -285,52 +270,40 @@ namespace Thoth.AI.Game
         {
             workCanvas = UIKit.Canvas("Story journal", transform, 32, true);
             // It lets clicks through, because the way to Meryt can lie behind it.
-            journal = UIKit.Box("Journal", workCanvas.transform, 14, 14, 450, 144);
+            const float above = BottomBar.Height + 8;
+            journal = UIKit.Box("Journal", workCanvas.transform, 14, above, 450, 144);
             UIKit.Fill(journal, UIKit.Night);
-            bool hasSources = AIWorld.Instance.Tuning.Features.TruthLabels;
-            Header(journal, 106, script.Text("journal"), hasSources ? 132 : 0);
-            if (hasSources)
-            {
-                SourcesButton = StoryUI.Button("Sources", journal, 312, 100, 130, 40, script.Text("sources"), UIKit.Teal, () => SourcesAsked?.Invoke(), 18);
-                sourcesText = SourcesButton.GetComponentInChildren<TwoLanguages>();
-            }
+            Header(journal, 106, script.Text("journal"), 178, 210);
             for (int i = 0; i < EntriesShown; i++)
                 entries.Add(TwoLanguages.Create(UIKit.Box("Entry", journal, 14, 56 - 50 * i, 424, 48), 18, UIKit.Paper,
                     TextAlignmentOptions.MidlineLeft));
 
-            DayButton = StoryUI.Button("Let a day pass", workCanvas.transform, 0, 22, 340, 74, script.Text("day"), UIKit.Teal,
-                () => DayAsked?.Invoke(), 25);
-            var place = (RectTransform)DayButton.transform;
-            place.anchorMin = place.anchorMax = new Vector2(0.5f, 0);
-            place.pivot = new Vector2(0.5f, 0);
-            place.anchoredPosition = new Vector2(20, 22);
-            DayButton.gameObject.SetActive(false);
-
-            question = UIKit.Box("Journal question", workCanvas.transform, 14, 14, 540, 398);
+            // Three lines side by side leave the village free above them, and the meters free beside them.
+            question = UIKit.Box("Journal question", workCanvas.transform, 14, BottomBar.Height + 4, 1190, 134);
             UIKit.Fill(question, UIKit.Night, true);
-            Header(question, 352, script.Text("question"));
-            CloseQuestion = UIKit.Button(UIKit.Box("Close journal", question, 498, 354, 36, 36), "X", UIKit.Ink);
+            Header(question, 94, script.Text("question"), 300, 190);
+            CloseQuestion = UIKit.Button(UIKit.Box("Close journal", question, 1146, 92, 38, 38), "X", UIKit.Ink);
             CloseQuestion.onClick.AddListener(CloseAsk);
             for (int i = 0; i < JournalQuestion.Lines; i++)
             {
                 int index = i;
-                choices.Add(StoryUI.Button("Line " + (i + 1), question, 14, 268 - 82 * i, 512, 74, null, UIKit.Teal, () => Choose(index), 20));
+                choices.Add(StoryUI.Button("Line " + (i + 1), question, 10 + 392 * i, 6, 386, 82, null, UIKit.Teal, () => Choose(index), 20));
             }
-            questionResult = TwoLanguages.Create(UIKit.Box("Result", question, 14, 10, 440, 84), 18, UIKit.Gold,
+            questionResult = TwoLanguages.Create(UIKit.Box("Result", question, 510, 88, 560, 46), 18, UIKit.Gold,
                 TextAlignmentOptions.MidlineLeft);
-            feather = StoryUI.Sign(question, 460, 14, 72, UIKit.Gold, StoryUI.Feather, 4);
+            feather = StoryUI.Sign(question, 1084, 90, 42, UIKit.Gold, StoryUI.Feather, 3);
             question.gameObject.SetActive(false);
             workCanvas.gameObject.SetActive(false);
         }
 
-        private static void Header(RectTransform box, float y, StoryText text, float room = 50)
+        private static void Header(RectTransform box, float y, StoryText text, float from, float wide)
         {
-            var title = UIKit.Text(UIKit.Box("Header", box, 14, y, 260, 36), 21, UIKit.Gold, TextAlignmentOptions.MidlineLeft);
+            var title = UIKit.Text(UIKit.Box("Header", box, 14, y, from - 20, 36), 21, UIKit.Gold, TextAlignmentOptions.MidlineLeft);
             title.text = text.English;
             title.fontStyle = FontStyles.Bold;
             if (!AIWorld.Instance.ArabicFont)
                 return;
-            var arabic = UIKit.Text(UIKit.Box("Arabic header", box, room > 50 ? 190 : 274, y, box.sizeDelta.x - (room > 50 ? 190 : 274) - Mathf.Max(50, room) - (room > 50 ? 16 : 0), 36), 19, UIKit.Gold, TextAlignmentOptions.MidlineRight);
+            var arabic = UIKit.Text(UIKit.Box("Arabic header", box, from, y, wide, 36), 19, UIKit.Gold, TextAlignmentOptions.MidlineLeft);
             arabic.font = AIWorld.Instance.ArabicFont;
             arabic.text = ArabicText.ToVisual(text.Arabic);
         }

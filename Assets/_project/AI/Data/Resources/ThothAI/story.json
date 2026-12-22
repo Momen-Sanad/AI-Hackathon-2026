@@ -273,6 +273,234 @@
     }
   ],
   "texts": {
+    "yes": {
+      "english": "Yes",
+      "arabic": "نعم"
+    },
+    "no": {
+      "english": "No",
+      "arabic": "لا"
+    },
+    "barJournal": {
+      "english": "Journal",
+      "arabic": "الدفتر"
+    },
+    "barJournalTip": {
+      "english": "Shows or hides your journal: what you saw and wrote down.",
+      "arabic": "يُظهر دفترك أو يخفيه: ما رأيته وما كتبته."
+    },
+    "barSources": {
+      "english": "Sources",
+      "arabic": "المصادر"
+    },
+    "barSourcesTip": {
+      "english": "The real museum pieces behind this story.",
+      "arabic": "القطع المتحفية الحقيقية وراء هذه القصة."
+    },
+    "barMind": {
+      "english": "AI Mind",
+      "arabic": "عقل الآلة"
+    },
+    "barMindTip": {
+      "english": "Shows what the AI models know and decide right now.",
+      "arabic": "يعرض ما تعرفه نماذج الذكاء الاصطناعي وما تقرره الآن."
+    },
+    "barDay": {
+      "english": "Let a day pass",
+      "arabic": "دع يومًا يمر"
+    },
+    "barDayTip": {
+      "english": "One more day goes by. The villagers decide for themselves what to do.",
+      "arabic": "يمر يوم آخر، ويقرر أهل القرية بأنفسهم ما يفعلون."
+    },
+    "barSound": {
+      "english": "Sound",
+      "arabic": "الصوت"
+    },
+    "barSoundTip": {
+      "english": "Switches all music and sounds off or on.",
+      "arabic": "يغلق الموسيقى والأصوات كلها أو يشغّلها."
+    },
+    "barMenu": {
+      "english": "Menu",
+      "arabic": "القائمة"
+    },
+    "barMenuTip": {
+      "english": "Goes back to the title.",
+      "arabic": "يعود إلى شاشة البداية."
+    },
+    "barMenuAsk": {
+      "english": "Leave this game and go back to the title?",
+      "arabic": "هل تترك هذه اللعبة وتعود إلى البداية؟"
+    },
+    "barNext": {
+      "english": "Next chapter",
+      "arabic": "الفصل التالي"
+    },
+    "barNextTip": {
+      "english": "For the presenter: skips the rest of this chapter.",
+      "arabic": "للمقدّم: يتخطى ما بقي من هذا الفصل."
+    },
+    "barNextAsk": {
+      "english": "Skip this chapter?",
+      "arabic": "هل تتخطى هذا الفصل؟"
+    },
+    "barShare": {
+      "english": "Share sign",
+      "arabic": "انشر العلامة"
+    },
+    "barShareTip": {
+      "english": "The villager who learned your sign teaches it to a neighbour.",
+      "arabic": "من تعلّم علامتك من أهل القرية يعلّمها لجاره."
+    },
+    "barNextDay": {
+      "english": "Next day",
+      "arabic": "اليوم التالي"
+    },
+    "barNextDayTip": {
+      "english": "One day passes in the village.",
+      "arabic": "يمر يوم واحد في القرية."
+    },
+    "barLate": {
+      "english": "Late wages",
+      "arabic": "تأخير الأجور"
+    },
+    "barLateTip": {
+      "english": "The grain rations, their wages, come late or on time.",
+      "arabic": "تتأخر حصص الحبوب، وهي أجورهم، أو تأتي في موعدها."
+    },
+    "barStrike": {
+      "english": "Strike",
+      "arabic": "الإضراب"
+    },
+    "barStrikeTip": {
+      "english": "Prepares the village on the evening before the first villager stops work.",
+      "arabic": "يجهّز القرية في الليلة التي تسبق توقف أول عامل."
+    },
+    "barPlace": {
+      "english": "Place demo",
+      "arabic": "عرض الأماكن"
+    },
+    "barPlaceTip": {
+      "english": "Takes a pre-trained Meryt to the House of Life, and back to the well.",
+      "arabic": "ينقل ميريت المدرَّبة مسبقًا إلى بيت الحياة ثم يعيدها إلى البئر."
+    },
+    "barRestart": {
+      "english": "Restart",
+      "arabic": "ابدأ من جديد"
+    },
+    "barRestartTip": {
+      "english": "Starts free play again from the beginning.",
+      "arabic": "يبدأ اللعب الحر من جديد."
+    },
+    "barMore": {
+      "english": "More",
+      "arabic": "المزيد"
+    },
+    "barMoreTip": {
+      "english": "Opens a second row with more tools.",
+      "arabic": "يفتح صفًا ثانيًا فيه أدوات أخرى."
+    },
+    "barMinds": {
+      "english": "Minds",
+      "arabic": "الأفكار"
+    },
+    "barMindsTip": {
+      "english": "Shows or hides what the villagers think, above their heads.",
+      "arabic": "يُظهر ما يفكر فيه أهل القرية فوق رؤوسهم أو يخفيه."
+    },
+    "barForget": {
+      "english": "Forget all",
+      "arabic": "انسَ الكل"
+    },
+    "barForgetTip": {
+      "english": "Every villager forgets every sign.",
+      "arabic": "ينسى أهل القرية كل العلامات."
+    },
+    "barForgetAsk": {
+      "english": "Should every villager forget everything?",
+      "arabic": "هل ينسى أهل القرية كل شيء؟"
+    },
+    "barPrint": {
+      "english": "Print",
+      "arabic": "اطبع"
+    },
+    "barPrintTip": {
+      "english": "Writes what the villagers believe into the log file.",
+      "arabic": "يكتب ما يعتقده أهل القرية في ملف السجل."
+    },
+    "barCurve": {
+      "english": "Curve",
+      "arabic": "المنحنى"
+    },
+    "barCurveTip": {
+      "english": "Simulates lessons and saves the learning curve as a file.",
+      "arabic": "يحاكي دروسًا ويحفظ منحنى التعلم في ملف."
+    },
+    "barPlayer": {
+      "english": "Player model",
+      "arabic": "ماذا تعرف"
+    },
+    "barPlayerTip": {
+      "english": "Shows or hides what the villagers think you know.",
+      "arabic": "يُظهر ما يظن أهل القرية أنك تعرفه أو يخفيه."
+    },
+    "barTime": {
+      "english": "Later",
+      "arabic": "وقت لاحق"
+    },
+    "barTimeTip": {
+      "english": "Moves the clock of the day on a little.",
+      "arabic": "يقدّم ساعة اليوم قليلًا."
+    },
+    "barLeft": {
+      "english": "Turn left",
+      "arabic": "لُف يسارًا"
+    },
+    "barLeftTip": {
+      "english": "Turns the camera. Dragging with the right mouse button does it, too.",
+      "arabic": "يدير الكاميرا. السحب بزر الفأرة الأيمن يفعل ذلك أيضًا."
+    },
+    "barRight": {
+      "english": "Turn right",
+      "arabic": "لُف يمينًا"
+    },
+    "barRightTip": {
+      "english": "Turns the camera the other way.",
+      "arabic": "يدير الكاميرا في الاتجاه الآخر."
+    },
+    "barNearer": {
+      "english": "Closer",
+      "arabic": "أقرب"
+    },
+    "barNearerTip": {
+      "english": "Brings the camera closer. The mouse wheel does it, too.",
+      "arabic": "يقرّب الكاميرا. عجلة الفأرة تفعل ذلك أيضًا."
+    },
+    "barFarther": {
+      "english": "Farther",
+      "arabic": "أبعد"
+    },
+    "barFartherTip": {
+      "english": "Moves the camera away.",
+      "arabic": "يُبعد الكاميرا."
+    },
+    "barUp": {
+      "english": "Tilt up",
+      "arabic": "ارفع النظر"
+    },
+    "barUpTip": {
+      "english": "Tilts the camera up.",
+      "arabic": "يميل الكاميرا إلى أعلى."
+    },
+    "barDown": {
+      "english": "Tilt down",
+      "arabic": "اخفض النظر"
+    },
+    "barDownTip": {
+      "english": "Tilts the camera down.",
+      "arabic": "يميل الكاميرا إلى أسفل."
+    },
     "filmSkip": {
       "english": "Click again to skip",
       "arabic": "انقر مرة أخرى للتخطي"

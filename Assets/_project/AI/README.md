@@ -298,7 +298,7 @@ ones above into seven chapters, from the arrival in Deir el-Medina to a stone th
   the last page: the first line in English, the second in Arabic.
 
 In the story, F1, F3, F4, F6 and F9 work as below. **Ctrl + Right Arrow** goes to the next chapter, for a presentation.
-The other keys belong to free play. **Controls > Back to the title** leaves either one.
+The other keys belong to free play. **Menu** in the bar leaves either one.
 
 ### The intro film
 
@@ -312,6 +312,17 @@ the last card of the arrival is shown.
   seconds, the four old text cards tell the beginning.
 - `features.film` in `tuning.json` switches it off, and `sound.film` is its volume.
 
+### The bar at the bottom
+
+Nobody has to remember a key: `BottomBar` shows every choice as a button, with a sentence when the mouse is over it.
+Keys and buttons call the same methods in `Commands`, so they cannot differ.
+
+- In the story: Journal, Sources, AI Mind, **Let a day pass** (chapter 6), Sound, Menu and Next chapter. In free play:
+  sharing a sign, the days, late wages, the strike, the place demo, and more under **More**, with the camera too.
+- What cannot be taken back asks first. Beside the drawing pad only Sound and AI Mind are left. The bar rests on the
+  title, the film, the cards, the papyrus and the stone.
+- `BarCheck.Run` clicks every button, compares it with its key, and takes pictures at three sizes.
+
 ### Music and sounds
 
 `StoryMusic` plays one loop for each chapter and fades between them over 4 seconds at the same place in the music. The
@@ -323,7 +334,7 @@ sounds are our own, made by program: see `Audio/README.md`.
 
 - Every card and page that says something about history has one of the three labels. They are explained on the card about
   the village.
-- **Sources**, in the journal, opens four cards about real objects. Each opens when the story reaches it. All the texts
+- **Sources**, in the bar, opens four cards about real objects. Each opens when the story reaches it. All the texts
   and collection numbers are in `sources` in `story.json`.
 - **The History Mirror** comes after the player's stone. The left side is counted from the log of this game and the right
   side is what is known about the real strike. A step that a presenter skipped says so.
@@ -453,7 +464,7 @@ she helps. **Next word** goes on, and **Draw** goes back to teaching her.
 
 | Key | Action |
 |---|---|
-| F1 | Show or hide what villagers are thinking. |
+| F1 | Show or hide what villagers are thinking. Every key from here to F12 has a button in the bar. |
 | F2 | Make every villager forget everything. |
 | F3 | Print every villager's lexicon, P(meaning \| sign), to the console, what they think you know, and how often their help worked. |
 | F4 | Simulate 16 games and write `learning_curve.csv`, in `Logs/` in the Editor. It takes a moment. |

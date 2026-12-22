@@ -79,6 +79,8 @@ namespace Thoth.AI.Game
         /// <summary>The game from beginning to end, with its title.</summary>
         internal StoryMode Story { get; private set; }
         internal StoryMusic Sound { get; private set; }
+        /// <summary>Every choice, along the bottom of the screen.</summary>
+        internal BottomBar Bar { get; private set; }
         private StoryScript storyTexts;
         internal StoryScript StoryTexts => storyTexts ??= AIData.LoadStory();
         /// <summary>F9: everything the models know right now.</summary>
@@ -128,6 +130,7 @@ namespace Thoth.AI.Game
             Dashboard = MindDashboard.Create(this);
             Story = StoryMode.Create(this);
             Sound = StoryMusic.Create(this);
+            Bar = BottomBar.Create(this);
             ReadDictionary();
         }
 

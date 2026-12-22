@@ -55,7 +55,7 @@ namespace Thoth.AI.Game.Editor
             yield return LanguageCheck.WaterCarrier(world, player, known, "12-after");
             yield return LanguageCheck.Library(world, player, known);
             LanguageCheck.RequireClean();
-            var restart = world.Guide.GetComponentsInChildren<Button>().Single(button => button.name == "Restart");
+            var restart = world.Bar["restart"].Button;
             yield return Tap(Centre(restart));
             yield return Until(() => AIWorld.Instance && AIWorld.Instance != world && AIWorld.Instance.Guide.ShowsVillager,
                 15, "Restart reloads the village and restores the opening guide");
@@ -158,11 +158,10 @@ namespace Thoth.AI.Game.Editor
             Require(GameObject.Find("New dictionary entry"), "new dictionary discovery arrives with its notification");
             Require(!GameObject.Find("Water quest marker"), "completed opening quest hides the exclamation mark");
             Require(Near(meryt.Overlay.Shown("water"), 0.686), "the water bar grew from 9% to 69%, with a little help from the place");
-            var minds = world.Guide.GetComponentsInChildren<Button>().Single(button => button.name == "Mind view");
-            yield return Tap(Centre(minds));
-            Require(!world.ShowMinds && !meryt.Overlay.IsVisible, "the visible Mind view button hides the mind overlay");
-            yield return Tap(Centre(minds));
-            Require(world.ShowMinds && meryt.Overlay.IsVisible, "the Mind view button restores the actual confidence bars");
+            yield return Press(Key.F1);
+            Require(!world.ShowMinds && !meryt.Overlay.IsVisible, "F1 hides the mind overlay");
+            yield return Press(Key.F1);
+            Require(world.ShowMinds && meryt.Overlay.IsVisible, "F1 again restores the actual confidence bars");
             RequireLine(meryt, SpeechEvent.Understood, "water");
             yield return Capture("4-understood");
             Require(File.ReadAllText(DictionaryPath).Contains("\"translation\":\"water\""), "the word is in the dictionary file");
@@ -229,10 +228,12 @@ namespace Thoth.AI.Game.Editor
             var home = meryt.Home;
 
             var walk = new MotionWatch(meryt);
-            var share = world.Guide.GetComponentsInChildren<Button>().Single(button => button.name == "Share glyph");
-            Require(share.interactable, "the real lesson enables the visible Share glyph button");
-            yield return Tap(Centre(share));
-            Require(world.Spreading.IsRunning && !world.Pad.IsOpen, "Share glyph closes the pad and sends Meryt off");
+            Require(world.CanShareWord, "the real lesson enables the visible Share glyph button");
+            if (world.Pad.IsOpen)
+                yield return Press(Key.F5);
+            else
+                yield return Tap(Centre(world.Bar["share"].Button));
+            Require(world.Spreading.IsRunning && !world.Pad.IsOpen, "Share sign closes the pad and sends Meryt off");
             for (float end = Time.time + 2; Time.time < end;)
             {
                 walk.Look();
@@ -350,13 +351,13 @@ namespace Thoth.AI.Game.Editor
             var clock = Object.FindFirstObjectByType<DayTimeHudController>();
             var meters = Object.FindFirstObjectByType<ResourceMetersController>();
             float time = clock.NormalizedDayProgress;
-            Button GuideButton(string name) => AIWorld.Instance.Guide.GetComponentsInChildren<Button>().Single(button => button.name == name);
-            yield return Tap(Centre(GuideButton("Controls")));
-            yield return Tap(Centre(GuideButton("Advance time")));
-            Require(clock.NormalizedDayProgress > time, "touch Advance time moves the day on");
-            yield return Tap(Centre(GuideButton("Next day")));
+            var bar = AIWorld.Instance.Bar;
+            yield return Tap(Centre(bar["more"].Button));
+            yield return Tap(Centre(bar["time"].Button));
+            Require(clock.NormalizedDayProgress > time, "touch Later moves the day on");
+            yield return Tap(Centre(bar["nextDay"].Button));
             Require(clock.CurrentDay == 2, "touch Next day starts the next day");
-            yield return Tap(Centre(GuideButton("Close controls")));
+            yield return Tap(Centre(bar["more"].Button));
             float maat = meters.Maat;
             meters.ModifyMaat(-5);
             Require(Mathf.Approximately(meters.Maat, maat - 5), "the Ma'at meter moves");

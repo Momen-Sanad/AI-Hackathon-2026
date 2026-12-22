@@ -43,8 +43,24 @@ namespace Thoth.AI.Game
             return part;
         }
 
+        public void Tint(Color color) => english.color = arabic.color = color;
+
+        /// <summary>Another width for the same text.</summary>
+        public void Widen(float wide)
+        {
+            if (Mathf.Abs(wide - width) < 0.5f)
+                return;
+            width = wide;
+            foreach (var part in new[] { english, arabic })
+                part.rectTransform.sizeDelta = new Vector2(wide, part.rectTransform.sizeDelta.y);
+            Show(last);
+        }
+
+        private StoryText last;
+
         public void Show(StoryText text, Color? color = null)
         {
+            last = text;
             english.text = text?.English ?? "";
             // Without the Arabic font every letter would be an empty box.
             arabic.text = text == null || !AIWorld.Instance.ArabicFont ? "" : Shape(text.Arabic);

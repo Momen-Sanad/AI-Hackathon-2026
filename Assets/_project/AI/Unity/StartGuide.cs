@@ -1,14 +1,13 @@
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
-using UnityEngine.SceneManagement;
 using System.Collections;
 using System.Linq;
 
 namespace Thoth.AI.Game
 {
     /// <summary>
-    /// Guides the first genuine lesson and transmission, and exposes the existing demonstration controls.
+    /// Guides the first genuine lesson and transmission, and says what to do next.
     /// </summary>
     internal sealed class StartGuide : MonoBehaviour
     {
@@ -28,11 +27,8 @@ namespace Thoth.AI.Game
         private Glow selection;
         private TMP_Text objective;
         private HieroglyphRenderer hint;
-        private Button share;
-        private Button minds;
-        private Button playerModel;
         private Canvas hud;
-        private RectTransform options;
+        private RectTransform box;
         private Canvas quest;
         private Canvas counter;
         private TMP_Text sharedWords;
@@ -54,9 +50,6 @@ namespace Thoth.AI.Game
 
         /// <summary>For the Play mode check.</summary>
         internal string SharedLanguageText => sharedWords.text;
-        private TMPro.TMP_Text shareStatus;
-        private EgyptianVillage.VillageCameraControls cameraControls;
-        private DayTimeHudController clock;
 
         internal bool ShowsVillager => person != null && person.Strength > 0;
         internal bool ShowsThing => thing != null && thing.Strength > 0;
@@ -109,51 +102,21 @@ namespace Thoth.AI.Game
 
         private void BuildHud()
         {
-            hud = UIKit.Canvas("Demo controls", transform, 30, true);
-            var box = UIKit.Box("Controls", hud.transform, 14, 14, 620, 114);
-            UIKit.Fill(box, UIKit.Night, true);
-            objective = UIKit.Text(UIKit.Box("Objective", box, 14, 55, 592, 48), 21, UIKit.Paper,
-                TextAlignmentOptions.Center);
+            hud = UIKit.Canvas("Next step", transform, 30, false);
+            box = UIKit.Box("Step", hud.transform, 14, 14, 620, 50);
+            UIKit.Fill(box, UIKit.Night);
+            objective = UIKit.Text(UIKit.Box("Objective", box, 14, 1, 592, 48), 21, UIKit.Paper, TextAlignmentOptions.Center);
             objective.enableAutoSizing = true;
             objective.fontSizeMin = 15;
             objective.fontSizeMax = 21;
-            hint = UIKit.Box("Water glyph example", box, 16, 60, 80, 40).gameObject.AddComponent<HieroglyphRenderer>();
+            hint = UIKit.Box("Water glyph example", box, 12, 5, 80, 40).gameObject.AddComponent<HieroglyphRenderer>();
             hint.color = UIKit.Gold;
             hint.raycastTarget = false;
             hint.Show(AIData.LoadTemplates().First(template => template.Id == SeedGlyphs.Wave).Drawings[0], 4);
-            minds = ActionButton(box, 12, 104, "Mind view", () => world.ShowMinds = !world.ShowMinds);
-            playerModel = ActionButton(box, 124, 130, "Player knowledge", () => world.ShowPlayerModels = !world.ShowPlayerModels);
-            share = ActionButton(box, 262, 124, "Share glyph", () => spreadProblem = hasTaught && !completed
-                ? world.Spreading.Begin(villager, "water") : world.SpreadLastWord());
-            ActionButton(box, 394, 100, "Restart", () => SceneManager.LoadScene(SceneManager.GetActiveScene().name));
-            ActionButton(box, 502, 106, "Controls", () => options.gameObject.SetActive(!options.gameObject.activeSelf));
-            cameraControls = FindFirstObjectByType<EgyptianVillage.VillageCameraControls>();
-            clock = FindFirstObjectByType<DayTimeHudController>();
-            options = UIKit.Box("Touch controls", box, 0, 122, 620, 256);
-            UIKit.Fill(options, UIKit.Night, true);
-            var first = UIKit.Box("Camera controls", options, 0, 90, 620, 56);
-            var second = UIKit.Box("Demo time controls", options, 0, 44, 620, 56);
-            var third = UIKit.Box("Village controls", options, 0, 144, 620, 56);
-            ActionButton(first, 12, 96, "Rotate L", () => cameraControls?.RotateBy(-18));
-            ActionButton(first, 116, 96, "Rotate R", () => cameraControls?.RotateBy(18));
-            ActionButton(first, 220, 88, "Tilt +", () => cameraControls?.TiltBy(8));
-            ActionButton(first, 316, 88, "Tilt -", () => cameraControls?.TiltBy(-8));
-            ActionButton(first, 412, 94, "Zoom +", () => cameraControls?.ZoomBy(1));
-            ActionButton(first, 514, 94, "Zoom -", () => cameraControls?.ZoomBy(-1));
-            ActionButton(second, 12, 130, "Advance time", () => clock?.AdvanceTime(0.1f));
-            ActionButton(second, 150, 130, "Next day", () => world.Village.NextDay());
-            ActionButton(third, 12, 160, "Rations on time / late", () => world.Village.RationsLate = !world.Village.RationsLate);
-            ActionButton(third, 180, 136, "Before the strike", () => world.Village.PrepareStrike());
-            ActionButton(third, 324, 156, "House of Life / well", () => world.Experience.Switch());
-            ActionButton(third, 488, 120, "AI Mind", () => world.Dashboard.Toggle());
-            ActionButton(second, 288, 156, "Reset learning", () => world.ForgetEverything());
-            ActionButton(second, 452, 156, "Close controls", () => options.gameObject.SetActive(false));
-            ActionButton(UIKit.Box("Story controls", options, 0, 198, 620, 56), 12, 160, "Back to the title",
-                () => StoryMode.Open(StoryMode.Opening.Title));
-            shareStatus = UIKit.Text(UIKit.Box("Control help", options, 12, 4, 596, 33), 15, UIKit.Paper, TextAlignmentOptions.Center);
-            shareStatus.text = "Tap the village to walk. Double-tap to run.";
-            options.gameObject.SetActive(false);
         }
+
+        /// <summary>Sends the villager off who can pass a word on. The first time that is Meryt with the word for water. Returns a reason when it is not possible.</summary>
+        internal string Share() => spreadProblem = hasTaught && !completed ? world.Spreading.Begin(villager, "water") : world.SpreadLastWord();
 
         private void BuildCounter()
         {
@@ -178,43 +141,26 @@ namespace Thoth.AI.Game
 
         internal string CountSharedWords() => $"Shared language: {world.SharedWords().Count} of {world.Concepts.Count} words";
 
-        private static Button ActionButton(RectTransform box, float x, float width, string label, System.Action action)
-        {
-            var button = UIKit.Button(UIKit.Box(label, box, x, 6, width, 46), label, UIKit.Teal);
-            var caption = button.GetComponentInChildren<TMP_Text>();
-            caption.enableAutoSizing = true;
-            caption.fontSizeMin = 12;
-            caption.fontSizeMax = 16;
-            caption.rectTransform.offsetMin = new Vector2(5, 2);
-            caption.rectTransform.offsetMax = new Vector2(-5, -2);
-            button.onClick.AddListener(() => { AIWorld.Instance.PlayClick(); action(); });
-            return button;
-        }
-
         private void UpdateHud()
         {
             hud.gameObject.SetActive(!IsReading && !world.Story.IsRunning && !world.Story.CoversGame);
             if (!hud.gameObject.activeSelf)
                 return;
-            var box = (RectTransform)objective.rectTransform.parent;
             bool speaking = world.Pad.IsOpen;
             box.anchorMin = box.anchorMax = new Vector2(speaking ? 0.5f : 0, 0);
             box.pivot = new Vector2(speaking ? 0.5f : 0, 0);
-            box.anchoredPosition = new Vector2(speaking ? 85 : 14, 14);
+            box.anchoredPosition = new Vector2(speaking ? 85 : 14, world.Bar.Top + 8);
             objective.text = world.Spreading.IsRunning ? "Watch the teacher share a glyph with a neighbour."
-                : world.Village.Society.DaysLate > 0 ? "The grain rations, their wages, are late. F11 is the next day, F9 shows why they act."
+                : world.Village.Society.DaysLate > 0 ? "The grain rations, their wages, are late. Next day (F11) goes on, AI Mind (F9) shows why."
                 : completed ? "Water has spread! Now visit Amennakht: point at the well, then Teach me."
                 : hasTaught && !canShare ? "Meryt has an idea now. Draw the same sign once more, so that she is sure."
-                : hasTaught ? spreadProblem ?? "Water understood! Select Share glyph to watch it spread."
+                : hasTaught ? spreadProblem ?? "Water understood! Select Share sign to watch it spread."
                 : world.Pad.Villager == villager ? "Point at the well, draw the water wave and confirm Meryt's guess."
                 : hasSpoken ? "Return to Meryt to continue the water lesson."
                 : "Walk to Meryt by the glowing well and select her name.";
             objective.color = completed ? UIKit.Gold : UIKit.Paper;
             hint.gameObject.SetActive(world.Pad.Villager == villager && !hasTaught);
-            objective.rectTransform.offsetMin = new Vector2(hint.gameObject.activeSelf ? 100 : 14, 55);
-            minds.GetComponentInChildren<TMP_Text>().text = world.ShowMinds ? "Minds: On" : "Minds: Off";
-            playerModel.GetComponentInChildren<TMP_Text>().text = world.ShowPlayerModels ? "Player mind: On" : "Player mind: Off";
-            share.interactable = world.CanShareWord && !world.Spreading.IsRunning;
+            objective.rectTransform.offsetMin = new Vector2(hint.gameObject.activeSelf ? 100 : 14, 1);
             if (spreadProblem != null && !world.Spreading.IsRunning)
                 objective.text = spreadProblem;
         }

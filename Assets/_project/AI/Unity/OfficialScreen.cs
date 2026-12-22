@@ -17,7 +17,7 @@ namespace Thoth.AI.Game
     {
         /// <summary>Somebody from the village who has no part in the simulation lends the official his looks.</summary>
         private const string Looks = "Caravan Guide";
-        private const float BarWidth = 260;
+        private const float BarWidth = 200;
 
         private AIWorld world;
         private StoryScript script;
@@ -82,7 +82,7 @@ namespace Thoth.AI.Game
         private IEnumerator Turned()
         {
             next = false;
-            NextButton = StoryUI.Button("Continue", page, 1290, 30, 220, 70, script.Text("next"), UIKit.Teal, () => next = true, 23);
+            NextButton = StoryUI.Button("Continue", page, 1290, BottomBar.Height + 14, 220, 70, script.Text("next"), UIKit.Teal, () => next = true, 23);
             while (!next)
                 yield return null;
             next = false;
@@ -98,29 +98,29 @@ namespace Thoth.AI.Game
         private void Question()
         {
             NewPage();
-            TwoLanguages.Create(UIKit.Box("Title", page, 560, 780, 700, 96), 40, UIKit.Gold, TextAlignmentOptions.MidlineLeft).Show(script.Text("officialTitle"));
+            TwoLanguages.Create(UIKit.Box("Title", page, 540, 786, 700, 90), 40, UIKit.Gold, TextAlignmentOptions.MidlineLeft).Show(script.Text("officialTitle"));
             TruthTag.Create(page, 1310, 815, Truth.Imagined);
             OpenPortrait();
-            TwoLanguages.Create(UIKit.Box("Question", page, 560, 640, 950, 116), 34, UIKit.Paper, TextAlignmentOptions.MidlineLeft).Show(script.Text("officialAsks"));
+            TwoLanguages.Create(UIKit.Box("Question", page, 540, 664, 970, 110), 34, UIKit.Paper, TextAlignmentOptions.MidlineLeft).Show(script.Text("officialAsks"));
             foreach (Answer answer in Enum.GetValues(typeof(Answer)))
-                choices.Add(StoryUI.Button(answer.ToString(), page, 560, 536 - 98 * (int)answer, 950, 86, script.Text("official" + answer),
+                choices.Add(StoryUI.Button(answer.ToString(), page, 90, BottomBar.Height + 206 - 96 * (int)answer, 1420, 86, script.Text("official" + answer),
                     UIKit.Teal, () => Chosen ??= answer, 26));
 
-            TwoLanguages.Create(UIKit.Box("Trust", page, 90, 262, 600, 58), 22, UIKit.Gold, TextAlignmentOptions.MidlineLeft).Show(script.Text("trustTitle"));
+            TwoLanguages.Create(UIKit.Box("Trust", page, 540, 590, 560, 56), 22, UIKit.Gold, TextAlignmentOptions.MidlineLeft).Show(script.Text("trustTitle"));
             for (int i = 0; i < Trust.Villagers.Count; i++)
             {
                 string id = Trust.Villagers[i];
-                float y = 216 - 42 * i;
-                var name = UIKit.Text(UIKit.Box("Name", page, 90, y, 170, 36), 21, UIKit.Paper, TextAlignmentOptions.MidlineLeft);
+                float y = 546 - 40 * i;
+                var name = UIKit.Text(UIKit.Box("Name", page, 540, y, 160, 36), 21, UIKit.Paper, TextAlignmentOptions.MidlineLeft);
                 name.text = world.Village.Society.Find(id).Name;
-                UIKit.Fill(UIKit.Box("Track", page, 270, y + 8, BarWidth, 20), new Color(1, 1, 1, 0.10f));
-                var bar = UIKit.Fill(UIKit.Box("Bar", page, 270, y + 8, 10, 20), UIKit.Gold);
-                bars.Add((id, bar, UIKit.Text(UIKit.Box("Percent", page, 544, y, 260, 36), 21, UIKit.Paper, TextAlignmentOptions.MidlineLeft)));
+                UIKit.Fill(UIKit.Box("Track", page, 706, y + 8, BarWidth, 20), new Color(1, 1, 1, 0.10f));
+                var bar = UIKit.Fill(UIKit.Box("Bar", page, 706, y + 8, 10, 20), UIKit.Gold);
+                bars.Add((id, bar, UIKit.Text(UIKit.Box("Percent", page, 920, y, 200, 36), 19, UIKit.Paper, TextAlignmentOptions.MidlineLeft)));
             }
             ShowTrust(Trust.Trust);
 
-            TruthTag.Create(page, 860, 272, Truth.Attested);
-            TwoLanguages.Create(UIKit.Box("Real", page, 860, 120, 650, 146), 22, UIKit.Paper, TextAlignmentOptions.TopLeft).Show(script.Text("officialReal"));
+            TruthTag.Create(page, 1150, 606, Truth.Attested);
+            TwoLanguages.Create(UIKit.Box("Real", page, 1150, 382, 360, 216), 20, UIKit.Paper, TextAlignmentOptions.TopLeft).Show(script.Text("officialReal"));
         }
 
         private void ShowTrust(Func<string, double> share)
@@ -140,7 +140,7 @@ namespace Thoth.AI.Game
                 Destroy(button.gameObject);
             choices.Clear();
             world.Sound.Cue(answer == Answer.Truth ? "truth_feather" : answer == Answer.Lie ? "empty_bowl" : "not_understood");
-            TwoLanguages.Create(UIKit.Box("Outcome", page, 560, 370, 950, 230), 34, UIKit.Gold, TextAlignmentOptions.MidlineLeft)
+            TwoLanguages.Create(UIKit.Box("Outcome", page, 90, BottomBar.Height + 60, 1160, 220), 34, UIKit.Gold, TextAlignmentOptions.MidlineLeft)
                 .Show(script.Text("outcome" + answer));
             for (float t = 0; t < 1; t += Time.unscaledDeltaTime / 1.2f)
             {
@@ -171,12 +171,12 @@ namespace Thoth.AI.Game
         // His face, seen by a camera of its own.
         private void OpenPortrait()
         {
-            var frame = UIKit.Box("Portrait", page, 90, 340, 420, 520);
+            var frame = UIKit.Box("Portrait", page, 90, 380, 420, 500);
             UIKit.Fill(frame, UIKit.Gold);
             var person = FindObjectsByType<GlyphSpeechVillager>(FindObjectsSortMode.None).FirstOrDefault(item => item.DisplayName == Looks);
             if (!person)
                 return;
-            picture = new RenderTexture(820, 1020, 24) { antiAliasing = 4 };
+            picture = new RenderTexture(820, 980, 24) { antiAliasing = 4 };
             portrait = new GameObject("Portrait camera").AddComponent<Camera>();
             portrait.transform.SetParent(transform, false);
             // The marker for talking to him is a child of the figure.
@@ -193,7 +193,7 @@ namespace Thoth.AI.Game
             portrait.clearFlags = CameraClearFlags.SolidColor;
             portrait.backgroundColor = new Color(0.36f, 0.25f, 0.16f);
             portrait.targetTexture = picture;
-            var image = UIKit.Box("Picture", frame, 5, 5, 410, 510).gameObject.AddComponent<RawImage>();
+            var image = UIKit.Box("Picture", frame, 5, 5, 410, 490).gameObject.AddComponent<RawImage>();
             image.texture = picture;
             image.raycastTarget = false;
         }

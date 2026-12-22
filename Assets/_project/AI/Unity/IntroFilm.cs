@@ -20,7 +20,7 @@ namespace Thoth.AI.Game
 
         internal static Trial Try;
         internal const string NoFilm = "file:///nowhere/no_film.mp4";
-        /// <summary>True once the player has seen the film or has skipped it, also after Play again.</summary>
+        /// <summary>True once the player has seen the film or has skipped it, also after Play again. A new title starts afresh.</summary>
         internal static bool WasShown { get; private set; }
 
         /// <summary>For the checks: as if the program had just started.</summary>
@@ -52,6 +52,7 @@ namespace Thoth.AI.Game
         /// <summary>Loads the film while the title is on the screen. Null when it is switched off.</summary>
         public static IntroFilm Create(AIWorld world, Transform parent, StoryScript script)
         {
+            WasShown = false;
             if (!world.Tuning.Features.Film || Try == Trial.Off)
                 return null;
             var film = new GameObject("Intro film").AddComponent<IntroFilm>();

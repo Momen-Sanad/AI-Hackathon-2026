@@ -203,7 +203,7 @@ namespace Thoth.AI.Game.Editor
         {
             yield return Wait(2);
             Require(Story.Screen.IsTitleVisible && Story.Now == Chapter.Title, "the game opens with its title");
-            Require(!World.Guide.GetComponentsInChildren<UnityEngine.UI.Button>().Any(), "the demo buttons are hidden");
+            Require(!World.Bar.IsVisible, "the bar is hidden");
             yield return Capture("0-title");
             var at = Player.transform.position;
             yield return Click(new Vector2(1200, 400));
