@@ -300,6 +300,25 @@ ones above into seven chapters, from the arrival in Deir el-Medina to a stone th
 In the story, F1, F3, F4, F6 and F9 work as below. **Ctrl + Right Arrow** goes to the next chapter, for a presentation.
 The other keys belong to free play. **Controls > Back to the title** leaves either one.
 
+## The papyrus in the House of Life
+
+Between chapters 4 and 5, Amennakht shows a damaged papyrus with five signs that ancient scribes wrote. A neural network
+reads each one while the player watches, and shows its three likeliest answers.
+
+- At 90% or more it says the word. Below that it says "I'm not sure", and the player reads the sign, with the word from
+  the village and those read on this papyrus before. Two of the five signs are like that. One of them the network gets
+  wrong, and the player corrects it.
+- It never reads the player's drawings.
+- The network never saw the manuscripts of these signs in training. On 460 signs from manuscripts it had not seen, it
+  reads 83.7% right.
+- The signs come from different manuscripts, and we put them on one sheet that we drew. The screen says so, with the
+  manuscript and the date of each sign.
+- **The pictures are not in this repository.** Every one has its own licence at [AKU-PAL](https://aku-pal.uni-mainz.de).
+  They belong in `LocalData/AkuPal`, which git ignores, with `signs.json`, `labels.json`, `signs/` and
+  `scribe_cnn_heldout.onnx`. Run *Thoth AI > Prepare the papyrus network* once. It converts the network and compares its
+  answers with `signs.json`. Without the folder, or with `papyrus.enabled` off in `tuning.json`, the story goes straight
+  on to chapter 5.
+
 ## Every model at a glance
 
 | Model | Formula | Its data |
@@ -312,7 +331,9 @@ The other keys belong to free play. **Controls > Back to the title** leaves eith
 | Word spreading | + 0.4 × η, 5% mutation | Meetings between villagers |
 | Village | Utilities, and Granovetter's threshold | `villagers.json`, chosen by us |
 
-None of these was trained on a data set before the game starts.
+| Papyrus reader | A small convolutional network, 27 signs | Hieratic signs from AKU-PAL, before the game |
+
+Only the papyrus reader was trained on a data set before the game starts, and it only reads the papyrus.
 
 ## What is history and what is not
 
