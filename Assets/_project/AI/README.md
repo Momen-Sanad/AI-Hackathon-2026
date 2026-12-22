@@ -59,8 +59,8 @@ meaning, so the recognizer cannot give it away.
 Each villager has a `Lexicon`: a weight `N[sign, concept]` for every pairing they have experienced.
 
 ```
-P(c | g)           = (N[g,c] + 0.5) / sum over all concepts of (N[g,c'] + 0.5)
-L1(c | g, context)  is proportional to  P(c | g)^λ × prior(c | context)
+P(c | g)           = (N[g,c] + 0.25) / sum over all concepts of (N[g,c'] + 0.25)
+L1(c | g, context)  is proportional to  P(c | g)^λ × prior(c | context) × learned(c | place)
 ```
 
 The second line is the listener in `Pragmatics`. A concept gets a small boost when one of its objects is nearby, and a
@@ -70,7 +70,7 @@ bigger one when the player points at it.
 |---|---|
 | The player confirms a guess | + 1.0 × η |
 | The villager was confident, and right | + 0.6 × η as well |
-| The player rejects a guess | × 0.7, and the other concepts in view gain 0.2 × η |
+| The player rejects a guess | × 0.7, and the other concepts in view gain 0.1 × η |
 | A neighbour teaches the word | + 0.4 × η |
 | One night passes | × (1 - d). Built and tested, not used in the demo. |
 
@@ -82,8 +82,8 @@ wrong first guess would change nothing, because its weight is still zero, and th
 `VillagerBrain` runs the conversation: listen, think, guess, wait for yes or no, then understood or confused. A villager
 acts on a belief of 0.60 or more, and otherwise asks. They try two meanings before giving up.
 
-**Learning curve.** The tests play 40 simulated games with shaky drawings and write `Logs/learning_curve.csv`.
-`accuracy` is the share of the 5 concepts that Meryt then understands from the drawing alone. She reaches 98% after 30
+**Learning curve.** The tests play 16 simulated games with shaky drawings and write `Logs/learning_curve.csv`.
+`accuracy` is the share of the 13 concepts that Meryt then understands from the drawing alone. She reaches 85% after 60
 lessons.
 
 ## Phase 3: seeing a villager think
@@ -110,7 +110,8 @@ Two small additions were made to existing scripts: `DrawPadController.Strokes` (
 
 ## Phase 4: what villagers say
 
-Villagers speak Egyptian Arabic in a speech bubble, with an English subtitle. It is text only: there is no sound.
+A bubble shows the hieroglyph and the Egyptian word first. The translation stands under it as in a film, in Egyptian
+Arabic and smaller in English. It is text only: there is no sound.
 
 - **`lines_cache.json`** holds the lines, under keys such as `meryt.water.asking`. They were written in advance. **No
   language model is called**, and there is no API key or network code. Each line has the three fields that a live model
@@ -146,7 +147,7 @@ mutation          with probability 0.05, B learns a variant g' instead of g
 ```
 
 - **A does not know the word:** nothing changes. F5 then says why in the console.
-- **B learns less than from the player.** One meeting takes Amennakht from 20% to 52%. That is below 60%, so he still asks,
+- **B learns less than from the player.** One meeting takes Amennakht from 8% to 50%. That is below 60%, so he still asks,
   but he now asks the right question. Before, he stood beside the bread and would have guessed bread.
 - **A mutation** is the same drawing, turned, stretched and bent:
 
@@ -169,10 +170,10 @@ there while the villager knows a word that the player has not learned. Click a t
 | What happens | Change to `N_player[sign, concept]` |
 |---|---|
 | The player answers correctly | + 1.0 |
-| The player answers wrong | × 0.7, and the meaning they chose gains 0.2 |
+| The player answers wrong | × 0.7, and the meaning they chose gains 0.1 |
 | The player used the sign to teach this villager | + 0.6: if you drew it, you know it |
 
-A word counts as learned from 0.60. With one sign that takes three right answers, so villagers come back to a word.
+A word counts as learned from 0.45. With one sign that takes three right answers, so villagers come back to a word.
 
 **What to teach, and with which sign.** This is the speaker of the Rational Speech Acts model, in `Speaker`:
 
@@ -182,8 +183,9 @@ sign   m* = argmax over m of   ln P_player(c | m) - cost(m)
 cost   0.1 × strokes  +  0.05 × length of the lines / width of the sign
 ```
 
-- The villager must know the sign with at least 0.60. Villagers know the real hieroglyphs from the start (`literacy` in
-  `villagers.json`).
+- The villager must know the sign with at least 0.60. With 13 words that leaves teaching to Amennakht, the scribe
+  (0.80). Meryt (0.59) learns from the player.
+- Villagers know the real hieroglyphs from the start (`literacy` in `villagers.json`).
 - The candidates are the real hieroglyph and the signs that the player invented and taught this villager. So somebody who
   learned your wave may use your wave.
 - The word that the player has just got right is left out.
@@ -219,8 +221,103 @@ drawing if there is one. A word that the villager had to explain does not go in.
 - **`PlayerKnowledgePanel`** is blue, and shows one bar for every word. F6 shows and hides it.
 
 **Learning curve.** The tests play 200 simulated games with a player who guesses at first, and write
-`Logs/player_learning_curve.csv`. The player's accuracy rises from 20% to 94% in 30 lessons. How much each strategy helps
+`Logs/player_learning_curve.csv`. The player's accuracy rises from 8% to 94% in 80 lessons. How much each strategy helps
 this player is in `tuning.json` under `simulation.student`, and the villager never sees it.
+
+**Your sign beside the Egyptian one.** After a right answer the card shows the sign that the player invented next to the
+real hieroglyph. The three kinds of signs never mix: your own signs have IDs with `g_` or `p_`, hieroglyphs have
+Gardiner numbers, and hieratic handwriting is only for the scribe CNN.
+
+**Shared language.** A word counts when at least 2 villagers know it with 0.60 or more (`sharedLanguage` in
+`tuning.json`). The counter at the top shows how many of the 13 do.
+
+## Phase 7: habits of a place
+
+Every villager has a `PlaceModel`: how often each meaning was confirmed in each zone of the village.
+
+```
+P(c | place)      = (N[place,c] + 2) / sum over all concepts of (N[place,c'] + 2)
+learned(c | place) = P(c | place) × number of concepts          (1 for everything before the first lesson there)
+```
+
+- Only a meaning that the player confirms changes the counts.
+- It does not count when the player points at something: pointing is a clear message.
+- After some lessons the same unclear sign is "water" at the well and "book" in the House of Life. The mind panel then
+  says why, for example `Place: House of Life → book ↑`.
+- F10 loads such lessons. The screen then always says **PRE-TRAINED**.
+
+## Phase 8: the village and the strike
+
+`VillageSociety` runs five villagers from day to day, and `VillageLife` shows what they do. Every day each of them scores
+these actions with their own numbers and does the best one:
+
+| Action | What speaks for it, and against it |
+|---|---|
+| Work | loyalty + 0.5 × fear - need |
+| Share food | 1.6 × trust × the other's need + 0.3 × grain in the house - 0.8 × need |
+| Borrow | 0.9 × need + 0.5 × trust - 0.3 × loyalty |
+| Complain | 1.5 × grievance + 0.4 × complaints heard - 0.5 × fear |
+| Strike | 1.6 × grievance + 1.2 × share who joined + 0.3 × complaints heard - 0.35 × fear |
+
+```
+need       = 0.6 × hunger + 0.4 × (1 - grain / full store)
+grievance  = need × days late / (days late + 3)
+may strike = rations are late  and  need ≥ 0.5  and  share who joined ≥ own threshold      (Granovetter, 1978)
+```
+
+- **Nobody decides that there is a strike.** It starts with the one whose threshold is 0, and grows only when others
+  choose it too. Three of five count as a strike. After that the days pass by themselves until nobody else joins.
+- **Words carry it.** A complaint only reaches others in the word "hungry", and the news of who has stopped working needs
+  "hungry" and "many", known at 60% or more. Whoever hears a word in the evening learns it a little
+  (`Lexicon.Hear`). Without words, somebody who stopped is only noticed after 4 days. So the village strikes days later
+  if you never taught it these words.
+- With rations on time there is no strike, in 60 simulated days.
+
+## Phase 9: the AI Mind dashboard
+
+F9 opens one page with live values: your drawing and its $P scores, the table P(meaning | sign), the learned places, the
+UCB1 bandit, the certainty after each confirmed lesson, and every villager's hunger, choice and reason. A section
+without values is not shown.
+
+## Every model at a glance
+
+| Model | Formula | Its data |
+|---|---|---|
+| $P recognizer | exp(-(d / 0.12)²) | Our own example drawings, and the player's |
+| Lexicon | Dirichlet counts, Roth-Erev updates | What the player confirms and denies |
+| Listener and speaker | Rational Speech Acts | The lexicon, and what is in view |
+| Place model | Dirichlet counts for each place | Confirmed meanings only |
+| Teaching bandit | UCB1 | Whether the next answer was right |
+| Word spreading | + 0.4 × η, 5% mutation | Meetings between villagers |
+| Village | Utilities, and Granovetter's threshold | `villagers.json`, chosen by us |
+
+None of these was trained on a data set before the game starts.
+
+## What is history and what is not
+
+Every field in `villagers.json` has a tag and a source.
+
+| Tag | What |
+|---|---|
+| **Attested** | The strike in Year 29 of Ramesses III, because the grain rations, the crew's wages, were late. The words "we are hungry". Amennakht, scribe of the Tomb, who wrote it down. Tomb workers. |
+| **Attested, not checked by us** | The jobs of water carrier and gardener. They come from the project brief and the book "Who's Who around Deir el-Medina", which we could not open. Many support staff lived outside the village. |
+| **Inferred** | That Amennakht wrote well and answered to the officials. That the crew stopped working first. |
+| **Imagined** | Meryt, every invented name, every personality number, who trusts whom, and all the lines that people say. |
+
+- **The strike was about late wages.** It was not a general famine.
+- **The well is a simplification for the game.** Deir el-Medina had no natural source of water, and water had to be
+  carried there. Water jars should replace the well after the judging.
+- **The date.** The game says c. 1157 BCE. Overviews also give c. 1158 BCE for the same Year 29.
+
+Sources:
+[Turin Strike Papyrus, Museo Egizio, Cat. 1880](https://collezioni.museoegizio.it/en-GB/material/Cat_1880),
+[its highlights](https://collezionepapiri.museoegizio.it/en-GB/section/Papyrus-Collection/History-and-content/Highlights-Turin-Strike-Papyrus/),
+and for an overview [Deir el-Medina strikes](https://en.wikipedia.org/wiki/Deir_el-Medina_strikes).
+
+**Credits:** [AKU-PAL](https://aku-pal.uni-mainz.de), Academy of Sciences and Literature Mainz, is the source of the
+hieratic signs behind the scribe CNN, through
+[Casey and Sober](https://github.com/writingthroughtime/hieratic-complexity-and-sign-names). The network is not part of
+this branch, and no image of theirs is in this repository.
 
 ## Data files
 
@@ -230,8 +327,10 @@ They are in `Data/Resources/ThothAI`.
 |---|---|
 | `tuning.json` | Every number you may want to change. |
 | `glyph_templates.json` | Example drawings for each sign. |
-| `concepts.json` | The five meanings, their Arabic words and real hieroglyphs. |
-| `villagers.json` | How each villager learns, and how well they know the real hieroglyphs. |
+| `concepts.json` | The 13 meanings, their Arabic words and real hieroglyphs, and words nobody can learn yet. |
+| `places.json` | The zones for the learned places, and the lessons that F10 loads. |
+| `MarketThings.prefab` | House, door, jar, road, field and scroll. Made by *Thoth AI > Rebuild the things for the newer words*. |
+| `villagers.json` | How each villager learns and lives, and for every field whether it is Attested, Inferred or Imagined. |
 | `lines_cache.json` | What villagers say, written in advance. |
 
 ## Trying it
@@ -248,12 +347,17 @@ she helps. **Next word** goes on, and **Draw** goes back to teaching her.
 | F1 | Show or hide what villagers are thinking. |
 | F2 | Make every villager forget everything. |
 | F3 | Print every villager's lexicon, P(meaning \| sign), to the console, what they think you know, and how often their help worked. |
-| F4 | Simulate 40 games and write `learning_curve.csv`, in `Logs/` in the Editor. It takes a moment. |
+| F4 | Simulate 16 games and write `learning_curve.csv`, in `Logs/` in the Editor. It takes a moment. |
 | F5 | The villager who understood a word last teaches it to their neighbour. |
 | F6 | Show or hide what villagers think you know, in blue. |
 | Enter | Speak. |
 | Esc | Close the pad. |
 | F7 | Open or close the recognizer bench. |
+| F9 | The AI Mind dashboard: every model, live. |
+| F10 | A **pre-trained** Meryt in the House of Life, and back at the well. |
+| F11 | The next day in the village. |
+| L | Grain rations on time or late. |
+| F12 | The village just before the strike. |
 
 F1 to F6 need an `AIDebugHotkeys` component in the scene, and F7 a `RecognizerBench`. `AITest` has both.
 
@@ -269,9 +373,12 @@ On the recognizer bench:
 The same keys work in `EgyptianVillage.unity`, except F7 and F8.
 
 The **Thoth AI** menu can rebuild AITest and the villagers, add the AI to the village, or reset the recorded examples.
-`AITestSmoke.Run` and `VillageSmoke.Run` play the whole demo by themselves in batch mode and save pictures in `Logs/`. The village check
-also tries walking, the camera, fading houses, the other villagers, the dictionary and the HUD. Both measure how Meryt
-walks: her speed, whether she turns first, and whether her feet slide.
+**Build for Windows** writes to `Builds/Windows`, which is not committed.
+
+`AITestSmoke.Run`, `VillageSmoke.Run` and `StrikeCheck.Run` play the game by themselves in batch mode and save pictures
+in `Logs/`. `StrikeCheck` plays the learned places, the strike and the dashboard. The village check also tries walking,
+the camera, fading houses, the other villagers, the dictionary and the HUD. The first two measure how Meryt walks: her
+speed, whether she turns first, and whether her feet slide.
 
 ## The AI in EgyptianVillage.unity
 
@@ -281,10 +388,12 @@ village and the scene conflicts, take their version and run the menu on it.
 | What | Where in the scene |
 |---|---|
 | `AIWorld` and the debug keys | A new object, `Thoth AI`. The pad, panels and bubbles are made when the game starts. |
+| House, door, jar, road, field, scroll | Made from `MarketThings.prefab` when the game starts, so the scene did not change. |
 | Bread, empty bowl, row of jars, sun | `Thoth AI/Things to talk about`. Each has a `ConceptObject`. |
 | Water | A `ConceptObject` on the team's `Market Well`. |
 | Meryt | `Customer at the Well` |
 | Amennakht | `Spice Seller` |
+| Tomb worker, water carrier, gardener | Played by `West Lane Resident`, `Water Carrier` and `Temple Attendant` once the days pass. |
 
 - **Both villagers** are prefabs now, at the same places and with the same names as before. They have a
   `TeachableVillager` in place of `InteractableVillager`, so their old dialogue texts are gone from the scene. The other
@@ -333,9 +442,9 @@ Nothing calls these yet, and the HUD scripts are unchanged.
 
 These are planned, and none of them is in this demo:
 
-- a CNN sketch classifier trained on Quick, Draw! (Unity Inference Engine), and camera input
+- the scribe CNN for Amennakht, and camera input
 - live language model calls through a proxy server, in place of the prepared lines
 - the Thoth guide, which answers from source cards (RAG)
-- the Ma'at trust and provenance system, and the strike cascade
+- the Ma'at trust and provenance system
 - generative memory for villagers
 - a contextual bandit for teaching, which also looks at the word and the scene
