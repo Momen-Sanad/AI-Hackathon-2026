@@ -10,7 +10,7 @@ namespace Thoth.AI.Game
     /// </summary>
     internal sealed class PlayerKnowledgePanel : MonoBehaviour
     {
-        private const float RowHeight = 30;
+        private const float RowHeight = 22;
         private const float HeaderHeight = 40;
         private const float Gap = 8;
 

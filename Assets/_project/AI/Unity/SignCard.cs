@@ -59,7 +59,7 @@ namespace Thoth.AI.Game
             float half = size.x / 2;
             HieroglyphRenderer Side(string label, float x, Color color)
             {
-                var title = UIKit.Text(UIKit.Box(label, box, x, size.y - 62, half, 44), 25, color, TextAlignmentOptions.Center);
+                var title = UIKit.Text(UIKit.Box(label, box, x, size.y - 62, half, 44), 20, color, TextAlignmentOptions.Center);
                 title.text = label;
                 title.fontStyle = FontStyles.Bold;
                 var sign = UIKit.Box("Sign", box, x + 24, CaptionHeight + 14, half - 48, size.y - 62 - CaptionHeight - 24)

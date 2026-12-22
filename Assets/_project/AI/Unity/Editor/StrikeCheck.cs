@@ -85,6 +85,8 @@ namespace Thoth.AI.Game.Editor
             yield return Press(Key.L);
             yield return Press(Key.F11);
             Require(world.Village.Society.DaysLate == 1, "L makes the rations late");
+            yield return Wait(1.5f);
+            yield return Capture("5-late");
         }
 
         private static IEnumerator Strike(AIWorld world)
@@ -94,6 +96,7 @@ namespace Thoth.AI.Game.Editor
             yield return Wait(1);
             Require(village.Society.DaysLate > 0 && village.Society.Joined == 0, "F12: nobody has stopped working yet: " + village.StripText);
             Require(world.Guide.SharedLanguageText.StartsWith("Shared language: 2 of"), "hungry and many are shared: " + world.Guide.SharedLanguageText);
+            Require(village.StripText.Contains("late"), "the strip says that the wages are late");
             yield return Capture("6-before");
 
             float start = Time.time;
@@ -109,7 +112,8 @@ namespace Thoth.AI.Game.Editor
             yield return Wait(0.5f);
             Require(world.Dashboard.Sections.Contains("On strike"), "the dashboard shows the strike");
             yield return Capture("8-dashboard");
-            yield return Press(Key.F9);
+            yield return Click(new Vector2(800, 300));
+            Require(!world.Dashboard.IsOpen, "a click closes the dashboard");
             yield return Until(() => village.IsTitleVisible, 40 - (Time.time - start), "the title comes within 40 seconds");
             yield return Wait(0.6f);
             Note(village);

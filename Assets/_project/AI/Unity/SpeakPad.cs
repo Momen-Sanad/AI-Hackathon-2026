@@ -79,6 +79,7 @@ namespace Thoth.AI.Game
             DictionaryController.CloseOpen();
             world.Scroll.Close();
             world.Spreading.Cancel();
+            world.Village.ReleaseFrame();
             villager = mind;
             player = from;
             villager.Brain.Changed += Follow;
@@ -161,6 +162,8 @@ namespace Thoth.AI.Game
         }
 
         internal void FrameMeeting(Vector3 teacher, Vector3 learner) => lessonCamera.FrameMeeting(world.View, teacher, learner);
+        internal void FramePlaces(IEnumerable<Vector3> places) => lessonCamera.FramePeople(world.View, places);
+        internal System.Collections.IEnumerator CloseIn(Vector3 place, float size, float seconds) => lessonCamera.CloseIn(place, size, seconds);
         internal void ReleaseMeetingFrame() => lessonCamera.Release();
 
         private void OnDestroy() => panelTween?.Kill();

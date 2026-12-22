@@ -157,7 +157,7 @@ namespace Thoth.AI.Game.Editor
             yield return Wait(0.95f);
             Require(GameObject.Find("New dictionary entry"), "new dictionary discovery arrives with its notification");
             Require(!GameObject.Find("Water quest marker"), "completed opening quest hides the exclamation mark");
-            Require(Near(meryt.Overlay.Shown("water"), 0.593), "the water bar grew from 9% to 59%");
+            Require(Near(meryt.Overlay.Shown("water"), 0.686), "the water bar grew from 9% to 69%, with a little help from the place");
             var minds = world.Guide.GetComponentsInChildren<Button>().Single(button => button.name == "Mind view");
             yield return Tap(Centre(minds));
             Require(!world.ShowMinds && !meryt.Overlay.IsVisible, "the visible Mind view button hides the mind overlay");
@@ -168,14 +168,11 @@ namespace Thoth.AI.Game.Editor
             Require(File.ReadAllText(DictionaryPath).Contains("\"translation\":\"water\""), "the word is in the dictionary file");
 
             Require(world.SpreadLastWord() != null, "after one lesson she is not sure enough to teach it");
-            yield return Say(world, meryt, "water", 0.593, sure: false);
+            yield return Say(world, meryt, "water", 0.686, sure: true);
+            Require(meryt.Overlay.Reason.StartsWith("Place: Well"), "the panel names the place: " + meryt.Overlay.Reason);
             yield return Click(Centre(world.Pad.YesButton));
             yield return Wait(0.6f);
-            Require(Near(meryt.Overlay.Shown("water"), 0.782), "after two lessons she has learned it: 78%");
-            yield return Say(world, meryt, "water", 0.782, sure: true);
-            yield return Click(Centre(world.Pad.YesButton));
-            yield return Wait(0.6f);
-            Require(Near(meryt.Overlay.Shown("water"), 0.895), "the water bar grew to 90%");
+            Require(Near(meryt.Overlay.Shown("water"), 0.912), "after two lessons she has learned it: 91%");
 
             // The other words. All of them can be shown, and those that are things have one to point at.
             foreach (string word in world.Concepts.Where(concept => concept.Id != "water" && !concept.IsGesture).Select(concept => concept.Id))
@@ -280,6 +277,17 @@ namespace Thoth.AI.Game.Editor
             yield return Wait(0.6f);
             RequireLine(amennakht, SpeechEvent.Understood, "water");
 
+            // The player's own sign stands beside the real hieroglyph.
+            yield return Click(world.View.WorldToScreenPoint(world.FindObject("water", amennakht.transform.position).Middle));
+            yield return Click(Centre(world.Pad.TeachButton));
+            Require(amennakht.Teacher.Now.Concept.Id == "water", "pointing at the well asks for the word water");
+            yield return PlayerLessonCheck.Ready(amennakht);
+            yield return PlayerLessonCheck.Answer(world, amennakht, "water");
+            Require(world.Pad.Card.IsPair, "the card shows \"Your sign\" beside \"The Egyptian sign\"");
+            yield return Wait(0.8f);
+            yield return Capture("8-pair");
+            yield return Click(Centre(world.Pad.SpeakButton));
+
             // The other way round: he is the scribe, so he teaches the player to write.
             yield return PlayerLessonCheck.OneMistake(world, amennakht, "bread", "sun", "10");
 
@@ -322,7 +330,8 @@ namespace Thoth.AI.Game.Editor
             yield return Wait(0.5f);
             int Entries() => Object.FindObjectsByType<TMP_InputField>(FindObjectsSortMode.None).Length;
             var words = Object.FindObjectsByType<TMP_InputField>(FindObjectsSortMode.None).Select(field => field.text).ToList();
-            Require(words.Contains("water") && words.Contains("bread") && words.Contains(learned) && words.Contains("many") && words.Count == 4,
+            Require(words.Contains("water") && words.Contains("bread") && words.Contains(learned) && words.Contains("many")
+                && words.Count(word => word == "water") == 2 && words.Count == 5,
                 "it has the words " + string.Join(", ", words));
             yield return Capture("8-dictionary");
 
@@ -331,7 +340,7 @@ namespace Thoth.AI.Game.Editor
             yield return Draw(Wave, (RectTransform)Object.FindFirstObjectByType<DictionarySketch>().transform);
             yield return Click(Centre(Find("Save")));
             yield return Wait(0.5f);
-            Require(Entries() == 5, "a drawing made in the dictionary is saved");
+            Require(Entries() == 6, "a drawing made in the dictionary is saved");
             yield return Tap(Centre(book));
             Require(!DictionaryController.IsAnyOpen, "the dictionary icon closes it on touch");
         }

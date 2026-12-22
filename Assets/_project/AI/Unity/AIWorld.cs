@@ -215,6 +215,7 @@ namespace Thoth.AI.Game
         {
             Guide.Ripple(position, UIKit.Teal);
             ReleaseMeetingFrame();
+            Village.ReleaseFrame();
         }
 
         internal void ReleaseMeetingFrame()
@@ -292,9 +293,9 @@ namespace Thoth.AI.Game
         /// <summary>The sign the player drew for a word, as a villager who learned it knows it best. Null when there is none.</summary>
         internal IReadOnlyList<IReadOnlyList<Point>> OwnSignFor(string conceptId)
         {
-            var best = minds.SelectMany(mind => mind.Teacher.Player.OwnSigns.Select(sign =>
+            var best = minds.SelectMany(mind => mind.Teacher.Player.OwnSigns
+                    .Where(sign => mind.Teacher.Player.Beliefs(sign.Key)[0].Concept == conceptId).Select(sign =>
                     (sign.Value, belief: mind.Teacher.Player.Probability(sign.Key, conceptId))))
-                .Where(sign => sign.belief >= Tuning.Teaching.LearnedThreshold)
                 .OrderByDescending(sign => sign.belief).FirstOrDefault();
             return best.Value;
         }

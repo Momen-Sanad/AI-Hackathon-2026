@@ -11,6 +11,7 @@ namespace Thoth.AI.Game
     /// Shows the simulation of <see cref="VillageSociety"/> in the village: a label with what everybody does and why, and
     /// the walk to the gathering point of those who stop working. It decides nothing itself.
     /// </summary>
+    [DefaultExecutionOrder(100)]
     internal sealed class VillageLife : MonoBehaviour
     {
         /// <summary>Who plays whom. Meryt and Amennakht have a mind in the scene already.</summary>
@@ -22,7 +23,8 @@ namespace Thoth.AI.Game
         };
 
         private static readonly Vector3 GatheringPoint = new(-0.2f, 0, -2.6f);
-        private const float RingRadius = 1.35f;
+        private const float RingRadius = 1.8f;
+        private const float CloseSize = 4.8f;
         private const float DaySeconds = 3;
         private const float TitleSeconds = 9;
         private const float MetresPerPixel = 0.0085f;
@@ -39,6 +41,7 @@ namespace Thoth.AI.Game
         private bool late;
         private bool prepared;
         private bool hasEnded;
+        private Vector3 framedAt;
 
         internal VillageSociety Society { get; private set; }
         internal string StripText => strip.gameObject.activeSelf ? stripText.text : "";
@@ -69,6 +72,7 @@ namespace Thoth.AI.Game
             public Canvas Label;
             public TMP_Text Text;
             public bool Gathers;
+            public bool IsShort;
         }
 
         public static VillageLife Create(AIWorld world)
@@ -145,7 +149,9 @@ namespace Thoth.AI.Game
             if (clock)
                 clock.SetDayAndTime(1 + quiet, 0.08f);
             clockDay = clock ? clock.CurrentDay : 0;
+            strip.gameObject.SetActive(true);
             Refresh();
+            FrameVillage();
         }
 
         private VillageSociety Copy()
@@ -171,11 +177,14 @@ namespace Thoth.AI.Game
             ending = null;
             title.alpha = 0;
             late = prepared = hasEnded = false;
+            if (clock)
+                clock.SetDayAndTime(1, 0.08f);
+            clockDay = clock ? clock.CurrentDay : 0;
             Society.Reset();
             foreach (var agent in Society.Agents)
                 if (world.Minds.All(mind => mind.Brain != agent.Mind))
                     agent.Mind.Reset();
-            world.ReleaseMeetingFrame();
+            ReleaseFrame();
             strip.gameObject.SetActive(false);
         }
 
@@ -183,8 +192,12 @@ namespace Thoth.AI.Game
         {
             strip.gameObject.SetActive(true);
             Society.NextDay(!late);
+            // Paid again: the next strike gets its own ending.
+            hasEnded &= Society.Joined > 0;
             if (Society.IsStrike && !hasEnded && ending == null)
                 ending = StartCoroutine(FollowStrike());
+            else if (ending == null)
+                FrameVillage();
         }
 
         /// <summary>
@@ -194,7 +207,7 @@ namespace Thoth.AI.Game
         private IEnumerator FollowStrike()
         {
             world.Pad.Close();
-            FrameStrike();
+            FrameVillage();
             int joined;
             do
             {
@@ -207,6 +220,7 @@ namespace Thoth.AI.Game
                 clockDay = clock ? clock.CurrentDay : 0;
                 Society.NextDay(!late);
             } while (Society.Joined > joined);
+            yield return world.Pad.CloseIn(GatheringPoint, CloseSize, 2);
             float giveUp = Time.time + 14;
             while (!Arrived && Time.time < giveUp)
                 yield return null;
@@ -217,12 +231,30 @@ namespace Thoth.AI.Game
                 yield return new WaitForSeconds(TitleSeconds);
                 yield return Fade(0);
             }
-            world.ReleaseMeetingFrame();
+            ReleaseFrame();
             ending = null;
         }
 
-        private void FrameStrike() => world.Pad.FrameMeeting(GatheringPoint + new Vector3(-2, 0, -2),
-            GatheringPoint + new Vector3(2, 0, 2));
+        /// <summary>Shows everybody who lives here, and the place where they gather. Walking lets go of the picture.</summary>
+        private void FrameVillage()
+        {
+            if (world.Pad.IsOpen || world.Spreading.IsRunning)
+                return;
+            IsFraming = true;
+            framedAt = world.Player ? world.Player.position : Vector3.zero;
+            world.Pad.FramePlaces(members.Where(member => member.Place).Select(member => member.Home).Append(GatheringPoint));
+        }
+
+        internal bool IsFraming { get; private set; }
+
+        internal void ReleaseFrame()
+        {
+            if (!IsFraming)
+                return;
+            IsFraming = false;
+            if (!world.Pad.IsOpen)
+                world.Pad.ReleaseMeetingFrame();
+        }
 
         private IEnumerator Fade(float to)
         {
@@ -239,14 +271,14 @@ namespace Thoth.AI.Game
                 return;
             string rations = Society.DaysLate == 0 ? late ? "late from tomorrow" : "on time"
                 : late ? $"{Society.DaysLate} {(Society.DaysLate == 1 ? "day" : "days")} late" : "arrive tomorrow";
-            stripText.text = $"Village day {Society.Day}   |   Grain rations (wages): <b>{rations}</b>   |   "
+            stripText.text = $"Day {Society.Day + 1}   |   Grain rations (wages): <b>{rations}</b>   |   "
                 + $"On strike: <b>{Society.Joined} of {Society.Agents.Count}</b>" + (prepared ? "   |   prepared with F12" : "");
             stripText.color = Society.IsStrike ? UIKit.Gold : UIKit.Paper;
             foreach (var member in members)
                 Follow(member);
         }
 
-        private void Follow(Member member)
+        private void Write(Member member)
         {
             var agent = member.Agent;
             if (agent.Chosen is { } choice)
@@ -259,11 +291,17 @@ namespace Thoth.AI.Game
                     AgentAction.Complain => "Complains",
                     _ => "On strike"
                 };
-                member.Text.text = $"<b>{agent.Name}</b>\n{what}: {choice.Reason}";
+                member.Text.text = $"<b>{agent.Name}</b>\n{what}" + (member.IsShort ? "" : $": {choice.Reason}");
                 member.Text.color = agent.OnStrike ? UIKit.Gold : UIKit.Paper;
             }
             else
                 member.Text.text = "";
+        }
+
+        private void Follow(Member member)
+        {
+            Write(member);
+            var agent = member.Agent;
             if (agent.OnStrike == member.Gathers || !member.Body)
                 return;
             member.Gathers = agent.OnStrike;
@@ -281,6 +319,9 @@ namespace Thoth.AI.Game
 
         private void LateUpdate()
         {
+            // Whoever walks on wants to see where they go.
+            if (IsFraming && ending == null && world.Player && Vector3.Distance(world.Player.position, framedAt) > 0.5f)
+                ReleaseFrame();
             // The team's clock also has a key and a button for the next day.
             if (clock && clock.CurrentDay != clockDay)
             {
@@ -291,10 +332,21 @@ namespace Thoth.AI.Game
             }
             foreach (var member in members)
             {
+                // Those who stand together need small labels.
+                bool gathered = member.Gathers && !member.Body.IsWalking;
+                if (gathered != member.IsShort)
+                {
+                    member.IsShort = gathered;
+                    ((RectTransform)member.Label.transform).sizeDelta = gathered ? new Vector2(150, 54) : new Vector2(300, 64);
+                    Write(member);
+                }
                 // Above a villager who speaks or thinks, the label would be in the way.
                 bool visible = member.Place && member.Text.text.Length > 0 && !world.Pad.IsOpen && strip.gameObject.activeSelf
                     && !(member.Mind && member.Mind.Bubble.IsVisible);
                 member.Label.gameObject.SetActive(visible);
+                // The same size on the screen from near and from far.
+                if (visible)
+                    member.Label.transform.localScale = Vector3.one * (2 * world.View.orthographicSize / 900);
                 if (visible)
                     UIKit.FaceCamera(member.Label, world.View, member.Place.position + Vector3.up * 2.1f,
                         member.Mind ? member.Mind.Overlay.VisibleHeight : 0);

@@ -45,6 +45,29 @@ namespace Thoth.AI.Game
         public void FrameMeeting(Camera view, Vector3 teacher, Vector3 learner) => FramePlaces(view,
             new[] { teacher, teacher + Vector3.up * 3, learner, learner + Vector3.up * 3 }, 0.10f);
 
+        public void FramePeople(Camera view, IEnumerable<Vector3> people) => FramePlaces(view,
+            people.SelectMany(place => new[] { place, place + Vector3.up * 3 }), 0.06f);
+
+        /// <summary>From a wide picture to a close one of a place, which ends up in the middle of the screen.</summary>
+        public System.Collections.IEnumerator CloseIn(Vector3 place, float size, float seconds)
+        {
+            if (!gameObject.activeSelf)
+                yield break;
+            var from = transform.position;
+            float wide = shot.Lens.OrthographicSize;
+            Vector2 off = transform.InverseTransformPoint(place);
+            var to = from + transform.right * off.x + transform.up * (off.y - 0.05f * size);
+            for (float t = 0; t < 1 && gameObject.activeSelf; t += Time.deltaTime / seconds)
+            {
+                float part = Mathf.SmoothStep(0, 1, t);
+                transform.position = Vector3.Lerp(from, to, part);
+                var lens = shot.Lens;
+                lens.OrthographicSize = Mathf.Lerp(wide, size, part);
+                shot.Lens = lens;
+                yield return null;
+            }
+        }
+
         private void FramePlaces(Camera view, IEnumerable<Vector3> points, float left)
         {
             if (gameObject.activeSelf || !view.orthographic || !view.TryGetComponent<CinemachineBrain>(out _))

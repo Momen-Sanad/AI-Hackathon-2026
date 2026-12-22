@@ -17,8 +17,8 @@ namespace Thoth.AI.Game
         private const int MaxSigns = 7;
         private const int MaxPoints = 24;
 
-        private static readonly Color Panel = new(0.17f, 0.11f, 0.08f, 1);
-        private static readonly Color Empty = new(0.26f, 0.19f, 0.14f, 1);
+        private static readonly Color Panel = new(0.27f, 0.19f, 0.14f, 1);
+        private static readonly Color Empty = new(0.38f, 0.29f, 0.21f, 1);
 
         private AIWorld world;
         private Canvas canvas;
@@ -39,7 +39,9 @@ namespace Thoth.AI.Game
             dashboard.transform.SetParent(world.transform, false);
             dashboard.world = world;
             dashboard.canvas = UIKit.Canvas("AI Mind dashboard", dashboard.transform, 80, true);
-            UIKit.Fill(UIKit.Stretch(UIKit.Rect("Background", dashboard.canvas.transform)), new Color(0.07f, 0.045f, 0.03f, 0.985f), true);
+            var background = UIKit.Stretch(UIKit.Rect("Background", dashboard.canvas.transform));
+            UIKit.Fill(background, new Color(0.13f, 0.09f, 0.065f, 1), true);
+            background.gameObject.AddComponent<Button>().onClick.AddListener(dashboard.Toggle);
             // Always 1600 by 900, in the middle of the screen, whatever its shape.
             dashboard.page = UIKit.Rect("Page", dashboard.canvas.transform);
             dashboard.page.sizeDelta = new Vector2(1600, 900);
@@ -84,14 +86,15 @@ namespace Thoth.AI.Game
         }
 
         private VillagerMind Current => world.Pad.Villager ? world.Pad.Villager
-            : world.LastTaught ? world.LastTaught : world.Minds.FirstOrDefault();
+            : world.LastTaught ? world.LastTaught
+            : world.Minds.FirstOrDefault(mind => mind.Brain.Profile.Id == world.Tuning.Guide.Villager);
 
         private void Draw()
         {
             GlyphCell.Clear(page);
             Sections.Clear();
             Label(page, 30, 846, 900, 44, 34, "<b>AI Mind</b>   live values", UIKit.Gold);
-            Label(page, 1270, 846, 300, 44, 22, "F9 closes this page", UIKit.Grey, TextAlignmentOptions.MidlineRight);
+            Label(page, 1270, 846, 300, 44, 22, "F9 or a click closes this page", UIKit.Grey, TextAlignmentOptions.MidlineRight);
             var villager = Current;
             if (villager)
             {
@@ -133,7 +136,10 @@ namespace Thoth.AI.Game
                 : "similarity to the known signs", UIKit.Grey);
         }
 
-        /// <summary>P(meaning | sign) for every sign this villager has seen.</summary>
+        /// <summary>
+        /// What this villager takes every sign for, without a scene that helps. It is the same number that decides whether
+        /// they know a word well enough to pass it on.
+        /// </summary>
         private void DrawMeanings(VillagerMind villager)
         {
             var lexicon = villager.Brain.Lexicon;
@@ -142,7 +148,7 @@ namespace Thoth.AI.Game
                 .Take(MaxSigns).ToList();
             const float cell = 62;
             float row = 42;
-            var box = Section("What each sign means:  P(meaning | sign)", 30, 214, 900, 366);
+            var box = Section($"What each sign means to {villager.Brain.Profile.Name}:  P(meaning | sign)", 30, 214, 900, 366);
             float top = 290;
             for (int i = 0; i < world.Concepts.Count; i++)
                 Label(box, 72 + i * cell, top, cell - 2, 26, 16, world.Concepts[i].English, UIKit.Paper, TextAlignmentOptions.Center);
@@ -150,9 +156,10 @@ namespace Thoth.AI.Game
             {
                 float y = top - (s + 1) * row;
                 Sign(box, 22, y + 2, 36, world.DisplayDrawing(signs[s]), UIKit.Paper);
+                var beliefs = villager.Brain.Interpret(signs[s], SceneContext.Empty);
                 for (int i = 0; i < world.Concepts.Count; i++)
                 {
-                    float value = (float)lexicon.Probability(signs[s], world.Concepts[i].Id);
+                    float value = (float)beliefs.First(belief => belief.Concept == world.Concepts[i].Id).Probability;
                     var tile = UIKit.Box("Cell", box, 72 + i * cell, y, cell - 3, row - 3);
                     UIKit.Fill(tile, Color.Lerp(Empty, UIKit.Gold, value));
                     Label(tile, 0, 0, cell - 3, row - 3, 17, $"{Mathf.RoundToInt(100 * value)}%",
@@ -228,7 +235,7 @@ namespace Thoth.AI.Game
         private void DrawVillage(VillageSociety society)
         {
             Label(page, 960, 806, 610, 34, 24, "MA'AT, the village", UIKit.Paper);
-            var box = Section($"Day {society.Day}.  Grain rations (wages): "
+            var box = Section($"Day {society.Day + 1}.  Grain rations (wages): "
                 + (society.DaysLate == 0 ? "on time" : $"{society.DaysLate} {(society.DaysLate == 1 ? "day" : "days")} late"), 960, 214, 610, 586);
             float y = 440;
             foreach (var agent in society.Agents)
@@ -249,9 +256,10 @@ namespace Thoth.AI.Game
             var total = Section("On strike", 960, 14, 610, 190);
             Label(total, 14, 20, 180, 120, 80, $"<b>{society.Joined}</b>/{society.Agents.Count}",
                 society.IsStrike ? UIKit.Gold : UIKit.Paper);
-            Label(total, 210, 20, 390, 120, 20, "Each joins when their own need is great enough\nand enough others have joined:\n"
-                + string.Join(", ", society.Agents.OrderBy(agent => agent.Profile.Threshold)
-                    .Select(agent => $"{agent.Name.Split(' ')[0]} {100 * agent.Profile.Threshold:0}%")), UIKit.Paper);
+            Label(total, 210, 10, 390, 140, 19, "Everybody joins when they need it enough and when\nthis share of the others has joined:\n"
+                + string.Join("\n", society.Agents.OrderBy(agent => agent.Profile.Threshold)
+                    .Select((agent, i) => (text: $"{agent.Name} {100 * agent.Profile.Threshold:0}%", i)).GroupBy(item => item.i / 3)
+                    .Select(line => string.Join("   ", line.Select(item => item.text)))), UIKit.Paper);
         }
 
         private static string Name(AgentAction action) => action switch

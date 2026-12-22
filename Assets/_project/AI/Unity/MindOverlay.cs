@@ -273,7 +273,9 @@ namespace Thoth.AI.Game
             var (left, right, top) = Extent();
             float beyondX = letGo * Mathf.Max(0, Mathf.Abs(body.x) - size.x);
             float beyondY = letGo * Mathf.Max(0, body.y - size.y);
-            float y = Mathf.Min(place.y, size.y - margin - top + beyondY);
+            // The counter of the shared words is at the top of the screen.
+            const float counter = 0.14f;
+            float y = Mathf.Min(place.y, size.y * (1 - counter) - top + beyondY);
             float edge = PadEdge(size.x);
 
             float x = place.x + sideways;

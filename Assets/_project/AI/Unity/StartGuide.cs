@@ -37,6 +37,7 @@ namespace Thoth.AI.Game
         private Canvas counter;
         private TMP_Text sharedWords;
         private float countAt;
+        private bool canShare;
 
         /// <summary>For the Play mode check.</summary>
         internal string SharedLanguageText => sharedWords.text;
@@ -128,9 +129,10 @@ namespace Thoth.AI.Game
             ActionButton(first, 514, 94, "Zoom -", () => cameraControls?.ZoomBy(-1));
             ActionButton(second, 12, 130, "Advance time", () => clock?.AdvanceTime(0.1f));
             ActionButton(second, 150, 130, "Next day", () => world.Village.NextDay());
-            ActionButton(third, 12, 200, "Rations: on time / late", () => world.Village.RationsLate = !world.Village.RationsLate);
-            ActionButton(third, 220, 190, "Before the strike", () => world.Village.PrepareStrike());
-            ActionButton(third, 418, 190, "House of Life / well", () => world.Experience.Switch());
+            ActionButton(third, 12, 160, "Rations on time / late", () => world.Village.RationsLate = !world.Village.RationsLate);
+            ActionButton(third, 180, 136, "Before the strike", () => world.Village.PrepareStrike());
+            ActionButton(third, 324, 156, "House of Life / well", () => world.Experience.Switch());
+            ActionButton(third, 488, 120, "AI Mind", () => world.Dashboard.Toggle());
             ActionButton(second, 288, 156, "Reset learning", () => world.ForgetEverything());
             ActionButton(second, 452, 156, "Close controls", () => options.gameObject.SetActive(false));
             shareStatus = UIKit.Text(UIKit.Box("Control help", options, 12, 4, 596, 33), 15, UIKit.Paper, TextAlignmentOptions.Center);
@@ -153,6 +155,7 @@ namespace Thoth.AI.Game
             if (Time.time < countAt)
                 return;
             countAt = Time.time + 0.25f;
+            canShare = SharedLanguage.Belief(villager.Brain, "water") >= world.Tuning.Transmission.KnowThreshold;
             int shared = world.SharedWords().Count;
             sharedWords.text = $"Shared language: {shared} of {world.Concepts.Count} words";
             sharedWords.color = shared > 0 ? UIKit.Gold : UIKit.Paper;
@@ -184,7 +187,9 @@ namespace Thoth.AI.Game
             box.pivot = new Vector2(speaking ? 0.5f : 0, 0);
             box.anchoredPosition = new Vector2(speaking ? 85 : 14, 14);
             objective.text = world.Spreading.IsRunning ? "Watch the teacher share a glyph with a neighbour."
+                : world.Village.Society.DaysLate > 0 ? "The grain rations, their wages, are late. F11 is the next day, F9 shows why they act."
                 : completed ? "Water has spread! Now visit Amennakht: point at the well, then Teach me."
+                : hasTaught && !canShare ? "Meryt has an idea now. Draw the same sign once more, so that she is sure."
                 : hasTaught ? spreadProblem ?? "Water understood! Select Share glyph to watch it spread."
                 : world.Pad.Villager == villager ? "Point at the well, draw the water wave and confirm Meryt's guess."
                 : hasSpoken ? "Return to Meryt to continue the water lesson."
@@ -245,7 +250,7 @@ namespace Thoth.AI.Game
             person.Show(!hasSpoken && !hasTaught, pulse);
             if (quest)
             {
-                quest.gameObject.SetActive(!hasTaught && !world.Pad.IsOpen);
+                quest.gameObject.SetActive(!hasTaught && !world.Pad.IsOpen && world.Village.Society.DaysLate == 0);
                 if (quest.gameObject.activeSelf)
                     UIKit.FaceCamera(quest, world.View, villager.transform.position + Vector3.up * (2.65f + Mathf.Sin(Time.time * 2.5f) * 0.14f));
             }
