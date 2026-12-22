@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using TMPro;
 using UnityEngine;
@@ -204,10 +205,18 @@ namespace Thoth.AI.Game
             TwoLanguages.Create(Part("Last line", 100, 500, 1400, 170), 52, UIKit.Gold).Show(script.Text("lastLine"));
             var shared = UIKit.Text(Part("Shared language", 300, 400, 1000, 60), 34, UIKit.Paper, TextAlignmentOptions.Center);
             shared.text = world.Guide.CountSharedWords();
-            TwoLanguages.Create(Part("Team", 300, 290, 1000, 80), 24, UIKit.Paper).Show(script.Text("team"));
+            TwoLanguages.Create(Part("Team", 300, 290, 1000, 80), 24, UIKit.Paper).Show(Team());
             var buttons = Part("Buttons", 0, 120, 1600, 90);
             AgainButton = StoryUI.Button("Play again", buttons, 480, 0, 300, 84, script.Text("again"), UIKit.Teal, () => Again?.Invoke(), 27);
             StoryUI.Button("Quit", buttons, 820, 0, 300, 84, script.Text("quit"), UIKit.Ink, Application.Quit, 27);
+        }
+
+        /// <summary>The team's name, from team.txt beside the game if there is one: English, then Arabic on the second line.</summary>
+        private StoryText Team()
+        {
+            string file = Path.Combine(Application.dataPath, "..", "team.txt");
+            var lines = File.Exists(file) ? File.ReadAllLines(file).Select(line => line.Trim()).Where(line => line != "").ToList() : new List<string>();
+            return lines.Count == 0 ? script.Text("team") : new StoryText(lines[0], lines.Count > 1 ? lines[1] : "");
         }
 
         private void OnDestroy()
