@@ -7,22 +7,28 @@ using UnityEngine;
 namespace Thoth.AI.Game
 {
     /// <summary>
-    /// Lets a finished build check itself: ThothMaat.exe -selfcheck folder. It recognizes our example drawings, plays the
-    /// strike, saves pictures and result.txt in the folder, and quits. Without that argument it does nothing.
+    /// Lets a finished build check itself. ThothMaat.exe -selfcheck folder recognizes our example drawings and plays the
+    /// strike of the free game. ThothMaat.exe -storycheck folder plays the whole story from the title to the last line.
+    /// Both save pictures and result.txt in the folder, and quit. Without those arguments it does nothing.
     /// </summary>
     internal sealed class BuildCheck : MonoBehaviour
     {
         private string folder, errors = "";
+        private bool isStory;
+        private int frames;
+        private float measuredFrom;
 
         [RuntimeInitializeOnLoadMethod]
         private static void Begin()
         {
             var words = Environment.GetCommandLineArgs();
-            int at = Array.IndexOf(words, "-selfcheck");
+            bool story = words.Contains("-storycheck");
+            int at = Array.IndexOf(words, story ? "-storycheck" : "-selfcheck");
             if (Application.isEditor || at < 0 || at + 1 >= words.Length)
                 return;
             Application.runInBackground = true;
             var check = new GameObject("Build check").AddComponent<BuildCheck>();
+            check.isStory = story;
             check.folder = Path.GetFullPath(words[at + 1]);
         }
 
@@ -40,6 +46,14 @@ namespace Thoth.AI.Game
             Directory.CreateDirectory(folder);
             yield return new WaitForSeconds(4);
             var world = AIWorld.Instance;
+            if (isStory)
+            {
+                yield return PlayStory(world);
+                yield break;
+            }
+            yield return Picture("0-title");
+            world.Story.PlayFreely();
+            yield return new WaitForSeconds(3);
             string report = $"{Screen.width} by {Screen.height}, {world.Concepts.Count} words, {world.Minds.Count} villagers who learn\n";
             var examples = AIData.LoadTemplates().SelectMany(sign => sign.Drawings.Select(drawing => (sign.Id, drawing))).ToList();
             int right = examples.Count(example => world.Recognizer.Recognize(example.drawing)[0].GlyphId == example.Id);
@@ -63,6 +77,100 @@ namespace Thoth.AI.Game
             report += $"{world.Village.Society.Joined} of 5 on strike, the title is {(world.Village.IsTitleVisible ? "on" : "NOT on")} the screen\n";
             File.WriteAllText(Path.Combine(folder, "result.txt"), report + (errors == "" ? "No errors.\n" : errors));
             Application.Quit();
+        }
+
+        private void Update() => frames++;
+
+        /// <summary>Plays like somebody who knows the story, with the buttons and the pad but without a mouse.</summary>
+        private IEnumerator PlayStory(AIWorld world)
+        {
+            var story = world.Story;
+            var player = world.Player.GetComponent<EgyptianVillage.VillageInteractionUI>();
+            var agent = player.GetComponent<UnityEngine.AI.NavMeshAgent>();
+            var meryt = world.Minds.First(mind => mind.Brain.Profile.Id == "meryt");
+            var amennakht = world.Minds.First(mind => mind.Brain.Profile.Id == "amennakht");
+            var templates = AIData.LoadTemplates();
+            var signs = new[] { ("water", SeedGlyphs.Wave), ("hungry", SeedGlyphs.Figure), ("many", SeedGlyphs.ThreeBars) }
+                .ToDictionary(pair => pair.Item1, pair => templates.First(sign => sign.Id == pair.Item2).Drawings[0]);
+            string report = $"{Screen.width} by {Screen.height}, {QualitySettings.names[QualitySettings.GetQualityLevel()]} quality, "
+                + $"{(UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline as UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset)?.msaaSampleCount}x MSAA\n";
+            int sync = QualitySettings.vSyncCount;
+            QualitySettings.vSyncCount = 0;
+            yield return Picture("0-title");
+            float start = Time.time;
+            Measure();
+            story.Begin();
+            var chapter = Chapter.Title;
+            int clicks = 0, pictures = 0;
+            while (Time.time - start < 420 && !(story.Stone.Page == 4 && story.Stone.IsCarved))
+            {
+                yield return new WaitForSeconds(0.5f);
+                if (story.Now != chapter)
+                {
+                    report += $"{Time.time - start,5:0} s  {chapter} is over, {frames / (Time.unscaledTime - measuredFrom):0} frames a second\n";
+                    chapter = story.Now;
+                    pictures = 0;
+                    Measure();
+                }
+                if (story.Screen.IsCardVisible)
+                    continue;
+                if (pictures++ is 3 or 14 && chapter != Chapter.Stone)
+                    yield return Picture($"{(int)chapter}-{chapter}-{pictures}");
+                switch (chapter)
+                {
+                    case Chapter.Arrival:
+                        agent.SetDestination(new Vector3(1, 0, -2.8f));
+                        break;
+                    case Chapter.FirstWord or Chapter.EmptyBowl when world.Pad.Villager != meryt:
+                        world.Pad.Open(meryt, player);
+                        yield return new WaitForSeconds(1);
+                        break;
+                    case Chapter.FirstWord or Chapter.EmptyBowl:
+                        var village = world.Village.Society;
+                        string word = chapter == Chapter.FirstWord ? "water" : village.Knows(village.Find("meryt"), "hungry") ? "many" : "hungry";
+                        if (meryt.Brain.Now.State == MindState.AwaitingConfirm)
+                            (meryt.Brain.Now.Guess == word ? world.Pad.YesButton : world.Pad.NoButton).onClick.Invoke();
+                        else if (meryt.Brain.Now.State is MindState.Listening or MindState.Understood or MindState.Confused)
+                            world.Pad.Speak(world.FindObject(word, meryt.Home), signs[word]);
+                        break;
+                    case Chapter.Scribe when world.Pad.Villager != amennakht:
+                        world.Pad.Open(amennakht, player);
+                        break;
+                    case Chapter.Scribe when amennakht.Teacher.Now.State == LessonState.AwaitingAnswer:
+                        amennakht.AnswerLesson(amennakht.Teacher.Now.Concept.Id);
+                        break;
+                    case Chapter.WeAreHungry when story.Screen.Asked is { } asked:
+                        yield return new WaitForSeconds(1);
+                        story.Screen.Choices[asked.Choices.ToList().IndexOf(asked.True)].onClick.Invoke();
+                        yield return new WaitForSeconds(2.5f);
+                        break;
+                    case Chapter.WeAreHungry when story.Screen.DayButton.isActiveAndEnabled && story.Screen.DayButton.interactable:
+                        clicks++;
+                        story.Screen.DayButton.onClick.Invoke();
+                        break;
+                    case Chapter.Stone when story.Stone.IsCarved:
+                        yield return Picture($"7-page{story.Stone.Page}");
+                        if (story.Stone.Page < 4)
+                            story.Stone.NextButton.onClick.Invoke();
+                        break;
+                }
+            }
+            yield return Picture("7-page4");
+            bool ended = story.Stone.Page == 4;
+            var writer = new StoryWriter(AIData.LoadStory(), world.Concepts);
+            report += $"{(ended ? "The story reached its last line" : "The story did NOT reach its end")} after {Time.time - start:0} s\n"
+                + $"{clicks} clicks, the strike on day {world.Village.Society.Day + 1}, {world.Village.Society.Joined} of 5 joined\n"
+                + string.Concat(writer.Record(story.Log).Select(line => "  " + writer.Entry(line).English + "\n"))
+                + world.Guide.CountSharedWords() + "\n";
+            QualitySettings.vSyncCount = sync;
+            File.WriteAllText(Path.Combine(folder, "result.txt"), report + (errors == "" ? "No errors.\n" : errors));
+            Application.Quit();
+        }
+
+        private void Measure()
+        {
+            frames = 0;
+            measuredFrom = Time.unscaledTime;
         }
 
         private IEnumerator Picture(string name)

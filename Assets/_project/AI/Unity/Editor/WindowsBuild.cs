@@ -7,21 +7,36 @@ using UnityEngine;
 namespace Thoth.AI.Game.Editor
 {
     /// <summary>
-    /// Builds the village for Windows into Builds/Windows, which is not committed.
+    /// Builds the village for Windows into Builds/Story, or into the folder after -buildFolder. Builds are not committed.
+    /// Builds/Windows holds the older version without the story and is never written to.
     /// Unity -batchmode -quit -executeMethod Thoth.AI.Game.Editor.WindowsBuild.Run
     /// </summary>
     public static class WindowsBuild
     {
-        private const string Target = "Builds/Windows/ThothMaat.exe";
+        private const string Backup = "Windows";
+
+        private static string Target
+        {
+            get
+            {
+                var words = Environment.GetCommandLineArgs();
+                int at = Array.IndexOf(words, "-buildFolder");
+                string folder = at >= 0 && at + 1 < words.Length ? words[at + 1] : "Story";
+                if (folder == Backup)
+                    throw new InvalidOperationException($"Builds/{Backup} is the backup and stays as it is.");
+                return $"Builds/{folder}/ThothMaat.exe";
+            }
+        }
 
         [MenuItem("Thoth AI/Build for Windows")]
         public static void Run()
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(Target)!);
+            string target = Target;
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
                 scenes = new[] { VillageMenu.ScenePath },
-                locationPathName = Target,
+                locationPathName = target,
                 target = BuildTarget.StandaloneWindows64
             });
             var result = report.summary;
