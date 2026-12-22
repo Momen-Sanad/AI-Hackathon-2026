@@ -471,7 +471,20 @@ namespace Thoth.AI.Game
                 if (visible)
                     UIKit.FaceCamera(member.Label, world.View, member.Place.position + Vector3.up * 2.1f,
                         member.Mind ? member.Mind.Overlay.VisibleHeight : 0);
+                if (visible)
+                    KeepBelowTheStrip(member);
             }
+        }
+
+        /// <summary>A tall label of somebody near the top of the screen would hide its signs behind the strip.</summary>
+        private void KeepBelowTheStrip(Member member)
+        {
+            float limit = 1 + (stripBox.anchoredPosition.y - stripBox.sizeDelta.y - 4) / 900;
+            var label = (RectTransform)member.Label.transform;
+            float over = world.View.WorldToViewportPoint(label.TransformPoint(0, label.rect.yMax, 0)).y - limit;
+            // Somebody who is above the strip, or outside the picture, stays there.
+            if (over > 0 && world.View.WorldToViewportPoint(member.Place.position).y < limit)
+                label.position -= world.View.transform.up * (over * 2 * world.View.orthographicSize);
         }
 
         private void BuildLabel(Member member)

@@ -490,8 +490,8 @@ namespace Thoth.AI.Game.Editor
                     foreach (var row in stone.Mirror)
                         Log($"   {row.Yours.English} | {row.Real?.English} ({row.Truth})");
                     Require(stone.Mirror.Count == 5 && stone.Mirror.All(row => !row.IsSkipped), "five lines, and nothing was skipped");
-                    Require(stone.Mirror[1].Yours.English.Contains($"day {Story.Log.Events.Where(item => item.Kind == StoryEventKind.Joined).ElementAt(2).Day}."),
-                        "the day on which the third villager joined");
+                    Require(stone.Mirror[1].Yours.English.Contains($"day {Story.Log.Events.First(item => item.Kind == StoryEventKind.Joined).Day}."),
+                        "the day on which the first villager stopped");
                 }
                 yield return Capture("7-page" + page);
             }
