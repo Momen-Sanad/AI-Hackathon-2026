@@ -43,6 +43,8 @@ namespace Thoth.AI.Game
         private int meetings;
         private bool stuck;
         private Coroutine passing;
+        private Light sun;
+        private Color daylight;
         private float lessonOverAt;
 
         internal StoryLog Log { get; private set; }
@@ -77,6 +79,10 @@ namespace Thoth.AI.Game
             progress = new StoryProgress(world.Tuning.Transmission.KnowThreshold);
             Log = new StoryLog();
             random = new System.Random(world.Tuning.Society.Seed);
+            sun = RenderSettings.sun ? RenderSettings.sun
+                : FindObjectsByType<Light>(FindObjectsSortMode.None).FirstOrDefault(light => light.type == LightType.Directional);
+            if (sun)
+                daylight = sun.color;
             Screen = StoryScreen.Create(transform, script, writer);
             Stone = StoneScreen.Create(world, transform, script, writer);
             Screen.Begun += Begin;
@@ -416,8 +422,18 @@ namespace Thoth.AI.Game
             if (progress == null || freePlay || Keyboard.current is not { } keys)
                 return;
             Screen.ShowTeamPanels(!CoversGame);
+            Darken();
             if (keys.ctrlKey.isPressed && keys.rightArrowKey.wasPressedThisFrame)
                 Skip();
+        }
+
+        /// <summary>The light turns to evening as the village gets out of balance.</summary>
+        private void Darken()
+        {
+            if (!sun || !IsRunning)
+                return;
+            float trouble = Now < Chapter.EmptyBowl ? 0 : Mathf.Clamp01(0.25f + 0.9f * (1 - (float)world.Village.Society.Maat));
+            sun.color = Color.Lerp(sun.color, Color.Lerp(daylight, daylight * new Color(1, 0.74f, 0.50f), trouble), Time.deltaTime);
         }
 
         /// <summary>For the presenter: on to the next chapter, with everything in place that it needs.</summary>
