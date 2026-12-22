@@ -17,6 +17,7 @@ namespace Thoth.AI.Game
         public static WorldTexts LoadWorldTexts() => WorldTexts.Parse(Read(WorldTextsFile), LoadVocabulary());
         public static List<VillagerProfile> LoadVillagers() => VillagerProfile.ParseFile(Read("villagers"));
         public static LineCache LoadLines() => LineCache.Parse(Read("lines_cache"));
+        public static StoryScript LoadStory() => StoryScript.Parse(Read("story"));
         /// <summary>The zones for the learned places, and the lessons that the debug key loads.</summary>
         public static List<Place> LoadPlaces() => Place.ParseFile(Read("places"));
         public static List<PlaceLessons> LoadPlaceLessons() => PlaceLessons.Parse(Read("places"));

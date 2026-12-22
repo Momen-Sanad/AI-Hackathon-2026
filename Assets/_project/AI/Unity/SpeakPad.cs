@@ -97,6 +97,9 @@ namespace Thoth.AI.Game
             world.PlayOpen();
             source.Clear();
             heading.text = $"Speak to {mind.Brain.Profile.Name}";
+            // They still show the last lesson when the pad was closed in the middle of it.
+            Caption(speak, "Speak");
+            Caption(teach, "Teach me");
             lessonCamera.Frame(world.View, mind.transform.position, FreeFrom + 0.03f);
             mind.Listen(player.transform);
         }
@@ -128,7 +131,18 @@ namespace Thoth.AI.Game
             if (!villager || !speak.interactable || InLesson)
                 return;
             // The pad reuses its lists, so keep a copy.
-            var drawing = source.Strokes.Select(stroke => (IReadOnlyList<Point>)stroke.ToList()).ToList();
+            Speak(source.Strokes.Select(stroke => (IReadOnlyList<Point>)stroke.ToList()).ToList());
+        }
+
+        /// <summary>For the build's check of itself, which has no mouse: points at a thing and shows a drawing.</summary>
+        internal void Speak(ConceptObject thing, IReadOnlyList<IReadOnlyList<Point>> drawing)
+        {
+            pointer.Show(thing, UIKit.Teal);
+            Speak(drawing);
+        }
+
+        private void Speak(IReadOnlyList<IReadOnlyList<Point>> drawing)
+        {
             var sign = world.Recognizer.Identify(drawing);
             if (sign.Level == RecognitionLevel.NoInk)
                 return;
@@ -150,6 +164,15 @@ namespace Thoth.AI.Game
             villager.Teach(scene, player.transform);
         }
 
+        /// <summary>The villager begins a lesson about this thing without being asked.</summary>
+        internal void TeachAbout(ConceptObject thing)
+        {
+            if (!villager || !teach.interactable)
+                return;
+            pointer.Show(thing, UIKit.Teal);
+            Teach();
+        }
+
         private SceneContext LookAround() =>
             world.LookAround(player.transform.position, villager.transform.position, pointer.Target);
 
@@ -162,7 +185,12 @@ namespace Thoth.AI.Game
         }
 
         internal void FrameMeeting(Vector3 teacher, Vector3 learner) => lessonCamera.FrameMeeting(world.View, teacher, learner);
-        internal void FramePlaces(IEnumerable<Vector3> places) => lessonCamera.FramePeople(world.View, places);
+        internal void FramePlaces(IEnumerable<Vector3> places)
+        {
+            lessonCamera.Top = world.Story.IsRunning ? 0.74f : 0.86f;
+            lessonCamera.FramePeople(world.View, places);
+            lessonCamera.Top = 0.86f;
+        }
         internal System.Collections.IEnumerator CloseIn(Vector3 place, float size, float seconds) => lessonCamera.CloseIn(place, size, seconds);
         internal void ReleaseMeetingFrame() => lessonCamera.Release();
 
@@ -231,11 +259,7 @@ namespace Thoth.AI.Game
                     break;
                 case LessonState.Correct or LessonState.Revealed:
                     // Even after a lesson with the player's own sign, this is the one to remember.
-                    string writing = $"<b>{now.Concept.ArabicTransliteration}</b>   <i>{now.Concept.Egyptian}</i>   {now.Concept.Gardiner}";
-                    if (world.OwnSignFor(now.Concept.Id) is { } own)
-                        card.ShowPair(own, now.Concept.Hieroglyph, writing);
-                    else
-                        card.Show(now.Concept.Hieroglyph, style.SignSize, 0, writing);
+                    card.ShowWord(now.Concept, world.OwnSignFor(now.Concept.Id), style.SignSize);
                     status.text = now.State == LessonState.Correct
                         ? $"Right, it means {word}!\nThe hieroglyph is in your dictionary."
                         : $"It means {word}.\n{who} will ask you again another time.";

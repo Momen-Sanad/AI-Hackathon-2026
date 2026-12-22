@@ -1,0 +1,219 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Thoth.AI.Game
+{
+    /// <summary>The ending: the player's own stone, the real record, the real stone, and the last line.</summary>
+    internal sealed class StoneScreen : MonoBehaviour
+    {
+        private const float StoneWidth = 1000, StoneHeight = 840;
+        private const int MaxWords = 8;
+        private static readonly Color Carved = new(0.24f, 0.15f, 0.09f);
+        private static readonly Color OwnInk = new(0.10f, 0.24f, 0.42f);
+
+        private AIWorld world;
+        private StoryScript script;
+        private StoryWriter writer;
+        private Canvas canvas;
+        private Transform page;
+        private Texture2D stone;
+        private readonly List<CanvasGroup> parts = new();
+        private Coroutine carving;
+        private bool next;
+
+        /// <summary>1 for the player's stone, 4 for the last page, 0 while it is closed.</summary>
+        public int Page { get; private set; }
+        public bool IsCarved { get; private set; }
+        /// <summary>The lines on the player's stone.</summary>
+        public IReadOnlyList<StoryEvent> Record { get; private set; } = Array.Empty<StoryEvent>();
+        public IReadOnlyList<string> Words { get; private set; } = Array.Empty<string>();
+        public int OwnSigns { get; private set; }
+        public Button NextButton { get; private set; }
+        public Button AgainButton { get; private set; }
+
+        public event Action Again;
+
+        public static StoneScreen Create(AIWorld world, Transform parent, StoryScript script, StoryWriter writer)
+        {
+            var screen = new GameObject("Stone screen").AddComponent<StoneScreen>();
+            screen.transform.SetParent(parent, false);
+            screen.world = world;
+            screen.script = script;
+            screen.writer = writer;
+            screen.canvas = UIKit.Canvas("Stone", screen.transform, 72, true);
+            UIKit.Fill(UIKit.Stretch(UIKit.Rect("Night", screen.canvas.transform)), new Color(0.07f, 0.045f, 0.03f), true);
+            screen.canvas.gameObject.SetActive(false);
+            return screen;
+        }
+
+        public IEnumerator Play(StoryLog log)
+        {
+            canvas.gameObject.SetActive(true);
+            foreach (var show in new Action[] { () => Carve(log), RealRecord, RealStone, LastLine })
+            {
+                Turn();
+                show();
+                IsCarved = false;
+                next = false;
+                carving = StartCoroutine(Reveal());
+                while (!next)
+                    yield return null;
+            }
+        }
+
+        /// <summary>The first click finishes the carving, the second one turns the page.</summary>
+        public void Continue()
+        {
+            if (!IsCarved)
+            {
+                StopCoroutine(carving);
+                foreach (var part in parts)
+                    part.alpha = 1;
+                IsCarved = true;
+            }
+            else if (Page < 4)
+                next = true;
+        }
+
+        private void Turn()
+        {
+            if (page)
+                Destroy(page.gameObject);
+            parts.Clear();
+            Page++;
+            var box = StoryUI.Middle("Page", canvas.transform, 0, 0, 1600, 900);
+            page = box;
+            NextButton = Page == 4 ? null : StoryUI.Button("Continue", box, 1340, 40, 220, 70, script.Text("next"), UIKit.Teal, Continue, 23);
+        }
+
+        private IEnumerator Reveal()
+        {
+            foreach (var part in parts)
+                part.alpha = 0;
+            foreach (var part in parts)
+            {
+                world.PlayInscriptionSound();
+                for (float t = 0; t < 1; t += Time.unscaledDeltaTime / 0.45f)
+                {
+                    part.alpha = t;
+                    yield return null;
+                }
+                part.alpha = 1;
+            }
+            IsCarved = true;
+        }
+
+        private RectTransform Part(string name, float x, float y, float width, float height)
+        {
+            var box = UIKit.Box(name, page, x, y, width, height);
+            parts.Add(box.gameObject.AddComponent<CanvasGroup>());
+            return box;
+        }
+
+        private void Carve(StoryLog log)
+        {
+            if (!stone)
+                stone = StoryUI.Stone(1000, 840);
+            const float left = 300;
+            var slab = UIKit.Box("Stone", page, left, 30, StoneWidth, StoneHeight).gameObject.AddComponent<RawImage>();
+            slab.texture = stone;
+            slab.raycastTarget = false;
+            Label(690, "hieroglyphs");
+            Label(545, "ownSigns");
+            Label(260, "record");
+            TwoLanguages.Create(UIKit.Box("Carving", page, 1320, 560, 250, 170), 22, UIKit.Paper).Show(script.Text("carving"));
+            StoryUI.Sign(page, 1385, 740, 120, UIKit.Gold, StoryUI.Feather, 5);
+
+            Words = StoryWriter.Words(log).Take(MaxWords).ToList();
+            OwnSigns = 0;
+            float step = Mathf.Min(170, 860f / Mathf.Max(1, Words.Count));
+            float first = left + StoneWidth / 2 - step * (Words.Count - 1) / 2;
+            for (int i = 0; i < Words.Count; i++)
+            {
+                var concept = world.Concept(Words[i]);
+                var real = Part("Hieroglyph " + concept.Id, first + i * step - 50, 672, 100, 100);
+                StoryUI.Sign(real, 4, 4, 92, Carved, concept.Hieroglyph, 5);
+            }
+            for (int i = 0; i < Words.Count; i++)
+            {
+                var concept = world.Concept(Words[i]);
+                var column = Part("Own sign " + concept.Id, first + i * step - 70, 510, 140, 134);
+                // Only a sign the player really drew in this game. A word they only read has none.
+                if (world.OwnSignFor(concept.Id) is { } own)
+                {
+                    StoryUI.Sign(column, 28, 50, 84, OwnInk, GlyphTemplateFile.FitToBox(own), 5);
+                    OwnSigns++;
+                }
+                TwoLanguages.Create(UIKit.Box("Word", column, 0, 0, 140, 46), 19, Carved)
+                    .Show(new StoryText(concept.English, concept.Arabic));
+            }
+            foreach (float y in new[] { 658f, 498f })
+                UIKit.Fill(UIKit.Box("Line", page, left + 60, y, StoneWidth - 120, 3), new Color(0.40f, 0.29f, 0.19f, 0.7f));
+
+            Record = writer.Record(log);
+            const float room = 72;
+            for (int i = 0; i < Record.Count; i++)
+                Line(422 - i * room, room, writer.Entry(Record[i]));
+            if (Record.Count == 0)
+                Line(422, room, script.Text("emptyRecord"));
+            if (log.HasSkipped)
+                TwoLanguages.Create(UIKit.Box("Skipped steps", page, 20, 60, 260, 100), 17, UIKit.Amber).Show(script.Text("skippedNote"));
+        }
+
+        /// <summary>English on the left half of the stone and Arabic on the right.</summary>
+        private void Line(float y, float height, StoryText text)
+        {
+            var box = Part("Record", 350, y, 900, height);
+            var english = UIKit.Text(UIKit.Box("English", box, 0, 2, 440, height - 6), 21, Carved, TextAlignmentOptions.MidlineLeft);
+            english.textWrappingMode = TextWrappingModes.Normal;
+            english.text = text.English;
+            if (!world.ArabicFont)
+                return;
+            var arabic = UIKit.Text(UIKit.Box("Arabic", box, 450, 2, 450, height - 6), 19, Carved, TextAlignmentOptions.MidlineRight);
+            arabic.font = world.ArabicFont;
+            arabic.text = string.Join("\n", ArabicText.ToVisualLines(text.Arabic, 450, line => arabic.GetPreferredValues(line).x));
+        }
+
+        private void Label(float y, string key) =>
+            TwoLanguages.Create(UIKit.Box("Label", page, 20, y, 260, 80), 21, UIKit.Gold).Show(script.Text(key));
+
+        private void RealRecord()
+        {
+            Heading("realRecordTitle");
+            TwoLanguages.Create(Part("Text", 150, 330, 1300, 260), 34, UIKit.Paper).Show(script.Text("realRecord"));
+            TwoLanguages.Create(Part("Imagined", 150, 150, 1300, 110), 27, UIKit.Amber).Show(script.Text("imagined"));
+        }
+
+        private void RealStone()
+        {
+            Heading("realStoneTitle");
+            TwoLanguages.Create(Part("Text", 120, 190, 1360, 420), 33, UIKit.Paper).Show(script.Text("realStone"));
+        }
+
+        private void Heading(string key) =>
+            TwoLanguages.Create(Part("Heading", 200, 650, 1200, 150), 54, UIKit.Gold).Show(script.Text(key));
+
+        private void LastLine()
+        {
+            StoryUI.Sign(page, 740, 700, 120, UIKit.Gold, StoryUI.Feather, 5);
+            TwoLanguages.Create(Part("Last line", 100, 500, 1400, 170), 52, UIKit.Gold).Show(script.Text("lastLine"));
+            var shared = UIKit.Text(Part("Shared language", 300, 400, 1000, 60), 34, UIKit.Paper, TextAlignmentOptions.Center);
+            shared.text = world.Guide.CountSharedWords();
+            TwoLanguages.Create(Part("Team", 300, 290, 1000, 80), 24, UIKit.Paper).Show(script.Text("team"));
+            var buttons = Part("Buttons", 0, 120, 1600, 90);
+            AgainButton = StoryUI.Button("Play again", buttons, 480, 0, 300, 84, script.Text("again"), UIKit.Teal, () => Again?.Invoke(), 27);
+            StoryUI.Button("Quit", buttons, 820, 0, 300, 84, script.Text("quit"), UIKit.Ink, Application.Quit, 27);
+        }
+
+        private void OnDestroy()
+        {
+            if (stone)
+                Destroy(stone);
+        }
+    }
+}

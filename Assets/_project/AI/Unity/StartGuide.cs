@@ -38,6 +38,19 @@ namespace Thoth.AI.Game
         private TMP_Text sharedWords;
         private float countAt;
         private bool canShare;
+        private Transform storyPerson;
+        private Transform storyThing;
+
+        /// <summary>In the story its chapters choose where the light is. Null puts it out.</summary>
+        internal void Aim(Transform who, Transform what)
+        {
+            storyPerson = who;
+            storyThing = what;
+        }
+
+        /// <summary>True while the dictionary, a scroll or a message covers the village.</summary>
+        internal bool IsReading => DictionaryController.IsAnyOpen || world.Scroll.IsOpen || world.Player
+            && world.Player.TryGetComponent<EgyptianVillage.VillageInteractionUI>(out var interaction) && interaction.IsReading;
 
         /// <summary>For the Play mode check.</summary>
         internal string SharedLanguageText => sharedWords.text;
@@ -116,7 +129,7 @@ namespace Thoth.AI.Game
             ActionButton(box, 502, 106, "Controls", () => options.gameObject.SetActive(!options.gameObject.activeSelf));
             cameraControls = FindFirstObjectByType<EgyptianVillage.VillageCameraControls>();
             clock = FindFirstObjectByType<DayTimeHudController>();
-            options = UIKit.Box("Touch controls", box, 0, 122, 620, 206);
+            options = UIKit.Box("Touch controls", box, 0, 122, 620, 256);
             UIKit.Fill(options, UIKit.Night, true);
             var first = UIKit.Box("Camera controls", options, 0, 90, 620, 56);
             var second = UIKit.Box("Demo time controls", options, 0, 44, 620, 56);
@@ -135,6 +148,8 @@ namespace Thoth.AI.Game
             ActionButton(third, 488, 120, "AI Mind", () => world.Dashboard.Toggle());
             ActionButton(second, 288, 156, "Reset learning", () => world.ForgetEverything());
             ActionButton(second, 452, 156, "Close controls", () => options.gameObject.SetActive(false));
+            ActionButton(UIKit.Box("Story controls", options, 0, 198, 620, 56), 12, 160, "Back to the title",
+                () => StoryMode.Open(StoryMode.Opening.Title));
             shareStatus = UIKit.Text(UIKit.Box("Control help", options, 12, 4, 596, 33), 15, UIKit.Paper, TextAlignmentOptions.Center);
             shareStatus.text = "Tap the village to walk. Double-tap to run.";
             options.gameObject.SetActive(false);
@@ -151,15 +166,17 @@ namespace Thoth.AI.Game
 
         private void UpdateCounter()
         {
-            counter.gameObject.SetActive(hud.gameObject.activeSelf);
+            counter.gameObject.SetActive(!IsReading && !world.Story.CoversGame);
             if (Time.time < countAt)
                 return;
             countAt = Time.time + 0.25f;
             canShare = SharedLanguage.Belief(villager.Brain, "water") >= world.Tuning.Transmission.KnowThreshold;
             int shared = world.SharedWords().Count;
-            sharedWords.text = $"Shared language: {shared} of {world.Concepts.Count} words";
+            sharedWords.text = CountSharedWords();
             sharedWords.color = shared > 0 ? UIKit.Gold : UIKit.Paper;
         }
+
+        internal string CountSharedWords() => $"Shared language: {world.SharedWords().Count} of {world.Concepts.Count} words";
 
         private static Button ActionButton(RectTransform box, float x, float width, string label, System.Action action)
         {
@@ -176,9 +193,7 @@ namespace Thoth.AI.Game
 
         private void UpdateHud()
         {
-            bool reading = world.Player && world.Player.TryGetComponent<EgyptianVillage.VillageInteractionUI>(out var interaction)
-                && interaction.IsReading;
-            hud.gameObject.SetActive(!DictionaryController.IsAnyOpen && !world.Scroll.IsOpen && !reading);
+            hud.gameObject.SetActive(!IsReading && !world.Story.IsRunning && !world.Story.CoversGame);
             if (!hud.gameObject.activeSelf)
                 return;
             var box = (RectTransform)objective.rectTransform.parent;
@@ -247,6 +262,11 @@ namespace Thoth.AI.Game
             UpdateHud();
             UpdateCounter();
             float pulse = 0.45f + 0.2f * Mathf.Sin(2.5f * Time.time);
+            if (world.Story.IsRunning || world.Story.CoversGame)
+            {
+                FollowStory(pulse);
+                return;
+            }
             person.Show(!hasSpoken && !hasTaught, pulse);
             if (quest)
             {
@@ -255,6 +275,19 @@ namespace Thoth.AI.Game
                     UIKit.FaceCamera(quest, world.View, villager.transform.position + Vector3.up * (2.65f + Mathf.Sin(Time.time * 2.5f) * 0.14f));
             }
             thing?.Show(!hasTaught, pulse);
+        }
+
+        private void FollowStory(float pulse)
+        {
+            if (storyPerson)
+                person.Target = storyPerson;
+            person.Show(storyPerson, pulse + 0.15f);
+            if (storyThing && thing != null)
+                thing.Target = storyThing;
+            thing?.Show(storyThing, pulse + 0.15f);
+            quest.gameObject.SetActive(storyPerson && !world.Pad.IsOpen && !world.Spreading.IsRunning);
+            if (quest.gameObject.activeSelf)
+                UIKit.FaceCamera(quest, world.View, storyPerson.position + Vector3.up * (2.65f + Mathf.Sin(Time.time * 2.5f) * 0.14f));
         }
 
         private void BuildQuest()

@@ -76,6 +76,8 @@ namespace Thoth.AI.Game
         internal PlaceDemo Experience { get; private set; }
         /// <summary>The days of the village, its rations and the strike.</summary>
         internal VillageLife Village { get; private set; }
+        /// <summary>The game from beginning to end, with its title.</summary>
+        internal StoryMode Story { get; private set; }
         /// <summary>F9: everything the models know right now.</summary>
         internal MindDashboard Dashboard { get; private set; }
         internal VillagerMind LastTaught => lastTaught;
@@ -121,6 +123,7 @@ namespace Thoth.AI.Game
             Experience = PlaceDemo.Create(this);
             Village = VillageLife.Create(this);
             Dashboard = MindDashboard.Create(this);
+            Story = StoryMode.Create(this);
             ReadDictionary();
         }
 
@@ -201,6 +204,7 @@ namespace Thoth.AI.Game
             Recognizer.Learn(glyphId, drawing);
             dictionary.Remember(Concept(conceptId), drawing, by.transform);
             Guide.Understood(by, conceptId);
+            Story.Taught(by, conceptId);
             Effects.Transfer(Player, by.transform, drawing);
         }
 
@@ -209,6 +213,20 @@ namespace Thoth.AI.Game
         {
             Effects.Transfer(teacher.transform, Player, lesson.Sign.Drawing);
             dictionary.RememberHieroglyph(lesson.Concept, teacher.transform);
+            Story.Read(teacher, lesson.Concept.Id);
+        }
+
+        /// <summary>In the story nobody can read anything at first. Words from earlier games do not count.</summary>
+        internal void StartOwnDictionary()
+        {
+            dictionary.OnlyThisGame = true;
+            ReadDictionary();
+        }
+
+        internal void UseWholeDictionary()
+        {
+            dictionary.OnlyThisGame = false;
+            ReadDictionary();
         }
 
         public void MarkDestination(Vector3 position)

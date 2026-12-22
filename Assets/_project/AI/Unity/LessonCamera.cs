@@ -14,7 +14,8 @@ namespace Thoth.AI.Game
         // The free part of the screen, between the pad and the team's HUD.
         private const float Right = 0.9f;
         private const float Bottom = 0.16f;
-        private const float Top = 0.86f;
+        /// <summary>The upper end of the free part. The story's goal and the day strip need more room there.</summary>
+        internal float Top { get; set; } = 0.86f;
         private const float BodyHeight = 1.8f;
         private const float FarAway = 16;
 
@@ -43,7 +44,7 @@ namespace Thoth.AI.Game
         }
 
         public void FrameMeeting(Camera view, Vector3 teacher, Vector3 learner) => FramePlaces(view,
-            new[] { teacher, teacher + Vector3.up * 3, learner, learner + Vector3.up * 3 }, 0.10f);
+            new[] { teacher, teacher + Vector3.up * 3.7f, learner, learner + Vector3.up * 3.7f }, 0.10f);
 
         public void FramePeople(Camera view, IEnumerable<Vector3> people) => FramePlaces(view,
             people.SelectMany(place => new[] { place, place + Vector3.up * 3 }), 0.06f);

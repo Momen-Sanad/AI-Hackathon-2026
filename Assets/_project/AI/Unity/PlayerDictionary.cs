@@ -21,6 +21,11 @@ namespace Thoth.AI.Game
 
         private readonly HashSet<string> known = new();
         private DictionaryStorage storage;
+        private readonly HashSet<string> learnedNow = new();
+        private long startedAt;
+
+        /// <summary>True in the story: words from earlier games stay in the file, but the player cannot read them yet.</summary>
+        public bool OnlyThisGame { get; set; }
 
         /// <summary>A word was added.</summary>
         public event Action Changed;
@@ -31,6 +36,7 @@ namespace Thoth.AI.Game
             // In a web build the browser answers by GameObject name, so the name has to be unique.
             var book = new GameObject($"ThothAIDictionary-{Guid.NewGuid():N}").AddComponent<PlayerDictionary>();
             book.transform.SetParent(parent, false);
+            book.startedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
             book.storage = book.gameObject.AddComponent<DictionaryStorage>();
             return book;
         }
@@ -47,7 +53,8 @@ namespace Thoth.AI.Game
         public void Read(Action<IEnumerable<string>> use) => storage.Load((entries, _) =>
         {
             if (this && entries != null)
-                use(entries.Select(entry => entry.translation).ToList());
+                use((OnlyThisGame ? entries.Where(entry => entry.createdAt >= startedAt).Select(entry => entry.translation).Union(learnedNow)
+                    : entries.Select(entry => entry.translation)).ToList());
         });
 
         /// <param name="isSame">Finds the word when it was learned in an earlier session.</param>
@@ -57,11 +64,21 @@ namespace Thoth.AI.Game
             string key = id.StartsWith(RealSign) ? id : concept.Id;
             if (!known.Add(key))
                 return;
+            learnedNow.Add(concept.English);
 
             storage.Load((entries, error) =>
             {
-                if (!this || entries != null && entries.Any(isSame))
+                if (!this)
                     return;
+                if (entries != null && entries.Any(isSame))
+                {
+                    if (!OnlyThisGame)
+                        return;
+                    // It is in the file from an earlier game, but in this one it is new.
+                    Changed?.Invoke();
+                    Discovered?.Invoke(concept, drawing, source);
+                    return;
+                }
                 var page = new DictionaryDrawing
                 {
                     id = id,

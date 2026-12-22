@@ -33,6 +33,8 @@ namespace Thoth.AI.Game
         private AIWorld world;
         private Transform middle;
         private DayTimeHudController clock;
+        private ResourceMetersController meters;
+        private RectTransform stripBox;
         private int clockDay;
         private Canvas strip;
         private TMP_Text stripText;
@@ -91,6 +93,7 @@ namespace Thoth.AI.Game
             middle.position = GatheringPoint;
             clock = FindFirstObjectByType<DayTimeHudController>();
             clockDay = clock ? clock.CurrentDay : 0;
+            meters = FindFirstObjectByType<ResourceMetersController>();
             var speakers = FindObjectsByType<GlyphSpeechVillager>(FindObjectsSortMode.None);
             var brains = new List<VillagerBrain>();
             foreach (var profile in world.Profiles.Where(profile => profile.Society != null))
@@ -111,6 +114,36 @@ namespace Thoth.AI.Game
                 members.Add(member);
             }
             Society.Changed += Refresh;
+            ShowMeters();
+        }
+
+        /// <summary>The team's two meters show the simulation. They never change it.</summary>
+        private void ShowMeters()
+        {
+            if (!meters)
+                return;
+            meters.SetGrammery((float)Society.Granary * meters.MaxGrammery);
+            meters.SetMaat((float)Society.Maat * meters.MaxMaat);
+        }
+
+        /// <summary>In the story, <see cref="StoryDays"/> lets the days pass. This shows the day that has come.</summary>
+        internal void ShowDay()
+        {
+            if (clock)
+                clock.SetDayAndTime(Society.Day + 1, 0.08f);
+            clockDay = clock ? clock.CurrentDay : 0;
+            strip.gameObject.SetActive(true);
+            Refresh();
+            FrameVillage();
+        }
+
+        /// <summary>Closer to those who stand together, until the last one has arrived.</summary>
+        internal IEnumerator ShowGathering()
+        {
+            if (IsFraming)
+                yield return world.Pad.CloseIn(GatheringPoint, CloseSize, 2);
+            for (float end = Time.time + 16; !Arrived && Time.time < end;)
+                yield return null;
         }
 
         /// <summary>One day passes, for the village and for the clock on the screen.</summary>
@@ -244,6 +277,9 @@ namespace Thoth.AI.Game
                 return;
             IsFraming = true;
             framedAt = world.Player ? world.Player.position : Vector3.zero;
+            // In the story the name of whoever stands beside the player would cover what the others do.
+            if (world.Story.IsRunning)
+                ShowNames(false);
             world.Pad.FramePlaces(members.Where(member => member.Place).Select(member => member.Home).Append(GatheringPoint));
         }
 
@@ -254,8 +290,16 @@ namespace Thoth.AI.Game
             if (!IsFraming)
                 return;
             IsFraming = false;
-            if (!world.Pad.IsOpen)
-                world.Pad.ReleaseMeetingFrame();
+            if (world.Pad.IsOpen)
+                return;
+            ShowNames(true);
+            world.Pad.ReleaseMeetingFrame();
+        }
+
+        private void ShowNames(bool on)
+        {
+            if (world.Player && world.Player.TryGetComponent<VillageInteractionUI>(out var player) && player.enabled != on)
+                player.enabled = on;
         }
 
         private IEnumerator Fade(float to)
@@ -271,6 +315,7 @@ namespace Thoth.AI.Game
         {
             if (Society == null)
                 return;
+            ShowMeters();
             string rations = Society.DaysLate == 0 ? late ? "late from tomorrow" : "on time"
                 : late ? $"{Society.DaysLate} {(Society.DaysLate == 1 ? "day" : "days")} late" : "arrive tomorrow";
             stripText.text = $"Day {Society.Day + 1}   |   Grain rations (wages): <b>{rations}</b>   |   "
@@ -329,9 +374,13 @@ namespace Thoth.AI.Game
             {
                 bool forward = clock.CurrentDay > clockDay;
                 clockDay = clock.CurrentDay;
-                if (forward && Society != null)
+                // In the story the days have their own button.
+                if (forward && Society != null && !world.Story.IsRunning)
                     Live();
             }
+            // The story has its goal where the strip usually is.
+            stripBox.anchoredPosition = new Vector2(0, world.Story.IsRunning ? -134 : -102);
+            strip.enabled = !world.Story.CoversGame && !(world.Story.IsRunning && world.Pad.IsOpen);
             foreach (var member in members)
             {
                 // Those who stand together need small labels.
@@ -371,7 +420,7 @@ namespace Thoth.AI.Game
         private void BuildScreen()
         {
             strip = UIKit.Canvas("Village day", transform, 30, false);
-            var box = UIKit.Box("Day", strip.transform, 0, -102, 860, 40);
+            var box = stripBox = UIKit.Box("Day", strip.transform, 0, -102, 860, 40);
             box.anchorMin = box.anchorMax = box.pivot = new Vector2(0.5f, 1);
             UIKit.Fill(box, UIKit.Night);
             stripText = UIKit.Text(UIKit.Stretch(UIKit.Rect("Text", box), 6), 21, UIKit.Paper, TextAlignmentOptions.Center);

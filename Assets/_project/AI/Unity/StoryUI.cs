@@ -1,0 +1,131 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Thoth.AI.Game
+{
+    /// <summary>A text in English with smaller Arabic under it, in one box.</summary>
+    internal sealed class TwoLanguages : MonoBehaviour
+    {
+        private TMP_Text english;
+        private TMP_Text arabic;
+        private float width;
+
+        public string English => english.text;
+
+        /// <param name="share">The part of the height that the English gets.</param>
+        public static TwoLanguages Create(RectTransform box, float size, Color color,
+            TextAlignmentOptions align = TextAlignmentOptions.Center, float share = 0.56f)
+        {
+            var text = box.gameObject.AddComponent<TwoLanguages>();
+            var tall = box.sizeDelta;
+            text.width = tall.x;
+            text.english = Part(box, tall.y * (1 - share), tall.y * share, size, color, align);
+            // The Arabic font has tall lines, so its box reaches a little further than it looks.
+            float room = tall.y * (1 - share);
+            text.arabic = Part(box, -0.14f * room, room * 1.28f, size * 0.9f, color, align);
+            text.arabic.textWrappingMode = TextWrappingModes.NoWrap;
+            if (AIWorld.Instance.ArabicFont)
+                text.arabic.font = AIWorld.Instance.ArabicFont;
+            return text;
+        }
+
+        private static TMP_Text Part(RectTransform box, float y, float height, float size, Color color, TextAlignmentOptions align)
+        {
+            var part = UIKit.Text(UIKit.Box("Line", box, 0, y, box.sizeDelta.x, height), size, color, align);
+            part.textWrappingMode = TextWrappingModes.Normal;
+            part.enableAutoSizing = true;
+            part.fontSizeMax = size;
+            part.fontSizeMin = Mathf.Max(11, size * 0.55f);
+            return part;
+        }
+
+        public void Show(StoryText text, Color? color = null)
+        {
+            english.text = text?.English ?? "";
+            // Without the Arabic font every letter would be an empty box.
+            arabic.text = text == null || !AIWorld.Instance.ArabicFont ? "" : Shape(text.Arabic);
+            if (color is { } tint)
+                english.color = arabic.color = tint;
+        }
+
+        private string Shape(string text)
+        {
+            // The width counts at the full size. When there are too many lines, all of them shrink together.
+            float Wide(string line) => arabic.GetPreferredValues(line).x * arabic.fontSizeMax / Mathf.Max(1, arabic.fontSize);
+            return string.Join("\n", text.Split('\n').SelectMany(line => ArabicText.ToVisualLines(line, width, visual => Wide(visual))));
+        }
+    }
+
+    /// <summary>Small pieces that the story's screens share.</summary>
+    internal static class StoryUI
+    {
+        /// <summary>The feather of Ma'at, in the same 100 by 100 box as the hieroglyphs.</summary>
+        public static readonly IReadOnlyList<IReadOnlyList<Point>> Feather = new[]
+        {
+            new[] { new Point(44, 2), new Point(46, 30), new Point(50, 62), new Point(60, 88), new Point(72, 95), new Point(76, 86), new Point(70, 60), new Point(60, 30), new Point(48, 14) },
+            new[] { new Point(48, 30), new Point(62, 36) }, new[] { new Point(50, 46), new Point(66, 52) },
+            new[] { new Point(52, 62), new Point(71, 68) }, new[] { new Point(56, 76), new Point(74, 81) }
+        };
+
+        public static HieroglyphRenderer Sign(Transform parent, float x, float y, float size, Color color,
+            IReadOnlyList<IReadOnlyList<Point>> strokes, float thickness)
+        {
+            var sign = UIKit.Box("Sign", parent, x, y, size, size).gameObject.AddComponent<HieroglyphRenderer>();
+            sign.color = color;
+            sign.raycastTarget = false;
+            sign.Show(HieroglyphRenderer.Centred(strokes), thickness);
+            return sign;
+        }
+
+        public static Button Button(string name, Transform parent, float x, float y, float width, float height, StoryText caption,
+            Color color, Action clicked, float size = 22)
+        {
+            var button = UIKit.Button(UIKit.Box(name, parent, x, y, width, height), "", color);
+            TwoLanguages.Create(UIKit.Box("Caption", button.transform, 8, 3, width - 16, height - 6), size, UIKit.Paper).Show(caption);
+            button.onClick.AddListener(() => { AIWorld.Instance.PlayClick(); clicked(); });
+            return button;
+        }
+
+        /// <summary>A box measured from the middle of the screen's upper edge.</summary>
+        public static RectTransform FromTop(string name, Transform parent, float y, float width, float height)
+        {
+            var box = UIKit.Box(name, parent, 0, -y, width, height);
+            box.anchorMin = box.anchorMax = box.pivot = new Vector2(0.5f, 1);
+            return box;
+        }
+
+        public static RectTransform Middle(string name, Transform parent, float x, float y, float width, float height)
+        {
+            var box = UIKit.Box(name, parent, x, y, width, height);
+            box.anchorMin = box.anchorMax = box.pivot = Vector2.one / 2;
+            return box;
+        }
+
+        /// <summary>Our own simple stone with a round top. It is not a copy of a real one.</summary>
+        public static Texture2D Stone(int width, int height)
+        {
+            var texture = new Texture2D(width, height, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            var pixels = new Color32[width * height];
+            float arch = height * 0.10f;
+            for (int y = 0; y < height; y++)
+            for (int x = 0; x < width; x++)
+            {
+                float across = Mathf.Abs(2f * x / width - 1);
+                float top = height - arch + arch * Mathf.Sqrt(Mathf.Max(0, 1 - across * across));
+                float edge = Mathf.Min(Mathf.Min(x, width - 1 - x), Mathf.Min(y, top - y)) + 5 * Mathf.PerlinNoise(x * 0.05f, y * 0.05f);
+                float grain = 0.10f * (Mathf.PerlinNoise(x * 0.012f, y * 0.02f) - 0.5f) + 0.07f * (Mathf.PerlinNoise(x * 0.35f, y * 0.35f) - 0.5f);
+                // Lighter along the upper left, darker below: a slab with worked edges.
+                float rim = edge < 12 ? (x + height - y < (width + height) / 2 ? 0.10f : -0.14f) * (1 - edge / 12) : 0;
+                var color = new Color(0.72f + grain + rim, 0.64f + grain + rim, 0.50f + grain + rim, Mathf.Clamp01(edge - 2));
+                pixels[y * width + x] = color;
+            }
+            texture.SetPixels32(pixels);
+            texture.Apply(false);
+            return texture;
+        }
+    }
+}

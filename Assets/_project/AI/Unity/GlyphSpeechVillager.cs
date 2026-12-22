@@ -44,6 +44,13 @@ namespace EgyptianVillage
             speaking = StartCoroutine(Speak(player.transform));
         }
 
+        /// <summary>The villager speaks first, to somebody who comes along.</summary>
+        internal void Greet(VillageInteractionUI player)
+        {
+            if (enabled)
+                Show(player);
+        }
+
         private IEnumerator Speak(Transform player)
         {
             Body.Arms.Rest();

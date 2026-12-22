@@ -40,8 +40,10 @@ namespace Thoth.AI.Game.Editor
         static PlayModeCheck()
         {
             // Entering Play mode reloads scripts, so the run continues from here.
-            if (SessionState.GetBool(Running, false))
-                EditorApplication.update += Step;
+            if (!SessionState.GetBool(Running, false))
+                return;
+            EditorApplication.update += Step;
+            StoryMode.Next = Name.StartsWith("story") ? StoryMode.Opening.Title : StoryMode.Opening.FreePlay;
         }
 
         /// <param name="name">"aitest" or "village". The report and the pictures start with it.</param>
@@ -78,6 +80,8 @@ namespace Thoth.AI.Game.Editor
                 {
                     "village" => VillageSmoke.Check(),
                     "strike" => StrikeCheck.Check(),
+                    "story" => StoryCheck.Check(),
+                    "storywrong" => StoryCheck.CheckMistakes(),
                     _ => AITestSmoke.Check()
                 });
                 Steps.Push(UseVirtualInput());
@@ -183,6 +187,17 @@ namespace Thoth.AI.Game.Editor
         public static IEnumerator Press(Key key)
         {
             InputSystem.QueueStateEvent(keyboard, new KeyboardState(key));
+            yield return null;
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+            yield return null;
+            yield return null;
+        }
+
+        public static IEnumerator PressCtrl(Key key)
+        {
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.LeftCtrl));
+            yield return null;
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.LeftCtrl, key));
             yield return null;
             InputSystem.QueueStateEvent(keyboard, new KeyboardState());
             yield return null;

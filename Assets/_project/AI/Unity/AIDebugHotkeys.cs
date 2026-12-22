@@ -12,6 +12,7 @@ namespace Thoth.AI.Game
     /// the player knows. F7 belongs to <see cref="RecognizerBench"/>.
     /// F9: the AI Mind dashboard. F10: a pre-trained Meryt in the House of Life, and back at the well.
     /// F11: the next day. L: grain rations on time or late. F12: the village just before the strike.
+    /// In the story only the keys that show something work. The others would change what the player did.
     /// </summary>
     public sealed class AIDebugHotkeys : MonoBehaviour
     {
@@ -23,12 +24,18 @@ namespace Thoth.AI.Game
                 return;
             if (keys.f1Key.wasPressedThisFrame)
                 world.ShowMinds = !world.ShowMinds;
-            if (keys.f2Key.wasPressedThisFrame)
-                world.ForgetEverything();
             if (keys.f3Key.wasPressedThisFrame)
                 PrintLexicons(world);
             if (keys.f4Key.wasPressedThisFrame && !exporting)
                 ExportLearningCurve();
+            if (keys.f9Key.wasPressedThisFrame && !world.Story.CoversGame)
+                world.Dashboard.Toggle();
+            if (keys.f6Key.wasPressedThisFrame)
+                world.ShowPlayerModels = !world.ShowPlayerModels;
+            if (world.Story.IsRunning || world.Story.CoversGame)
+                return;
+            if (keys.f2Key.wasPressedThisFrame)
+                world.ForgetEverything();
             if (keys.f5Key.wasPressedThisFrame && world.SpreadLastWord() is { } problem)
                 Debug.Log("[Thoth AI] " + problem);
             if (keys.f11Key.wasPressedThisFrame)
@@ -37,12 +44,8 @@ namespace Thoth.AI.Game
                 world.Village.PrepareStrike();
             if (keys.lKey.wasPressedThisFrame && !DictionaryController.IsAnyOpen)
                 world.Village.RationsLate = !world.Village.RationsLate;
-            if (keys.f9Key.wasPressedThisFrame)
-                world.Dashboard.Toggle();
             if (keys.f10Key.wasPressedThisFrame)
                 world.Experience.Switch();
-            if (keys.f6Key.wasPressedThisFrame)
-                world.ShowPlayerModels = !world.ShowPlayerModels;
         }
 
         private static void PrintLexicons(AIWorld world)

@@ -11,6 +11,8 @@ namespace Thoth.AI.Game
     internal sealed class SignCard : MonoBehaviour
     {
         private const float CaptionHeight = 56;
+        /// <summary>Room for the ancient word, the Arabic one and the sign's number.</summary>
+        private const float WordHeight = 112;
         private const float LineThickness = 13;
         /// <summary>A dot has no length, but it takes a moment to draw too.</summary>
         private const double DotLength = 15;
@@ -20,6 +22,11 @@ namespace Thoth.AI.Game
         private HieroglyphRenderer own;
         private HieroglyphRenderer real;
         private TMP_Text caption;
+        private GameObject word;
+        private TMP_Text ancient;
+        private TMP_Text arabic;
+        private TMP_Text number;
+        private RectTransform paper;
         private IReadOnlyList<IReadOnlyList<Point>> drawing;
         private float startedAt;
         private float seconds;
@@ -27,7 +34,7 @@ namespace Thoth.AI.Game
         private Tween reveal;
 
         public bool IsVisible => gameObject.activeSelf;
-        public string Caption => caption.text;
+        public string Caption => word.activeSelf ? $"{ancient.text} {number.text}" : caption.text;
         /// <summary>True while the player's sign stands beside the Egyptian one.</summary>
         public bool IsPair => IsVisible && pair.activeSelf;
         /// <summary>The sign's size, as a share of the card.</summary>
@@ -39,6 +46,7 @@ namespace Thoth.AI.Game
             UIKit.Fill(rect, UIKit.Paper, blocksClicks: true);
             var card = rect.gameObject.AddComponent<SignCard>();
             var paper = UIKit.Stretch(UIKit.Rect("Sign", rect));
+            card.paper = paper;
             paper.offsetMin = new Vector2(0, CaptionHeight);
             card.appearance = rect.gameObject.AddComponent<CanvasGroup>();
             card.ink = paper.gameObject.AddComponent<HieroglyphRenderer>();
@@ -47,6 +55,13 @@ namespace Thoth.AI.Game
             card.caption = UIKit.Text(UIKit.Box("Word", rect, 0, 8, parent.sizeDelta.x - 6, CaptionHeight), 26,
                 UIKit.Ink, TextAlignmentOptions.Center);
             card.caption.font = UIKit.Letters;
+            float wide = parent.sizeDelta.x - 6;
+            var words = UIKit.Box("Words", rect, 0, 4, wide, WordHeight);
+            card.word = words.gameObject;
+            card.ancient = UIKit.Text(UIKit.Box("Egyptian word", words, 0, 58, wide, 50), 42, UIKit.Ink, TextAlignmentOptions.Center);
+            card.ancient.font = UIKit.Letters;
+            card.arabic = UIKit.Text(UIKit.Box("Arabic word", words, 0, 24, wide, 36), 25, UIKit.TeachBlue, TextAlignmentOptions.Center);
+            card.number = UIKit.Text(UIKit.Box("Sign number", words, 0, 2, wide, 22), 16, UIKit.Ink, TextAlignmentOptions.Center);
             card.BuildPair(rect, parent.sizeDelta - Vector2.one * 6);
             card.Hide();
             return card;
@@ -62,7 +77,7 @@ namespace Thoth.AI.Game
                 var title = UIKit.Text(UIKit.Box(label, box, x, size.y - 62, half, 44), 20, color, TextAlignmentOptions.Center);
                 title.text = label;
                 title.fontStyle = FontStyles.Bold;
-                var sign = UIKit.Box("Sign", box, x + 24, CaptionHeight + 14, half - 48, size.y - 62 - CaptionHeight - 24)
+                var sign = UIKit.Box("Sign", box, x + 24, WordHeight + 8, half - 48, size.y - 62 - WordHeight - 12)
                     .gameObject.AddComponent<HieroglyphRenderer>();
                 sign.color = color;
                 sign.raycastTarget = false;
@@ -70,17 +85,28 @@ namespace Thoth.AI.Game
             }
             own = Side("Your sign", 0, UIKit.TeachBlue);
             real = Side("The Egyptian sign", half, UIKit.Ink);
-            UIKit.Fill(UIKit.Box("Line", box, half - 1, CaptionHeight + 14, 2, size.y - CaptionHeight - 40), UIKit.Gold);
+            UIKit.Fill(UIKit.Box("Line", box, half - 1, WordHeight + 8, 2, size.y - WordHeight - 34), UIKit.Gold);
         }
 
         /// <summary>The sign the player invented beside the real hieroglyph for the same word.</summary>
-        public void ShowPair(IReadOnlyList<IReadOnlyList<Point>> ownSign, IReadOnlyList<IReadOnlyList<Point>> egyptian, string text)
+        /// <param name="ownSign">Null when the player never drew one. Then the Egyptian sign stands alone.</param>
+        public void ShowWord(Concept concept, IReadOnlyList<IReadOnlyList<Point>> ownSign, float size)
         {
-            Show(egyptian, 1, 0, text);
+            Show(concept.Hieroglyph, size, 0, "");
+            word.SetActive(true);
+            paper.offsetMin = new Vector2(0, WordHeight);
+            ancient.text = $"<b>{concept.Egyptian}</b>";
+            number.text = concept.Gardiner;
+            var font = AIWorld.Instance.ArabicFont;
+            if (font)
+                arabic.font = font;
+            arabic.text = font ? ArabicText.ToVisual(concept.Arabic) : concept.ArabicTransliteration;
+            if (ownSign == null)
+                return;
             ink.enabled = false;
             pair.SetActive(true);
             own.Show(HieroglyphRenderer.Centred(ownSign), 8);
-            real.Show(HieroglyphRenderer.Centred(egyptian), 8);
+            real.Show(HieroglyphRenderer.Centred(concept.Hieroglyph), 8);
         }
 
         /// <param name="sign">Strokes in a 100 by 100 box.</param>
@@ -90,6 +116,8 @@ namespace Thoth.AI.Game
         {
             gameObject.SetActive(true);
             pair.SetActive(false);
+            word.SetActive(false);
+            paper.offsetMin = new Vector2(0, CaptionHeight);
             ink.enabled = true;
             reveal?.Kill();
             appearance.alpha = drawSeconds <= 0 ? 0.35f : 1;
