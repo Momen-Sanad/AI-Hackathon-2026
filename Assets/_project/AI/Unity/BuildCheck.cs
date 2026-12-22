@@ -96,6 +96,7 @@ namespace Thoth.AI.Game
                 + $"{(UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline as UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset)?.msaaSampleCount}x MSAA\n";
             int sync = QualitySettings.vSyncCount;
             QualitySettings.vSyncCount = 0;
+            Application.targetFrameRate = 1000;
             yield return Picture("0-title");
             float start = Time.time;
             Measure();
@@ -163,6 +164,7 @@ namespace Thoth.AI.Game
                 + string.Concat(writer.Record(story.Log).Select(line => "  " + writer.Entry(line).English + "\n"))
                 + world.Guide.CountSharedWords() + "\n";
             QualitySettings.vSyncCount = sync;
+            Application.targetFrameRate = -1;
             File.WriteAllText(Path.Combine(folder, "result.txt"), report + (errors == "" ? "No errors.\n" : errors));
             Application.Quit();
         }
