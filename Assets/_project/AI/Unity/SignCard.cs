@@ -16,6 +16,9 @@ namespace Thoth.AI.Game
         private const double DotLength = 15;
 
         private HieroglyphRenderer ink;
+        private GameObject pair;
+        private HieroglyphRenderer own;
+        private HieroglyphRenderer real;
         private TMP_Text caption;
         private IReadOnlyList<IReadOnlyList<Point>> drawing;
         private float startedAt;
@@ -25,6 +28,8 @@ namespace Thoth.AI.Game
 
         public bool IsVisible => gameObject.activeSelf;
         public string Caption => caption.text;
+        /// <summary>True while the player's sign stands beside the Egyptian one.</summary>
+        public bool IsPair => IsVisible && pair.activeSelf;
         /// <summary>The sign's size, as a share of the card.</summary>
         public float Size { get; private set; }
 
@@ -42,8 +47,40 @@ namespace Thoth.AI.Game
             card.caption = UIKit.Text(UIKit.Box("Word", rect, 0, 8, parent.sizeDelta.x - 6, CaptionHeight), 26,
                 UIKit.Ink, TextAlignmentOptions.Center);
             card.caption.font = UIKit.Letters;
+            card.BuildPair(rect, parent.sizeDelta - Vector2.one * 6);
             card.Hide();
             return card;
+        }
+
+        private void BuildPair(RectTransform rect, Vector2 size)
+        {
+            var box = UIKit.Stretch(UIKit.Rect("Pair", rect));
+            pair = box.gameObject;
+            float half = size.x / 2;
+            HieroglyphRenderer Side(string label, float x, Color color)
+            {
+                var title = UIKit.Text(UIKit.Box(label, box, x, size.y - 62, half, 44), 25, color, TextAlignmentOptions.Center);
+                title.text = label;
+                title.fontStyle = FontStyles.Bold;
+                var sign = UIKit.Box("Sign", box, x + 24, CaptionHeight + 14, half - 48, size.y - 62 - CaptionHeight - 24)
+                    .gameObject.AddComponent<HieroglyphRenderer>();
+                sign.color = color;
+                sign.raycastTarget = false;
+                return sign;
+            }
+            own = Side("Your sign", 0, UIKit.TeachBlue);
+            real = Side("The Egyptian sign", half, UIKit.Ink);
+            UIKit.Fill(UIKit.Box("Line", box, half - 1, CaptionHeight + 14, 2, size.y - CaptionHeight - 40), UIKit.Gold);
+        }
+
+        /// <summary>The sign the player invented beside the real hieroglyph for the same word.</summary>
+        public void ShowPair(IReadOnlyList<IReadOnlyList<Point>> ownSign, IReadOnlyList<IReadOnlyList<Point>> egyptian, string text)
+        {
+            Show(egyptian, 1, 0, text);
+            ink.enabled = false;
+            pair.SetActive(true);
+            own.Show(HieroglyphRenderer.Centred(ownSign), 8);
+            real.Show(HieroglyphRenderer.Centred(egyptian), 8);
         }
 
         /// <param name="sign">Strokes in a 100 by 100 box.</param>
@@ -52,6 +89,8 @@ namespace Thoth.AI.Game
         public void Show(IReadOnlyList<IReadOnlyList<Point>> sign, float size, float drawSeconds, string text)
         {
             gameObject.SetActive(true);
+            pair.SetActive(false);
+            ink.enabled = true;
             reveal?.Kill();
             appearance.alpha = drawSeconds <= 0 ? 0.35f : 1;
             if (drawSeconds <= 0)

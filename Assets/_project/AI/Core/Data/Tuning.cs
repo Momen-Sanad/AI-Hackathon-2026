@@ -20,6 +20,7 @@ namespace Thoth.AI
         public HandNoiseTuning HandNoise { get; }
         public SimulationTuning Simulation { get; }
         public SocietyTuning Society { get; }
+        public SharedLanguageTuning SharedLanguage { get; }
 
         private Tuning(JsonValue json)
         {
@@ -37,6 +38,7 @@ namespace Thoth.AI
             HandNoise = new HandNoiseTuning(json["handNoise"]);
             Simulation = new SimulationTuning(json["simulation"]);
             Society = new SocietyTuning(json["society"]);
+            SharedLanguage = new SharedLanguageTuning(json["sharedLanguage"]);
         }
 
         public static Tuning Parse(string json) => new Tuning(JsonValue.Parse(json, "tuning"));
@@ -360,6 +362,21 @@ namespace Thoth.AI
             Noise = json["noise"].AsDouble();
             if (FullStore <= 0 || PatienceDays <= 0 || HungerWeight < 0 || HungerWeight > 1 || Noise < 0 || CanSpare < 1)
                 throw new AIDataException("tuning.society has a value out of range.");
+        }
+    }
+
+    /// <summary>When a word belongs to the shared language.</summary>
+    public sealed class SharedLanguageTuning
+    {
+        public int Villagers { get; }
+        public double Belief { get; }
+
+        internal SharedLanguageTuning(JsonValue json)
+        {
+            Villagers = json["villagers"].AsInt();
+            Belief = json["belief"].AsDouble();
+            if (Villagers < 1 || Belief <= 0 || Belief > 1)
+                throw new AIDataException("tuning.sharedLanguage has a value out of range.");
         }
     }
 

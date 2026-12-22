@@ -92,6 +92,10 @@
     "maxStretch": 0.2,
     "wobble": 0.025
   },
+  "sharedLanguage": {
+    "villagers": 2,
+    "belief": 0.6
+  },
   "society": {
     "seed": 1,
     "ration": 1.4,

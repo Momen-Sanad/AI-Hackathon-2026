@@ -170,7 +170,7 @@ namespace Thoth.AI.Game.Editor
 
             foreach (var line in AIData.LoadLines().Lines.Values.SelectMany(lines => lines))
             {
-                meryt.Bubble.Say(line);
+                meryt.Bubble.Say(line, null);
                 if (meryt.Bubble.MissingLetters().Length > 0)
                     Require(false, "the font has every letter of: " + line.English);
             }

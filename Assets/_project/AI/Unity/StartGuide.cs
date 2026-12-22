@@ -34,6 +34,12 @@ namespace Thoth.AI.Game
         private Canvas hud;
         private RectTransform options;
         private Canvas quest;
+        private Canvas counter;
+        private TMP_Text sharedWords;
+        private float countAt;
+
+        /// <summary>For the Play mode check.</summary>
+        internal string SharedLanguageText => sharedWords.text;
         private TMPro.TMP_Text shareStatus;
         private EgyptianVillage.VillageCameraControls cameraControls;
         private DayTimeHudController clock;
@@ -65,6 +71,7 @@ namespace Thoth.AI.Game
             selection = new Glow(transform, villager.transform, ring, style.VillagerRadius, null, UIKit.Teal);
             BuildQuest();
             BuildHud();
+            BuildCounter();
         }
 
         /// <summary>The light comes back when the lesson starts again.</summary>
@@ -127,6 +134,26 @@ namespace Thoth.AI.Game
             options.gameObject.SetActive(false);
         }
 
+        private void BuildCounter()
+        {
+            counter = UIKit.Canvas("Shared language", transform, 30, false);
+            var box = UIKit.Box("Shared words", counter.transform, 0, -14, 380, 44);
+            box.anchorMin = box.anchorMax = box.pivot = new Vector2(0.5f, 1);
+            UIKit.Fill(box, UIKit.Night);
+            sharedWords = UIKit.Text(UIKit.Stretch(UIKit.Rect("Count", box)), 22, UIKit.Paper, TextAlignmentOptions.Center);
+        }
+
+        private void UpdateCounter()
+        {
+            counter.gameObject.SetActive(hud.gameObject.activeSelf);
+            if (Time.time < countAt)
+                return;
+            countAt = Time.time + 0.25f;
+            int shared = world.SharedWords().Count;
+            sharedWords.text = $"Shared language: {shared} of {world.Concepts.Count} words";
+            sharedWords.color = shared > 0 ? UIKit.Gold : UIKit.Paper;
+        }
+
         private static Button ActionButton(RectTransform box, float x, float width, string label, System.Action action)
         {
             var button = UIKit.Button(UIKit.Box(label, box, x, 6, width, 46), label, UIKit.Teal);
@@ -153,7 +180,7 @@ namespace Thoth.AI.Game
             box.pivot = new Vector2(speaking ? 0.5f : 0, 0);
             box.anchoredPosition = new Vector2(speaking ? 85 : 14, 14);
             objective.text = world.Spreading.IsRunning ? "Watch the teacher share a glyph with a neighbour."
-                : completed ? "Water has spread through the village!"
+                : completed ? "Water has spread! Now visit Amennakht: point at the well, then Teach me."
                 : hasTaught ? spreadProblem ?? "Water understood! Select Share glyph to watch it spread."
                 : world.Pad.Villager == villager ? "Point at the well, draw the water wave and confirm Meryt's guess."
                 : hasSpoken ? "Return to Meryt to continue the water lesson."
@@ -209,6 +236,7 @@ namespace Thoth.AI.Game
             selection.Target = selected ? selected.transform : null;
             selection.Show(selected, 0.9f);
             UpdateHud();
+            UpdateCounter();
             float pulse = 0.45f + 0.2f * Mathf.Sin(2.5f * Time.time);
             person.Show(!hasSpoken && !hasTaught, pulse);
             if (quest)

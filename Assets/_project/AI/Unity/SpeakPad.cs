@@ -227,8 +227,11 @@ namespace Thoth.AI.Game
                     break;
                 case LessonState.Correct or LessonState.Revealed:
                     // Even after a lesson with the player's own sign, this is the one to remember.
-                    card.Show(now.Concept.Hieroglyph, style.SignSize, 0, $"<b>{now.Concept.ArabicTransliteration}</b>   "
-                        + $"<i>{now.Concept.Egyptian}</i>   {now.Concept.Gardiner}");
+                    string writing = $"<b>{now.Concept.ArabicTransliteration}</b>   <i>{now.Concept.Egyptian}</i>   {now.Concept.Gardiner}";
+                    if (world.OwnSignFor(now.Concept.Id) is { } own)
+                        card.ShowPair(own, now.Concept.Hieroglyph, writing);
+                    else
+                        card.Show(now.Concept.Hieroglyph, style.SignSize, 0, writing);
                     status.text = now.State == LessonState.Correct
                         ? $"Right, it means {word}!\nThe hieroglyph is in your dictionary."
                         : $"It means {word}.\n{who} will ask you again another time.";

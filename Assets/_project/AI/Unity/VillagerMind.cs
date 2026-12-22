@@ -241,7 +241,8 @@ namespace Thoth.AI.Game
         }
 
         internal void Say(string conceptId, SpeechEvent moment) =>
-            Bubble.Say(world.Lines.Pick(Brain.Profile.Id, conceptId, moment));
+            Bubble.Say(world.Lines.Pick(Brain.Profile.Id, conceptId, moment),
+                conceptId == null || moment == SpeechEvent.Confused ? null : world.Concept(conceptId));
 
         /// <summary>The player closed the pad. The villager goes back to their place.</summary>
         internal void Leave()

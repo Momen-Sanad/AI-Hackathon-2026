@@ -275,6 +275,20 @@ namespace Thoth.AI.Game
             ? drawing : Concepts.FirstOrDefault(concept => concept.HieroglyphId == glyphId)?.Hieroglyph
                 ?? AIData.LoadTemplates().First(template => template.Id == glyphId).Drawings[0];
 
+        /// <summary>The sign the player drew for a word, as a villager who learned it knows it best. Null when there is none.</summary>
+        internal IReadOnlyList<IReadOnlyList<Point>> OwnSignFor(string conceptId)
+        {
+            var best = minds.SelectMany(mind => mind.Teacher.Player.OwnSigns.Select(sign =>
+                    (sign.Value, belief: mind.Teacher.Player.Probability(sign.Key, conceptId))))
+                .Where(sign => sign.belief >= Tuning.Teaching.LearnedThreshold)
+                .OrderByDescending(sign => sign.belief).FirstOrDefault();
+            return best.Value;
+        }
+
+        /// <summary>The words that enough villagers know.</summary>
+        internal IReadOnlyList<string> SharedWords() => SharedLanguage.Words(Tuning.SharedLanguage,
+            minds.Select(mind => mind.Brain).ToList(), Concepts.Select(concept => concept.Id));
+
         /// <summary>Starts the lesson again: every villager forgets, and invented signs are gone.</summary>
         public void ForgetEverything()
         {
