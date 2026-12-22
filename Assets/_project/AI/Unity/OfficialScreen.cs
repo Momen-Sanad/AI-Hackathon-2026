@@ -1,0 +1,213 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using EgyptianVillage;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Thoth.AI.Game
+{
+    /// <summary>
+    /// An official asks what happened. The player tells the truth, says nothing or makes a false promise, and the villagers
+    /// trust them more or less for it. He is not one of the five villagers, so the simulation stays as it is.
+    /// </summary>
+    internal sealed class OfficialScreen : MonoBehaviour
+    {
+        /// <summary>Somebody from the village who has no part in the simulation lends the official his looks.</summary>
+        private const string Looks = "Caravan Guide";
+        private const float BarWidth = 260;
+
+        private AIWorld world;
+        private StoryScript script;
+        private Canvas canvas;
+        private Transform page;
+        private Camera portrait;
+        private RenderTexture picture;
+        private readonly List<(string id, Image bar, TMP_Text percent)> bars = new();
+        private readonly List<Button> choices = new();
+        private bool next;
+
+        /// <summary>Null until the player has chosen.</summary>
+        public Answer? Chosen { get; private set; }
+        /// <summary>True when the presenter's shortcut chose.</summary>
+        public bool IsSkipped { get; private set; }
+        public TrustModel Trust { get; private set; }
+        public bool IsEnding { get; private set; }
+        public IReadOnlyList<Button> Choices => choices;
+        public Button NextButton { get; private set; }
+        /// <summary>His picture, for the checks.</summary>
+        internal RenderTexture Picture => picture;
+
+        public static OfficialScreen Create(AIWorld world, Transform parent, StoryScript script)
+        {
+            var screen = new GameObject("Official").AddComponent<OfficialScreen>();
+            screen.transform.SetParent(parent, false);
+            screen.world = world;
+            screen.script = script;
+            screen.canvas = UIKit.Canvas("Official screen", screen.transform, 66, true);
+            UIKit.Fill(UIKit.Stretch(UIKit.Rect("Night", screen.canvas.transform)), new Color(0.07f, 0.045f, 0.03f), true);
+            screen.canvas.gameObject.SetActive(false);
+            return screen;
+        }
+
+        public IEnumerator Play(StoryLog log)
+        {
+            Trust = TrustModel.From(log, world.Village.Society.Agents.Select(agent => agent.Id));
+            canvas.gameObject.SetActive(true);
+            Question();
+            while (Chosen == null)
+                yield return null;
+            yield return Outcome(Chosen.Value);
+            yield return Turned();
+            Ending(Chosen.Value);
+            yield return Turned();
+            canvas.gameObject.SetActive(false);
+            ClosePortrait();
+        }
+
+        /// <summary>For the presenter: tells the truth, and then turns the pages.</summary>
+        public void SkipOn()
+        {
+            if (Chosen == null)
+            {
+                IsSkipped = true;
+                Chosen = Answer.Truth;
+            }
+            else
+                next = true;
+        }
+
+        private IEnumerator Turned()
+        {
+            next = false;
+            NextButton = StoryUI.Button("Continue", page, 1290, 30, 220, 70, script.Text("next"), UIKit.Teal, () => next = true, 23);
+            while (!next)
+                yield return null;
+            next = false;
+        }
+
+        private void NewPage()
+        {
+            if (page)
+                Destroy(page.gameObject);
+            page = StoryUI.Middle("Page", canvas.transform, 0, 0, 1600, 900);
+        }
+
+        private void Question()
+        {
+            NewPage();
+            TwoLanguages.Create(UIKit.Box("Title", page, 560, 780, 700, 96), 40, UIKit.Gold, TextAlignmentOptions.MidlineLeft).Show(script.Text("officialTitle"));
+            TruthTag.Create(page, 1310, 815, Truth.Imagined);
+            OpenPortrait();
+            TwoLanguages.Create(UIKit.Box("Question", page, 560, 640, 950, 116), 34, UIKit.Paper, TextAlignmentOptions.MidlineLeft).Show(script.Text("officialAsks"));
+            foreach (Answer answer in Enum.GetValues(typeof(Answer)))
+                choices.Add(StoryUI.Button(answer.ToString(), page, 560, 536 - 98 * (int)answer, 950, 86, script.Text("official" + answer),
+                    UIKit.Teal, () => Chosen ??= answer, 26));
+
+            TwoLanguages.Create(UIKit.Box("Trust", page, 90, 262, 600, 58), 22, UIKit.Gold, TextAlignmentOptions.MidlineLeft).Show(script.Text("trustTitle"));
+            for (int i = 0; i < Trust.Villagers.Count; i++)
+            {
+                string id = Trust.Villagers[i];
+                float y = 216 - 42 * i;
+                var name = UIKit.Text(UIKit.Box("Name", page, 90, y, 170, 36), 21, UIKit.Paper, TextAlignmentOptions.MidlineLeft);
+                name.text = world.Village.Society.Find(id).Name;
+                UIKit.Fill(UIKit.Box("Track", page, 270, y + 8, BarWidth, 20), new Color(1, 1, 1, 0.10f));
+                var bar = UIKit.Fill(UIKit.Box("Bar", page, 270, y + 8, 10, 20), UIKit.Gold);
+                bars.Add((id, bar, UIKit.Text(UIKit.Box("Percent", page, 544, y, 260, 36), 21, UIKit.Paper, TextAlignmentOptions.MidlineLeft)));
+            }
+            ShowTrust(Trust.Trust);
+
+            TruthTag.Create(page, 860, 272, Truth.Attested);
+            TwoLanguages.Create(UIKit.Box("Real", page, 860, 120, 650, 146), 22, UIKit.Paper, TextAlignmentOptions.TopLeft).Show(script.Text("officialReal"));
+        }
+
+        private void ShowTrust(Func<string, double> share)
+        {
+            foreach (var (id, bar, percent) in bars)
+            {
+                bar.rectTransform.sizeDelta = new Vector2(BarWidth * (float)share(id), 20);
+                percent.text = $"{100 * share(id):0}%";
+            }
+        }
+
+        private IEnumerator Outcome(Answer answer)
+        {
+            var before = Trust.Villagers.ToDictionary(id => id, Trust.Trust);
+            Trust.Hear(answer);
+            foreach (var button in choices)
+                Destroy(button.gameObject);
+            choices.Clear();
+            world.Sound.Cue(answer == Answer.Truth ? "truth_feather" : answer == Answer.Lie ? "empty_bowl" : "not_understood");
+            TwoLanguages.Create(UIKit.Box("Outcome", page, 560, 370, 950, 230), 34, UIKit.Gold, TextAlignmentOptions.MidlineLeft)
+                .Show(script.Text("outcome" + answer));
+            for (float t = 0; t < 1; t += Time.unscaledDeltaTime / 1.2f)
+            {
+                ShowTrust(id => Mathf.Lerp((float)before[id], (float)Trust.Trust(id), t));
+                yield return null;
+            }
+            ShowTrust(Trust.Trust);
+            foreach (var (id, bar, percent) in bars)
+            {
+                double change = 100 * (Trust.Trust(id) - before[id]);
+                percent.text = $"{100 * before[id]:0}%  >  <b>{100 * Trust.Trust(id):0}%</b>  ({(change < 0 ? "-" : "+")}{Math.Abs(change):0})";
+                percent.color = bar.color = change < 0 ? UIKit.Red : UIKit.Gold;
+            }
+        }
+
+        private void Ending(Answer answer)
+        {
+            NewPage();
+            bars.Clear();
+            IsEnding = true;
+            world.Sound.Cue("chapter");
+            StoryUI.Sign(page, 740, 730, 120, UIKit.Gold, StoryUI.Feather, 5);
+            TwoLanguages.Create(UIKit.Box("Ending", page, 200, 520, 1200, 180), 62, UIKit.Gold).Show(script.Text("ending" + answer));
+            TwoLanguages.Create(UIKit.Box("Text", page, 200, 250, 1200, 230), 34, UIKit.Paper).Show(script.Text("endingText" + answer));
+            TruthTag.Create(page, 700, 180, Truth.Imagined);
+        }
+
+        // His face, seen by a camera of its own.
+        private void OpenPortrait()
+        {
+            var frame = UIKit.Box("Portrait", page, 90, 340, 420, 520);
+            UIKit.Fill(frame, UIKit.Gold);
+            var person = FindObjectsByType<GlyphSpeechVillager>(FindObjectsSortMode.None).FirstOrDefault(item => item.DisplayName == Looks);
+            if (!person)
+                return;
+            picture = new RenderTexture(820, 1020, 24) { antiAliasing = 4 };
+            portrait = new GameObject("Portrait camera").AddComponent<Camera>();
+            portrait.transform.SetParent(transform, false);
+            // The marker for talking to him is a child of the figure.
+            var figure = person.transform.parent ? person.transform.parent : person.transform;
+            var body = figure.GetComponentInChildren<SkinnedMeshRenderer>();
+            var bounds = body ? body.bounds : new Bounds(figure.position + Vector3.up * 0.9f, Vector3.up * 1.8f);
+            var looks = body && body.GetComponentInParent<Animator>() ? body.GetComponentInParent<Animator>().transform : figure;
+            var face = new Vector3(bounds.center.x, bounds.min.y + bounds.size.y * 0.74f, bounds.center.z);
+            portrait.transform.position = face + looks.forward * 2.6f + looks.right * 0.5f;
+            portrait.transform.LookAt(face);
+            portrait.fieldOfView = 24;
+            portrait.nearClipPlane = 0.3f;
+            portrait.farClipPlane = 4.2f;
+            portrait.clearFlags = CameraClearFlags.SolidColor;
+            portrait.backgroundColor = new Color(0.36f, 0.25f, 0.16f);
+            portrait.targetTexture = picture;
+            var image = UIKit.Box("Picture", frame, 5, 5, 410, 510).gameObject.AddComponent<RawImage>();
+            image.texture = picture;
+            image.raycastTarget = false;
+        }
+
+        private void ClosePortrait()
+        {
+            if (portrait)
+                Destroy(portrait.gameObject);
+            if (!picture)
+                return;
+            picture.Release();
+            Destroy(picture);
+        }
+
+        private void OnDestroy() => ClosePortrait();
+    }
+}

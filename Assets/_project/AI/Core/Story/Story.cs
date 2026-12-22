@@ -11,16 +11,20 @@ namespace Thoth.AI
     {
         public string English { get; }
         public string Arabic { get; }
+        /// <summary>How sure we are of what this text says. Empty when it states nothing about history.</summary>
+        public IReadOnlyList<TruthLabel> Labels { get; }
 
-        public StoryText(string english, string arabic)
+        public StoryText(string english, string arabic, IReadOnlyList<TruthLabel> labels = null)
         {
             English = english;
             Arabic = arabic;
+            Labels = labels ?? Array.Empty<TruthLabel>();
         }
 
         internal static StoryText Parse(JsonValue json)
         {
-            var text = new StoryText(json["english"].AsString(), json["arabic"].AsString());
+            var text = new StoryText(json["english"].AsString(), json["arabic"].AsString(),
+                json.Find("labels")?.Items.Select(TruthLabel.Parse).ToList());
             if (string.IsNullOrWhiteSpace(text.English) || string.IsNullOrWhiteSpace(text.Arabic))
                 throw new AIDataException("story has a line that is not in both languages.");
             return text;
@@ -29,7 +33,7 @@ namespace Thoth.AI
         /// <summary>Puts values in place of {name}.</summary>
         public StoryText With(params (string name, StoryText value)[] values) => new StoryText(
             values.Aggregate(English, (line, item) => line.Replace("{" + item.name + "}", item.value.English)),
-            values.Aggregate(Arabic, (line, item) => line.Replace("{" + item.name + "}", item.value.Arabic)));
+            values.Aggregate(Arabic, (line, item) => line.Replace("{" + item.name + "}", item.value.Arabic)), Labels);
     }
 
     public sealed class ChapterText
@@ -69,6 +73,7 @@ namespace Thoth.AI
         internal IReadOnlyDictionary<string, StoryPerson> People { get; }
         internal IReadOnlyList<(string from, StoryText to)> Reasons { get; }
         public IReadOnlyList<ChapterText> Chapters { get; }
+        public IReadOnlyList<SourceCard> Sources { get; }
 
         private StoryScript(JsonValue json)
         {
@@ -77,6 +82,7 @@ namespace Thoth.AI
             Record = json["record"].Members.ToDictionary(item => item.Key, item => StoryText.Parse(item.Value));
             People = json["people"].Members.ToDictionary(item => item.Key, item => new StoryPerson(item.Value));
             Reasons = json["reasons"].Items.Select(item => (item["reason"].AsString(), StoryText.Parse(item))).ToList();
+            Sources = json["sources"].Items.Select(item => new SourceCard(item)).ToList();
             foreach (Chapter chapter in Enum.GetValues(typeof(Chapter)))
                 if (chapter != Chapter.Title && Chapters.All(item => item.Id != chapter))
                     throw new AIDataException($"story has no chapter {chapter}.");

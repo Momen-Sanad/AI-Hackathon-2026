@@ -1,0 +1,129 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Thoth.AI
+{
+    public enum Truth
+    {
+        /// <summary>A real source says it.</summary>
+        Attested,
+        /// <summary>Likely, from evidence.</summary>
+        Inferred,
+        /// <summary>Made for the game.</summary>
+        Imagined
+    }
+
+    /// <summary>A label on a text, with a few words about what it covers when the text mixes both.</summary>
+    public sealed class TruthLabel
+    {
+        public Truth Kind { get; }
+        /// <summary>Null when the label covers everything.</summary>
+        public StoryText About { get; }
+
+        public TruthLabel(Truth kind, StoryText about = null)
+        {
+            Kind = kind;
+            About = about;
+        }
+
+        internal static TruthLabel Parse(JsonValue json) => new TruthLabel(KindOf(json["truth"].AsString()),
+            json.Find("english") == null ? null : StoryText.Parse(json));
+
+        internal static Truth KindOf(string name) => Enum.TryParse(name, true, out Truth kind) ? kind
+            : throw new AIDataException($"story has the label \"{name}\", which does not exist.");
+    }
+
+    /// <summary>A real object that the story leans on.</summary>
+    public sealed class SourceCard
+    {
+        public string Id { get; }
+        public StoryText Name { get; }
+        /// <summary>The museum and the number.</summary>
+        public StoryText Place { get; }
+        public StoryText Text { get; }
+        public Truth Truth { get; }
+
+        internal SourceCard(JsonValue json)
+        {
+            Id = json["id"].AsString();
+            Name = StoryText.Parse(json["name"]);
+            Place = StoryText.Parse(json["place"]);
+            Text = StoryText.Parse(json["text"]);
+            Truth = TruthLabel.KindOf(json["truth"].AsString());
+        }
+
+        /// <summary>The cards open one by one, as the story reaches them.</summary>
+        public static bool IsOpen(string id, Chapter chapter, int day, bool isStrike) => id switch
+        {
+            "dreamBook" => chapter >= Chapter.Scribe,
+            "absences" => chapter > Chapter.WeAreHungry || chapter == Chapter.WeAreHungry && day > 0,
+            "strikePapyrus" => isStrike,
+            "naunakhte" => chapter == Chapter.Stone,
+            _ => throw new AIDataException($"Nobody knows when the source \"{id}\" opens.")
+        };
+    }
+
+    /// <summary>One line of the History Mirror.</summary>
+    public sealed class MirrorRow
+    {
+        public StoryText Yours { get; }
+        /// <summary>Null when the line has only one side.</summary>
+        public StoryText Real { get; }
+        public Truth Truth { get; }
+        /// <summary>True when the presenter's shortcut did this step.</summary>
+        public bool IsSkipped { get; }
+
+        private MirrorRow(StoryText yours, StoryText real, Truth truth, bool isSkipped = false)
+        {
+            Yours = yours;
+            Real = real;
+            Truth = truth;
+            IsSkipped = isSkipped;
+        }
+
+        /// <summary>This game beside the real strike. The left side comes from the log and from nothing else.</summary>
+        public static List<MirrorRow> All(StoryScript script, StoryLog log)
+        {
+            var events = log.Events;
+            var taught = events.FirstOrDefault(item => item.Kind == StoryEventKind.Taught && item.Who == "meryt" && item.Concept == "hungry");
+            var began = events.FirstOrDefault(item => item.Kind == StoryEventKind.Joined);
+            var strike = events.FirstOrDefault(item => item.Kind == StoryEventKind.Strike);
+            int lines = events.Count(item => item.IsConfirmed && !item.IsSkipped);
+            MirrorRow Row(string key, StoryEvent from, params (string, StoryText)[] values) => from == null || from.IsSkipped
+                ? new MirrorRow(script.Text("mirrorSkipped"), script.Text(key + "Real"), Truth.Attested, true)
+                : new MirrorRow(script.Text(key).With(values), script.Text(key + "Real"), Truth.Attested);
+            return new List<MirrorRow>
+            {
+                Row("mirrorWord", taught),
+                Row("mirrorBegan", began, ("day", Number(began?.Day ?? 0)), ("late", Number(began?.DaysLate ?? 0))),
+                Row("mirrorJoined", strike, ("count", Number(strike?.Count ?? 0))),
+                strike == null || strike.IsSkipped && lines == 0 ? Row("mirrorLines", null)
+                    : new MirrorRow(script.Text("mirrorLines").With(("true", Number(lines))), script.Text("mirrorLinesReal"), Truth.Attested),
+                new MirrorRow(script.Text("mirrorTalk"), null, Truth.Imagined)
+            };
+        }
+
+        private static StoryText Number(int number) => new StoryText(number.ToString(), number.ToString());
+    }
+
+    /// <summary>The newer parts of the story. Each can be switched off here, and the story is complete without it.</summary>
+    public sealed class FeatureTuning
+    {
+        /// <summary>The labels Attested, Inferred and Imagined, and the source cards.</summary>
+        public bool TruthLabels { get; }
+        public bool HistoryMirror { get; }
+        /// <summary>Two signs above a striker who knows both words.</summary>
+        public bool StrikeSentence { get; }
+        /// <summary>The official, the trust of the villagers and the three endings.</summary>
+        public bool Official { get; }
+
+        internal FeatureTuning(JsonValue json)
+        {
+            TruthLabels = json["truthLabels"].AsBool();
+            HistoryMirror = json["historyMirror"].AsBool();
+            StrikeSentence = json["strikeSentence"].AsBool();
+            Official = json["official"].AsBool();
+        }
+    }
+}

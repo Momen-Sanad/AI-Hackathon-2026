@@ -82,7 +82,9 @@ namespace Thoth.AI.Game.Editor
                 {
                     "village" => VillageSmoke.Check(),
                     "strike" => StrikeCheck.Check(),
+                    "sound" => SoundCheck.Check(),
                     "story" => StoryCheck.Check(),
+                    "storyend" => StoryCheck.CheckEnding(),
                     "storywrong" => StoryCheck.CheckMistakes(),
                     _ => AITestSmoke.Check()
                 });

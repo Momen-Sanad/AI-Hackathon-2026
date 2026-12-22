@@ -18,7 +18,19 @@
         },
         {
           "english": "You woke up in Deir el-Medina, around 1157 BCE.\nNobody here speaks your language.",
-          "arabic": "استيقظتَ في دير المدينة، نحو عام 1157 قبل الميلاد.\nلا أحد هنا يتكلم لغتك."
+          "arabic": "استيقظتَ في دير المدينة، نحو عام 1157 قبل الميلاد.\nلا أحد هنا يتكلم لغتك.",
+          "labels": [
+            {
+              "english": "the village and its time",
+              "arabic": "القرية وزمنها",
+              "truth": "attested"
+            },
+            {
+              "english": "you and your journey",
+              "arabic": "أنت ورحلتك",
+              "truth": "imagined"
+            }
+          ]
         }
       ],
       "goals": {
@@ -164,7 +176,12 @@
       "cards": [
         {
           "english": "The workers of this village are paid in grain.\nThis month the grain, their wages, is late.",
-          "arabic": "عمال هذه القرية يتقاضون أجورهم حبوبًا.\nهذا الشهر تأخرت الحبوب، وهي أجورهم."
+          "arabic": "عمال هذه القرية يتقاضون أجورهم حبوبًا.\nهذا الشهر تأخرت الحبوب، وهي أجورهم.",
+          "labels": [
+            {
+              "truth": "attested"
+            }
+          ]
         }
       ],
       "goals": {
@@ -354,11 +371,21 @@
     },
     "realRecord": {
       "english": "Amennakht was a real scribe, and he really wrote about this strike.\nHis papyrus is in the Museo Egizio in Turin: Cat. 1880.",
-      "arabic": "كان أمون نخت كاتبًا حقيقيًا، وقد كتب فعلًا عن هذا الإضراب.\nبرديته محفوظة في المتحف المصري بتورينو: Cat. 1880."
+      "arabic": "كان أمون نخت كاتبًا حقيقيًا، وقد كتب فعلًا عن هذا الإضراب.\nبرديته محفوظة في المتحف المصري بتورينو: Cat. 1880.",
+      "labels": [
+        {
+          "truth": "attested"
+        }
+      ]
     },
     "imagined": {
       "english": "The strike is history. These conversations are imagined.",
-      "arabic": "الإضراب تاريخ حقيقي. أما هذه الحوارات فمتخيلة."
+      "arabic": "الإضراب تاريخ حقيقي. أما هذه الحوارات فمتخيلة.",
+      "labels": [
+        {
+          "truth": "imagined"
+        }
+      ]
     },
     "realStoneTitle": {
       "english": "A real stone",
@@ -366,7 +393,12 @@
     },
     "realStone": {
       "english": "About 960 years later, in 196 BCE, Egyptians carved a decree in three scripts:\nhieroglyphic, Demotic and Greek. It was found at Rashid in 1799.\nIn 1822 it helped Champollion read hieroglyphs again.\nWe call it the Rosetta Stone.",
-      "arabic": "بعد نحو 960 عامًا، في سنة 196 قبل الميلاد، نقش المصريون مرسومًا بثلاثة خطوط:\nالهيروغليفي والديموطيقي واليوناني. عُثر عليه في رشيد عام 1799.\nوفي عام 1822 ساعد شامبليون على قراءة الهيروغليفية من جديد.\nنسميه حجر رشيد."
+      "arabic": "بعد نحو 960 عامًا، في سنة 196 قبل الميلاد، نقش المصريون مرسومًا بثلاثة خطوط:\nالهيروغليفي والديموطيقي واليوناني. عُثر عليه في رشيد عام 1799.\nوفي عام 1822 ساعد شامبليون على قراءة الهيروغليفية من جديد.\nنسميه حجر رشيد.",
+      "labels": [
+        {
+          "truth": "attested"
+        }
+      ]
     },
     "lastLine": {
       "english": "You needed only a wave, a well and a friend.",
@@ -382,7 +414,19 @@
     },
     "papyrusCard": {
       "english": "In the House of Life, Amennakht shows you a damaged papyrus.\nA neural network, trained on ancient handwriting, reads it with you.",
-      "arabic": "في بيت الحياة، يريك أمون نخت بردية تالفة.\nشبكة عصبية تدربت على خط الكتبة القدماء تقرؤها معك."
+      "arabic": "في بيت الحياة، يريك أمون نخت بردية تالفة.\nشبكة عصبية تدربت على خط الكتبة القدماء تقرؤها معك.",
+      "labels": [
+        {
+          "english": "the signs",
+          "arabic": "العلامات",
+          "truth": "attested"
+        },
+        {
+          "english": "this meeting",
+          "arabic": "هذا اللقاء",
+          "truth": "imagined"
+        }
+      ]
     },
     "papyrusNetwork": {
       "english": "The neural network reads",
@@ -419,6 +463,178 @@
     "papyrusCredit": {
       "english": "Signs from real manuscripts, put together for this game. Source: AKU-PAL, aku-pal.uni-mainz.de",
       "arabic": "علامات من مخطوطات حقيقية، جُمعت لهذه اللعبة. المصدر: AKU-PAL"
+    },
+    "truthAttested": {
+      "english": "Attested",
+      "arabic": "موثّق"
+    },
+    "truthInferred": {
+      "english": "Inferred",
+      "arabic": "مستنتج"
+    },
+    "truthImagined": {
+      "english": "Imagined",
+      "arabic": "متخيَّل"
+    },
+    "truthAttestedMeans": {
+      "english": "a real source says it",
+      "arabic": "مصدر حقيقي يذكره"
+    },
+    "truthInferredMeans": {
+      "english": "likely, from evidence",
+      "arabic": "مرجّح استنادًا إلى أدلة"
+    },
+    "truthImaginedMeans": {
+      "english": "made for the game",
+      "arabic": "من أجل اللعبة"
+    },
+    "sources": {
+      "english": "Sources",
+      "arabic": "المصادر"
+    },
+    "sourcesTitle": {
+      "english": "The real things behind this story",
+      "arabic": "الأشياء الحقيقية وراء هذه القصة"
+    },
+    "sourceClosed": {
+      "english": "This card opens later in the story.",
+      "arabic": "تُفتح هذه البطاقة لاحقًا في القصة."
+    },
+    "close": {
+      "english": "Close",
+      "arabic": "إغلاق"
+    },
+    "mirrorTitle": {
+      "english": "The History Mirror",
+      "arabic": "مرآة التاريخ"
+    },
+    "mirrorYours": {
+      "english": "Your village",
+      "arabic": "قريتك"
+    },
+    "mirrorReal": {
+      "english": "The real village",
+      "arabic": "القرية الحقيقية"
+    },
+    "mirrorSkipped": {
+      "english": "This step was skipped.",
+      "arabic": "تم تخطي هذه الخطوة."
+    },
+    "mirrorWord": {
+      "english": "Meryt learned \"hungry\" from you.",
+      "arabic": "تعلّمت ميريت كلمة «جائع» منك."
+    },
+    "mirrorWordReal": {
+      "english": "The crew came out saying \"We are hungry\".",
+      "arabic": "خرج العمال وهم يقولون «نحن جائعون»."
+    },
+    "mirrorBegan": {
+      "english": "The strike began on day {day}. The wages were {late} days late.",
+      "arabic": "بدأ الإضراب في اليوم {day}. تأخرت الأجور {late} أيام."
+    },
+    "mirrorBeganReal": {
+      "english": "The papyrus: the men stopped because their wages were late.",
+      "arabic": "البردية: توقف الرجال لأن أجورهم تأخرت."
+    },
+    "mirrorJoined": {
+      "english": "{count} of 5 villagers joined.",
+      "arabic": "انضم {count} من 5 من أهل القرية."
+    },
+    "mirrorJoinedReal": {
+      "english": "The crew left their work and sat down near the royal temples.",
+      "arabic": "ترك العمال عملهم وجلسوا قرب المعابد الملكية."
+    },
+    "mirrorLines": {
+      "english": "True lines you wrote: {true}",
+      "arabic": "السطور الصحيحة التي كتبتها: {true}"
+    },
+    "mirrorLinesReal": {
+      "english": "The scribe Amennakht is linked with the written record.",
+      "arabic": "يرتبط اسم الكاتب أمون نخت بالسجل المكتوب."
+    },
+    "mirrorTalk": {
+      "english": "Meryt and all conversations",
+      "arabic": "ميريت وكل الحوارات"
+    },
+    "sentence": {
+      "english": "\"We are hungry\"",
+      "arabic": "«نحن جائعون»"
+    },
+    "officialTitle": {
+      "english": "An official arrives",
+      "arabic": "وصول مسؤول"
+    },
+    "officialAsks": {
+      "english": "\"You wrote everything down. What happened here?\"",
+      "arabic": "«لقد كتبتَ كل شيء. ماذا حدث هنا؟»"
+    },
+    "officialTruth": {
+      "english": "Tell the truth: \"They are hungry. Their wages are late.\"",
+      "arabic": "قل الحقيقة: «إنهم جائعون. أجورهم متأخرة.»"
+    },
+    "officialSilence": {
+      "english": "Stay silent.",
+      "arabic": "ابقَ صامتًا."
+    },
+    "officialLie": {
+      "english": "Lie to the villagers: \"The grain comes tomorrow.\"",
+      "arabic": "اكذب على أهل القرية: «الحبوب ستصل غدًا.»"
+    },
+    "officialReal": {
+      "english": "The strike papyrus records that officials tried to bring the men back, that grain was paid, and that the men stopped work again later.",
+      "arabic": "تسجل بردية الإضراب أن المسؤولين حاولوا إعادة الرجال،\nوأن الحبوب دُفعت، وأن الرجال توقفوا عن العمل مرة أخرى لاحقًا."
+    },
+    "trustTitle": {
+      "english": "How far the villagers trust you",
+      "arabic": "مدى ثقة أهل القرية بك"
+    },
+    "outcomeTruth": {
+      "english": "You said what you saw. The villagers heard it.",
+      "arabic": "قلتَ ما رأيت، وسمعه أهل القرية."
+    },
+    "outcomeSilence": {
+      "english": "You said nothing. The official turned away.",
+      "arabic": "لم تقل شيئًا، فانصرف المسؤول."
+    },
+    "outcomeLie": {
+      "english": "The next day there is no grain.",
+      "arabic": "في اليوم التالي لا توجد حبوب."
+    },
+    "endingTruth": {
+      "english": "Ma'at Restored",
+      "arabic": "عودة ماعت"
+    },
+    "endingSilence": {
+      "english": "The Silent Hunger",
+      "arabic": "الجوع الصامت"
+    },
+    "endingLie": {
+      "english": "Broken Trust",
+      "arabic": "الثقة المكسورة"
+    },
+    "endingTextTruth": {
+      "english": "Your words were true, and the villagers trust you more.\nMa'at means truth and balance.",
+      "arabic": "كانت كلماتك صادقة، فزادت ثقة أهل القرية بك.\nماعت تعني الحقيقة والتوازن."
+    },
+    "endingTextSilence": {
+      "english": "Nobody told the official why the work had stopped.\nThe villagers are still hungry, and they remember your silence.",
+      "arabic": "لم يخبر أحد المسؤول لماذا توقف العمل.\nما زال أهل القرية جائعين، وهم يتذكرون صمتك."
+    },
+    "endingTextLie": {
+      "english": "They believed you, and they waited for nothing.\nNow your true words are harder to believe, too.",
+      "arabic": "صدّقوك وانتظروا بلا جدوى.\nوالآن صار من الصعب تصديق كلماتك الصادقة أيضًا."
+    },
+    "stoneEndingTruth": {
+      "english": "I told the official the truth.",
+      "arabic": "قلتُ للمسؤول الحقيقة."
+    },
+    "stoneEndingSilence": {
+      "english": "The official asked me, and I stayed silent.",
+      "arabic": "سألني المسؤول، فبقيتُ صامتًا."
+    },
+    "stoneEndingLie": {
+      "english": "I promised grain, and no grain came.",
+      "arabic": "وعدتُ بالحبوب، ولم تأتِ حبوب."
     }
   },
   "people": {
@@ -586,6 +802,72 @@
       "reason": "{n} already joined",
       "english": "{n} had already joined",
       "arabic": "من انضموا قبل ذلك: {n}"
+    }
+  ],
+  "sources": [
+    {
+      "id": "strikePapyrus",
+      "truth": "attested",
+      "name": {
+        "english": "The Strike Papyrus",
+        "arabic": "بردية الإضراب"
+      },
+      "place": {
+        "english": "Museo Egizio, Turin, Cat. 1880",
+        "arabic": "المتحف المصري في تورينو، Cat. 1880"
+      },
+      "text": {
+        "english": "It records the strike in Year 29 of Ramesses III.\nIt is linked with the scribe Amennakht.",
+        "arabic": "تسجل الإضراب في العام 29 من حكم رمسيس الثالث.\nويرتبط بها اسم الكاتب أمون نخت."
+      }
+    },
+    {
+      "id": "absences",
+      "truth": "attested",
+      "name": {
+        "english": "A record of absences",
+        "arabic": "سجل الغياب"
+      },
+      "place": {
+        "english": "British Museum, London, EA 5634",
+        "arabic": "المتحف البريطاني في لندن، EA 5634"
+      },
+      "text": {
+        "english": "A list of workers' days off, with the reasons.\nIt is probably from Deir el-Medina, about 90 years before our story.",
+        "arabic": "قائمة بأيام غياب العمال وأسبابها.\nهي على الأرجح من دير المدينة، قبل قصتنا بنحو 90 عامًا."
+      }
+    },
+    {
+      "id": "dreamBook",
+      "truth": "attested",
+      "name": {
+        "english": "The Dream Book",
+        "arabic": "كتاب الأحلام"
+      },
+      "place": {
+        "english": "British Museum, London, EA 10683",
+        "arabic": "المتحف البريطاني في لندن، EA 10683"
+      },
+      "text": {
+        "english": "A book of dreams and their meanings.\nIt was found at Deir el-Medina.",
+        "arabic": "كتاب عن الأحلام ومعانيها.\nعُثر عليه في دير المدينة."
+      }
+    },
+    {
+      "id": "naunakhte",
+      "truth": "attested",
+      "name": {
+        "english": "Naunakhte's will",
+        "arabic": "وصية نونخت"
+      },
+      "place": {
+        "english": "Ashmolean Museum, Oxford",
+        "arabic": "متحف أشموليان في أكسفورد"
+      },
+      "text": {
+        "english": "A woman of this village decided herself who would inherit from her, some years after our story.",
+        "arabic": "امرأة من هذه القرية قررت بنفسها من يرثها،\nبعد قصتنا ببضع سنوات."
+      }
     }
   ]
 }

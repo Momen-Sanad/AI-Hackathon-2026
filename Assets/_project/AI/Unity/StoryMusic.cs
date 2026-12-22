@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using EgyptianVillage;
 using TMPro;
 using UnityEngine;
@@ -39,6 +40,7 @@ namespace Thoth.AI.Game
         public string Loop { get; private set; }
         /// <summary>How much of the music is heard, without the volume settings: 1 all the time.</summary>
         public float Power => (float)(Sounding(0) + Sounding(1));
+        public string State => string.Join(" | ", Enumerable.Range(0, 2).Select(i => $"{(i == fade.Now ? "in" : "out")} {layers[i].clip?.name} {(layers[i].isPlaying ? "plays" : "stopped")} at {layers[i].time:0.0}, gain {fade.Gain(i):0.00}")) + $", frame {Time.unscaledDeltaTime:0.00} s";
         public float Cutoff => filters[fade.Now].cutoffFrequency;
         public float Position => layers[fade.Now].time;
         /// <summary>The seconds between the places of both layers. 0 when only one plays.</summary>
@@ -164,6 +166,33 @@ namespace Thoth.AI.Game
                 fade.Step(1);
         }
 
+        /// <summary>
+        /// Windows stops every source when the output changes, for example when headphones or a projector are plugged in.
+        /// The music then goes on at the place where it would be.
+        /// </summary>
+        private void KeepPlaying()
+        {
+            var layer = layers[fade.Now];
+            if (layer.isPlaying)
+            {
+                place = layer.timeSamples;
+                heardAt = Time.unscaledTime;
+                return;
+            }
+            if (!layer.clip || Time.unscaledTime < retryAt)
+                return;
+            Debug.Log($"[Thoth AI] The music had stopped: {layer.clip.name}, {layer.clip.loadState}, at {place / 44100f:0.0} s. It goes on.");
+            retryAt = Time.unscaledTime + 1;
+            Restarts++;
+            layer.Play();
+            layer.timeSamples = (place + (int)((Time.unscaledTime - heardAt) * layer.clip.frequency)) % layer.clip.samples;
+        }
+
+        private int place;
+        private float heardAt, retryAt;
+        /// <summary>How often the music had to be started again.</summary>
+        public int Restarts { get; private set; }
+
         private void Update()
         {
             if (Keyboard.current is { } keys && keys.mKey.wasPressedThisFrame && !IsTyping())
@@ -177,6 +206,7 @@ namespace Thoth.AI.Game
             bool free = !story.IsRunning && !story.CoversGame, strike = society.IsStrike;
             Play(free ? StoryScore.FreePlay : Instead ?? StoryScore.LoopFor(story.Now, strike));
 
+            KeepPlaying();
             float passed = Time.unscaledDeltaTime;
             fade.Step(passed / tuning.FadeSeconds);
             bool talking = world.Pad.IsOpen || story.Screen && story.Screen.IsCardVisible;

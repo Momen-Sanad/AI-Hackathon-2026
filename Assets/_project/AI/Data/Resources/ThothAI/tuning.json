@@ -101,6 +101,12 @@
     "sure": 0.9,
     "signs": ["house_1", "bread_1", "water_1", "hungry_2", "water_2"]
   },
+  "features": {
+    "truthLabels": true,
+    "historyMirror": true,
+    "strikeSentence": true,
+    "official": true
+  },
   "sound": {
     "enabled": true,
     "music": 0.45,

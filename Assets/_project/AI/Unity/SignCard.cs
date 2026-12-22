@@ -23,6 +23,7 @@ namespace Thoth.AI.Game
         private HieroglyphRenderer real;
         private TMP_Text caption;
         private GameObject word;
+        private RectTransform aloneTag;
         private TMP_Text ancient;
         private TMP_Text arabic;
         private TMP_Text number;
@@ -62,6 +63,7 @@ namespace Thoth.AI.Game
             card.ancient.font = UIKit.Letters;
             card.arabic = UIKit.Text(UIKit.Box("Arabic word", words, 0, 24, wide, 36), 25, UIKit.TeachBlue, TextAlignmentOptions.Center);
             card.number = UIKit.Text(UIKit.Box("Sign number", words, 0, 2, wide, 22), 16, UIKit.Ink, TextAlignmentOptions.Center);
+            card.aloneTag = TruthTag.Create(words, wide - TruthTag.Width - 6, 6, Truth.Attested);
             card.BuildPair(rect, parent.sizeDelta - Vector2.one * 6);
             card.Hide();
             return card;
@@ -72,19 +74,21 @@ namespace Thoth.AI.Game
             var box = UIKit.Stretch(UIKit.Rect("Pair", rect));
             pair = box.gameObject;
             float half = size.x / 2;
-            HieroglyphRenderer Side(string label, float x, Color color)
+            float under = AIWorld.Instance.Tuning.Features.TruthLabels ? TruthTag.Height + 6 : 0;
+            HieroglyphRenderer Side(string label, float x, Color color, Truth truth)
             {
                 var title = UIKit.Text(UIKit.Box(label, box, x, size.y - 62, half, 44), 20, color, TextAlignmentOptions.Center);
                 title.text = label;
                 title.fontStyle = FontStyles.Bold;
-                var sign = UIKit.Box("Sign", box, x + 24, WordHeight + 8, half - 48, size.y - 62 - WordHeight - 12)
+                var sign = UIKit.Box("Sign", box, x + 24, WordHeight + 8 + under, half - 48, size.y - 62 - WordHeight - 12 - under)
                     .gameObject.AddComponent<HieroglyphRenderer>();
                 sign.color = color;
                 sign.raycastTarget = false;
+                TruthTag.Create(box, x + (half - TruthTag.Width) / 2, WordHeight + 6, truth);
                 return sign;
             }
-            own = Side("Your sign", 0, UIKit.TeachBlue);
-            real = Side("The Egyptian sign", half, UIKit.Ink);
+            own = Side("Your sign", 0, UIKit.TeachBlue, Truth.Imagined);
+            real = Side("The Egyptian sign", half, UIKit.Ink, Truth.Attested);
             UIKit.Fill(UIKit.Box("Line", box, half - 1, WordHeight + 8, 2, size.y - WordHeight - 34), UIKit.Gold);
         }
 
@@ -101,6 +105,8 @@ namespace Thoth.AI.Game
             if (font)
                 arabic.font = font;
             arabic.text = font ? ArabicText.ToVisual(concept.Arabic) : concept.ArabicTransliteration;
+            if (aloneTag)
+                aloneTag.gameObject.SetActive(ownSign == null);
             if (ownSign == null)
                 return;
             ink.enabled = false;

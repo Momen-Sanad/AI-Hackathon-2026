@@ -75,6 +75,9 @@ namespace Thoth.AI.Game
             public TMP_Text Text;
             public bool Gathers;
             public bool IsShort;
+            /// <summary>What this villager can say with the player's signs.</summary>
+            public RectTransform Sentence;
+            public List<string> Said = new();
         }
 
         public static VillageLife Create(AIWorld world)
@@ -338,16 +341,78 @@ namespace Thoth.AI.Game
                     AgentAction.Complain => "Complains",
                     _ => "On strike"
                 };
-                member.Text.text = $"<b>{agent.Name}</b>\n{what}" + (member.IsShort ? "" : $": {choice.Reason}");
+                member.Text.text = $"<b>{agent.Name}</b>\n{what}" + (member.IsShort || member.Said.Count > 0 ? "" : $": {choice.Reason}");
                 member.Text.color = agent.OnStrike ? UIKit.Gold : UIKit.Paper;
             }
             else
                 member.Text.text = "";
         }
 
+        /// <summary>
+        /// The signs with which a striker knows "many" and "hungry", side by side. They come from what this villager
+        /// believes, so somebody who knows only one of the words shows only that one. It is a picture of what they know and
+        /// not a model of grammar.
+        /// </summary>
+        private void ShowSentence(Member member)
+        {
+            var agent = member.Agent;
+            bool speaks = world.Tuning.Features.StrikeSentence && world.Story.IsRunning && agent.OnStrike;
+            var words = speaks ? new[] { "many", "hungry" }.Where(word => Society.Knows(agent, word))
+                .Select(word => (word, sign: world.Spreading.Transmission.SignFor(agent.Mind, word)))
+                .Where(item => item.sign != null).ToList() : new List<(string word, string sign)>();
+            var said = words.Select(item => item.word + ":" + item.sign).ToList();
+            if (said.Count > 0 && said.SequenceEqual(member.Said) || said.Count == 0 && !member.Sentence)
+                return;
+            member.Said = said;
+            if (member.Sentence)
+                Destroy(member.Sentence.gameObject);
+            member.Sentence = null;
+            Resize(member);
+            Write(member);
+            if (words.Count == 0)
+                return;
+            float width = SizeOf(member).x;
+            member.Sentence = UIKit.Box("Sentence", member.Label.transform, 0, SizeOf(member).y - SentenceHeight, width, SentenceHeight);
+            UIKit.Fill(member.Sentence, UIKit.Paper);
+            const float size = 38;
+            bool isWide = words.Count > 1 && !member.IsShort;
+            for (int i = 0; i < words.Count; i++)
+                StoryUI.Sign(member.Sentence, width / 2 + (i - words.Count / 2f) * (size + 14) + 7, 43, size, UIKit.TeachBlue,
+                    GlyphTemplateFile.FitToBox(world.DisplayDrawing(words[i].sign)), 6);
+            var concept = world.Concept(words[0].word);
+            var meaning = words.Count > 1 ? world.StoryTexts.Text("sentence") : new StoryText(concept.English, concept.Arabic);
+            var english = UIKit.Text(UIKit.Box("English", member.Sentence, 4, 21, width - 8, 22), 16, UIKit.Ink, TextAlignmentOptions.Center);
+            english.enableAutoSizing = true;
+            english.fontSizeMin = 11;
+            english.fontSizeMax = 16;
+            english.text = isWide ? $"many + hungry = <b>{meaning.English}</b>" : $"<b>{meaning.English}</b>";
+            if (!world.ArabicFont)
+                return;
+            var arabic = UIKit.Text(UIKit.Box("Arabic", member.Sentence, 4, 0, width - 8, 22), 15, UIKit.Ink, TextAlignmentOptions.Center);
+            arabic.font = world.ArabicFont;
+            arabic.text = ArabicText.ToVisual(meaning.Arabic);
+        }
+
+        private const float SentenceHeight = 84;
+
+        /// <summary>Those who stand together need small labels.</summary>
+        private static Vector2 SizeOf(Member member) => member.Said.Count > 0
+            ? new Vector2(member.IsShort ? 150 : 236, 54 + SentenceHeight) : member.IsShort ? new Vector2(150, 54) : new Vector2(300, 64);
+
+        private static void Resize(Member member)
+        {
+            var size = SizeOf(member);
+            ((RectTransform)member.Label.transform).sizeDelta = size;
+            member.Text.rectTransform.offsetMax = new Vector2(-6, member.Said.Count > 0 ? -SentenceHeight - 6 : -6);
+        }
+
+        /// <summary>The words above a striker, for the check.</summary>
+        internal IReadOnlyList<string> SaidBy(string id) => members.First(member => member.Agent.Id == id).Said;
+
         private void Follow(Member member)
         {
             Write(member);
+            ShowSentence(member);
             var agent = member.Agent;
             if (agent.OnStrike == member.Gathers || !member.Body)
                 return;
@@ -390,8 +455,11 @@ namespace Thoth.AI.Game
                 if (gathered != member.IsShort)
                 {
                     member.IsShort = gathered;
-                    ((RectTransform)member.Label.transform).sizeDelta = gathered ? new Vector2(150, 54) : new Vector2(300, 64);
+                    // The signs are placed for the size of the label, so they are laid out again.
+                    member.Said = new List<string>();
+                    Resize(member);
                     Write(member);
+                    ShowSentence(member);
                 }
                 // Above a villager who speaks or thinks, the label would be in the way.
                 bool visible = member.Place && member.Text.text.Length > 0 && !world.Pad.IsOpen && strip.gameObject.activeSelf

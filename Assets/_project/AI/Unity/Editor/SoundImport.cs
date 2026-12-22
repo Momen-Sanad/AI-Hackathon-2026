@@ -13,7 +13,7 @@ namespace Thoth.AI.Game.Editor
             var importer = (AudioImporter)assetImporter;
             bool isMusic = assetPath.Contains("/music/");
             importer.forceToMono = false;
-            importer.loadInBackground = isMusic;
+            importer.loadInBackground = false;
             var settings = importer.defaultSampleSettings;
             settings.compressionFormat = AudioCompressionFormat.Vorbis;
             settings.quality = 0.8f;

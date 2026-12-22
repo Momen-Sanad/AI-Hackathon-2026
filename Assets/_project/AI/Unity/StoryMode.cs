@@ -54,6 +54,14 @@ namespace Thoth.AI.Game
         /// <summary>Null when the scene is switched off or its local folder is missing.</summary>
         internal PapyrusScreen Papyrus { get; private set; }
         internal bool IsReadingPapyrus { get; private set; }
+        internal SourceScreen Sources { get; private set; }
+        /// <summary>Null when the scene is switched off.</summary>
+        internal OfficialScreen Official { get; private set; }
+        internal bool IsWithOfficial { get; private set; }
+        /// <summary>How far the villagers trust the player. After the official it includes the answer.</summary>
+        internal TrustModel Trust => Log == null || !world.Tuning.Features.Official ? null
+            : Official && Official.Trust != null ? Official.Trust : TrustModel.From(Log, world.Village.Society.Agents.Select(agent => agent.Id));
+        private int seenSources;
         internal Chapter Now => progress?.Now ?? Chapter.Title;
         /// <summary>From the first chapter to the end. The buttons and keys of the demo rest meanwhile.</summary>
         internal bool IsRunning => progress != null && !freePlay && Now != Chapter.Title;
@@ -91,6 +99,11 @@ namespace Thoth.AI.Game
             Stone = StoneScreen.Create(world, transform, script, writer);
             if (world.Tuning.Papyrus.Enabled && (reader = PapyrusReader.Open(world.Tuning.Papyrus.Sure)) != null)
                 Papyrus = PapyrusScreen.Create(world, transform, script);
+            Sources = SourceScreen.Create(world, transform, script);
+            if (world.Tuning.Features.Official)
+                Official = OfficialScreen.Create(world, transform, script);
+            Screen.SourcesAsked += ShowSources;
+            Stone.SourcesAsked += ShowSources;
             Screen.Begun += Begin;
             Screen.FreePlay += PlayFreely;
             Screen.DayAsked += () => { if (!isPassing) passing = StartCoroutine(PassDays()); };
@@ -112,6 +125,12 @@ namespace Thoth.AI.Game
         }
 
         internal void Begin() => hasBegun = true;
+
+        private void ShowSources()
+        {
+            Sources.Show();
+            seenSources = Sources.Opened.Count;
+        }
 
         internal void PlayFreely()
         {
@@ -213,13 +232,15 @@ namespace Thoth.AI.Game
                 Leave(chapter);
                 if (chapter == Chapter.Scribe && !skip && Papyrus)
                     yield return ReadPapyrus();
+                if (chapter == Chapter.WeAreHungry && Official)
+                    yield return MeetOfficial();
                 progress.Advance(Facts());
                 skip = false;
             }
             Screen.ShowWork(false);
             Screen.ShowGoal(null, null, false, false);
             yield return Introduce();
-            yield return Stone.Play(Log);
+            yield return Stone.Play(Log, Official && !Official.IsSkipped ? Official.Chosen : null);
         }
 
         /// <summary>The scene between chapters 4 and 5. The story is complete without it.</summary>
@@ -235,9 +256,24 @@ namespace Thoth.AI.Game
             inCard = IsReadingPapyrus = false;
         }
 
+        /// <summary>The scene between chapters 6 and 7. It comes for a presenter who skipped the strike, too.</summary>
+        private IEnumerator MeetOfficial()
+        {
+            skip = false;
+            inCard = IsWithOfficial = true;
+            Screen.ShowGoal(null, null, false, false);
+            Screen.ShowWork(false);
+            Sources.Close();
+            yield return Official.Play(Log);
+            if (Official.Chosen != Answer.Truth)
+                world.Sound.Instead = StoryScore.Lament;
+            inCard = IsWithOfficial = false;
+        }
+
         private IEnumerator Introduce()
         {
             var text = script[Now];
+            Sources.Close();
             inCard = true;
             Screen.ShowGoal(null, null, false, false);
             Screen.ShowWork(false);
@@ -341,6 +377,7 @@ namespace Thoth.AI.Game
             Screen.ShowGoal(reading ? null : text.Goals[goalKey], stuck ? text.Hints[goalKey] : null, world.Pad.IsOpen, strip);
             Screen.ShowWork(!reading && !world.Pad.IsOpen);
             Screen.ShowJournal(Log, chapter > Chapter.Arrival);
+            Screen.ShowSources(Sources.Opened.Count, Sources.Count, Sources.Opened.Count <= seenSources);
             Screen.ShowDayButton(chapter == Chapter.WeAreHungry && !days.IsOver, !isPassing);
         }
 
@@ -470,6 +507,12 @@ namespace Thoth.AI.Game
                 Begin();
             else if (Stone.Page > 0)
                 Stone.Continue();
+            else if (IsWithOfficial)
+            {
+                if (Official.Chosen == null)
+                    Screen.ShowSkipped();
+                Official.SkipOn();
+            }
             else
                 skip = true;
         }

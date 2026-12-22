@@ -23,6 +23,7 @@ namespace Thoth.AI
         public PapyrusTuning Papyrus { get; }
         public SharedLanguageTuning SharedLanguage { get; }
         public SoundTuning Sound { get; }
+        public FeatureTuning Features { get; }
 
         private Tuning(JsonValue json)
         {
@@ -43,6 +44,7 @@ namespace Thoth.AI
             Papyrus = new PapyrusTuning(json["papyrus"]);
             SharedLanguage = new SharedLanguageTuning(json["sharedLanguage"]);
             Sound = new SoundTuning(json["sound"]);
+            Features = new FeatureTuning(json["features"]);
         }
 
         public static Tuning Parse(string json) => new Tuning(JsonValue.Parse(json, "tuning"));

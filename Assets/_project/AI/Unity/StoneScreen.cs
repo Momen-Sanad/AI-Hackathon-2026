@@ -27,9 +27,16 @@ namespace Thoth.AI.Game
         private Coroutine carving;
         private bool next;
 
-        /// <summary>1 for the player's stone, 4 for the last page, 0 while it is closed.</summary>
+        /// <summary>1 for the player's stone, <see cref="LastPage"/> for the last page, 0 while it is closed.</summary>
         public int Page { get; private set; }
+        /// <summary>One less without the History Mirror.</summary>
+        public int LastPage { get; private set; } = 5;
         public bool IsCarved { get; private set; }
+        /// <summary>What the History Mirror showed.</summary>
+        public IReadOnlyList<MirrorRow> Mirror { get; private set; } = Array.Empty<MirrorRow>();
+        /// <summary>The page with the mirror, or 0.</summary>
+        public int MirrorPage => world.Tuning.Features.HistoryMirror ? 2 : 0;
+        public Button SourcesButton { get; private set; }
         /// <summary>The lines on the player's stone.</summary>
         public IReadOnlyList<StoryEvent> Record { get; private set; } = Array.Empty<StoryEvent>();
         public IReadOnlyList<string> Words { get; private set; } = Array.Empty<string>();
@@ -37,7 +44,7 @@ namespace Thoth.AI.Game
         public Button NextButton { get; private set; }
         public Button AgainButton { get; private set; }
 
-        public event Action Again;
+        public event Action Again, SourcesAsked;
 
         public static StoneScreen Create(AIWorld world, Transform parent, StoryScript script, StoryWriter writer)
         {
@@ -52,12 +59,20 @@ namespace Thoth.AI.Game
             return screen;
         }
 
-        public IEnumerator Play(StoryLog log)
+        /// <param name="ending">The player's answer to the official, or null.</param>
+        public IEnumerator Play(StoryLog log, Answer? ending)
         {
             canvas.gameObject.SetActive(true);
-            foreach (var show in new Action[] { () => Carve(log), RealRecord, RealStone, LastLine })
+            var pages = new List<Action> { () => Carve(log, ending), RealRecord, RealStone, LastLine };
+            if (MirrorPage > 0)
+                pages.Insert(1, () => Reflect(log));
+            LastPage = pages.Count;
+            foreach (var show in pages)
             {
                 Turn();
+                // The real record is the same after every ending, and so is its music.
+                if (Page > 1)
+                    world.Sound.Instead = null;
                 show();
                 IsCarved = false;
                 next = false;
@@ -77,7 +92,7 @@ namespace Thoth.AI.Game
                     part.alpha = 1;
                 IsCarved = true;
             }
-            else if (Page < 4)
+            else if (Page < LastPage)
                 next = true;
         }
 
@@ -89,7 +104,7 @@ namespace Thoth.AI.Game
             Page++;
             var box = StoryUI.Middle("Page", canvas.transform, 0, 0, 1600, 900);
             page = box;
-            NextButton = Page == 4 ? null : StoryUI.Button("Continue", box, 1340, 40, 220, 70, script.Text("next"), UIKit.Teal, Continue, 23);
+            NextButton = Page == LastPage ? null : StoryUI.Button("Continue", box, 1340, 40, 220, 70, script.Text("next"), UIKit.Teal, Continue, 23);
         }
 
         private IEnumerator Reveal()
@@ -118,7 +133,26 @@ namespace Thoth.AI.Game
             return box;
         }
 
-        private void Carve(StoryLog log)
+        /// <summary>This game on the left and the real strike on the right.</summary>
+        private void Reflect(StoryLog log)
+        {
+            TwoLanguages.Create(UIKit.Box("Title", page, 500, 800, 600, 86), 38, UIKit.Gold).Show(script.Text("mirrorTitle"));
+            TwoLanguages.Create(UIKit.Box("Yours", page, 60, 716, 640, 76), 28, UIKit.Amber).Show(script.Text("mirrorYours"));
+            TwoLanguages.Create(UIKit.Box("Real", page, 800, 716, 540, 76), 28, UIKit.Amber).Show(script.Text("mirrorReal"));
+            UIKit.Fill(UIKit.Box("Glass", page, 749, 140, 3, 640), UIKit.Gold);
+            Mirror = MirrorRow.All(script, log);
+            for (int i = 0; i < Mirror.Count; i++)
+            {
+                var row = Mirror[i];
+                var box = Part("Row", 60, 596 - 118 * i, 1500, 104);
+                TwoLanguages.Create(UIKit.Box("Yours", box, 0, 6, 640, 92), 26, row.IsSkipped ? UIKit.Grey : UIKit.Paper).Show(row.Yours);
+                if (row.Real != null)
+                    TwoLanguages.Create(UIKit.Box("Real", box, 740, 6, 540, 92), 26, UIKit.Paper).Show(row.Real);
+                TruthTag.Create(box, row.Real == null ? 910 : 1290, 36, row.Truth);
+            }
+        }
+
+        private void Carve(StoryLog log, Answer? ending)
         {
             if (!stone)
                 stone = StoryUI.Stone(1000, 840);
@@ -126,9 +160,9 @@ namespace Thoth.AI.Game
             var slab = UIKit.Box("Stone", page, left, 30, StoneWidth, StoneHeight).gameObject.AddComponent<RawImage>();
             slab.texture = stone;
             slab.raycastTarget = false;
-            Label(690, "hieroglyphs");
-            Label(545, "ownSigns");
-            Label(260, "record");
+            Label(690, "hieroglyphs", Truth.Attested);
+            Label(545, "ownSigns", Truth.Imagined);
+            Label(260, "record", Truth.Imagined);
             TwoLanguages.Create(UIKit.Box("Carving", page, 1320, 560, 250, 170), 22, UIKit.Paper).Show(script.Text("carving"));
             StoryUI.Sign(page, 1385, 740, 120, UIKit.Gold, StoryUI.Feather, 5);
 
@@ -159,11 +193,14 @@ namespace Thoth.AI.Game
                 UIKit.Fill(UIKit.Box("Line", page, left + 60, y, StoneWidth - 120, 3), new Color(0.40f, 0.29f, 0.19f, 0.7f));
 
             Record = writer.Record(log);
-            const float room = 72;
+            // The answer to the official is the last line, so the others move together a little.
+            float room = ending == null ? 72 : 63;
             for (int i = 0; i < Record.Count; i++)
                 Line(422 - i * room, room, writer.Entry(Record[i]));
             if (Record.Count == 0)
                 Line(422, room, script.Text("emptyRecord"));
+            if (ending != null)
+                Line(422 - Mathf.Max(1, Record.Count) * room, room, script.Text("stoneEnding" + ending));
             if (log.HasSkipped)
                 TwoLanguages.Create(UIKit.Box("Skipped steps", page, 20, 60, 260, 100), 17, UIKit.Amber).Show(script.Text("skippedNote"));
         }
@@ -182,20 +219,32 @@ namespace Thoth.AI.Game
             arabic.text = string.Join("\n", ArabicText.ToVisualLines(text.Arabic, 450, line => arabic.GetPreferredValues(line).x));
         }
 
-        private void Label(float y, string key) =>
+        private void Label(float y, string key, Truth truth)
+        {
             TwoLanguages.Create(UIKit.Box("Label", page, 20, y, 260, 80), 21, UIKit.Gold).Show(script.Text(key));
+            TruthTag.Create(page, 50, y - 36, truth);
+        }
+
+        private void Tag(string key, float y)
+        {
+            foreach (var label in script.Text(key).Labels)
+                TruthTag.Create(Part("Tag", 700, y, 200, 32), 0, 0, label.Kind);
+        }
 
         private void RealRecord()
         {
             Heading("realRecordTitle");
             TwoLanguages.Create(Part("Text", 150, 330, 1300, 260), 34, UIKit.Paper).Show(script.Text("realRecord"));
+            Tag("realRecord", 604);
             TwoLanguages.Create(Part("Imagined", 150, 150, 1300, 110), 27, UIKit.Amber).Show(script.Text("imagined"));
+            Tag("imagined", 116);
         }
 
         private void RealStone()
         {
             Heading("realStoneTitle");
             TwoLanguages.Create(Part("Text", 120, 190, 1360, 420), 33, UIKit.Paper).Show(script.Text("realStone"));
+            Tag("realStone", 622);
         }
 
         private void Heading(string key) =>
@@ -209,8 +258,10 @@ namespace Thoth.AI.Game
             shared.text = world.Guide.CountSharedWords();
             TwoLanguages.Create(Part("Team", 300, 290, 1000, 80), 24, UIKit.Paper).Show(Team());
             var buttons = Part("Buttons", 0, 120, 1600, 90);
-            AgainButton = StoryUI.Button("Play again", buttons, 480, 0, 300, 84, script.Text("again"), UIKit.Teal, () => Again?.Invoke(), 27);
-            StoryUI.Button("Quit", buttons, 820, 0, 300, 84, script.Text("quit"), UIKit.Ink, Application.Quit, 27);
+            AgainButton = StoryUI.Button("Play again", buttons, world.Tuning.Features.TruthLabels ? 330 : 480, 0, 300, 84, script.Text("again"), UIKit.Teal, () => Again?.Invoke(), 27);
+            if (world.Tuning.Features.TruthLabels)
+                SourcesButton = StoryUI.Button("Sources", buttons, 650, 0, 300, 84, script.Text("sources"), UIKit.TeachBlue, () => SourcesAsked?.Invoke(), 27);
+            StoryUI.Button("Quit", buttons, world.Tuning.Features.TruthLabels ? 970 : 820, 0, 300, 84, script.Text("quit"), UIKit.Ink, Application.Quit, 27);
         }
 
         /// <summary>The team's name, from team.txt beside the game if there is one: English, then Arabic on the second line.</summary>

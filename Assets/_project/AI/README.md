@@ -289,7 +289,7 @@ ones above into seven chapters, from the arrival in Deir el-Medina to a stone th
   villager's choice with its reason, and who joined the strike.
 - **The journal** asks "What did you see today?" on at most three days. One line comes from the log. The other two are
   actions that this villager did not take that day.
-- **The stone** shows at most 6 lines, and each one comes from the log. Whatever a presenter skipped is left out.
+- **The stone** shows at most 6 lines from the log, and one more with the answer to the official. Whatever a presenter skipped is left out.
 - **Nobody is told to strike.** The story only lets days pass. Over 20 seeds, with "hungry" and "many" taught to Meryt,
   the first villager stops 4 days after the wages stop, and all five have stopped on day 7.
 - **The two meters** read the simulation and never change it. Granary is the average grain as a share of a full store.
@@ -299,6 +299,37 @@ ones above into seven chapters, from the arrival in Deir el-Medina to a stone th
 
 In the story, F1, F3, F4, F6 and F9 work as below. **Ctrl + Right Arrow** goes to the next chapter, for a presentation.
 The other keys belong to free play. **Controls > Back to the title** leaves either one.
+
+### Music and sounds
+
+`StoryMusic` plays one loop for each chapter and fades between them over 4 seconds at the same place in the music. The
+sound gets duller as the village gets out of balance, and opens up again when all have joined the strike. Every volume,
+time and filter is in the `sound` part of `tuning.json`, with an on/off switch. **M** turns all sound off and on. The
+sounds are our own, made by program: see `Audio/README.md`.
+
+### Attested, Inferred or Imagined
+
+- Every card and page that says something about history has one of the three labels. They are explained on the card about
+  the village.
+- **Sources**, in the journal, opens four cards about real objects. Each opens when the story reaches it. All the texts
+  and collection numbers are in `sources` in `story.json`.
+- **The History Mirror** comes after the player's stone. The left side is counted from the log of this game and the right
+  side is what is known about the real strike. A step that a presenter skipped says so.
+- **Two signs**: somebody on strike who knows "many" and "hungry" shows both signs side by side. The signs are the ones
+  this villager believes in. It is two words next to each other and not grammar.
+
+### The official, and trust
+
+After the strike an official asks what happened. The player tells the truth, stays silent or makes a false promise.
+
+- `TrustModel` keeps a Beta(2, 2) for each villager: trust = α / (α + β). Every word the player taught this villager and
+  every true journal line about them adds 1 to α. The truth adds 1 to α for all, silence 1 to β, and the broken promise
+  3 to β. A wrong answer in the journal costs nothing.
+- Each answer has its own ending, and one more line on the stone.
+- **Trust drives this scene and the ending only.** It doesn't change how anybody learns or when anybody strikes.
+- The scene is imagined. What the papyrus says about officials and grain is on the same screen, with its own label.
+
+Each of these parts can be switched off in `features` in `tuning.json`.
 
 ## The papyrus in the House of Life
 
@@ -330,7 +361,7 @@ reads each one while the player watches, and shows its three likeliest answers.
 | Teaching bandit | UCB1 | Whether the next answer was right |
 | Word spreading | + 0.4 × η, 5% mutation | Meetings between villagers |
 | Village | Utilities, and Granovetter's threshold | `villagers.json`, chosen by us |
-
+| Trust | Beta(2, 2) for each villager | Lessons, true journal lines and the answer to the official |
 | Papyrus reader | A small convolutional network, 27 signs | Hieratic signs from AKU-PAL, before the game |
 
 Only the papyrus reader was trained on a data set before the game starts, and it only reads the papyrus.

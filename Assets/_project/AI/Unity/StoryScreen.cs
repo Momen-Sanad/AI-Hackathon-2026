@@ -29,13 +29,18 @@ namespace Thoth.AI.Game
         private readonly List<GameObject> teamPanels = new();
         private HieroglyphRenderer feather;
         private JournalQuestion asked;
-        private bool cardClicked;
+        private bool cardClicked, isExplained;
+        private RectTransform cardLabels, cardClick;
         private float skippedUntil;
 
         public Button BeginButton { get; private set; }
         public Button FreeButton { get; private set; }
         public Button DayButton { get; private set; }
         public Button CloseQuestion { get; private set; }
+        /// <summary>Opens the source cards. Null when the labels are switched off.</summary>
+        public Button SourcesButton { get; private set; }
+        /// <summary>The labels on the card, for the check.</summary>
+        public IReadOnlyList<TruthLabel> Labels { get; private set; } = Array.Empty<TruthLabel>();
         public IReadOnlyList<Button> Choices => choices;
         public JournalQuestion Asked => question.gameObject.activeSelf ? asked : null;
         public bool IsTitleVisible => titleCanvas.gameObject.activeSelf;
@@ -46,7 +51,7 @@ namespace Thoth.AI.Game
         public string Result => questionResult.English;
         public bool IsSkippedVisible => skippedText.transform.parent.gameObject.activeInHierarchy;
 
-        public event Action Begun, FreePlay, DayAsked;
+        public event Action Begun, FreePlay, DayAsked, SourcesAsked;
         public event Action<StoryEvent> Chosen;
 
         public static StoryScreen Create(Transform parent, StoryScript script, StoryWriter writer)
@@ -83,6 +88,7 @@ namespace Thoth.AI.Game
         {
             cardNumber.text = chapter > 0 ? $"{script.Text("chapter").English} {chapter}" : "";
             cardText.Show(text);
+            seconds += ShowLabels(text.Labels);
             cardClicked = false;
             cardCanvas.gameObject.SetActive(true);
             for (float t = 0; t < seconds && !cardClicked && !skip(); t += Time.unscaledDeltaTime)
@@ -91,6 +97,34 @@ namespace Thoth.AI.Game
                 yield return null;
             }
             cardCanvas.gameObject.SetActive(false);
+        }
+
+        /// <summary>
+        /// Says under the card what is history and what is made for the game. The first time it also explains the three
+        /// words. Returns the seconds that this needs.
+        /// </summary>
+        private float ShowLabels(IReadOnlyList<TruthLabel> labels)
+        {
+            if (cardLabels)
+                Destroy(cardLabels.gameObject);
+            Labels = AIWorld.Instance.Tuning.Features.TruthLabels ? labels : Array.Empty<TruthLabel>();
+            cardLabels = StoryUI.Middle("Labels", cardClick.parent, 0, 0, 1600, 900);
+            cardClick.anchoredPosition = new Vector2(0, Labels.Count < 2 ? -210 : -270);
+            for (int i = 0; i < Labels.Count; i++)
+                if (Labels[i].About == null)
+                    TruthTag.Create(cardLabels, 700, 284, Labels[i].Kind);
+                else
+                    TruthTag.WithText(cardLabels, 560, 256 - 52 * i, 560, Labels[i].Kind, Labels[i].About);
+            if (Labels.Count == 0 || isExplained)
+                return 0;
+            isExplained = true;
+            var kinds = (Truth[])Enum.GetValues(typeof(Truth));
+            for (int i = 0; i < kinds.Length; i++)
+            {
+                var box = UIKit.Box("Meaning", cardLabels, 90 + 480 * i, 20, 460, 60);
+                TruthTag.WithText(box, 0, 6, 460, kinds[i], script.Text("truth" + kinds[i] + "Means"));
+            }
+            return 5;
         }
 
         /// <param name="aside">True while the drawing pad covers the left of the screen.</param>
@@ -126,6 +160,20 @@ namespace Thoth.AI.Game
             }).Reverse().Take(EntriesShown).Reverse().ToList();
             for (int i = 0; i < EntriesShown; i++)
                 entries[i].Show(i < told.Count ? writer.Short(told[i]) : i == 0 && told.Count == 0 ? script.Text("journalEmpty") : null);
+        }
+
+        private TwoLanguages sourcesText;
+        private int openedSources;
+
+        /// <summary>The button turns gold when a new card has opened.</summary>
+        public void ShowSources(int opened, int all, bool isSeen)
+        {
+            if (!SourcesButton)
+                return;
+            if (opened != openedSources)
+                sourcesText.Show(new StoryText($"{script.Text("sources").English} {opened}/{all}", script.Text("sources").Arabic));
+            openedSources = opened;
+            SourcesButton.targetGraphic.color = isSeen ? UIKit.Teal : UIKit.Gold;
         }
 
         public void ShowWork(bool on) => workCanvas.gameObject.SetActive(on);
@@ -208,7 +256,8 @@ namespace Thoth.AI.Game
             click.onClick.AddListener(() => cardClicked = true);
             cardNumber = UIKit.Text(StoryUI.Middle("Number", back, 0, 150, 900, 40), 26, UIKit.Gold, TextAlignmentOptions.Center);
             cardText = TwoLanguages.Create(StoryUI.Middle("Text", back, 0, 0, 1200, 240), 46, UIKit.Paper);
-            TwoLanguages.Create(StoryUI.Middle("Click", back, 0, -210, 500, 46), 17, UIKit.Grey).Show(script.Text("click"));
+            cardClick = StoryUI.Middle("Click", back, 0, -210, 500, 46);
+            TwoLanguages.Create(cardClick, 17, UIKit.Grey).Show(script.Text("click"));
             cardCanvas.gameObject.SetActive(false);
         }
 
@@ -238,7 +287,13 @@ namespace Thoth.AI.Game
             // It lets clicks through, because the way to Meryt can lie behind it.
             journal = UIKit.Box("Journal", workCanvas.transform, 14, 14, 450, 144);
             UIKit.Fill(journal, UIKit.Night);
-            Header(journal, 106, script.Text("journal"));
+            bool hasSources = AIWorld.Instance.Tuning.Features.TruthLabels;
+            Header(journal, 106, script.Text("journal"), hasSources ? 132 : 0);
+            if (hasSources)
+            {
+                SourcesButton = StoryUI.Button("Sources", journal, 312, 100, 130, 40, script.Text("sources"), UIKit.Teal, () => SourcesAsked?.Invoke(), 18);
+                sourcesText = SourcesButton.GetComponentInChildren<TwoLanguages>();
+            }
             for (int i = 0; i < EntriesShown; i++)
                 entries.Add(TwoLanguages.Create(UIKit.Box("Entry", journal, 14, 56 - 50 * i, 424, 48), 18, UIKit.Paper,
                     TextAlignmentOptions.MidlineLeft));
@@ -268,14 +323,14 @@ namespace Thoth.AI.Game
             workCanvas.gameObject.SetActive(false);
         }
 
-        private static void Header(RectTransform box, float y, StoryText text)
+        private static void Header(RectTransform box, float y, StoryText text, float room = 50)
         {
             var title = UIKit.Text(UIKit.Box("Header", box, 14, y, 260, 36), 21, UIKit.Gold, TextAlignmentOptions.MidlineLeft);
             title.text = text.English;
             title.fontStyle = FontStyles.Bold;
             if (!AIWorld.Instance.ArabicFont)
                 return;
-            var arabic = UIKit.Text(UIKit.Box("Arabic header", box, 274, y, box.sizeDelta.x - 324, 36), 19, UIKit.Gold, TextAlignmentOptions.MidlineRight);
+            var arabic = UIKit.Text(UIKit.Box("Arabic header", box, room > 50 ? 190 : 274, y, box.sizeDelta.x - (room > 50 ? 190 : 274) - Mathf.Max(50, room) - (room > 50 ? 16 : 0), 36), 19, UIKit.Gold, TextAlignmentOptions.MidlineRight);
             arabic.font = AIWorld.Instance.ArabicFont;
             arabic.text = ArabicText.ToVisual(text.Arabic);
         }

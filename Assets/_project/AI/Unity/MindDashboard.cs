@@ -234,7 +234,10 @@ namespace Thoth.AI.Game
 
         private void DrawVillage(VillageSociety society)
         {
-            Label(page, 960, 806, 610, 34, 24, "MA'AT, the village", UIKit.Paper);
+            Label(page, 960, 806, 230, 34, 24, "MA'AT, the village", UIKit.Paper);
+            if (world.Story.Trust is { } trust)
+                Label(page, 1190, 806, 380, 34, 17, "Trust in you:  " + string.Join(",  ", society.Agents.Select(agent =>
+                    $"{agent.Name} {100 * trust.Trust(agent.Id):0}%")), UIKit.Amber, TextAlignmentOptions.MidlineRight);
             var box = Section($"Day {society.Day + 1}.  Grain rations (wages): "
                 + (society.DaysLate == 0 ? "on time" : $"{society.DaysLate} {(society.DaysLate == 1 ? "day" : "days")} late"), 960, 214, 610, 586);
             float y = 440;

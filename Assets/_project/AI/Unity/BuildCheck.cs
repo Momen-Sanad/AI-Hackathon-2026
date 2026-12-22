@@ -16,6 +16,8 @@ namespace Thoth.AI.Game
         private string folder, errors = "";
         private string papyrus = "";
         private bool isStory;
+        private Answer answer = Answer.Truth;
+        private bool mutes;
         private int frames;
         private float measuredFrom;
 
@@ -30,6 +32,10 @@ namespace Thoth.AI.Game
             Application.runInBackground = true;
             var check = new GameObject("Build check").AddComponent<BuildCheck>();
             check.isStory = story;
+            int ending = Array.IndexOf(words, "-ending");
+            if (ending >= 0 && ending + 1 < words.Length)
+                Enum.TryParse(words[ending + 1], true, out check.answer);
+            check.mutes = words.Contains("-muted");
             check.folder = Path.GetFullPath(words[at + 1]);
         }
 
@@ -101,10 +107,13 @@ namespace Thoth.AI.Game
             yield return Picture("0-title");
             float start = Time.time;
             Measure();
+            if (mutes)
+                world.Sound.Mute(true);
+            bool sawSentence = false, sawSources = false;
             story.Begin();
             var chapter = Chapter.Title;
             int clicks = 0, pictures = 0;
-            while (Time.time - start < 420 && !(story.Stone.Page == 4 && story.Stone.IsCarved))
+            while (Time.time - start < 420 && !(story.Stone.Page == story.Stone.LastPage && story.Stone.IsCarved))
             {
                 yield return new WaitForSeconds(0.5f);
                 if (story.Now != chapter)
@@ -118,6 +127,25 @@ namespace Thoth.AI.Game
                 }
                 if (story.Screen.IsCardVisible)
                     continue;
+                if (story.IsWithOfficial)
+                {
+                    yield return MeetOfficial(story.Official);
+                    continue;
+                }
+                if (!sawSentence && world.Village.Society.IsStrike)
+                {
+                    sawSentence = true;
+                    yield return Picture("6-sentence");
+                    report += string.Concat(world.Village.Society.Agents.Select(agent => $"       {agent.Name} says: {string.Join(" + ", world.Village.SaidBy(agent.Id))}\n"));
+                }
+                if (!sawSources && chapter == Chapter.WeAreHungry && story.Screen.SourcesButton && world.Village.Society.Day > 0)
+                {
+                    sawSources = true;
+                    story.Screen.SourcesButton.onClick.Invoke();
+                    yield return new WaitForSeconds(0.5f);
+                    yield return Picture("6-sources");
+                    story.Sources.CloseButton.onClick.Invoke();
+                }
                 if (story.IsReadingPapyrus)
                 {
                     yield return ReadPapyrus(story.Papyrus);
@@ -159,22 +187,42 @@ namespace Thoth.AI.Game
                         break;
                     case Chapter.Stone when story.Stone.IsCarved:
                         yield return Picture($"7-page{story.Stone.Page}");
-                        if (story.Stone.Page < 4)
+                        if (story.Stone.Page < story.Stone.LastPage)
                             story.Stone.NextButton.onClick.Invoke();
                         break;
                 }
             }
-            yield return Picture("7-page4");
-            bool ended = story.Stone.Page == 4;
+            yield return Picture($"7-page{story.Stone.Page}");
+            bool ended = story.Stone.Page == story.Stone.LastPage;
             var writer = new StoryWriter(AIData.LoadStory(), world.Concepts);
             report += $"{(ended ? "The story reached its last line" : "The story did NOT reach its end")} after {Time.time - start:0} s\n"
                 + $"{clicks} clicks, the strike on day {world.Village.Society.Day + 1}, {world.Village.Society.Joined} of 5 joined\n"
                 + string.Concat(writer.Record(story.Log).Select(line => "  " + writer.Entry(line).English + "\n"))
-                + world.Guide.CountSharedWords() + "\n";
+                + world.Guide.CountSharedWords() + "\n"
+                + $"answer: {story.Official?.Chosen}, trust: {(story.Trust == null ? "" : string.Join(", ", story.Trust.Villagers.Select(id => $"{id} {100 * story.Trust.Trust(id):0}%")))}\n"
+                + string.Concat(story.Stone.Mirror.Select(row => $"  {row.Yours.English} | {row.Real?.English} ({row.Truth})\n"))
+                + $"sound {(world.Sound.IsMuted ? "off" : "on")}, loops: {string.Join(", ", world.Sound.Loops)}\n"
+                + "effects: " + string.Join(", ", world.Sound.Played.GroupBy(cue => cue).Select(same => $"{same.Key} {same.Count()}")) + "\n";
             QualitySettings.vSyncCount = sync;
             Application.targetFrameRate = -1;
             File.WriteAllText(Path.Combine(folder, "result.txt"), report + (errors == "" ? "No errors.\n" : errors));
             Application.Quit();
+        }
+
+        private IEnumerator MeetOfficial(OfficialScreen screen)
+        {
+            if (screen.Chosen == null)
+            {
+                yield return new WaitForSeconds(1);
+                yield return Picture("6b-official");
+                screen.Choices[(int)answer].onClick.Invoke();
+                yield return new WaitForSeconds(1.8f);
+                yield return Picture("6b-trust");
+            }
+            else if (screen.IsEnding)
+                yield return Picture("6b-ending");
+            if (screen.NextButton)
+                screen.NextButton.onClick.Invoke();
         }
 
         private IEnumerator ReadPapyrus(PapyrusScreen screen)
