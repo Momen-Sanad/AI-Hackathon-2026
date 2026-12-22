@@ -371,6 +371,50 @@
     "team": {
       "english": "Made by the THOTH & MA'AT team, AI Hackathon 2026",
       "arabic": "من إعداد فريق تحوت وماعت، هاكاثون الذكاء الاصطناعي 2026"
+    },
+    "papyrusTitle": {
+      "english": "The House of Life",
+      "arabic": "بيت الحياة"
+    },
+    "papyrusCard": {
+      "english": "In the House of Life, Amennakht shows you a damaged papyrus.\nA neural network, trained on ancient handwriting, reads it with you.",
+      "arabic": "في بيت الحياة، يريك أمون نخت بردية تالفة.\nشبكة عصبية تدربت على خط الكتبة القدماء تقرؤها معك."
+    },
+    "papyrusNetwork": {
+      "english": "The neural network reads",
+      "arabic": "الشبكة العصبية تقرأ"
+    },
+    "papyrusSays": {
+      "english": "I read: {word}",
+      "arabic": "أقرأ: {word}"
+    },
+    "papyrusUnsure": {
+      "english": "I'm not sure. Can you read it?",
+      "arabic": "لست متأكدة. هل تستطيع قراءتها؟"
+    },
+    "papyrusWrong": {
+      "english": "Amennakht shakes his head. Look at the sign again.",
+      "arabic": "أمون نخت يهز رأسه. انظر إلى العلامة مرة أخرى."
+    },
+    "papyrusRight": {
+      "english": "Amennakht nods: {word}. You read it together.",
+      "arabic": "أمون نخت يومئ: {word}. قرأتماها معًا."
+    },
+    "papyrusBetter": {
+      "english": "Amennakht nods: {word}. The machine's first idea was {guess}. You knew better.",
+      "arabic": "أمون نخت يومئ: {word}. ظنت الآلة أولًا أنها {guess}. كنت أعلم منها."
+    },
+    "papyrusTold": {
+      "english": "Amennakht reads it for you: {word}.",
+      "arabic": "أمون نخت يقرؤها لك: {word}."
+    },
+    "papyrusEnd": {
+      "english": "The machine read {machine} signs, and you read {player}.",
+      "arabic": "قرأت الآلة {machine} من العلامات، وقرأت أنت {player}."
+    },
+    "papyrusCredit": {
+      "english": "Signs from real manuscripts, put together for this game. Source: AKU-PAL, aku-pal.uni-mainz.de",
+      "arabic": "علامات من مخطوطات حقيقية، جُمعت لهذه اللعبة. المصدر: AKU-PAL"
     }
   },
   "people": {

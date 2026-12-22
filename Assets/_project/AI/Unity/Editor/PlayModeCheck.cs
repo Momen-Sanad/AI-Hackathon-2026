@@ -71,6 +71,8 @@ namespace Thoth.AI.Game.Editor
             if (startedAt == 0)
             {
                 startedAt = Time.realtimeSinceStartup;
+                // A package may change its script symbols now. The scripts would load again and forget the running game.
+                EditorApplication.LockReloadAssemblies();
                 Application.logMessageReceived += (text, _, type) =>
                 {
                     if (type is LogType.Error or LogType.Exception or LogType.Assert)
@@ -114,6 +116,7 @@ namespace Thoth.AI.Game.Editor
         private static void Finish(int result)
         {
             EditorApplication.update -= Step;
+            EditorApplication.UnlockReloadAssemblies();
             SessionState.SetBool(Running, false);
             string saved = SessionState.GetString(SavedDictionary, "");
             if (saved.Length > 0)

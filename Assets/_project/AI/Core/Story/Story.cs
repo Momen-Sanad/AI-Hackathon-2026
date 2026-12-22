@@ -27,7 +27,7 @@ namespace Thoth.AI
         }
 
         /// <summary>Puts values in place of {name}.</summary>
-        internal StoryText With(params (string name, StoryText value)[] values) => new StoryText(
+        public StoryText With(params (string name, StoryText value)[] values) => new StoryText(
             values.Aggregate(English, (line, item) => line.Replace("{" + item.name + "}", item.value.English)),
             values.Aggregate(Arabic, (line, item) => line.Replace("{" + item.name + "}", item.value.Arabic)));
     }

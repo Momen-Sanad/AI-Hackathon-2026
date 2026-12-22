@@ -96,6 +96,11 @@
     "villagers": 2,
     "belief": 0.6
   },
+  "papyrus": {
+    "enabled": true,
+    "sure": 0.9,
+    "signs": ["house_1", "bread_1", "water_1", "hungry_2", "water_2"]
+  },
   "society": {
     "seed": 1,
     "ration": 1.4,

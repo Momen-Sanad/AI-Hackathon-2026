@@ -210,6 +210,56 @@ namespace Thoth.AI.Game.Editor
             Require(World.Pad.Card.IsPair, "the real hieroglyph stands beside the player's sign");
             yield return Wait(1.2f);
             yield return Capture("4-pair");
+            if (Story.Papyrus)
+                yield return Papyrus(mistakes);
+            else
+                Log("the papyrus scene is left out");
+        }
+
+        /// <summary>The network reads, and what it is not sure of is read by the player.</summary>
+        private static IEnumerator Papyrus(bool mistakes)
+        {
+            var screen = Story.Papyrus;
+            yield return Until(() => Story.IsReadingPapyrus && Story.Screen.IsCardVisible, 20, "the card of the House of Life");
+            yield return Wait(0.6f);
+            yield return Capture("4b-card");
+            yield return Click(new Vector2(1500, 860));
+            var signs = World.Tuning.Papyrus.Signs;
+            int asked = 0;
+            for (int i = 0; i < signs.Count; i++)
+            {
+                yield return Until(() => screen.Session?.Sign?.Id == signs[i] && (screen.Choices.Count > 0 || screen.NextButton.gameObject.activeSelf), 10,
+                    $"the network read {signs[i]}");
+                var session = screen.Session;
+                Log($"{screen.Bars}; \"{screen.Message}\"");
+                Require(session.Reading.Top.Zip(session.Sign.Expected, (now, then) => now.gardiner == then.gardiner
+                    && System.Math.Abs(now.probability - then.probability) < 0.006).All(same => same), "the same three answers as in signs.json");
+                if (screen.Choices.Count > 0)
+                {
+                    asked++;
+                    Require(session.Reading.Top[0].probability < 0.9 && screen.Choices.Count > 1, "it is not sure, and the player can choose");
+                    yield return Capture($"4b-ask{asked}");
+                    if (mistakes)
+                    {
+                        yield return Click(Centre(screen.Choices.First(choice => choice.word != session.Sign.Concept).button));
+                        yield return Wait(0.3f);
+                        Require(!session.IsRead, "a wrong word is not taken: " + screen.Message);
+                    }
+                    yield return Click(Centre(screen.Choices.First(choice => choice.word == session.Sign.Concept).button));
+                    yield return Until(() => session.IsRead && screen.NextButton.gameObject.activeSelf, 3, "the player reads it");
+                    Log(screen.Message);
+                }
+                else
+                    Require(session.Reading.IsSure && session.IsMachineRight, "it is sure, and right");
+                yield return Wait(0.3f);
+                yield return Capture($"4b-sign{i + 1}");
+                yield return Click(Centre(screen.NextButton));
+            }
+            yield return Until(() => screen.NextButton.gameObject.activeSelf && screen.Session.IsRead && screen.Message.StartsWith("The machine read"), 5, "the end of the papyrus");
+            Require(screen.Session.ByMachine + screen.Session.ByPlayer == signs.Count && screen.Session.ByPlayer == asked && asked > 0, screen.Message);
+            yield return Wait(0.3f);
+            yield return Capture("4b-end");
+            yield return Click(Centre(screen.NextButton));
         }
 
         private static IEnumerator EmptyBowl()

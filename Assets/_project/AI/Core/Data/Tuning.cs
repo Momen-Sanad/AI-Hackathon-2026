@@ -20,6 +20,7 @@ namespace Thoth.AI
         public HandNoiseTuning HandNoise { get; }
         public SimulationTuning Simulation { get; }
         public SocietyTuning Society { get; }
+        public PapyrusTuning Papyrus { get; }
         public SharedLanguageTuning SharedLanguage { get; }
 
         private Tuning(JsonValue json)
@@ -38,6 +39,7 @@ namespace Thoth.AI
             HandNoise = new HandNoiseTuning(json["handNoise"]);
             Simulation = new SimulationTuning(json["simulation"]);
             Society = new SocietyTuning(json["society"]);
+            Papyrus = new PapyrusTuning(json["papyrus"]);
             SharedLanguage = new SharedLanguageTuning(json["sharedLanguage"]);
         }
 

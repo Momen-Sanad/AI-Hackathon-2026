@@ -14,6 +14,7 @@ namespace Thoth.AI.Game
     internal sealed class BuildCheck : MonoBehaviour
     {
         private string folder, errors = "";
+        private string papyrus = "";
         private bool isStory;
         private int frames;
         private float measuredFrom;
@@ -108,12 +109,19 @@ namespace Thoth.AI.Game
                 if (story.Now != chapter)
                 {
                     report += $"{Time.time - start,5:0} s  {chapter} is over, {frames / (Time.unscaledTime - measuredFrom):0} frames a second\n";
+                    report += papyrus;
+                    papyrus = "";
                     chapter = story.Now;
                     pictures = 0;
                     Measure();
                 }
                 if (story.Screen.IsCardVisible)
                     continue;
+                if (story.IsReadingPapyrus)
+                {
+                    yield return ReadPapyrus(story.Papyrus);
+                    continue;
+                }
                 if (pictures++ is 3 or 14 && chapter != Chapter.Stone)
                     yield return Picture($"{(int)chapter}-{chapter}-{pictures}");
                 switch (chapter)
@@ -165,6 +173,20 @@ namespace Thoth.AI.Game
             QualitySettings.vSyncCount = sync;
             File.WriteAllText(Path.Combine(folder, "result.txt"), report + (errors == "" ? "No errors.\n" : errors));
             Application.Quit();
+        }
+
+        private IEnumerator ReadPapyrus(PapyrusScreen screen)
+        {
+            if (screen.Choices.Count > 0)
+            {
+                yield return Picture($"4b-{screen.Session.Sign.Id}");
+                screen.Choices.First(choice => choice.word == screen.Session.Sign.Concept).button.onClick.Invoke();
+            }
+            else if (screen.NextButton.gameObject.activeSelf)
+            {
+                papyrus += $"       {screen.Session.Sign.Id}: {screen.Bars}; {screen.Message}\n";
+                screen.NextButton.onClick.Invoke();
+            }
         }
 
         private void Measure()

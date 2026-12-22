@@ -46,10 +46,14 @@ namespace Thoth.AI.Game
         private Light sun;
         private Color daylight;
         private float lessonOverAt;
+        private PapyrusReader reader;
 
         internal StoryLog Log { get; private set; }
         internal StoryScreen Screen { get; private set; }
         internal StoneScreen Stone { get; private set; }
+        /// <summary>Null when the scene is switched off or its local folder is missing.</summary>
+        internal PapyrusScreen Papyrus { get; private set; }
+        internal bool IsReadingPapyrus { get; private set; }
         internal Chapter Now => progress?.Now ?? Chapter.Title;
         /// <summary>From the first chapter to the end. The buttons and keys of the demo rest meanwhile.</summary>
         internal bool IsRunning => progress != null && !freePlay && Now != Chapter.Title;
@@ -85,6 +89,8 @@ namespace Thoth.AI.Game
                 daylight = sun.color;
             Screen = StoryScreen.Create(transform, script, writer);
             Stone = StoneScreen.Create(world, transform, script, writer);
+            if (world.Tuning.Papyrus.Enabled && (reader = PapyrusReader.Open(world.Tuning.Papyrus.Sure)) != null)
+                Papyrus = PapyrusScreen.Create(world, transform, script);
             Screen.Begun += Begin;
             Screen.FreePlay += PlayFreely;
             Screen.DayAsked += () => { if (!isPassing) passing = StartCoroutine(PassDays()); };
@@ -205,6 +211,8 @@ namespace Thoth.AI.Game
                 }
                 yield return Linger(chapter);
                 Leave(chapter);
+                if (chapter == Chapter.Scribe && !skip && Papyrus)
+                    yield return ReadPapyrus();
                 progress.Advance(Facts());
                 skip = false;
             }
@@ -212,6 +220,18 @@ namespace Thoth.AI.Game
             Screen.ShowGoal(null, null, false, false);
             yield return Introduce();
             yield return Stone.Play(Log);
+        }
+
+        /// <summary>The scene between chapters 4 and 5. The story is complete without it.</summary>
+        private IEnumerator ReadPapyrus()
+        {
+            inCard = IsReadingPapyrus = true;
+            Screen.ShowGoal(null, null, false, false);
+            Screen.ShowWork(false);
+            yield return Screen.ShowCard(0, script.Text("papyrusCard"), TextSeconds, () => skip);
+            if (!skip)
+                yield return Papyrus.Play(reader, Log, () => skip);
+            inCard = IsReadingPapyrus = false;
         }
 
         private IEnumerator Introduce()
@@ -545,6 +565,7 @@ namespace Thoth.AI.Game
 
         private void OnDestroy()
         {
+            reader?.Dispose();
             if (progress != null && world && world.Village && world.Village.Society != null)
                 world.Village.Society.Changed -= Restless;
         }

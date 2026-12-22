@@ -44,6 +44,22 @@ namespace Thoth.AI.Game.Editor
             Debug.Log(line);
             if (result.result != BuildResult.Succeeded)
                 throw new InvalidOperationException(line);
+            CopyLocalData(Path.GetDirectoryName(target));
+        }
+
+        /// <summary>The papyrus scene's signs and network lie beside the game. Without them the build works, too.</summary>
+        private static void CopyLocalData(string build)
+        {
+            if (!Directory.Exists(PapyrusReader.Folder))
+                return;
+            foreach (string file in Directory.GetFiles(PapyrusReader.Folder, "*", SearchOption.AllDirectories))
+            {
+                if (file.EndsWith(".onnx"))
+                    continue;
+                string copy = Path.Combine(build, "LocalData", "AkuPal", Path.GetRelativePath(PapyrusReader.Folder, file));
+                Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
+                File.Copy(file, copy, true);
+            }
         }
     }
 }

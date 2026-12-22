@@ -317,3 +317,11 @@ TestResults_*.xml.meta
 /[Aa]ssets/_Recovery.meta
 /[Aa]ssets/Unity.VisualScripting.Generated/VisualScripting.Flow/UnitOptions.db.meta
 /[Aa]ssets/Unity.VisualScripting.Generated/VisualScripting.Core/Property Providers.meta
+
+# -----------------------------------------------------------------------------
+# 9. SIGNS FROM REAL MANUSCRIPTS (AKU-PAL)
+# -----------------------------------------------------------------------------
+# Every picture has its own licence, so none of them may enter this public repo.
+# The scribe network beside them stays local, too. Without this folder the story
+# leaves out the papyrus scene.
+/LocalData/
