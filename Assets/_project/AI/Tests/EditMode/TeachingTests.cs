@@ -17,7 +17,7 @@ namespace Thoth.AI.Tests
         private Tuning tuning;
         private List<Concept> concepts;
         private List<VillagerProfile> villagers;
-        private VillagerBrain meryt;
+        private VillagerBrain amennakht;
         private Teacher teacher;
 
         [SetUp]
@@ -26,8 +26,9 @@ namespace Thoth.AI.Tests
             tuning = TestData.Tuning;
             concepts = Concept.ParseFile(TestData.Read("concepts.json"));
             villagers = VillagerProfile.ParseFile(TestData.Read("villagers.json"));
-            meryt = new VillagerBrain(tuning, villagers[0], concepts);
-            teacher = new Teacher(tuning, meryt, concepts);
+            // He is the scribe: he can teach every hieroglyph from the beginning.
+            amennakht = new VillagerBrain(tuning, villagers[1], concepts);
+            teacher = new Teacher(tuning, amennakht, concepts);
         }
 
         // The player model
@@ -37,7 +38,7 @@ namespace Thoth.AI.Tests
         {
             Assert.That(teacher.Player.HasEvidence, Is.False);
             foreach (var concept in concepts)
-                Assert.That(teacher.Player.Probability(Sign("sun"), concept.Id), Is.EqualTo(0.2).Within(1e-9));
+                Assert.That(teacher.Player.Probability(Sign("sun"), concept.Id), Is.EqualTo(1.0 / 13).Within(1e-9));
         }
 
         [Test]
@@ -45,17 +46,17 @@ namespace Thoth.AI.Tests
         {
             var player = teacher.Player;
             player.AnsweredRight(Sign("sun"), "sun");
-            Assert.That(player.Probability(Sign("sun"), "sun"), Is.EqualTo(1.5 / 3.5).Within(1e-9), "right counts 1");
+            Assert.That(player.Probability(Sign("sun"), "sun"), Is.EqualTo(1.25 / 4.25).Within(1e-9), "right counts 1");
 
             player.UsedSign(Wave, "water", WaveDrawing);
-            Assert.That(player.Probability(Wave, "water"), Is.EqualTo(1.1 / 3.1).Within(1e-9), "drawing it counts 0.6");
-            Assert.That(player.Probability(Sign("water"), "water"), Is.EqualTo(0.2).Within(1e-9),
+            Assert.That(player.Probability(Wave, "water"), Is.EqualTo(0.85 / 3.85).Within(1e-9), "drawing it counts 0.6");
+            Assert.That(player.Probability(Sign("water"), "water"), Is.EqualTo(1.0 / 13).Within(1e-9),
                 "knowing their own sign says nothing about the real one");
 
             // Wrong: 30% of the weight on the right meaning is lost, and the one they chose gains a little.
             player.AnsweredWrong(Sign("sun"), "sun", "bread");
-            Assert.That(player.Probability(Sign("sun"), "sun"), Is.EqualTo(1.2 / 3.4).Within(1e-9));
-            Assert.That(player.Probability(Sign("sun"), "bread"), Is.EqualTo(0.7 / 3.4).Within(1e-9));
+            Assert.That(player.Probability(Sign("sun"), "sun"), Is.EqualTo(0.95 / 4.05).Within(1e-9));
+            Assert.That(player.Probability(Sign("sun"), "bread"), Is.EqualTo(0.35 / 4.05).Within(1e-9));
         }
 
         [Test]
@@ -100,7 +101,7 @@ namespace Thoth.AI.Tests
             var signs = teacher.Speaker.RateSigns(Find("water"));
             Assert.That(signs.Select(sign => sign.Sign), Is.EqualTo(new[] { Wave, Sign("water") }));
             Assert.That(signs.Sum(sign => sign.Probability), Is.EqualTo(1).Within(1e-9));
-            double expected = Math.Log(1.1 / 3.1) - teacher.Speaker.Cost(signs[0].Drawing);
+            double expected = Math.Log(0.85 / 3.85) - teacher.Speaker.Cost(signs[0].Drawing);
             Assert.That(signs[0].Utility, Is.EqualTo(expected).Within(1e-9));
         }
 
@@ -142,9 +143,11 @@ namespace Thoth.AI.Tests
         [Test]
         public void AMoreRationalVillagerIsSurerOfTheSameSign()
         {
-            double Best(int index)
+            double Best(double rationality)
             {
-                var villager = new VillagerBrain(tuning, villagers[index], concepts);
+                string file = TestData.Read("villagers.json").Replace("\"rationality\": 3.0", $"\"rationality\": {rationality}");
+                var villager = new VillagerBrain(tuning, VillagerProfile.ParseFile(file)[1], concepts);
+                Assert.That(villager.Profile.Rationality, Is.EqualTo(rationality));
                 var theirs = new Teacher(tuning, villager, concepts);
                 for (int i = 0; i < 4; i++)
                     villager.Lexicon.Teach(Wave, "water");
@@ -153,8 +156,7 @@ namespace Thoth.AI.Tests
                 Assert.That(signs[0].Sign, Is.EqualTo(Wave));
                 return signs[0].Probability;
             }
-            Assert.That(villagers[1].Rationality, Is.GreaterThan(villagers[0].Rationality));
-            Assert.That(Best(1), Is.GreaterThan(Best(0)));
+            Assert.That(Best(3), Is.GreaterThan(Best(1.5)));
         }
 
         [Test]
@@ -178,6 +180,15 @@ namespace Thoth.AI.Tests
         }
 
         [Test]
+        public void TheScribeTeachesWritingAndMerytDoesNot()
+        {
+            var hers = new Teacher(tuning, new VillagerBrain(tuning, villagers[0], concepts), concepts);
+            Assert.That(concepts.All(teacher.Speaker.CanTeach), "he knows all thirteen hieroglyphs");
+            Assert.That(concepts.Any(hers.Speaker.CanTeach), Is.False, "she learns from the player");
+            Assert.That(amennakht.Lexicon.KnownGlyphs, Is.Empty, "and nobody knows the player's own signs yet");
+        }
+
+        [Test]
         public void AVillagerWhoCannotWriteTeachesOnlyWhatTheyLearned()
         {
             string file = TestData.Read("villagers.json").Replace("\"literacy\": 4.0", "\"literacy\": 0.0");
@@ -185,7 +196,7 @@ namespace Thoth.AI.Tests
             teacher = new Teacher(tuning, villager, concepts);
             Assert.That(teacher.HasLesson, Is.False);
             Assert.That(teacher.Begin(SceneContext.Empty), Is.False);
-            for (int i = 0; i < 2; i++)
+            for (int i = 0; i < 3; i++)
                 villager.Lexicon.Teach(Wave, "water");
             teacher.SawSign(Wave, "water", WaveDrawing);
             Assert.That(teacher.Begin(SceneContext.Empty));
@@ -203,7 +214,7 @@ namespace Thoth.AI.Tests
             teacher.Answer(word);
             Assert.That(teacher.Now.State, Is.EqualTo(LessonState.Correct));
             Assert.That(teacher.Now.Strategy, Is.Null);
-            Assert.That(teacher.Player.Probability(teacher.Now.Sign.Sign, word), Is.EqualTo(1.5 / 3.5).Within(1e-9));
+            Assert.That(teacher.Player.Probability(teacher.Now.Sign.Sign, word), Is.EqualTo(1.25 / 4.25).Within(1e-9));
 
             var pointing = new SceneContext(new string[0], Find(word).Objects[0]);
             Assert.That(teacher.Begin(pointing));
@@ -265,7 +276,7 @@ namespace Thoth.AI.Tests
         public void SheStopsWhenThePlayerKnowsEverything()
         {
             int lessons = 0;
-            while (teacher.HasLesson && lessons < 100)
+            while (teacher.HasLesson && lessons < 200)
             {
                 teacher.Begin(SceneContext.Empty);
                 teacher.WaitForAnswer();
@@ -273,8 +284,8 @@ namespace Thoth.AI.Tests
                 teacher.Leave();
                 lessons++;
             }
-            Assert.That(lessons, Is.EqualTo(15), "three right answers for each of five words");
-            Assert.That(teacher.PlayerKnowledge().All(word => word.Probability >= 0.6));
+            Assert.That(lessons, Is.EqualTo(39), "three right answers for each of thirteen words");
+            Assert.That(teacher.PlayerKnowledge().All(word => word.Probability >= tuning.Teaching.LearnedThreshold));
 
             teacher.Reset();
             Assert.That(teacher.HasLesson);
@@ -339,29 +350,30 @@ namespace Thoth.AI.Tests
         [Test]
         public void ThePlayerGetsBetterOverTheLessons()
         {
-            var curve = PlayerLearningCurve.Simulate(tuning, villagers[0], concepts, 1);
+            var curve = PlayerLearningCurve.Simulate(tuning, villagers[1], concepts, 1);
             string folder = Path.Combine(TestData.ProjectFolder, "Logs");
             Directory.CreateDirectory(folder);
             File.WriteAllText(Path.Combine(folder, "player_learning_curve.csv"), PlayerLearningCurve.ToCsv(curve));
 
-            Assert.That(curve, Has.Count.EqualTo(31));
-            Assert.That(curve[0].Accuracy, Is.EqualTo(0.2).Within(1e-9), "the player starts by guessing");
+            Assert.That(curve, Has.Count.EqualTo(81));
+            Assert.That(curve[0].Accuracy, Is.EqualTo(1.0 / 13).Within(1e-9), "the player starts by guessing");
             for (int i = 5; i < curve.Count; i += 5)
                 Assert.That(curve[i].Accuracy, Is.GreaterThanOrEqualTo(curve[i - 5].Accuracy - 0.005), $"lesson {i}");
-            Assert.That(curve[30].Accuracy, Is.GreaterThan(0.85));
-            Assert.That(curve.Skip(26).Average(step => step.FirstTry),
+            Assert.That(curve[80].Accuracy, Is.GreaterThan(0.85));
+            Assert.That(curve.Skip(66).Average(step => step.FirstTry),
                 Is.GreaterThan(curve.Skip(1).Take(5).Average(step => step.FirstTry) + 0.5));
 
-            var again = PlayerLearningCurve.Simulate(tuning, villagers[0], concepts, 1);
+            var again = PlayerLearningCurve.Simulate(tuning, villagers[1], concepts, 1);
             Assert.That(PlayerLearningCurve.ToCsv(again), Is.EqualTo(PlayerLearningCurve.ToCsv(curve)), "runs must be repeatable");
         }
 
         /// <summary>The player teaches her a word with their own sign until she knows it.</summary>
         private void TeachHer(string sign, string concept)
         {
-            meryt.Lexicon.Teach(sign, concept);
+            for (int lesson = 0; lesson < 3; lesson++)
+                amennakht.Lexicon.Teach(sign, concept);
             teacher.SawSign(sign, concept, WaveDrawing);
-            Assert.That(meryt.Interpret(sign, SceneContext.Empty)[0].Probability, Is.GreaterThan(0.6));
+            Assert.That(amennakht.Interpret(sign, SceneContext.Empty)[0].Probability, Is.GreaterThan(0.6));
         }
 
         private Concept Find(string id) => concepts.Single(concept => concept.Id == id);

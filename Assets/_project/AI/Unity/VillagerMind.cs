@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace Thoth.AI.Game
@@ -18,6 +19,9 @@ namespace Thoth.AI.Game
         [Tooltip("Where a villager who comes to teach this one stands. Beside this villager when empty.")]
         [SerializeField] private Transform meetingPlace;
 
+        /// <summary>How far a villager walks to show what walking is, in metres.</summary>
+        private const float StrollLength = 1.1f;
+
         private AIWorld world;
         private VillagerBody body;
         private ObjectMarker marker;
@@ -27,6 +31,8 @@ namespace Thoth.AI.Game
         private Vector3 home;
 
         public VillagerBrain Brain { get; private set; }
+        /// <summary>Where the villager stands when nobody needs them.</summary>
+        internal Vector3 Home => home;
         /// <summary>The other direction: this villager teaching the player.</summary>
         public Teacher Teacher { get; private set; }
         internal VillagerArms Arms => body.Arms;
@@ -52,6 +58,8 @@ namespace Thoth.AI.Game
             home = transform.position;
             body = GetComponent<VillagerBody>();
             body.Begin(world.Tuning.Presentation, world.Player);
+            ConceptObject.Part(this, "legs", 0, 0.9f, 0.45f);
+            ConceptObject.Part(this, "eyes", 1.35f, 0.55f, 0.4f);
         }
 
         private void OnDestroy()
@@ -171,6 +179,7 @@ namespace Thoth.AI.Game
             var style = world.Tuning.Presentation;
             Say(lesson.Concept.Id, lesson.Try == 1 ? SpeechEvent.TeachPlayer : SpeechEvent.PlayerWrong);
             var thing = world.FindObject(lesson.Concept.Id, transform.position);
+            bool isAction = lesson.Concept.IsGesture;
             switch (lesson.Strategy)
             {
                 // The drawing itself happens on the player's pad.
@@ -180,29 +189,50 @@ namespace Thoth.AI.Game
                 case TeachingStrategy.Redraw:
                     yield return new WaitForSeconds(style.RedrawSeconds);
                     break;
-                case TeachingStrategy.Point when thing:
+                case TeachingStrategy.Point when thing && !isAction:
                     yield return PointAt(thing);
                     break;
-                case TeachingStrategy.Bring when thing:
+                case TeachingStrategy.Bring when thing && !isAction:
                     body.LookAt = thing.transform;
                     yield return body.Walk(thing.transform.position, style.StopDistance);
                     yield return body.Turn();
                     Arms.Point(thing);
                     break;
                 default:
-                    yield return body.Turn();
-                    Arms.Mime(lesson.Concept.Id);
-                    yield return new WaitForSeconds(style.GestureSeconds);
+                    yield return ActOut(lesson.Concept);
                     break;
             }
             acting = null;
             Teacher.WaitForAnswer();
         }
 
+        /// <summary>Shows a word with the whole body. For "walk" the villager really walks a few steps and back.</summary>
+        private IEnumerator ActOut(Concept concept)
+        {
+            yield return body.Turn();
+            Arms.Mime(concept.Id);
+            if (concept.Objects.Contains("legs"))
+            {
+                var from = transform.position;
+                var side = Vector3.ProjectOnPlane(world.View.transform.right, Vector3.up).normalized;
+                var company = body.LookAt;
+                body.LookAt = null;
+                yield return body.Walk(from - side * StrollLength, 0);
+                yield return body.Walk(from, 0);
+                body.LookAt = company;
+            }
+            yield return new WaitForSeconds(world.Tuning.Presentation.GestureSeconds);
+        }
+
         private IEnumerator PointAt(ConceptObject thing)
         {
             if (!thing)
                 yield break;
+            if (thing.Owner)
+            {
+                yield return ActOut(world.Concept(world.MeaningOf(thing)));
+                yield break;
+            }
             body.LookAt = thing.transform;
             yield return body.Turn();
             Arms.Point(thing);
@@ -273,7 +303,11 @@ namespace Thoth.AI.Game
             bool confident = Brain.Now.IsConfident;
             Say(Brain.Now.Guess, confident ? SpeechEvent.Understood : SpeechEvent.Asking);
             var thing = world.FindObject(Brain.Now.Guess, transform.position);
-            if (thing)
+            if (thing && thing.Owner)
+            {
+                yield return ActOut(world.Concept(Brain.Now.Guess));
+            }
+            else if (thing)
             {
                 body.LookAt = thing.transform;
                 marker.Show(thing, confident ? UIKit.Gold : UIKit.Paper);

@@ -17,6 +17,13 @@ namespace Thoth.AI.Game
         public static WorldTexts LoadWorldTexts() => WorldTexts.Parse(Read(WorldTextsFile), LoadVocabulary());
         public static List<VillagerProfile> LoadVillagers() => VillagerProfile.ParseFile(Read("villagers"));
         public static LineCache LoadLines() => LineCache.Parse(Read("lines_cache"));
+        /// <summary>A house, a door, a jar, a path, plants and a scroll for the market. Made by LearningThingsMenu.</summary>
+        internal static GameObject LoadThings()
+        {
+            var things = Resources.Load<GameObject>(Folder + "MarketThings");
+            return things ? things : throw new AIDataException($"Resources/{Folder}MarketThings.prefab was not found.");
+        }
+
         public static List<GlyphTemplates> LoadTemplates() => GlyphTemplateFile.Parse(Read(TemplatesFile));
 
         private static string Read(string file)

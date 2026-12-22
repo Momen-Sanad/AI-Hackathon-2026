@@ -58,19 +58,28 @@ namespace Thoth.AI.Game.Editor
             Require(meryt.Brain.Now.Guess == "water" && !meryt.Brain.Now.IsConfident,
                 "first she asks: " + string.Join(", ", meryt.Brain.Now.Beliefs));
             yield return Wait(0.6f);
-            Require(Near(meryt.Overlay.Shown("water"), 0.24), "the water bar shows 24%");
+            Require(Near(meryt.Overlay.Shown("water"), 0.094), "the water bar shows 9%");
             RequireLine(meryt, SpeechEvent.Asking, "water");
             yield return Capture("3-asking");
             yield return Click(Centre(world.Pad.YesButton));
             Require(meryt.Brain.Now.State == MindState.Understood, "yes teaches her");
             yield return Wait(0.6f);
-            Require(Near(meryt.Overlay.Shown("water"), 0.66), "the water bar grew to 66%");
+            Require(Near(meryt.Overlay.Shown("water"), 0.593), "the water bar grew to 59%");
             RequireLine(meryt, SpeechEvent.Understood, "water");
             yield return Capture("4-understood");
             Require(File.Exists(DictionaryPath) && File.ReadAllText(DictionaryPath).Contains("\"translation\":\"water\""),
                 "the word is in the dictionary file");
 
-            // Lesson 2: now she knows, so she walks to the well.
+            // Lesson 2: she is almost sure, and asks once more.
+            yield return Draw(Wave);
+            yield return Click(Centre(world.Pad.SpeakButton));
+            yield return Until(() => meryt.Brain.Now.State == MindState.AwaitingConfirm, 10, "she asks again");
+            Require(meryt.Brain.Now.Guess == "water" && !meryt.Brain.Now.IsConfident, "with 59% she still asks");
+            yield return Click(Centre(world.Pad.YesButton));
+            yield return Wait(0.6f);
+            Require(Near(meryt.Overlay.Shown("water"), 0.782), "the water bar grew to 78%");
+
+            // Lesson 3: now she knows, so she walks to the well.
             var well = world.FindObject("water", meryt.transform.position).transform.position;
             float before = Vector3.Distance(meryt.transform.position, well);
             yield return Draw(Wave);
@@ -81,16 +90,11 @@ namespace Thoth.AI.Game.Editor
             yield return Capture("5-knows");
             yield return Click(Centre(world.Pad.YesButton));
             yield return Wait(0.6f);
-            Require(Near(meryt.Overlay.Shown("water"), 0.86), "the water bar grew to 86%");
+            Require(Near(meryt.Overlay.Shown("water"), 0.895), "the water bar grew to 90%");
             yield return Capture("6-gold");
 
             yield return CheckSpreading(world, meryt, amennakht, player);
 
-            // Now the other way round: Meryt teaches the player.
-            yield return PlayerLessonCheck.OneMistake(world, meryt, "sun", "bread", "20");
-            yield return PlayerLessonCheck.OnlyMistakes(world, meryt, "21");
-            yield return PlayerLessonCheck.Finish(world, meryt);
-            yield return PlayerLessonCheck.Interrupt(world, meryt);
             foreach (var concept in world.Concepts)
             {
                 meryt.Arms.Mime(concept.Id);
@@ -147,7 +151,7 @@ namespace Thoth.AI.Game.Editor
             string curve = Path.GetFullPath("Logs/learning_curve.csv");
             File.Delete(curve);
             yield return Press(Key.F4);
-            yield return Until(() => File.Exists(curve) && File.ReadAllLines(curve).Length == 32, 180,
+            yield return Until(() => File.Exists(curve) && File.ReadAllLines(curve).Length == 62, 180,
                 "F4 exports the learning curve");
 
             yield return Press(Key.F2);
@@ -201,12 +205,12 @@ namespace Thoth.AI.Game.Editor
             Require(hers < 15 && his < 15, $"they face each other, {hers:0} and {his:0} degrees off");
             yield return Wait(0.9f);
             RequireLine(meryt, SpeechEvent.TaughtOther, "water");
-            Require(Near(amennakht.Overlay.Shown("water"), 0.20), "his water bar shows 20%");
+            Require(Near(amennakht.Overlay.Shown("water"), 1 / 13.0), "his water bar shows 8%");
             yield return Capture("10-teaching");
             yield return Until(() => amennakht.Brain.Now.State == MindState.Learned, 10, "Amennakht learns the word");
             yield return Wait(0.9f);
             RequireLine(amennakht, SpeechEvent.LearnedFromOther, "water");
-            Require(Math.Abs(amennakht.Overlay.Shown("water") - 0.52) < 0.01, "his water bar grew to 52%");
+            Require(Math.Abs(amennakht.Overlay.Shown("water") - 0.497) < 0.01, "his water bar grew to 50%");
             Require(!world.Spreading.Last.Mutated, "the sign did not change");
             yield return Capture("11-learned");
             yield return Until(() => !world.Spreading.IsRunning, 10, "the lesson ends");
@@ -225,6 +229,12 @@ namespace Thoth.AI.Game.Editor
             yield return Click(Centre(world.Pad.YesButton));
             yield return Wait(0.6f);
             RequireLine(amennakht, SpeechEvent.Understood, "water");
+
+            // Now the other way round: the scribe teaches the player.
+            yield return PlayerLessonCheck.OneMistake(world, amennakht, "bread", "sun", "20");
+            yield return PlayerLessonCheck.OnlyMistakes(world, amennakht, "21");
+            yield return PlayerLessonCheck.Finish(world, amennakht);
+            yield return PlayerLessonCheck.Interrupt(world, amennakht);
             yield return Press(Key.Escape);
 
             yield return WalkTo(world, player, new Vector3(-0.8f, 0, -0.7f));

@@ -36,8 +36,21 @@ namespace Thoth.AI
             int games = tuning.Simulation.Games;
             var accuracy = new double[count + 1];
             var firstGuess = new double[count + 1];
-            for (int game = 0; game < games; game++)
-                Play(tuning, villager, concepts, templates, seed + game, accuracy, firstGuess);
+            // The games do not depend on each other, so they run side by side. Adding them up in order keeps the
+            // result the same every time.
+            var played = Enumerable.Range(0, games).AsParallel().AsOrdered().Select(game =>
+            {
+                var right = new double[count + 1];
+                var first = new double[count + 1];
+                Play(tuning, villager, concepts, templates, seed + game, right, first);
+                return (right, first);
+            }).ToList();
+            foreach (var (right, first) in played)
+            for (int i = 0; i <= count; i++)
+            {
+                accuracy[i] += right[i];
+                firstGuess[i] += first[i];
+            }
             return Enumerable.Range(0, count + 1)
                 .Select(i => new Step(i, accuracy[i] / games, firstGuess[i] / games)).ToList();
         }

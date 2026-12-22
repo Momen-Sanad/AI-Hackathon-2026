@@ -308,6 +308,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Thoth.AI.Game.AIWorld
   viewCamera: {fileID: 1443153513}
   useDictionarySketch: 0
+  thingsOffset: {x: -2.5, y: 0, z: 1.5}
   arabicFont: {fileID: 12800000, guid: 00a2b18cf4b62084889057a7c045b9f6, type: 3}
 --- !u!4 &193809774
 Transform:

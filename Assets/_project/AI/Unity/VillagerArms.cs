@@ -117,6 +117,54 @@ namespace Thoth.AI.Game
                     leftHand = At(chest, Mathf.Lerp(-0.12f, -0.85f, apart), 0.05f, 0.6f);
                     rightHand = At(chest, Mathf.Lerp(0.12f, 0.85f, apart), 0.05f, 0.6f);
                     break;
+                case "house":
+                    // Both hands draw a roof, from the top down.
+                    float slope = Swing(time, 2f);
+                    leftHand = At(head.position, Mathf.Lerp(-0.06f, -0.6f, slope), Mathf.Lerp(0.55f, 0.05f, slope), 0.25f);
+                    rightHand = At(head.position, Mathf.Lerp(0.06f, 0.6f, slope), Mathf.Lerp(0.55f, 0.05f, slope), 0.25f);
+                    Nod = -10;
+                    break;
+                case "door":
+                    // Pushes a door open with one hand.
+                    float push = Swing(time, 2f);
+                    rightHand = At(chest, Mathf.Lerp(-0.1f, 0.6f, push), 0.05f, Mathf.Lerp(0.55f, 0.8f, push));
+                    break;
+                case "jar":
+                    // Both hands feel their way down the sides of one tall pot.
+                    float down = Swing(time, 2.2f);
+                    float belly = Mathf.Lerp(0.14f, 0.34f, Mathf.Sin(Mathf.PI * down));
+                    leftHand = At(chest, -belly, Mathf.Lerp(0.15f, -0.65f, down), 0.55f);
+                    rightHand = At(chest, belly, Mathf.Lerp(0.15f, -0.65f, down), 0.55f);
+                    break;
+                case "road":
+                    // Two flat hands show both sides of a path that goes on ahead.
+                    float ahead = Mathf.Lerp(0.4f, 0.95f, Swing(time, 1.8f));
+                    leftHand = At(chest, -0.18f, -0.25f, ahead);
+                    rightHand = At(chest, 0.18f, -0.25f, ahead);
+                    break;
+                case "field":
+                    // Sows with one hand, from side to side, while the other holds the seed.
+                    leftHand = At(chest, -0.25f, -0.55f, 0.35f);
+                    rightHand = At(chest, Mathf.Lerp(-0.25f, 0.8f, Swing(time, 1.6f)), -0.45f, 0.65f);
+                    Nod = 10;
+                    break;
+                case "book":
+                    // Writes on the open palm of the other hand.
+                    leftHand = At(chest, -0.05f, -0.35f, 0.55f);
+                    rightHand = At(chest, 0.02f + 0.16f * Swing(time, 0.7f), -0.27f, 0.52f);
+                    Nod = 14;
+                    break;
+                case "walk":
+                    // The arms swing with the steps.
+                    float step = Mathf.Sin(2 * Mathf.PI * time / 1.1f);
+                    leftHand = At(chest, -0.28f, -0.8f, 0.1f + 0.35f * step);
+                    rightHand = At(chest, 0.28f, -0.8f, 0.1f - 0.35f * step);
+                    break;
+                case "see":
+                    // Points at the eyes and then away, at what they see.
+                    float away = Hold(time, 2f);
+                    rightHand = Vector3.Lerp(At(head.position, 0.1f, 0.1f, 0.24f), At(head.position, 0.25f, 0.05f, 0.85f), away);
+                    break;
                 default:
                     // A word without a gesture of its own: open hands.
                     leftHand = At(chest, -0.55f, -0.35f, 0.5f);

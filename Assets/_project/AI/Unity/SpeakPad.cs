@@ -55,6 +55,7 @@ namespace Thoth.AI.Game
         public IStrokeSource Source => source;
         public string Status => status.text;
         internal Canvas Canvas => canvas;
+        internal ConceptObject PointedAt => pointer.Target;
         internal RectTransform Paper { get; private set; }
         internal SignCard Card => card;
         internal Button SpeakButton => speak;
@@ -318,9 +319,10 @@ namespace Thoth.AI.Game
         private ConceptObject ThingAt(Vector2 screen)
         {
             var ray = world.View.ScreenPointToRay(screen);
-            return ConceptObject.All
-                .Select(item => (item, gap: Vector3.Cross(ray.direction, item.Middle - ray.origin).magnitude))
-                .Where(found => found.gap <= world.Tuning.Presentation.PointRadius)
+            // Measured in the thing's own size, so a small door wins over the big house it belongs to.
+            return ConceptObject.All.Where(item => !item.Owner || item.Owner == villager)
+                .Select(item => (item, gap: Vector3.Cross(ray.direction, item.Middle - ray.origin).magnitude / item.ClickRadius))
+                .Where(found => found.gap <= 1)
                 .OrderBy(found => found.gap).Select(found => found.item).FirstOrDefault();
         }
 

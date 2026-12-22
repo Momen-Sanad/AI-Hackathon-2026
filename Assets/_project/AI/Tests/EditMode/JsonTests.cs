@@ -56,7 +56,7 @@ namespace Thoth.AI.Tests
                 Thread.CurrentThread.CurrentCulture = new CultureInfo("de-DE");
                 Assert.That(JsonValue.Parse("[0.5]").Items[0].AsDouble(), Is.EqualTo(0.5));
                 string written = GlyphTemplateFile.Write(SeedGlyphs.Create());
-                Assert.That(GlyphTemplateFile.Parse(written), Has.Count.EqualTo(5));
+                Assert.That(GlyphTemplateFile.Parse(written), Has.Count.EqualTo(13));
             }
             finally
             {

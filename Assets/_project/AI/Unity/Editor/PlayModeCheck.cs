@@ -192,6 +192,9 @@ namespace Thoth.AI.Game.Editor
 
         public static Vector2 Wave(float t) => new(0.15f + 0.7f * t, 0.5f + 0.1f * Mathf.Sin(t * Mathf.PI * 6));
 
+        public static Func<float, Vector2>[] ThreeBars => new[] { 0.3f, 0.5f, 0.7f }
+            .Select(x => (Func<float, Vector2>)(t => new Vector2(x, 0.2f + 0.6f * t))).ToArray();
+
         public static IEnumerator Draw(Func<float, Vector2> path, RectTransform paper = null)
         {
             const int steps = 50;

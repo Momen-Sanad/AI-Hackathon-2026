@@ -34,7 +34,11 @@ namespace Thoth.AI.Tests
         public void OnlyTheDemoWordsCanBeLearned()
         {
             Assert.That(learnable.Select(concept => concept.Id),
-                Is.EqualTo(new[] { "water", "bread", "sun", "hungry", "many" }));
+                Is.EqualTo(new[]
+                {
+                    "water", "bread", "sun", "hungry", "many", "jar", "house",
+                    "book", "walk", "road", "door", "field", "see"
+                }));
             Assert.That(vocabulary.Count, Is.GreaterThan(learnable.Count));
             Assert.That(meryt.PlayerKnowledge().Count, Is.EqualTo(learnable.Count), "villagers never teach the others");
         }
@@ -96,7 +100,7 @@ namespace Thoth.AI.Tests
                 meryt.Player.AnsweredRight(sun.HieroglyphId, sun.Id);
                 Assert.That(++rounds, Is.LessThan(10));
             }
-            Assert.That(rounds, Is.GreaterThan(1), "one right answer may be luck");
+            Assert.That(rounds, Is.EqualTo(3), "one right answer may be luck");
             Assert.That(player.Read(ledger).Understood, Is.EqualTo(1));
             meryt.Reset();
             Assert.That(player.Read(ledger).Understood, Is.Zero);

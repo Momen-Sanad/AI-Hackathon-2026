@@ -51,7 +51,7 @@ namespace Thoth.AI.Game.Editor
             yield return CheckGaze(world, amennakht, player);
             yield return CheckDictionary();
             yield return CheckHud();
-            var known = new HashSet<string> { "water", "sun", learned };
+            var known = new HashSet<string> { "water", "bread", "many", learned };
             yield return LanguageCheck.WaterCarrier(world, player, known, "12-after");
             yield return LanguageCheck.Library(world, player, known);
             LanguageCheck.RequireClean();
@@ -147,7 +147,7 @@ namespace Thoth.AI.Game.Editor
             Require(gaze < 15, $"she looks at the player who came near, {gaze:0} degrees off");
             yield return Capture("2-arriving");
             yield return OpenPad(world, player, "Meryt");
-            yield return Say(world, meryt, "water", 0.24, sure: false, touch: true);
+            yield return Say(world, meryt, "water", 0.094, sure: false, touch: true);
             RequireLine(meryt, SpeechEvent.Asking, "water");
             RequireOnScreen(world, meryt);
             yield return Capture("3-asking");
@@ -157,7 +157,7 @@ namespace Thoth.AI.Game.Editor
             yield return Wait(0.95f);
             Require(GameObject.Find("New dictionary entry"), "new dictionary discovery arrives with its notification");
             Require(!GameObject.Find("Water quest marker"), "completed opening quest hides the exclamation mark");
-            Require(Near(meryt.Overlay.Shown("water"), 0.66), "the water bar grew to 66%");
+            Require(Near(meryt.Overlay.Shown("water"), 0.593), "the water bar grew from 9% to 59%");
             var minds = world.Guide.GetComponentsInChildren<Button>().Single(button => button.name == "Mind view");
             yield return Tap(Centre(minds));
             Require(!world.ShowMinds && !meryt.Overlay.IsVisible, "the visible Mind view button hides the mind overlay");
@@ -167,13 +167,18 @@ namespace Thoth.AI.Game.Editor
             yield return Capture("4-understood");
             Require(File.ReadAllText(DictionaryPath).Contains("\"translation\":\"water\""), "the word is in the dictionary file");
 
-            yield return Say(world, meryt, "water", 0.66, sure: true);
+            Require(world.SpreadLastWord() != null, "after one lesson she is not sure enough to teach it");
+            yield return Say(world, meryt, "water", 0.593, sure: false);
             yield return Click(Centre(world.Pad.YesButton));
             yield return Wait(0.6f);
-            Require(Near(meryt.Overlay.Shown("water"), 0.86), "the water bar grew to 86%");
+            Require(Near(meryt.Overlay.Shown("water"), 0.782), "after two lessons she has learned it: 78%");
+            yield return Say(world, meryt, "water", 0.782, sure: true);
+            yield return Click(Centre(world.Pad.YesButton));
+            yield return Wait(0.6f);
+            Require(Near(meryt.Overlay.Shown("water"), 0.895), "the water bar grew to 90%");
 
-            // Every other word has something to point at.
-            foreach (string word in new[] { "bread", "sun", "hungry", "many" })
+            // The other words. All of them can be shown, and those that are things have one to point at.
+            foreach (string word in world.Concepts.Where(concept => concept.Id != "water" && !concept.IsGesture).Select(concept => concept.Id))
             {
                 var thing = world.FindObject(word, meryt.transform.position);
                 Vector2 at = world.View.WorldToScreenPoint(thing.Middle);
@@ -181,13 +186,42 @@ namespace Thoth.AI.Game.Editor
                     $"{thing.name} is in view beside the pad, at {at.x / Screen.width:0.00}, {at.y / Screen.height:0.00}");
                 Require(Vector3.Distance(thing.transform.position, meryt.transform.position) > 3.5f,
                     "and far enough not to change her first guess");
+                yield return PointAt(world, word);
             }
+            foreach (string word in new[] { "walk", "see" })
+                yield return PointAt(world, word);
 
-            // The other way round: she teaches the player a word.
-            yield return PlayerLessonCheck.OneMistake(world, meryt, "sun", "bread", "10");
-            yield return Wait(0.5f);
-            RequireOnScreen(world, meryt);
-            yield return PlayerLessonCheck.Finish(world, meryt);
+            // A new sign, and the player points at the row of jars and not at the single one.
+            yield return Teach(world, meryt, "many", ThreeBars, "4-many");
+        }
+
+        /// <summary>A click on the thing means that word and no other.</summary>
+        private static IEnumerator PointAt(AIWorld world, string word)
+        {
+            Vector2 at = world.View.WorldToScreenPoint(world.FindObject(word, world.Pad.Villager.transform.position).Middle);
+            yield return Click(at);
+            var target = world.Pad.PointedAt;
+            Require(target && world.MeaningOf(target) == word, $"a click on {(target ? target.name : "nothing")} means {word}");
+            yield return Click(at);
+            Require(!world.Pad.PointedAt, "a second click takes it back");
+        }
+
+        /// <summary>Draws a sign, points at the thing and confirms, until the villager is sure enough to pass it on.</summary>
+        private static IEnumerator Teach(AIWorld world, VillagerMind villager, string word, System.Func<float, Vector2>[] sign, string picture)
+        {
+            for (int lesson = 0; lesson < 2; lesson++)
+            {
+                yield return Click(world.View.WorldToScreenPoint(world.FindObject(word, villager.transform.position).Middle));
+                foreach (var stroke in sign)
+                    yield return Draw(stroke);
+                yield return Click(Centre(world.Pad.SpeakButton));
+                yield return Until(() => villager.Brain.Now.State == MindState.AwaitingConfirm, 12, "a guess");
+                Require(villager.Brain.Now.Guess == word, $"pointing makes it mean {villager.Brain.Now.Guess}: "
+                    + string.Join(", ", villager.Brain.Now.Beliefs.Take(3)));
+                yield return Click(Centre(world.Pad.YesButton));
+                yield return Wait(0.8f);
+            }
+            yield return Capture(picture);
         }
 
         private static IEnumerator CheckSpreading(AIWorld world, VillagerMind meryt, VillagerMind amennakht,
@@ -195,7 +229,7 @@ namespace Thoth.AI.Game.Editor
         {
             var around = world.LookAround(BesideAmennakht, amennakht.transform.position, null);
             double before = Chance(amennakht.Brain.Interpret(SeedGlyphs.Wave, around), "water");
-            var home = meryt.transform.position;
+            var home = meryt.Home;
 
             var walk = new MotionWatch(meryt);
             var share = world.Guide.GetComponentsInChildren<Button>().Single(button => button.name == "Share glyph");
@@ -230,7 +264,7 @@ namespace Thoth.AI.Game.Editor
             yield return Capture("6-transferring");
             yield return Wait(0.9f);
             RequireLine(amennakht, SpeechEvent.LearnedFromOther, "water");
-            Require(Mathf.Abs((float)amennakht.Overlay.Shown("water") - 0.52f) < 0.01f, "his water bar grew from 20% to 52%");
+            Require(Mathf.Abs((float)amennakht.Overlay.Shown("water") - 0.497f) < 0.01f, "his water bar grew from 8% to 50%");
             RequireOnScreen(world, amennakht);
             yield return Capture("6-learned");
             yield return Until(() => !world.Spreading.IsRunning, 10, "the lesson ends");
@@ -246,11 +280,14 @@ namespace Thoth.AI.Game.Editor
             yield return Wait(0.6f);
             RequireLine(amennakht, SpeechEvent.Understood, "water");
 
+            // The other way round: he is the scribe, so he teaches the player to write.
+            yield return PlayerLessonCheck.OneMistake(world, amennakht, "bread", "sun", "10");
+
             // From here the pad covers the well and the sun, so the camera has to move for his lesson.
             yield return PlayerLessonCheck.Begin(world, amennakht);
             string word = amennakht.Teacher.Now.Concept.Id;
             RequireLine(amennakht, SpeechEvent.TeachPlayer, word);
-            yield return PlayerLessonCheck.Ready(amennakht.Teacher);
+            yield return PlayerLessonCheck.Ready(amennakht);
             RequireOnScreen(world, amennakht);
             yield return Capture("11-question");
             yield return PlayerLessonCheck.Answer(world, amennakht, word);
@@ -285,7 +322,7 @@ namespace Thoth.AI.Game.Editor
             yield return Wait(0.5f);
             int Entries() => Object.FindObjectsByType<TMP_InputField>(FindObjectsSortMode.None).Length;
             var words = Object.FindObjectsByType<TMP_InputField>(FindObjectsSortMode.None).Select(field => field.text).ToList();
-            Require(words.Contains("water") && words.Contains("sun") && words.Contains(learned) && words.Count == 3,
+            Require(words.Contains("water") && words.Contains("bread") && words.Contains(learned) && words.Contains("many") && words.Count == 4,
                 "it has the words " + string.Join(", ", words));
             yield return Capture("8-dictionary");
 
@@ -294,7 +331,7 @@ namespace Thoth.AI.Game.Editor
             yield return Draw(Wave, (RectTransform)Object.FindFirstObjectByType<DictionarySketch>().transform);
             yield return Click(Centre(Find("Save")));
             yield return Wait(0.5f);
-            Require(Entries() == 4, "a drawing made in the dictionary is saved");
+            Require(Entries() == 5, "a drawing made in the dictionary is saved");
             yield return Tap(Centre(book));
             Require(!DictionaryController.IsAnyOpen, "the dictionary icon closes it on touch");
         }

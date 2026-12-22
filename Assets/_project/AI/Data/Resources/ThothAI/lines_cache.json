@@ -188,6 +188,265 @@
       {"arabic": "دي كتير! زي الجرار دي كلها.", "transliteration": "Di kitīr! Zayy ig-girār di kullaha.", "english": "It's many! Like all those jars."},
       {"arabic": "معلش، معناها كتير. هنعيدها بعدين.", "transliteration": "Maʿlish, maʿnāha kitīr. Hanʿidha baʿdēn.", "english": "Never mind, it means many. We'll come back to it."}
     ],
+    "meryt.house.asking": [
+      {"arabic": "بيت؟ زي بيتنا كده؟", "transliteration": "Bēt? Zayy bitna kida?", "english": "A house? Like ours?"},
+      {"arabic": "بيت؟ ده قصدك؟", "transliteration": "Beit? Da ʾaṣdak?", "english": "House? Is that what you mean?"}
+    ],
+    "meryt.house.understood": [
+      {"arabic": "أيوه، بيت! فهمتها خلاص.", "transliteration": "Aywa, beit! Fihimtaha khalāṣ.", "english": "Yes, house! I understand it now."}
+    ],
+    "meryt.house.confused": [
+      {"arabic": "مش بيت؟ أنا اتلخبطت خالص.", "transliteration": "Mish beit? Ana itlakhbaṭt khāliṣ.", "english": "Not house? I'm all mixed up."},
+      {"arabic": "كنت فاكراها بيت… نجرب تاني؟", "transliteration": "Kunt fakrāha beit… nigarrab tāni?", "english": "I thought it was house… shall we try again?"}
+    ],
+    "meryt.house.taught_other": [
+      {"arabic": "بص العلامة دي… معناها بيت!", "transliteration": "Buṣṣ il-ʿalāma di… maʿnāha beit!", "english": "Look at this sign… it means house!"},
+      {"arabic": "اتعلمت كلمة جديدة: بيت!", "transliteration": "Itʿallimt kilma gidīda: beit!", "english": "I learned a new word: house!"}
+    ],
+    "meryt.house.learned_from_other": [
+      {"arabic": "بيت؟ مش هنساها أبدا!", "transliteration": "Beit? Mish hansāha abadan!", "english": "House? I'll never forget it!"},
+      {"arabic": "آه، دي يعني بيت!", "transliteration": "Āh, di yaʿni beit!", "english": "Ah, that means house!"}
+    ],
+    "meryt.house.teach_player": [
+      {"arabic": "بنام فيه كل ليلة. خمن!", "transliteration": "Banām fī kull lēla. Khammin!", "english": "I sleep in it every night. Guess!"}
+    ],
+    "meryt.house.player_correct": [
+      {"arabic": "صح! بيت! شاطر.", "transliteration": "Ṣaḥḥ! Beit! Shāṭir.", "english": "Right! House! Clever."},
+      {"arabic": "أيوه، بيت! عرفتها بسرعة.", "transliteration": "Aywa, beit! ʿIriftaha b-surʿa.", "english": "Yes, house! You got it quickly."}
+    ],
+    "meryt.house.player_wrong": [
+      {"arabic": "لأ… فكر في حيطان وسقف.", "transliteration": "Laʾ… fakkar f-ḥēṭān wi saʾf.", "english": "No… think of walls and a roof."}
+    ],
+    "meryt.house.show_answer": [
+      {"arabic": "معلش، دي بيت. هنعيدها بعدين.", "transliteration": "Maʿlish, di beit. Hanʿidha baʿdēn.", "english": "Never mind, it's house. We'll come back to it."},
+      {"arabic": "بص، معناها بيت.", "transliteration": "Buṣṣ, maʿnāha beit.", "english": "Look, it means house."}
+    ],
+    "meryt.door.asking": [
+      {"arabic": "باب؟ ده قصدك؟", "transliteration": "Bāb? Da ʾaṣdak?", "english": "Door? Is that what you mean?"}
+    ],
+    "meryt.door.understood": [
+      {"arabic": "أيوه، باب! فهمتها خلاص.", "transliteration": "Aywa, bāb! Fihimtaha khalāṣ.", "english": "Yes, door! I understand it now."}
+    ],
+    "meryt.door.confused": [
+      {"arabic": "مش باب؟ أنا اتلخبطت خالص.", "transliteration": "Mish bāb? Ana itlakhbaṭt khāliṣ.", "english": "Not door? I'm all mixed up."},
+      {"arabic": "كنت فاكراها باب… نجرب تاني؟", "transliteration": "Kunt fakrāha bāb… nigarrab tāni?", "english": "I thought it was door… shall we try again?"}
+    ],
+    "meryt.door.taught_other": [
+      {"arabic": "بص العلامة دي… معناها باب!", "transliteration": "Buṣṣ il-ʿalāma di… maʿnāha bāb!", "english": "Look at this sign… it means door!"},
+      {"arabic": "اتعلمت كلمة جديدة: باب!", "transliteration": "Itʿallimt kilma gidīda: bāb!", "english": "I learned a new word: door!"}
+    ],
+    "meryt.door.learned_from_other": [
+      {"arabic": "باب؟ مش هنساها أبدا!", "transliteration": "Bāb? Mish hansāha abadan!", "english": "Door? I'll never forget it!"},
+      {"arabic": "آه، دي يعني باب!", "transliteration": "Āh, di yaʿni bāb!", "english": "Ah, that means door!"}
+    ],
+    "meryt.door.teach_player": [
+      {"arabic": "بتخبط عليه قبل ما تدخل. إيه هو؟", "transliteration": "Bitkhabbaṭ ʿalēh ʾabl ma tudkhul. Ēh huwwa?", "english": "You knock on it before you go in. What is it?"}
+    ],
+    "meryt.door.player_correct": [
+      {"arabic": "صح! باب! شاطر.", "transliteration": "Ṣaḥḥ! Bāb! Shāṭir.", "english": "Right! Door! Clever."},
+      {"arabic": "أيوه، باب! عرفتها بسرعة.", "transliteration": "Aywa, bāb! ʿIriftaha b-surʿa.", "english": "Yes, door! You got it quickly."}
+    ],
+    "meryt.door.player_wrong": [
+      {"arabic": "مش ده… حاجة بتتفتح وتتقفل.", "transliteration": "Mish da… ḥāga btitfitiḥ wi titʾifil.", "english": "Not that… something that opens and closes."}
+    ],
+    "meryt.door.show_answer": [
+      {"arabic": "معلش، دي باب. هنعيدها بعدين.", "transliteration": "Maʿlish, di bāb. Hanʿidha baʿdēn.", "english": "Never mind, it's door. We'll come back to it."},
+      {"arabic": "بص، معناها باب.", "transliteration": "Buṣṣ, maʿnāha bāb.", "english": "Look, it means door."}
+    ],
+    "meryt.jar.asking": [
+      {"arabic": "جرة؟ واحدة بس؟", "transliteration": "Garra? Waḥda bass?", "english": "A jar? Just one?"},
+      {"arabic": "جرة؟ ده قصدك؟", "transliteration": "Garra? Da ʾaṣdak?", "english": "Jar? Is that what you mean?"}
+    ],
+    "meryt.jar.understood": [
+      {"arabic": "أيوه، جرة! فهمتها خلاص.", "transliteration": "Aywa, garra! Fihimtaha khalāṣ.", "english": "Yes, jar! I understand it now."}
+    ],
+    "meryt.jar.confused": [
+      {"arabic": "مش جرة؟ أنا اتلخبطت خالص.", "transliteration": "Mish garra? Ana itlakhbaṭt khāliṣ.", "english": "Not jar? I'm all mixed up."},
+      {"arabic": "كنت فاكراها جرة… نجرب تاني؟", "transliteration": "Kunt fakrāha garra… nigarrab tāni?", "english": "I thought it was jar… shall we try again?"}
+    ],
+    "meryt.jar.taught_other": [
+      {"arabic": "بص العلامة دي… معناها جرة!", "transliteration": "Buṣṣ il-ʿalāma di… maʿnāha garra!", "english": "Look at this sign… it means jar!"},
+      {"arabic": "اتعلمت كلمة جديدة: جرة!", "transliteration": "Itʿallimt kilma gidīda: garra!", "english": "I learned a new word: jar!"}
+    ],
+    "meryt.jar.learned_from_other": [
+      {"arabic": "جرة؟ مش هنساها أبدا!", "transliteration": "Garra? Mish hansāha abadan!", "english": "Jar? I'll never forget it!"},
+      {"arabic": "آه، دي يعني جرة!", "transliteration": "Āh, di yaʿni garra!", "english": "Ah, that means jar!"}
+    ],
+    "meryt.jar.teach_player": [
+      {"arabic": "بشيل فيها المية كل يوم. تعرفها؟", "transliteration": "Bashīl fīha il-mayya kull yōm. Tiʿrafha?", "english": "I carry water in it every day. Do you know it?"}
+    ],
+    "meryt.jar.player_correct": [
+      {"arabic": "صح! جرة! شاطر.", "transliteration": "Ṣaḥḥ! Garra! Shāṭir.", "english": "Right! Jar! Clever."},
+      {"arabic": "أيوه، جرة! عرفتها بسرعة.", "transliteration": "Aywa, garra! ʿIriftaha b-surʿa.", "english": "Yes, jar! You got it quickly."}
+    ],
+    "meryt.jar.player_wrong": [
+      {"arabic": "لأ… واحدة بس، طويلة ومن طين.", "transliteration": "Laʾ… waḥda bass, ṭawīla wi min ṭīn.", "english": "No… just one, tall and made of clay."}
+    ],
+    "meryt.jar.show_answer": [
+      {"arabic": "معلش، دي جرة. هنعيدها بعدين.", "transliteration": "Maʿlish, di garra. Hanʿidha baʿdēn.", "english": "Never mind, it's jar. We'll come back to it."},
+      {"arabic": "بص، معناها جرة.", "transliteration": "Buṣṣ, maʿnāha garra.", "english": "Look, it means jar."}
+    ],
+    "meryt.road.asking": [
+      {"arabic": "طريق؟ ده قصدك؟", "transliteration": "Ṭarīʾ? Da ʾaṣdak?", "english": "Road? Is that what you mean?"}
+    ],
+    "meryt.road.understood": [
+      {"arabic": "أيوه، طريق! فهمتها خلاص.", "transliteration": "Aywa, ṭarīʾ! Fihimtaha khalāṣ.", "english": "Yes, road! I understand it now."}
+    ],
+    "meryt.road.confused": [
+      {"arabic": "مش طريق؟ أنا اتلخبطت خالص.", "transliteration": "Mish ṭarīʾ? Ana itlakhbaṭt khāliṣ.", "english": "Not road? I'm all mixed up."},
+      {"arabic": "كنت فاكراها طريق… نجرب تاني؟", "transliteration": "Kunt fakrāha ṭarīʾ… nigarrab tāni?", "english": "I thought it was road… shall we try again?"}
+    ],
+    "meryt.road.taught_other": [
+      {"arabic": "بص العلامة دي… معناها طريق!", "transliteration": "Buṣṣ il-ʿalāma di… maʿnāha ṭarīʾ!", "english": "Look at this sign… it means road!"},
+      {"arabic": "اتعلمت كلمة جديدة: طريق!", "transliteration": "Itʿallimt kilma gidīda: ṭarīʾ!", "english": "I learned a new word: road!"}
+    ],
+    "meryt.road.learned_from_other": [
+      {"arabic": "طريق؟ مش هنساها أبدا!", "transliteration": "Ṭarīʾ? Mish hansāha abadan!", "english": "Road? I'll never forget it!"},
+      {"arabic": "آه، دي يعني طريق!", "transliteration": "Āh, di yaʿni ṭarīʾ!", "english": "Ah, that means road!"}
+    ],
+    "meryt.road.teach_player": [
+      {"arabic": "بنمشي عليه للسوق. إيه هو؟", "transliteration": "Binimshi ʿalēh lis-sūʾ. Ēh huwwa?", "english": "We take it to the market. What is it?"}
+    ],
+    "meryt.road.player_correct": [
+      {"arabic": "صح! طريق! شاطر.", "transliteration": "Ṣaḥḥ! Ṭarīʾ! Shāṭir.", "english": "Right! Road! Clever."},
+      {"arabic": "أيوه، طريق! عرفتها بسرعة.", "transliteration": "Aywa, ṭarīʾ! ʿIriftaha b-surʿa.", "english": "Yes, road! You got it quickly."}
+    ],
+    "meryt.road.player_wrong": [
+      {"arabic": "مش دي… بص تحت رجليك.", "transliteration": "Mish di… buṣṣ taḥt riglēk.", "english": "Not that… look under your feet."}
+    ],
+    "meryt.road.show_answer": [
+      {"arabic": "معلش، دي طريق. هنعيدها بعدين.", "transliteration": "Maʿlish, di ṭarīʾ. Hanʿidha baʿdēn.", "english": "Never mind, it's road. We'll come back to it."},
+      {"arabic": "بص، معناها طريق.", "transliteration": "Buṣṣ, maʿnāha ṭarīʾ.", "english": "Look, it means road."}
+    ],
+    "meryt.field.asking": [
+      {"arabic": "غيط؟ ده قصدك؟", "transliteration": "Gheiṭ? Da ʾaṣdak?", "english": "Field? Is that what you mean?"}
+    ],
+    "meryt.field.understood": [
+      {"arabic": "أيوه، غيط! فهمتها خلاص.", "transliteration": "Aywa, gheiṭ! Fihimtaha khalāṣ.", "english": "Yes, field! I understand it now."}
+    ],
+    "meryt.field.confused": [
+      {"arabic": "مش غيط؟ أنا اتلخبطت خالص.", "transliteration": "Mish gheiṭ? Ana itlakhbaṭt khāliṣ.", "english": "Not field? I'm all mixed up."},
+      {"arabic": "كنت فاكراها غيط… نجرب تاني؟", "transliteration": "Kunt fakrāha gheiṭ… nigarrab tāni?", "english": "I thought it was field… shall we try again?"}
+    ],
+    "meryt.field.taught_other": [
+      {"arabic": "بص العلامة دي… معناها غيط!", "transliteration": "Buṣṣ il-ʿalāma di… maʿnāha gheiṭ!", "english": "Look at this sign… it means field!"},
+      {"arabic": "اتعلمت كلمة جديدة: غيط!", "transliteration": "Itʿallimt kilma gidīda: gheiṭ!", "english": "I learned a new word: field!"}
+    ],
+    "meryt.field.learned_from_other": [
+      {"arabic": "غيط؟ مش هنساها أبدا!", "transliteration": "Gheiṭ? Mish hansāha abadan!", "english": "Field? I'll never forget it!"},
+      {"arabic": "آه، دي يعني غيط!", "transliteration": "Āh, di yaʿni gheiṭ!", "english": "Ah, that means field!"}
+    ],
+    "meryt.field.teach_player": [
+      {"arabic": "الزرع بيطلع فيه أخضر. خمن!", "transliteration": "Iz-zarʿ biyiṭlaʿ fī akhḍar. Khammin!", "english": "Green plants grow in it. Guess!"}
+    ],
+    "meryt.field.player_correct": [
+      {"arabic": "صح! غيط! شاطر.", "transliteration": "Ṣaḥḥ! Gheiṭ! Shāṭir.", "english": "Right! Field! Clever."},
+      {"arabic": "أيوه، غيط! عرفتها بسرعة.", "transliteration": "Aywa, gheiṭ! ʿIriftaha b-surʿa.", "english": "Yes, field! You got it quickly."}
+    ],
+    "meryt.field.player_wrong": [
+      {"arabic": "لأ… حاجة خضرا طالعة من الأرض.", "transliteration": "Laʾ… ḥāga khaḍra ṭalʿa mil-arḍ.", "english": "No… something green that comes out of the ground."}
+    ],
+    "meryt.field.show_answer": [
+      {"arabic": "معلش، دي غيط. هنعيدها بعدين.", "transliteration": "Maʿlish, di gheiṭ. Hanʿidha baʿdēn.", "english": "Never mind, it's field. We'll come back to it."},
+      {"arabic": "بص، معناها غيط.", "transliteration": "Buṣṣ, maʿnāha gheiṭ.", "english": "Look, it means field."}
+    ],
+    "meryt.book.asking": [
+      {"arabic": "كتاب؟ زي بتوع أمنخت؟", "transliteration": "Kitāb? Zayy bitūʿ Amenakht?", "english": "A book? Like those of Amennakht?"},
+      {"arabic": "كتاب؟ ده قصدك؟", "transliteration": "Kitāb? Da ʾaṣdak?", "english": "Book? Is that what you mean?"}
+    ],
+    "meryt.book.understood": [
+      {"arabic": "أيوه، كتاب! فهمتها خلاص.", "transliteration": "Aywa, kitāb! Fihimtaha khalāṣ.", "english": "Yes, book! I understand it now."}
+    ],
+    "meryt.book.confused": [
+      {"arabic": "مش كتاب؟ أنا اتلخبطت خالص.", "transliteration": "Mish kitāb? Ana itlakhbaṭt khāliṣ.", "english": "Not book? I'm all mixed up."},
+      {"arabic": "كنت فاكراها كتاب… نجرب تاني؟", "transliteration": "Kunt fakrāha kitāb… nigarrab tāni?", "english": "I thought it was book… shall we try again?"}
+    ],
+    "meryt.book.taught_other": [
+      {"arabic": "بص العلامة دي… معناها كتاب!", "transliteration": "Buṣṣ il-ʿalāma di… maʿnāha kitāb!", "english": "Look at this sign… it means book!"},
+      {"arabic": "اتعلمت كلمة جديدة: كتاب!", "transliteration": "Itʿallimt kilma gidīda: kitāb!", "english": "I learned a new word: book!"}
+    ],
+    "meryt.book.learned_from_other": [
+      {"arabic": "كتاب؟ مش هنساها أبدا!", "transliteration": "Kitāb? Mish hansāha abadan!", "english": "Book? I'll never forget it!"},
+      {"arabic": "آه، دي يعني كتاب!", "transliteration": "Āh, di yaʿni kitāb!", "english": "Ah, that means book!"}
+    ],
+    "meryt.book.teach_player": [
+      {"arabic": "ملفوف وجواه كلام كتير. إيه ده؟", "transliteration": "Malfūf wi guwwāh kalām kitīr. Ēh da?", "english": "It is rolled up, with many words inside. What is it?"}
+    ],
+    "meryt.book.player_correct": [
+      {"arabic": "صح! كتاب! شاطر.", "transliteration": "Ṣaḥḥ! Kitāb! Shāṭir.", "english": "Right! Book! Clever."},
+      {"arabic": "أيوه، كتاب! عرفتها بسرعة.", "transliteration": "Aywa, kitāb! ʿIriftaha b-surʿa.", "english": "Yes, book! You got it quickly."}
+    ],
+    "meryt.book.player_wrong": [
+      {"arabic": "مش ده… الكتبة بيحبوه قوي.", "transliteration": "Mish da… ik-kataba biyḥibbūh ʾawi.", "english": "Not that… scribes love it."}
+    ],
+    "meryt.book.show_answer": [
+      {"arabic": "معلش، دي كتاب. هنعيدها بعدين.", "transliteration": "Maʿlish, di kitāb. Hanʿidha baʿdēn.", "english": "Never mind, it's book. We'll come back to it."},
+      {"arabic": "بص، معناها كتاب.", "transliteration": "Buṣṣ, maʿnāha kitāb.", "english": "Look, it means book."}
+    ],
+    "meryt.walk.asking": [
+      {"arabic": "امشي؟ ده قصدك؟", "transliteration": "Imshi? Da ʾaṣdak?", "english": "Walk? Is that what you mean?"}
+    ],
+    "meryt.walk.understood": [
+      {"arabic": "أيوه، امشي! فهمتها خلاص.", "transliteration": "Aywa, imshi! Fihimtaha khalāṣ.", "english": "Yes, walk! I understand it now."}
+    ],
+    "meryt.walk.confused": [
+      {"arabic": "مش امشي؟ أنا اتلخبطت خالص.", "transliteration": "Mish imshi? Ana itlakhbaṭt khāliṣ.", "english": "Not walk? I'm all mixed up."},
+      {"arabic": "كنت فاكراها امشي… نجرب تاني؟", "transliteration": "Kunt fakrāha imshi… nigarrab tāni?", "english": "I thought it was walk… shall we try again?"}
+    ],
+    "meryt.walk.taught_other": [
+      {"arabic": "بص العلامة دي… معناها امشي!", "transliteration": "Buṣṣ il-ʿalāma di… maʿnāha imshi!", "english": "Look at this sign… it means walk!"},
+      {"arabic": "اتعلمت كلمة جديدة: امشي!", "transliteration": "Itʿallimt kilma gidīda: imshi!", "english": "I learned a new word: walk!"}
+    ],
+    "meryt.walk.learned_from_other": [
+      {"arabic": "امشي؟ مش هنساها أبدا!", "transliteration": "Imshi? Mish hansāha abadan!", "english": "Walk? I'll never forget it!"},
+      {"arabic": "آه، دي يعني امشي!", "transliteration": "Āh, di yaʿni imshi!", "english": "Ah, that means walk!"}
+    ],
+    "meryt.walk.teach_player": [
+      {"arabic": "بص على رجليا… بعمل إيه؟", "transliteration": "Buṣṣ ʿala riglayya… baʿmil ēh?", "english": "Look at my legs… what am I doing?"}
+    ],
+    "meryt.walk.player_correct": [
+      {"arabic": "صح! امشي! شاطر.", "transliteration": "Ṣaḥḥ! Imshi! Shāṭir.", "english": "Right! Walk! Clever."},
+      {"arabic": "أيوه، امشي! عرفتها بسرعة.", "transliteration": "Aywa, imshi! ʿIriftaha b-surʿa.", "english": "Yes, walk! You got it quickly."}
+    ],
+    "meryt.walk.player_wrong": [
+      {"arabic": "لأ… رجل قدام رجل، بص!", "transliteration": "Laʾ… rigl ʾuddām rigl, buṣṣ!", "english": "No… one leg before the other, look!"}
+    ],
+    "meryt.walk.show_answer": [
+      {"arabic": "معلش، دي امشي. هنعيدها بعدين.", "transliteration": "Maʿlish, di imshi. Hanʿidha baʿdēn.", "english": "Never mind, it's walk. We'll come back to it."},
+      {"arabic": "بص، معناها امشي.", "transliteration": "Buṣṣ, maʿnāha imshi.", "english": "Look, it means walk."}
+    ],
+    "meryt.see.asking": [
+      {"arabic": "شوف؟ ده قصدك؟", "transliteration": "Shūf? Da ʾaṣdak?", "english": "See? Is that what you mean?"}
+    ],
+    "meryt.see.understood": [
+      {"arabic": "أيوه، شوف! فهمتها خلاص.", "transliteration": "Aywa, shūf! Fihimtaha khalāṣ.", "english": "Yes, see! I understand it now."}
+    ],
+    "meryt.see.confused": [
+      {"arabic": "مش شوف؟ أنا اتلخبطت خالص.", "transliteration": "Mish shūf? Ana itlakhbaṭt khāliṣ.", "english": "Not see? I'm all mixed up."},
+      {"arabic": "كنت فاكراها شوف… نجرب تاني؟", "transliteration": "Kunt fakrāha shūf… nigarrab tāni?", "english": "I thought it was see… shall we try again?"}
+    ],
+    "meryt.see.taught_other": [
+      {"arabic": "بص العلامة دي… معناها شوف!", "transliteration": "Buṣṣ il-ʿalāma di… maʿnāha shūf!", "english": "Look at this sign… it means see!"},
+      {"arabic": "اتعلمت كلمة جديدة: شوف!", "transliteration": "Itʿallimt kilma gidīda: shūf!", "english": "I learned a new word: see!"}
+    ],
+    "meryt.see.learned_from_other": [
+      {"arabic": "شوف؟ مش هنساها أبدا!", "transliteration": "Shūf? Mish hansāha abadan!", "english": "See? I'll never forget it!"},
+      {"arabic": "آه، دي يعني شوف!", "transliteration": "Āh, di yaʿni shūf!", "english": "Ah, that means see!"}
+    ],
+    "meryt.see.teach_player": [
+      {"arabic": "دي بعملها بعينيا. خمن!", "transliteration": "Di baʿmilha b-ʿinayya. Khammin!", "english": "I do this with my eyes. Guess!"}
+    ],
+    "meryt.see.player_correct": [
+      {"arabic": "صح! شوف! شاطر.", "transliteration": "Ṣaḥḥ! Shūf! Shāṭir.", "english": "Right! See! Clever."},
+      {"arabic": "أيوه، شوف! عرفتها بسرعة.", "transliteration": "Aywa, shūf! ʿIriftaha b-surʿa.", "english": "Yes, see! You got it quickly."}
+    ],
+    "meryt.see.player_wrong": [
+      {"arabic": "مش دي… بص على عينيا.", "transliteration": "Mish di… buṣṣ ʿala ʿinayya.", "english": "Not that… look at my eyes."}
+    ],
+    "meryt.see.show_answer": [
+      {"arabic": "معلش، دي شوف. هنعيدها بعدين.", "transliteration": "Maʿlish, di shūf. Hanʿidha baʿdēn.", "english": "Never mind, it's see. We'll come back to it."},
+      {"arabic": "بص، معناها شوف.", "transliteration": "Buṣṣ, maʿnāha shūf.", "english": "Look, it means see."}
+    ],
     "amennakht.water.asking": [
       {"arabic": "أظن إنها مية. هل ده صحيح؟", "transliteration": "Aẓunn innaha mayya. Hal da ṣaḥīḥ?", "english": "I believe it is water. Is that correct?"},
       {"arabic": "مية، على ما أعتقد… محتاج تأكيد.", "transliteration": "Mayya, ʿala ma aʿtaqid… miḥtāg taʾkīd.", "english": "Water, I presume… I need confirmation."}
@@ -367,6 +626,263 @@
     "amennakht.many.show_answer": [
       {"arabic": "الإجابة: كتير. تلات شرط تكفي.", "transliteration": "Il-igāba: kitīr. Talat shuraṭ tikfi.", "english": "The answer is many. Three strokes are enough."},
       {"arabic": "هذه علامة كتير. راجعها قبل الامتحان.", "transliteration": "Hāzihi ʿalāmit kitīr. Ragiʿha ʾabl il-imtiḥān.", "english": "This is the sign for many. Review it before the exam."}
+    ],
+    "amennakht.house.asking": [
+      {"arabic": "المقصود بيت، مش كده؟", "transliteration": "Il-maʾṣūd beit, mish kida?", "english": "You mean house, do you not?"}
+    ],
+    "amennakht.house.understood": [
+      {"arabic": "بيت. هكتبها في سجلي.", "transliteration": "Beit. Haktibha f-sigilli.", "english": "House. I shall write it in my register."}
+    ],
+    "amennakht.house.confused": [
+      {"arabic": "مش بيت؟ لازم أراجع سجلي.", "transliteration": "Mish beit? Lāzim aragiʿ sigilli.", "english": "Not house? I must check my register."},
+      {"arabic": "لو مش بيت، يبقى الرسم ناقص.", "transliteration": "Law mish beit, yibʾa ir-rasm nāʾiṣ.", "english": "If it is not house, the drawing is incomplete."}
+    ],
+    "amennakht.house.taught_other": [
+      {"arabic": "العلامة دي معناها بيت. احفظها كويس.", "transliteration": "Il-ʿalāma di maʿnāha beit. Iḥfaẓha kuwayyis.", "english": "This sign means house. Learn it well."},
+      {"arabic": "سجلت العلامة دي: بيت.", "transliteration": "Saggilt il-ʿalāma di: beit.", "english": "I have recorded this sign: house."}
+    ],
+    "amennakht.house.learned_from_other": [
+      {"arabic": "بيت… تمام. القلم جاهز.", "transliteration": "Beit… tamām. Il-ʾalam gāhiz.", "english": "House… very well. My pen is ready."},
+      {"arabic": "بيت؟ معلومة مفيدة.", "transliteration": "Beit? Maʿlūma mufīda.", "english": "House? Useful information."}
+    ],
+    "amennakht.house.teach_player": [
+      {"arabic": "أربع حيطان بفتحة واحدة. ما معناها؟", "transliteration": "Arbaʿ ḥēṭān bi-fatḥa waḥda. Ma maʿnāha?", "english": "Four walls with one opening. What does it mean?"}
+    ],
+    "amennakht.house.player_correct": [
+      {"arabic": "بيت. صحيح. أحسنت.", "transliteration": "Beit. Ṣaḥīḥ. Aḥsant.", "english": "House. Correct. Well done."},
+      {"arabic": "بيت، بالظبط. سطر نظيف في السجل.", "transliteration": "Beit, biẓ-ẓabṭ. Saṭr niḍīf fis-sigill.", "english": "House, exactly. A clean line in the register."}
+    ],
+    "amennakht.house.player_wrong": [
+      {"arabic": "لا. المكان اللي العيلة بتسكنه.", "transliteration": "La. Il-makān illi l-ʿēla btiskunu.", "english": "No. The place where a family lives."}
+    ],
+    "amennakht.house.show_answer": [
+      {"arabic": "الإجابة الصحيحة: بيت. لا تنساها.", "transliteration": "Il-igāba iṣ-ṣaḥīḥa: beit. La tinsāha.", "english": "The correct answer is house. Do not forget it."},
+      {"arabic": "العلامة دي بيت. راجعها بهدوء.", "transliteration": "Il-ʿalāma di beit. Ragiʿha bi-hudūʾ.", "english": "This sign is house. Review it calmly."}
+    ],
+    "amennakht.door.asking": [
+      {"arabic": "المقصود باب، مش كده؟", "transliteration": "Il-maʾṣūd bāb, mish kida?", "english": "You mean door, do you not?"}
+    ],
+    "amennakht.door.understood": [
+      {"arabic": "باب. هكتبها في سجلي.", "transliteration": "Bāb. Haktibha f-sigilli.", "english": "Door. I shall write it in my register."}
+    ],
+    "amennakht.door.confused": [
+      {"arabic": "مش باب؟ لازم أراجع سجلي.", "transliteration": "Mish bāb? Lāzim aragiʿ sigilli.", "english": "Not door? I must check my register."},
+      {"arabic": "لو مش باب، يبقى الرسم ناقص.", "transliteration": "Law mish bāb, yibʾa ir-rasm nāʾiṣ.", "english": "If it is not door, the drawing is incomplete."}
+    ],
+    "amennakht.door.taught_other": [
+      {"arabic": "العلامة دي معناها باب. احفظها كويس.", "transliteration": "Il-ʿalāma di maʿnāha bāb. Iḥfaẓha kuwayyis.", "english": "This sign means door. Learn it well."},
+      {"arabic": "سجلت العلامة دي: باب.", "transliteration": "Saggilt il-ʿalāma di: bāb.", "english": "I have recorded this sign: door."}
+    ],
+    "amennakht.door.learned_from_other": [
+      {"arabic": "باب… تمام. القلم جاهز.", "transliteration": "Bāb… tamām. Il-ʾalam gāhiz.", "english": "Door… very well. My pen is ready."},
+      {"arabic": "باب؟ معلومة مفيدة.", "transliteration": "Bāb? Maʿlūma mufīda.", "english": "Door? Useful information."}
+    ],
+    "amennakht.door.teach_player": [
+      {"arabic": "لوح خشب قدام المدخل. ما هو؟", "transliteration": "Lōḥ khashab ʾuddām il-madkhal. Ma huwa?", "english": "A wooden board before the entrance. What is it?"}
+    ],
+    "amennakht.door.player_correct": [
+      {"arabic": "باب. صحيح. أحسنت.", "transliteration": "Bāb. Ṣaḥīḥ. Aḥsant.", "english": "Door. Correct. Well done."},
+      {"arabic": "باب، بالظبط. سطر نظيف في السجل.", "transliteration": "Bāb, biẓ-ẓabṭ. Saṭr niḍīf fis-sigill.", "english": "Door, exactly. A clean line in the register."}
+    ],
+    "amennakht.door.player_wrong": [
+      {"arabic": "خطأ. فكر في اللي بيقفل المدخل.", "transliteration": "Khaṭaʾ. Fakkar fi-lli byiʾfil il-madkhal.", "english": "Wrong. Think of what closes the entrance."}
+    ],
+    "amennakht.door.show_answer": [
+      {"arabic": "الإجابة الصحيحة: باب. لا تنساها.", "transliteration": "Il-igāba iṣ-ṣaḥīḥa: bāb. La tinsāha.", "english": "The correct answer is door. Do not forget it."},
+      {"arabic": "العلامة دي باب. راجعها بهدوء.", "transliteration": "Il-ʿalāma di bāb. Ragiʿha bi-hudūʾ.", "english": "This sign is door. Review it calmly."}
+    ],
+    "amennakht.jar.asking": [
+      {"arabic": "المقصود جرة، مش كده؟", "transliteration": "Il-maʾṣūd garra, mish kida?", "english": "You mean jar, do you not?"}
+    ],
+    "amennakht.jar.understood": [
+      {"arabic": "جرة. هكتبها في سجلي.", "transliteration": "Garra. Haktibha f-sigilli.", "english": "Jar. I shall write it in my register."}
+    ],
+    "amennakht.jar.confused": [
+      {"arabic": "مش جرة؟ لازم أراجع سجلي.", "transliteration": "Mish garra? Lāzim aragiʿ sigilli.", "english": "Not jar? I must check my register."},
+      {"arabic": "لو مش جرة، يبقى الرسم ناقص.", "transliteration": "Law mish garra, yibʾa ir-rasm nāʾiṣ.", "english": "If it is not jar, the drawing is incomplete."}
+    ],
+    "amennakht.jar.taught_other": [
+      {"arabic": "العلامة دي معناها جرة. احفظها كويس.", "transliteration": "Il-ʿalāma di maʿnāha garra. Iḥfaẓha kuwayyis.", "english": "This sign means jar. Learn it well."},
+      {"arabic": "سجلت العلامة دي: جرة.", "transliteration": "Saggilt il-ʿalāma di: garra.", "english": "I have recorded this sign: jar."}
+    ],
+    "amennakht.jar.learned_from_other": [
+      {"arabic": "جرة… تمام. القلم جاهز.", "transliteration": "Garra… tamām. Il-ʾalam gāhiz.", "english": "Jar… very well. My pen is ready."},
+      {"arabic": "جرة؟ معلومة مفيدة.", "transliteration": "Garra? Maʿlūma mufīda.", "english": "Jar? Useful information."}
+    ],
+    "amennakht.jar.teach_player": [
+      {"arabic": "إناء طويل للسوايل. ما اسمه؟", "transliteration": "Ināʾ ṭawīl lis-sawāyil. Ma ismu?", "english": "A tall vessel for liquids. What is it called?"}
+    ],
+    "amennakht.jar.player_correct": [
+      {"arabic": "جرة. صحيح. أحسنت.", "transliteration": "Garra. Ṣaḥīḥ. Aḥsant.", "english": "Jar. Correct. Well done."},
+      {"arabic": "جرة، بالظبط. سطر نظيف في السجل.", "transliteration": "Garra, biẓ-ẓabṭ. Saṭr niḍīf fis-sigill.", "english": "Jar, exactly. A clean line in the register."}
+    ],
+    "amennakht.jar.player_wrong": [
+      {"arabic": "لا. إناء واحد، مش صف كامل.", "transliteration": "La. Ināʾ wāḥid, mish ṣaff kāmil.", "english": "No. One vessel, not a whole row."}
+    ],
+    "amennakht.jar.show_answer": [
+      {"arabic": "الإجابة الصحيحة: جرة. لا تنساها.", "transliteration": "Il-igāba iṣ-ṣaḥīḥa: garra. La tinsāha.", "english": "The correct answer is jar. Do not forget it."},
+      {"arabic": "العلامة دي جرة. راجعها بهدوء.", "transliteration": "Il-ʿalāma di garra. Ragiʿha bi-hudūʾ.", "english": "This sign is jar. Review it calmly."}
+    ],
+    "amennakht.road.asking": [
+      {"arabic": "المقصود طريق، مش كده؟", "transliteration": "Il-maʾṣūd ṭarīʾ, mish kida?", "english": "You mean road, do you not?"}
+    ],
+    "amennakht.road.understood": [
+      {"arabic": "طريق. هكتبها في سجلي.", "transliteration": "Ṭarīʾ. Haktibha f-sigilli.", "english": "Road. I shall write it in my register."}
+    ],
+    "amennakht.road.confused": [
+      {"arabic": "مش طريق؟ لازم أراجع سجلي.", "transliteration": "Mish ṭarīʾ? Lāzim aragiʿ sigilli.", "english": "Not road? I must check my register."},
+      {"arabic": "لو مش طريق، يبقى الرسم ناقص.", "transliteration": "Law mish ṭarīʾ, yibʾa ir-rasm nāʾiṣ.", "english": "If it is not road, the drawing is incomplete."}
+    ],
+    "amennakht.road.taught_other": [
+      {"arabic": "العلامة دي معناها طريق. احفظها كويس.", "transliteration": "Il-ʿalāma di maʿnāha ṭarīʾ. Iḥfaẓha kuwayyis.", "english": "This sign means road. Learn it well."},
+      {"arabic": "سجلت العلامة دي: طريق.", "transliteration": "Saggilt il-ʿalāma di: ṭarīʾ.", "english": "I have recorded this sign: road."}
+    ],
+    "amennakht.road.learned_from_other": [
+      {"arabic": "طريق… تمام. القلم جاهز.", "transliteration": "Ṭarīʾ… tamām. Il-ʾalam gāhiz.", "english": "Road… very well. My pen is ready."},
+      {"arabic": "طريق؟ معلومة مفيدة.", "transliteration": "Ṭarīʾ? Maʿlūma mufīda.", "english": "Road? Useful information."}
+    ],
+    "amennakht.road.teach_player": [
+      {"arabic": "خطين وبينهم شجيرات. إلى أين؟", "transliteration": "Khaṭṭēn wi bēnhum shugayrāt. Ila ayn?", "english": "Two lines with shrubs between them. Where to?"}
+    ],
+    "amennakht.road.player_correct": [
+      {"arabic": "طريق. صحيح. أحسنت.", "transliteration": "Ṭarīʾ. Ṣaḥīḥ. Aḥsant.", "english": "Road. Correct. Well done."},
+      {"arabic": "طريق، بالظبط. سطر نظيف في السجل.", "transliteration": "Ṭarīʾ, biẓ-ẓabṭ. Saṭr niḍīf fis-sigill.", "english": "Road, exactly. A clean line in the register."}
+    ],
+    "amennakht.road.player_wrong": [
+      {"arabic": "لا. القوافل بتمشي عليه.", "transliteration": "La. Il-ʾawāfil bitimshi ʿalēh.", "english": "No. The caravans travel on it."}
+    ],
+    "amennakht.road.show_answer": [
+      {"arabic": "الإجابة الصحيحة: طريق. لا تنساها.", "transliteration": "Il-igāba iṣ-ṣaḥīḥa: ṭarīʾ. La tinsāha.", "english": "The correct answer is road. Do not forget it."},
+      {"arabic": "العلامة دي طريق. راجعها بهدوء.", "transliteration": "Il-ʿalāma di ṭarīʾ. Ragiʿha bi-hudūʾ.", "english": "This sign is road. Review it calmly."}
+    ],
+    "amennakht.field.asking": [
+      {"arabic": "المقصود غيط، مش كده؟", "transliteration": "Il-maʾṣūd gheiṭ, mish kida?", "english": "You mean field, do you not?"}
+    ],
+    "amennakht.field.understood": [
+      {"arabic": "غيط. هكتبها في سجلي.", "transliteration": "Gheiṭ. Haktibha f-sigilli.", "english": "Field. I shall write it in my register."}
+    ],
+    "amennakht.field.confused": [
+      {"arabic": "مش غيط؟ لازم أراجع سجلي.", "transliteration": "Mish gheiṭ? Lāzim aragiʿ sigilli.", "english": "Not field? I must check my register."},
+      {"arabic": "لو مش غيط، يبقى الرسم ناقص.", "transliteration": "Law mish gheiṭ, yibʾa ir-rasm nāʾiṣ.", "english": "If it is not field, the drawing is incomplete."}
+    ],
+    "amennakht.field.taught_other": [
+      {"arabic": "العلامة دي معناها غيط. احفظها كويس.", "transliteration": "Il-ʿalāma di maʿnāha gheiṭ. Iḥfaẓha kuwayyis.", "english": "This sign means field. Learn it well."},
+      {"arabic": "سجلت العلامة دي: غيط.", "transliteration": "Saggilt il-ʿalāma di: gheiṭ.", "english": "I have recorded this sign: field."}
+    ],
+    "amennakht.field.learned_from_other": [
+      {"arabic": "غيط… تمام. القلم جاهز.", "transliteration": "Gheiṭ… tamām. Il-ʾalam gāhiz.", "english": "Field… very well. My pen is ready."},
+      {"arabic": "غيط؟ معلومة مفيدة.", "transliteration": "Gheiṭ? Maʿlūma mufīda.", "english": "Field? Useful information."}
+    ],
+    "amennakht.field.teach_player": [
+      {"arabic": "نباتات في صف واحد. ما معناها؟", "transliteration": "Nabatāt fi ṣaff wāḥid. Ma maʿnāha?", "english": "Plants in a single row. What does it mean?"}
+    ],
+    "amennakht.field.player_correct": [
+      {"arabic": "غيط. صحيح. أحسنت.", "transliteration": "Gheiṭ. Ṣaḥīḥ. Aḥsant.", "english": "Field. Correct. Well done."},
+      {"arabic": "غيط، بالظبط. سطر نظيف في السجل.", "transliteration": "Gheiṭ, biẓ-ẓabṭ. Saṭr niḍīf fis-sigill.", "english": "Field, exactly. A clean line in the register."}
+    ],
+    "amennakht.field.player_wrong": [
+      {"arabic": "خطأ بسيط. فكر في مكان الزرع.", "transliteration": "Khaṭaʾ basīṭ. Fakkar fi makān iz-zarʿ.", "english": "A minor error. Think of where crops grow."}
+    ],
+    "amennakht.field.show_answer": [
+      {"arabic": "الإجابة الصحيحة: غيط. لا تنساها.", "transliteration": "Il-igāba iṣ-ṣaḥīḥa: gheiṭ. La tinsāha.", "english": "The correct answer is field. Do not forget it."},
+      {"arabic": "العلامة دي غيط. راجعها بهدوء.", "transliteration": "Il-ʿalāma di gheiṭ. Ragiʿha bi-hudūʾ.", "english": "This sign is field. Review it calmly."}
+    ],
+    "amennakht.book.asking": [
+      {"arabic": "المقصود كتاب، مش كده؟", "transliteration": "Il-maʾṣūd kitāb, mish kida?", "english": "You mean book, do you not?"}
+    ],
+    "amennakht.book.understood": [
+      {"arabic": "كتاب! أحلى كلمة في الدنيا.", "transliteration": "Kitāb! Aḥla kilma fid-dunya.", "english": "Book! The finest word in the world."},
+      {"arabic": "كتاب. هكتبها في سجلي.", "transliteration": "Kitāb. Haktibha f-sigilli.", "english": "Book. I shall write it in my register."}
+    ],
+    "amennakht.book.confused": [
+      {"arabic": "مش كتاب؟ لازم أراجع سجلي.", "transliteration": "Mish kitāb? Lāzim aragiʿ sigilli.", "english": "Not book? I must check my register."},
+      {"arabic": "لو مش كتاب، يبقى الرسم ناقص.", "transliteration": "Law mish kitāb, yibʾa ir-rasm nāʾiṣ.", "english": "If it is not book, the drawing is incomplete."}
+    ],
+    "amennakht.book.taught_other": [
+      {"arabic": "العلامة دي معناها كتاب. احفظها كويس.", "transliteration": "Il-ʿalāma di maʿnāha kitāb. Iḥfaẓha kuwayyis.", "english": "This sign means book. Learn it well."},
+      {"arabic": "سجلت العلامة دي: كتاب.", "transliteration": "Saggilt il-ʿalāma di: kitāb.", "english": "I have recorded this sign: book."}
+    ],
+    "amennakht.book.learned_from_other": [
+      {"arabic": "كتاب… تمام. القلم جاهز.", "transliteration": "Kitāb… tamām. Il-ʾalam gāhiz.", "english": "Book… very well. My pen is ready."},
+      {"arabic": "كتاب؟ معلومة مفيدة.", "transliteration": "Kitāb? Maʿlūma mufīda.", "english": "Book? Useful information."}
+    ],
+    "amennakht.book.teach_player": [
+      {"arabic": "أغلى حاجة عندي، مربوطة بخيط. ما هي؟", "transliteration": "Aghla ḥāga ʿandi, marbūṭa b-khēṭ. Ma hiya?", "english": "My dearest possession, tied with string. What is it?"}
+    ],
+    "amennakht.book.player_correct": [
+      {"arabic": "كتاب. صحيح. أحسنت.", "transliteration": "Kitāb. Ṣaḥīḥ. Aḥsant.", "english": "Book. Correct. Well done."},
+      {"arabic": "كتاب، بالظبط. سطر نظيف في السجل.", "transliteration": "Kitāb, biẓ-ẓabṭ. Saṭr niḍīf fis-sigill.", "english": "Book, exactly. A clean line in the register."}
+    ],
+    "amennakht.book.player_wrong": [
+      {"arabic": "لا. بكتب فيه كل يوم.", "transliteration": "La. Baktib fī kull yōm.", "english": "No. I write in it every day."}
+    ],
+    "amennakht.book.show_answer": [
+      {"arabic": "الإجابة الصحيحة: كتاب. لا تنساها.", "transliteration": "Il-igāba iṣ-ṣaḥīḥa: kitāb. La tinsāha.", "english": "The correct answer is book. Do not forget it."},
+      {"arabic": "العلامة دي كتاب. راجعها بهدوء.", "transliteration": "Il-ʿalāma di kitāb. Ragiʿha bi-hudūʾ.", "english": "This sign is book. Review it calmly."}
+    ],
+    "amennakht.walk.asking": [
+      {"arabic": "المقصود امشي، مش كده؟", "transliteration": "Il-maʾṣūd imshi, mish kida?", "english": "You mean walk, do you not?"}
+    ],
+    "amennakht.walk.understood": [
+      {"arabic": "امشي. هكتبها في سجلي.", "transliteration": "Imshi. Haktibha f-sigilli.", "english": "Walk. I shall write it in my register."}
+    ],
+    "amennakht.walk.confused": [
+      {"arabic": "مش امشي؟ لازم أراجع سجلي.", "transliteration": "Mish imshi? Lāzim aragiʿ sigilli.", "english": "Not walk? I must check my register."},
+      {"arabic": "لو مش امشي، يبقى الرسم ناقص.", "transliteration": "Law mish imshi, yibʾa ir-rasm nāʾiṣ.", "english": "If it is not walk, the drawing is incomplete."}
+    ],
+    "amennakht.walk.taught_other": [
+      {"arabic": "العلامة دي معناها امشي. احفظها كويس.", "transliteration": "Il-ʿalāma di maʿnāha imshi. Iḥfaẓha kuwayyis.", "english": "This sign means walk. Learn it well."},
+      {"arabic": "سجلت العلامة دي: امشي.", "transliteration": "Saggilt il-ʿalāma di: imshi.", "english": "I have recorded this sign: walk."}
+    ],
+    "amennakht.walk.learned_from_other": [
+      {"arabic": "امشي… تمام. القلم جاهز.", "transliteration": "Imshi… tamām. Il-ʾalam gāhiz.", "english": "Walk… very well. My pen is ready."},
+      {"arabic": "امشي؟ معلومة مفيدة.", "transliteration": "Imshi? Maʿlūma mufīda.", "english": "Walk? Useful information."}
+    ],
+    "amennakht.walk.teach_player": [
+      {"arabic": "رجلين في حركة. ما الفعل؟", "transliteration": "Riglēn fi ḥaraka. Ma il-fiʿl?", "english": "Two legs in motion. What is the verb?"}
+    ],
+    "amennakht.walk.player_correct": [
+      {"arabic": "امشي. صحيح. أحسنت.", "transliteration": "Imshi. Ṣaḥīḥ. Aḥsant.", "english": "Walk. Correct. Well done."},
+      {"arabic": "امشي، بالظبط. سطر نظيف في السجل.", "transliteration": "Imshi, biẓ-ẓabṭ. Saṭr niḍīf fis-sigill.", "english": "Walk, exactly. A clean line in the register."}
+    ],
+    "amennakht.walk.player_wrong": [
+      {"arabic": "لا. راقب خطواتي بدقة.", "transliteration": "La. Rāʾib khaṭawāti bi-diʾʾa.", "english": "No. Watch my steps closely."}
+    ],
+    "amennakht.walk.show_answer": [
+      {"arabic": "الإجابة الصحيحة: امشي. لا تنساها.", "transliteration": "Il-igāba iṣ-ṣaḥīḥa: imshi. La tinsāha.", "english": "The correct answer is walk. Do not forget it."},
+      {"arabic": "العلامة دي امشي. راجعها بهدوء.", "transliteration": "Il-ʿalāma di imshi. Ragiʿha bi-hudūʾ.", "english": "This sign is walk. Review it calmly."}
+    ],
+    "amennakht.see.asking": [
+      {"arabic": "المقصود شوف، مش كده؟", "transliteration": "Il-maʾṣūd shūf, mish kida?", "english": "You mean see, do you not?"}
+    ],
+    "amennakht.see.understood": [
+      {"arabic": "شوف. هكتبها في سجلي.", "transliteration": "Shūf. Haktibha f-sigilli.", "english": "See. I shall write it in my register."}
+    ],
+    "amennakht.see.confused": [
+      {"arabic": "مش شوف؟ لازم أراجع سجلي.", "transliteration": "Mish shūf? Lāzim aragiʿ sigilli.", "english": "Not see? I must check my register."},
+      {"arabic": "لو مش شوف، يبقى الرسم ناقص.", "transliteration": "Law mish shūf, yibʾa ir-rasm nāʾiṣ.", "english": "If it is not see, the drawing is incomplete."}
+    ],
+    "amennakht.see.taught_other": [
+      {"arabic": "العلامة دي معناها شوف. احفظها كويس.", "transliteration": "Il-ʿalāma di maʿnāha shūf. Iḥfaẓha kuwayyis.", "english": "This sign means see. Learn it well."},
+      {"arabic": "سجلت العلامة دي: شوف.", "transliteration": "Saggilt il-ʿalāma di: shūf.", "english": "I have recorded this sign: see."}
+    ],
+    "amennakht.see.learned_from_other": [
+      {"arabic": "شوف… تمام. القلم جاهز.", "transliteration": "Shūf… tamām. Il-ʾalam gāhiz.", "english": "See… very well. My pen is ready."},
+      {"arabic": "شوف؟ معلومة مفيدة.", "transliteration": "Shūf? Maʿlūma mufīda.", "english": "See? Useful information."}
+    ],
+    "amennakht.see.teach_player": [
+      {"arabic": "عين مفتوحة. ماذا تفعل؟", "transliteration": "ʿĒn maftūḥa. Māza tafʿal?", "english": "An open eye. What does it do?"}
+    ],
+    "amennakht.see.player_correct": [
+      {"arabic": "شوف. صحيح. أحسنت.", "transliteration": "Shūf. Ṣaḥīḥ. Aḥsant.", "english": "See. Correct. Well done."},
+      {"arabic": "شوف، بالظبط. سطر نظيف في السجل.", "transliteration": "Shūf, biẓ-ẓabṭ. Saṭr niḍīf fis-sigill.", "english": "See, exactly. A clean line in the register."}
+    ],
+    "amennakht.see.player_wrong": [
+      {"arabic": "خطأ. راقب ما أشير إليه في وجهي.", "transliteration": "Khaṭaʾ. Rāʾib ma ushīr ilēh fi wishshi.", "english": "Wrong. Watch what I point to on my face."}
+    ],
+    "amennakht.see.show_answer": [
+      {"arabic": "الإجابة الصحيحة: شوف. لا تنساها.", "transliteration": "Il-igāba iṣ-ṣaḥīḥa: shūf. La tinsāha.", "english": "The correct answer is see. Do not forget it."},
+      {"arabic": "العلامة دي شوف. راجعها بهدوء.", "transliteration": "Il-ʿalāma di shūf. Ragiʿha bi-hudūʾ.", "english": "This sign is see. Review it calmly."}
     ],
     "any.any.asking": [
       {"arabic": "هو ده المعنى؟", "transliteration": "Huwwa da il-maʿna?", "english": "Is this the meaning?"},

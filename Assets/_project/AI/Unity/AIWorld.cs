@@ -28,6 +28,8 @@ namespace Thoth.AI.Game
         [SerializeField] private GameObject learningBurst;
         [SerializeField] private Material learningMaterial;
         [SerializeField] private Texture2D questIcon;
+        [Tooltip("Moves the things for the newer words. Their places are made for the village market.")]
+        [SerializeField] private Vector3 thingsOffset;
         internal Material LearningMaterial => learningMaterial;
         internal Texture2D QuestIcon => questIcon;
         internal KnowledgeEffects Effects { get; private set; }
@@ -92,6 +94,9 @@ namespace Thoth.AI.Game
                 ArabicFont = TMP_FontAsset.CreateFontAsset(arabicFont);
             else
                 Debug.LogWarning("AIWorld has no Arabic font, so villagers only speak in English subtitles.", this);
+            // The things for the newer words. A scene that has its own keeps those.
+            if (FindObjectsByType<ConceptObject>(FindObjectsSortMode.None).All(thing => thing.ObjectId != "single_jar"))
+                Instantiate(AIData.LoadThings(), thingsOffset, Quaternion.identity, transform);
             Texts = AIData.LoadWorldTexts();
             Vocabulary = new PlayerVocabulary(Tuning.Teaching, teachers);
             dictionary = PlayerDictionary.Create(transform);
@@ -149,6 +154,11 @@ namespace Thoth.AI.Game
         internal string MeaningOf(ConceptObject thing) =>
             Concepts.FirstOrDefault(concept => concept.Objects.Contains(thing.ObjectId))?.Id;
 
+        /// <summary>The nearest thing for every meaning that has one. Eyes and legs are not things.</summary>
+        internal IEnumerable<ConceptObject> NearestThings(Vector3 from) =>
+            ConceptObject.All.Where(thing => !thing.Owner && MeaningOf(thing) != null).GroupBy(MeaningOf)
+                .Select(same => same.OrderBy(thing => (thing.transform.position - from).sqrMagnitude).First());
+
         /// <summary>The closest thing in the scene that stands for a meaning, or null.</summary>
         public ConceptObject FindObject(string conceptId, Vector3 from)
         {
@@ -161,7 +171,8 @@ namespace Thoth.AI.Game
         public SceneContext LookAround(Vector3 player, Vector3 villager, ConceptObject pointedAt)
         {
             float radius = Tuning.Presentation.NearbyRadius;
-            return new SceneContext(ConceptObject.All.Where(item =>
+            // A villager's own eyes and legs are always there, so they say nothing about the scene.
+            return new SceneContext(ConceptObject.All.Where(item => !item.Owner).Where(item =>
                     Vector3.Distance(item.transform.position, player) <= radius
                     || Vector3.Distance(item.transform.position, villager) <= radius)
                 .Select(item => item.ObjectId), pointedAt ? pointedAt.ObjectId : null);

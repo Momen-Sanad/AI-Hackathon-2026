@@ -33,7 +33,7 @@ namespace Thoth.AI.Game.Editor
             Require(teacher.Now.Concept.Id == word, $"pointing at something first makes {who} teach {teacher.Now.Concept.Id}");
             RequireLine(villager, SpeechEvent.TeachPlayer, word);
             Require(world.Pad.Card.IsVisible && world.Pad.Card.Caption.Length == 0, "the card shows a sign without its meaning");
-            yield return Ready(teacher);
+            yield return Ready(villager);
             VillageSmoke.RequireOnScreen(world, villager);
             yield return Capture(picture + "-question");
 
@@ -72,7 +72,7 @@ namespace Thoth.AI.Game.Editor
                 yield return Begin(world, villager);
                 string word = teacher.Now.Concept.Id;
                 Require(lesson > 0 || word != previous, $"after {previous} comes {word}");
-                yield return Ready(teacher);
+                yield return Ready(villager);
                 while (teacher.Now.State == LessonState.AwaitingAnswer)
                 {
                     yield return Answer(world, villager, world.Concepts.First(concept => concept.Id != word).Id);
@@ -103,7 +103,7 @@ namespace Thoth.AI.Game.Editor
         public static IEnumerator Interrupt(AIWorld world, VillagerMind villager)
         {
             yield return Begin(world, villager);
-            yield return Ready(villager.Teacher);
+            yield return Ready(villager);
             string word = villager.Teacher.Now.Concept.Id;
             yield return Answer(world, villager, world.Concepts.First(concept => concept.Id != word).Id);
             Log($"ok: the player leaves during {villager.Teacher.Now.Strategy}");
@@ -120,12 +120,12 @@ namespace Thoth.AI.Game.Editor
         }
 
         /// <summary>Waits for the question, and until a lesson camera has arrived.</summary>
-        public static IEnumerator Ready(Teacher teacher)
+        public static IEnumerator Ready(VillagerMind villager)
         {
-            yield return Until(() => teacher.Now.State == LessonState.AwaitingAnswer, 15, "the player may answer");
+            yield return Until(() => villager.Teacher.Now.State == LessonState.AwaitingAnswer, 15, "the player may answer");
             yield return Wait(1.2f);
             var view = AIWorld.Instance.View;
-            foreach (var thing in ConceptObject.All)
+            foreach (var thing in AIWorld.Instance.NearestThings(villager.transform.position))
             {
                 var at = view.WorldToViewportPoint(thing.Middle);
                 if (at.x < AIWorld.Instance.Pad.FreeFrom || at.x > 0.98f || at.y < 0.03f || at.y > 0.97f)
@@ -144,6 +144,11 @@ namespace Thoth.AI.Game.Editor
             yield return Until(() => villager.Teacher.Now.State == LessonState.AwaitingAnswer, 20, "the player may try again");
             yield return Wait(0.5f);
             var thing = world.FindObject(lesson.Concept.Id, villager.transform.position);
+            if (lesson.Concept.IsGesture && lesson.Strategy != TeachingStrategy.Redraw)
+            {
+                Require(villager.Arms.IsBusy, $"the whole body acts out {lesson.Concept.Id}");
+                yield break;
+            }
             switch (lesson.Strategy)
             {
                 case TeachingStrategy.Redraw:

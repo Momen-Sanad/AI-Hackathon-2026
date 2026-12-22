@@ -12,16 +12,19 @@
     "minPointDistance": 0.004
   },
   "lexicon": {
-    "prior": 0.5,
+    "prior": 0.25,
     "teach": 1.0,
     "success": 0.6,
     "failure": 0.3,
-    "failureSpread": 0.2,
+    "failureSpread": 0.1,
     "social": 0.4
   },
   "pragmatics": {
     "nearbyBoost": 1.25,
     "pointedBoost": 2.0
+  },
+  "places": {
+    "prior": 2.0
   },
   "brain": {
     "actThreshold": 0.6,
@@ -40,7 +43,7 @@
   },
   "teaching": {
     "knowThreshold": 0.6,
-    "learnedThreshold": 0.6,
+    "learnedThreshold": 0.45,
     "contextWeight": 0.4,
     "strokeCost": 0.1,
     "inkCost": 0.05,
@@ -89,20 +92,44 @@
     "maxStretch": 0.2,
     "wobble": 0.025
   },
+  "society": {
+    "seed": 1,
+    "ration": 1.4,
+    "fullStore": 4.0,
+    "canSpare": 2.0,
+    "hungerPerDay": 0.2,
+    "recoveryPerDay": 0.1,
+    "hungerWeight": 0.6,
+    "patienceDays": 3.0,
+    "strikeNeed": 0.5,
+    "strikeShare": 0.6,
+    "talkTrust": 0.4,
+    "strangerTrust": 0.2,
+    "noticedAfterDays": 4,
+    "noise": 0.02
+  },
   "simulation": {
-    "games": 40,
-    "interactions": 30,
+    "games": 16,
+    "interactions": 60,
     "rightObjectChance": 0.7,
     "signs": {
       "water": "g_wave",
       "bread": "g_dome",
       "sun": "g_ring_dot",
       "hungry": "g_figure",
-      "many": "g_three_bars"
+      "many": "g_three_bars",
+      "house": "g_open_box",
+      "door": "g_flat_box",
+      "jar": "g_vase",
+      "road": "g_twin_lines",
+      "field": "g_sprouts",
+      "book": "g_roll",
+      "walk": "g_legs",
+      "see": "g_eye"
     },
     "student": {
       "games": 200,
-      "lessons": 30,
+      "lessons": 80,
       "rationality": 2.0,
       "understands": {
         "redraw": 0.2,

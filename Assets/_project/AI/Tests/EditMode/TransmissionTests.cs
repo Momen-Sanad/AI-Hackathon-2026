@@ -27,16 +27,16 @@ namespace Thoth.AI.Tests
         [Test]
         public void ThePlannedDemoWorks()
         {
-            meryt.Lexicon.Teach(Sign, "water");
+            TeachMeryt();
             meryt.Teach(Sign, "water");
             amennakht.Watch(Sign);
-            Assert.That(Belief(amennakht, Sign, "water"), Is.EqualTo(0.20).Within(0.001));
+            Assert.That(Belief(amennakht, Sign, "water"), Is.EqualTo(1.0 / 13).Within(0.001));
 
             var shared = WithMutation(0).Share(meryt, amennakht, "water", _ => Variant);
             Assert.That(shared.ShownGlyph, Is.EqualTo(Sign));
             Assert.That(shared.Mutated, Is.False);
             Assert.That(amennakht.Lexicon.Weight(Sign, "water"), Is.EqualTo(0.4 * 0.8).Within(1e-9));
-            Assert.That(Belief(amennakht, Sign, "water"), Is.EqualTo(0.52).Within(0.01));
+            Assert.That(Belief(amennakht, Sign, "water"), Is.EqualTo(0.497).Within(0.01));
             Assert.That(amennakht.Now.State, Is.EqualTo(MindState.Learned));
             Assert.That(amennakht.Now.Beliefs[0].Concept, Is.EqualTo("water"));
         }
@@ -47,7 +47,7 @@ namespace Thoth.AI.Tests
             // Beside the bread, a sign he never saw looks like it means bread.
             var bakery = new SceneContext(new[] { "bread" });
             Assert.That(amennakht.Interpret(Sign, bakery)[0].Concept, Is.EqualTo("bread"));
-            meryt.Lexicon.Teach(Sign, "water");
+            TeachMeryt();
             WithMutation(0).Share(meryt, amennakht, "water", _ => Variant);
             Assert.That(amennakht.Interpret(Sign, bakery)[0].Concept, Is.EqualTo("water"));
         }
@@ -79,18 +79,18 @@ namespace Thoth.AI.Tests
         [Test]
         public void AMutationTeachesTheVariantInstead()
         {
-            meryt.Lexicon.Teach(Sign, "water");
+            TeachMeryt();
             var shared = WithMutation(1).Share(meryt, amennakht, "water", _ => Variant);
             Assert.That(shared.Mutated, Is.True);
             Assert.That(shared.LearnedGlyph, Is.EqualTo(Variant));
             Assert.That(amennakht.Lexicon.Weight(Sign, "water"), Is.Zero);
-            Assert.That(Belief(amennakht, Variant, "water"), Is.EqualTo(0.52).Within(0.01));
+            Assert.That(Belief(amennakht, Variant, "water"), Is.EqualTo(0.497).Within(0.01));
         }
 
         [Test]
         public void AFailedMutationKeepsTheOriginal()
         {
-            meryt.Lexicon.Teach(Sign, "water");
+            TeachMeryt();
             Assert.That(WithMutation(1).Share(meryt, amennakht, "water", _ => null).Mutated, Is.False);
         }
 
@@ -154,7 +154,14 @@ namespace Thoth.AI.Tests
             string[] rows = meryt.Lexicon.ToTable().TrimEnd('\n').Split('\n');
             Assert.That(rows, Has.Length.EqualTo(2));
             Assert.That(rows[0], Does.Contain("water").And.Contain("many"));
-            Assert.That(rows[1], Does.StartWith(Sign).And.Contain("0.46").And.Contain("0.14"));
+            Assert.That(rows[1], Does.StartWith(Sign).And.Contain("0.33").And.Contain("0.06"));
+        }
+
+        /// <summary>Two lessons, as in the demo: with thirteen meanings one is not enough to pass a word on.</summary>
+        private void TeachMeryt()
+        {
+            for (int lesson = 0; lesson < 2; lesson++)
+                meryt.Lexicon.Teach(Sign, "water");
         }
 
         private static GlyphTemplates Template(IReadOnlyList<IReadOnlyList<Point>> drawing)
@@ -169,7 +176,7 @@ namespace Thoth.AI.Tests
 
         private List<bool> Mutations(int count)
         {
-            meryt.Lexicon.Teach(Sign, "water");
+            TeachMeryt();
             var transmission = new Transmission(tuning.Transmission);
             return Enumerable.Range(0, count)
                 .Select(_ => transmission.Share(meryt, amennakht, "water", glyph => Variant).Mutated).ToList();

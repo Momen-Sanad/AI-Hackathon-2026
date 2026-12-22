@@ -9,6 +9,8 @@ namespace Thoth.AI.Tests
     {
         private const string Sign = "g_wave";
         private const string OtherSign = "g_dome";
+        /// <summary>The chance of each of the thirteen meanings when nothing is known.</summary>
+        private const double Unknown = 1.0 / 13;
 
         private Tuning tuning;
         private List<Concept> concepts;
@@ -25,7 +27,11 @@ namespace Thoth.AI.Tests
         [Test]
         public void DataMatchesTheDesign()
         {
-            Assert.That(concepts.Select(c => c.Id), Is.EqualTo(new[] { "water", "bread", "sun", "hungry", "many" }));
+            Assert.That(concepts.Select(c => c.Id), Is.EqualTo(new[]
+            {
+                "water", "bread", "sun", "hungry", "many", "jar", "house",
+                "book", "walk", "road", "door", "field", "see"
+            }));
             Assert.That(concepts.All(c => c.Hieroglyph.Count > 0 && c.Objects.Count > 0 && c.Arabic.Length > 0));
             Assert.That(concepts[0].Gardiner, Is.EqualTo("N35A"));
             Assert.That(concepts[0].Arabic, Is.EqualTo("مية"));
@@ -43,7 +49,7 @@ namespace Thoth.AI.Tests
         {
             var lexicon = NewLexicon();
             foreach (string concept in lexicon.Concepts)
-                Assert.That(lexicon.Probability(Sign, concept), Is.EqualTo(0.2).Within(1e-12));
+                Assert.That(lexicon.Probability(Sign, concept), Is.EqualTo(Unknown).Within(1e-12));
         }
 
         [Test]
@@ -55,7 +61,7 @@ namespace Thoth.AI.Tests
             for (int i = 0; i < 500; i++)
             {
                 string sign = random.Next(2) == 0 ? Sign : OtherSign;
-                string concept = lexicon.Concepts[random.Next(5)];
+                string concept = lexicon.Concepts[random.Next(lexicon.Concepts.Count)];
                 switch (random.Next(5))
                 {
                     case 0: lexicon.Teach(sign, concept); break;
@@ -75,10 +81,10 @@ namespace Thoth.AI.Tests
         {
             var lexicon = NewLexicon();
             lexicon.Teach(Sign, "water");
-            Assert.That(lexicon.Probability(Sign, "water"), Is.EqualTo(1.7 / 3.7).Within(1e-9));
+            Assert.That(lexicon.Probability(Sign, "water"), Is.EqualTo(1.45 / 4.45).Within(1e-9));
             foreach (string other in lexicon.Concepts.Where(c => c != "water"))
-                Assert.That(lexicon.Probability(Sign, other), Is.LessThan(0.2));
-            Assert.That(lexicon.Probability(OtherSign, "water"), Is.EqualTo(0.2).Within(1e-12));
+                Assert.That(lexicon.Probability(Sign, other), Is.LessThan(Unknown));
+            Assert.That(lexicon.Probability(OtherSign, "water"), Is.EqualTo(Unknown).Within(1e-12));
         }
 
         [Test]
@@ -97,9 +103,9 @@ namespace Thoth.AI.Tests
         {
             var lexicon = NewLexicon();
             lexicon.Fail(Sign, "water", new[] { "water", "bread" });
-            Assert.That(lexicon.Probability(Sign, "water"), Is.LessThan(0.2));
-            Assert.That(lexicon.Probability(Sign, "bread"), Is.GreaterThan(0.2));
-            Assert.That(lexicon.Weight(Sign, "bread"), Is.EqualTo(1.2 * 0.2).Within(1e-9));
+            Assert.That(lexicon.Probability(Sign, "water"), Is.LessThan(Unknown));
+            Assert.That(lexicon.Probability(Sign, "bread"), Is.GreaterThan(Unknown));
+            Assert.That(lexicon.Weight(Sign, "bread"), Is.EqualTo(1.2 * 0.1).Within(1e-9));
             Assert.That(lexicon.Weight(Sign, "water"), Is.Zero);
         }
 
@@ -135,7 +141,7 @@ namespace Thoth.AI.Tests
             Assert.That(lexicon.Weight(Sign, "water"), Is.EqualTo(1.2 * 0.94).Within(1e-9));
             for (int night = 0; night < 300; night++)
                 lexicon.Forget(Villager("meryt").ForgettingRate);
-            Assert.That(lexicon.Probability(Sign, "water"), Is.EqualTo(0.2).Within(0.001));
+            Assert.That(lexicon.Probability(Sign, "water"), Is.EqualTo(Unknown).Within(0.001));
             Assert.Throws<ArgumentOutOfRangeException>(() => lexicon.Forget(double.NaN));
         }
 

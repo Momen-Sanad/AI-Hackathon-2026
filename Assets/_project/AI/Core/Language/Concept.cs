@@ -23,6 +23,9 @@ namespace Thoth.AI
         /// <summary>The sign says where something is. A villager who uses it points there.</summary>
         public bool IsDirection { get; }
 
+        /// <summary>An action, not a thing: the villager acts it out, and the player clicks the villager.</summary>
+        public bool IsGesture { get; }
+
         private Concept(JsonValue json)
         {
             Id = json["id"].AsString();
@@ -35,6 +38,7 @@ namespace Thoth.AI
             Objects = json["objects"].Items.Select(item => item.AsString()).ToList();
             IsLearnable = json.Find("learnable")?.AsBool() ?? true;
             IsDirection = json.Find("direction")?.AsBool() ?? false;
+            IsGesture = json.Find("gesture")?.AsBool() ?? false;
         }
 
         /// <summary>The words the player and the villagers can learn from each other.</summary>
