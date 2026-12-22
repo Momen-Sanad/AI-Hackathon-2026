@@ -115,10 +115,11 @@ namespace Thoth.AI.Game
             ActionButton(box, 502, 106, "Controls", () => options.gameObject.SetActive(!options.gameObject.activeSelf));
             cameraControls = FindFirstObjectByType<EgyptianVillage.VillageCameraControls>();
             clock = FindFirstObjectByType<DayTimeHudController>();
-            options = UIKit.Box("Touch controls", box, 0, 122, 620, 156);
+            options = UIKit.Box("Touch controls", box, 0, 122, 620, 206);
             UIKit.Fill(options, UIKit.Night, true);
             var first = UIKit.Box("Camera controls", options, 0, 90, 620, 56);
             var second = UIKit.Box("Demo time controls", options, 0, 44, 620, 56);
+            var third = UIKit.Box("Village controls", options, 0, 144, 620, 56);
             ActionButton(first, 12, 96, "Rotate L", () => cameraControls?.RotateBy(-18));
             ActionButton(first, 116, 96, "Rotate R", () => cameraControls?.RotateBy(18));
             ActionButton(first, 220, 88, "Tilt +", () => cameraControls?.TiltBy(8));
@@ -126,7 +127,10 @@ namespace Thoth.AI.Game
             ActionButton(first, 412, 94, "Zoom +", () => cameraControls?.ZoomBy(1));
             ActionButton(first, 514, 94, "Zoom -", () => cameraControls?.ZoomBy(-1));
             ActionButton(second, 12, 130, "Advance time", () => clock?.AdvanceTime(0.1f));
-            ActionButton(second, 150, 130, "Next day", () => clock?.NextDay());
+            ActionButton(second, 150, 130, "Next day", () => world.Village.NextDay());
+            ActionButton(third, 12, 200, "Rations: on time / late", () => world.Village.RationsLate = !world.Village.RationsLate);
+            ActionButton(third, 220, 190, "Before the strike", () => world.Village.PrepareStrike());
+            ActionButton(third, 418, 190, "House of Life / well", () => world.Experience.Switch());
             ActionButton(second, 288, 156, "Reset learning", () => world.ForgetEverything());
             ActionButton(second, 452, 156, "Close controls", () => options.gameObject.SetActive(false));
             shareStatus = UIKit.Text(UIKit.Box("Control help", options, 12, 4, 596, 33), 15, UIKit.Paper, TextAlignmentOptions.Center);

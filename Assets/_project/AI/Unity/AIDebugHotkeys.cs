@@ -11,6 +11,7 @@ namespace Thoth.AI.Game
     /// lexicons. F4: export the learning curve. F5: spread the last word. F6: show or hide what villagers think
     /// the player knows. F7 belongs to <see cref="RecognizerBench"/>.
     /// F10: a pre-trained Meryt in the House of Life, and back at the well.
+    /// F11: the next day. L: grain rations on time or late. F12: the village just before the strike.
     /// </summary>
     public sealed class AIDebugHotkeys : MonoBehaviour
     {
@@ -30,6 +31,12 @@ namespace Thoth.AI.Game
                 ExportLearningCurve();
             if (keys.f5Key.wasPressedThisFrame && world.SpreadLastWord() is { } problem)
                 Debug.Log("[Thoth AI] " + problem);
+            if (keys.f11Key.wasPressedThisFrame)
+                world.Village.NextDay();
+            if (keys.f12Key.wasPressedThisFrame)
+                world.Village.PrepareStrike();
+            if (keys.lKey.wasPressedThisFrame && !DictionaryController.IsAnyOpen)
+                world.Village.RationsLate = !world.Village.RationsLate;
             if (keys.f10Key.wasPressedThisFrame)
                 world.Experience.Switch();
             if (keys.f6Key.wasPressedThisFrame)

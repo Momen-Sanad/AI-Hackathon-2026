@@ -74,7 +74,12 @@ namespace Thoth.AI.Game.Editor
                     if (type is LogType.Error or LogType.Exception or LogType.Assert)
                         Errors.Add(text);
                 };
-                Steps.Push(Name == "village" ? VillageSmoke.Check() : AITestSmoke.Check());
+                Steps.Push(Name switch
+                {
+                    "village" => VillageSmoke.Check(),
+                    "strike" => StrikeCheck.Check(),
+                    _ => AITestSmoke.Check()
+                });
                 Steps.Push(UseVirtualInput());
                 Log($"ok: the game runs at {Screen.width} by {Screen.height}");
             }
@@ -83,7 +88,7 @@ namespace Thoth.AI.Game.Editor
             {
                 if (Time.realtimeSinceStartup - startedAt > 900)
                     throw new TimeoutException("The check took too long.");
-                if (Name == "village" && Time.frameCount % 5 == 0)
+                if (Name != "aitest" && Time.frameCount % 5 == 0)
                     LanguageCheck.Scan();
                 if (!Steps.Peek().MoveNext())
                     Steps.Pop();

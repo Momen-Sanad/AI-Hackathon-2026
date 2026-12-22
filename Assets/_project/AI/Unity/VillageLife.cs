@@ -1,0 +1,347 @@
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using EgyptianVillage;
+using TMPro;
+using UnityEngine;
+
+namespace Thoth.AI.Game
+{
+    /// <summary>
+    /// Shows the simulation of <see cref="VillageSociety"/> in the village: a label with what everybody does and why, and
+    /// the walk to the gathering point of those who stop working. It decides nothing itself.
+    /// </summary>
+    internal sealed class VillageLife : MonoBehaviour
+    {
+        /// <summary>Who plays whom. Meryt and Amennakht have a mind in the scene already.</summary>
+        private static readonly Dictionary<string, string> People = new()
+        {
+            ["tomb_worker"] = "West Lane Resident",
+            ["water_carrier"] = "Water Carrier",
+            ["gardener"] = "Temple Attendant"
+        };
+
+        private static readonly Vector3 GatheringPoint = new(-0.2f, 0, -2.6f);
+        private const float RingRadius = 1.35f;
+        private const float DaySeconds = 3;
+        private const float TitleSeconds = 9;
+        private const float MetresPerPixel = 0.0085f;
+
+        private readonly List<Member> members = new();
+        private AIWorld world;
+        private Transform middle;
+        private DayTimeHudController clock;
+        private int clockDay;
+        private Canvas strip;
+        private TMP_Text stripText;
+        private CanvasGroup title;
+        private Coroutine ending;
+        private bool late;
+        private bool prepared;
+        private bool hasEnded;
+
+        internal VillageSociety Society { get; private set; }
+        internal string StripText => strip.gameObject.activeSelf ? stripText.text : "";
+        internal bool IsTitleVisible => title.alpha > 0.5f;
+        internal bool Arrived => members.Where(member => member.Agent.OnStrike && member.Body)
+            .All(member => !member.Body.IsWalking);
+        internal string LabelOf(string id) => members.First(member => member.Agent.Id == id).Text.text;
+
+        /// <summary>True when the grain, the wage of the village, does not come.</summary>
+        internal bool RationsLate
+        {
+            get => late;
+            set
+            {
+                late = value;
+                strip.gameObject.SetActive(true);
+                Refresh();
+            }
+        }
+
+        private sealed class Member
+        {
+            public Agent Agent;
+            public Transform Place;
+            public VillagerBody Body;
+            public VillagerMind Mind;
+            public Vector3 Home;
+            public Canvas Label;
+            public TMP_Text Text;
+            public bool Gathers;
+        }
+
+        public static VillageLife Create(AIWorld world)
+        {
+            var life = new GameObject("Village life").AddComponent<VillageLife>();
+            life.transform.SetParent(world.transform, false);
+            life.world = world;
+            life.BuildScreen();
+            return life;
+        }
+
+        private void Start()
+        {
+            middle = new GameObject("Gathering point").transform;
+            middle.SetParent(transform, false);
+            middle.position = GatheringPoint;
+            clock = FindFirstObjectByType<DayTimeHudController>();
+            clockDay = clock ? clock.CurrentDay : 0;
+            var speakers = FindObjectsByType<GlyphSpeechVillager>(FindObjectsSortMode.None);
+            var brains = new List<VillagerBrain>();
+            foreach (var profile in world.Profiles.Where(profile => profile.Society != null))
+            {
+                var mind = world.Minds.FirstOrDefault(item => item.Brain.Profile.Id == profile.Id);
+                brains.Add(mind ? mind.Brain : new VillagerBrain(world.Tuning, profile, world.Concepts));
+            }
+            Society = new VillageSociety(world.Tuning, brains);
+            foreach (var agent in Society.Agents)
+            {
+                var mind = world.Minds.FirstOrDefault(item => item.Brain == agent.Mind);
+                var speaker = mind ? null : speakers.FirstOrDefault(item => item.DisplayName == People[agent.Id]);
+                var body = mind ? mind.GetComponent<VillagerBody>() : speaker ? speaker.Body : null;
+                var member = new Member { Agent = agent, Mind = mind, Body = body, Place = body ? body.transform : null };
+                if (body)
+                    member.Home = body.transform.position;
+                BuildLabel(member);
+                members.Add(member);
+            }
+            Society.Changed += Refresh;
+        }
+
+        /// <summary>One day passes, for the village and for the clock on the screen.</summary>
+        internal void NextDay()
+        {
+            if (clock)
+                clock.NextDay();
+            clockDay = clock ? clock.CurrentDay : 0;
+            Live();
+        }
+
+        /// <summary>
+        /// A shortcut for the live demo: the village on the evening before the first villager stops working. Meryt and
+        /// Amennakht get "hungry" and "many" if the player has not taught them. Everything after that is their own choice.
+        /// </summary>
+        internal void PrepareStrike()
+        {
+            world.Pad.Close();
+            world.Spreading.Cancel();
+            Restart();
+            foreach (string id in new[] { "meryt", "amennakht" })
+            foreach (var (word, sign) in new[] { ("hungry", SeedGlyphs.Figure), ("many", SeedGlyphs.ThreeBars) })
+            {
+                var agent = Society.Find(id);
+                for (int lesson = 0; lesson < 3 && !Society.Knows(agent, word); lesson++)
+                    agent.Mind.Lexicon.Teach(sign, word);
+            }
+            // A copy of the village shows on which day the first one joins. The real one stops the day before.
+            var copy = Copy();
+            int quiet = 0;
+            while (quiet < 20 && copy.NextDay(false).Joined.Count == 0)
+                quiet++;
+            late = prepared = true;
+            for (int day = 0; day < quiet; day++)
+                Society.NextDay(false);
+            if (clock)
+                clock.SetDayAndTime(1 + quiet, 0.08f);
+            clockDay = clock ? clock.CurrentDay : 0;
+            Refresh();
+        }
+
+        private VillageSociety Copy()
+        {
+            var brains = Society.Agents.Select(agent =>
+            {
+                var brain = new VillagerBrain(world.Tuning, agent.Mind.Profile, world.Concepts);
+                foreach (string word in new[] { "hungry", "many" })
+                    if (Society.Knows(agent, word))
+                        for (int lesson = 0; lesson < 3; lesson++)
+                            brain.Lexicon.Teach(word == "hungry" ? SeedGlyphs.Figure : SeedGlyphs.ThreeBars, word);
+                return brain;
+            });
+            return new VillageSociety(world.Tuning, brains.ToList());
+        }
+
+        internal void Restart()
+        {
+            if (Society == null)
+                return;
+            if (ending != null)
+                StopCoroutine(ending);
+            ending = null;
+            title.alpha = 0;
+            late = prepared = hasEnded = false;
+            Society.Reset();
+            foreach (var agent in Society.Agents)
+                if (world.Minds.All(mind => mind.Brain != agent.Mind))
+                    agent.Mind.Reset();
+            world.ReleaseMeetingFrame();
+            strip.gameObject.SetActive(false);
+        }
+
+        private void Live()
+        {
+            strip.gameObject.SetActive(true);
+            Society.NextDay(!late);
+            if (Society.IsStrike && !hasEnded && ending == null)
+                ending = StartCoroutine(FollowStrike());
+        }
+
+        /// <summary>
+        /// From here on the days pass by themselves, until a day on which nobody else joins. Who joins, and when, is still
+        /// up to each of them.
+        /// </summary>
+        private IEnumerator FollowStrike()
+        {
+            world.Pad.Close();
+            FrameStrike();
+            int joined;
+            do
+            {
+                joined = Society.Joined;
+                yield return new WaitForSeconds(DaySeconds);
+                if (joined == Society.Agents.Count)
+                    break;
+                if (clock)
+                    clock.NextDay();
+                clockDay = clock ? clock.CurrentDay : 0;
+                Society.NextDay(!late);
+            } while (Society.Joined > joined);
+            float giveUp = Time.time + 14;
+            while (!Arrived && Time.time < giveUp)
+                yield return null;
+            hasEnded = true;
+            if (Society.IsStrike)
+            {
+                yield return Fade(1);
+                yield return new WaitForSeconds(TitleSeconds);
+                yield return Fade(0);
+            }
+            world.ReleaseMeetingFrame();
+            ending = null;
+        }
+
+        private void FrameStrike() => world.Pad.FrameMeeting(GatheringPoint + new Vector3(-2, 0, -2),
+            GatheringPoint + new Vector3(2, 0, 2));
+
+        private IEnumerator Fade(float to)
+        {
+            while (!Mathf.Approximately(title.alpha, to))
+            {
+                title.alpha = Mathf.MoveTowards(title.alpha, to, Time.deltaTime);
+                yield return null;
+            }
+        }
+
+        private void Refresh()
+        {
+            if (Society == null)
+                return;
+            string rations = Society.DaysLate == 0 ? late ? "late from tomorrow" : "on time"
+                : late ? $"{Society.DaysLate} {(Society.DaysLate == 1 ? "day" : "days")} late" : "arrive tomorrow";
+            stripText.text = $"Village day {Society.Day}   |   Grain rations (wages): <b>{rations}</b>   |   "
+                + $"On strike: <b>{Society.Joined} of {Society.Agents.Count}</b>" + (prepared ? "   |   prepared with F12" : "");
+            stripText.color = Society.IsStrike ? UIKit.Gold : UIKit.Paper;
+            foreach (var member in members)
+                Follow(member);
+        }
+
+        private void Follow(Member member)
+        {
+            var agent = member.Agent;
+            if (agent.Chosen is { } choice)
+            {
+                string what = choice.Action switch
+                {
+                    AgentAction.Work => "Works",
+                    AgentAction.ShareFood => "Shares bread",
+                    AgentAction.Borrow => "Borrows grain from " + Society.Find(choice.Target).Called,
+                    AgentAction.Complain => "Complains",
+                    _ => "On strike"
+                };
+                member.Text.text = $"<b>{agent.Name}</b>\n{what}: {choice.Reason}";
+                member.Text.color = agent.OnStrike ? UIKit.Gold : UIKit.Paper;
+            }
+            else
+                member.Text.text = "";
+            if (agent.OnStrike == member.Gathers || !member.Body)
+                return;
+            member.Gathers = agent.OnStrike;
+            var goal = member.Home;
+            if (agent.OnStrike)
+            {
+                float angle = 2 * Mathf.PI * members.IndexOf(member) / members.Count;
+                goal = GatheringPoint + new Vector3(Mathf.Sin(angle), 0, Mathf.Cos(angle)) * RingRadius;
+            }
+            if (member.Mind)
+                member.Mind.Home = goal;
+            member.Body.LookAt = agent.OnStrike ? middle : null;
+            member.Body.WalkTo(goal, 0);
+        }
+
+        private void LateUpdate()
+        {
+            // The team's clock also has a key and a button for the next day.
+            if (clock && clock.CurrentDay != clockDay)
+            {
+                bool forward = clock.CurrentDay > clockDay;
+                clockDay = clock.CurrentDay;
+                if (forward && Society != null)
+                    Live();
+            }
+            foreach (var member in members)
+            {
+                // Above a villager who speaks or thinks, the label would be in the way.
+                bool visible = member.Place && member.Text.text.Length > 0 && !world.Pad.IsOpen && strip.gameObject.activeSelf
+                    && !(member.Mind && member.Mind.Bubble.IsVisible);
+                member.Label.gameObject.SetActive(visible);
+                if (visible)
+                    UIKit.FaceCamera(member.Label, world.View, member.Place.position + Vector3.up * 2.1f,
+                        member.Mind ? member.Mind.Overlay.VisibleHeight : 0);
+            }
+        }
+
+        private void BuildLabel(Member member)
+        {
+            member.Label = UIKit.WorldCanvas($"{member.Agent.Name}'s day", transform, new Vector2(300, 64), MetresPerPixel);
+            UIKit.Fill(UIKit.Stretch(UIKit.Rect("Background", member.Label.transform)), UIKit.Night);
+            member.Text = UIKit.Text(UIKit.Stretch(UIKit.Rect("Text", member.Label.transform), 6), 21, UIKit.Paper,
+                TextAlignmentOptions.Center);
+            member.Text.enableAutoSizing = true;
+            member.Text.fontSizeMin = 12;
+            member.Text.fontSizeMax = 21;
+            member.Text.text = "";
+            member.Label.gameObject.SetActive(false);
+        }
+
+        private void BuildScreen()
+        {
+            strip = UIKit.Canvas("Village day", transform, 30, false);
+            var box = UIKit.Box("Day", strip.transform, 0, -102, 860, 40);
+            box.anchorMin = box.anchorMax = box.pivot = new Vector2(0.5f, 1);
+            UIKit.Fill(box, UIKit.Night);
+            stripText = UIKit.Text(UIKit.Stretch(UIKit.Rect("Text", box), 6), 21, UIKit.Paper, TextAlignmentOptions.Center);
+            stripText.enableAutoSizing = true;
+            stripText.fontSizeMin = 14;
+            stripText.fontSizeMax = 21;
+            strip.gameObject.SetActive(false);
+
+            var canvas = UIKit.Canvas("Closing title", transform, 60, false);
+            title = canvas.gameObject.AddComponent<CanvasGroup>();
+            title.blocksRaycasts = false;
+            var band = UIKit.Box("Band", canvas.transform, 0, 150, 0, 150);
+            band.anchorMax = Vector2.right;
+            band.sizeDelta = new Vector2(0, 150);
+            UIKit.Fill(band, new Color(0.05f, 0.03f, 0.02f, 0.92f));
+            var text = UIKit.Text(UIKit.Stretch(UIKit.Rect("Text", band), 12), 40, UIKit.Gold, TextAlignmentOptions.Center);
+            text.text = "<b>c. 1157 BCE. The first recorded strike in history.</b>\n<size=60%>The grain rations, their wages, were late.</size>";
+            title.alpha = 0;
+        }
+
+        private void OnDestroy()
+        {
+            if (Society != null)
+                Society.Changed -= Refresh;
+        }
+    }
+}

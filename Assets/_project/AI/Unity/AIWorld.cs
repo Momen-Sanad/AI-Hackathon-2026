@@ -74,6 +74,9 @@ namespace Thoth.AI.Game
         internal GlyphPanel Scroll { get; private set; }
         internal StartGuide Guide { get; private set; }
         internal PlaceDemo Experience { get; private set; }
+        /// <summary>The days of the village, its rations and the strike.</summary>
+        internal VillageLife Village { get; private set; }
+        internal IReadOnlyList<VillagerProfile> Profiles => profiles;
 
         /// <summary>The player may be able to read more now.</summary>
         internal event System.Action KnowledgeChanged;
@@ -113,6 +116,7 @@ namespace Thoth.AI.Game
             Guide = StartGuide.Create(this);
             GlyphLabels.Create(this);
             Experience = PlaceDemo.Create(this);
+            Village = VillageLife.Create(this);
             ReadDictionary();
         }
 
@@ -293,7 +297,7 @@ namespace Thoth.AI.Game
 
         /// <summary>The words that enough villagers know.</summary>
         internal IReadOnlyList<string> SharedWords() => SharedLanguage.Words(Tuning.SharedLanguage,
-            minds.Select(mind => mind.Brain).ToList(), Concepts.Select(concept => concept.Id));
+            Village.Society.Agents.Select(agent => agent.Mind).Union(minds.Select(mind => mind.Brain)).ToList(), Concepts.Select(concept => concept.Id));
 
         /// <summary>Starts the lesson again: every villager forgets, and invented signs are gone.</summary>
         public void ForgetEverything()
@@ -307,6 +311,7 @@ namespace Thoth.AI.Game
             met.Clear();
             Guide.Restart();
             Experience.Restart();
+            Village.Restart();
             Recognizer = new PDollarRecognizer(Tuning.Recognizer, AIData.LoadTemplates());
             foreach (var mind in minds)
             {
