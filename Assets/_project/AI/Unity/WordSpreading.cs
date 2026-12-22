@@ -100,6 +100,7 @@ namespace Thoth.AI.Game
             {
                 learner.Say(conceptId, SpeechEvent.LearnedFromOther);
                 world.Guide.Shared(Last.Concept);
+                world.Sound.Cue("word_travels");
                 world.Story.Passed(teacher, learner, Last.Concept);
                 world.Effects.Transfer(teacher.transform, learner.transform, world.DisplayDrawing(Last.ShownGlyph));
             }

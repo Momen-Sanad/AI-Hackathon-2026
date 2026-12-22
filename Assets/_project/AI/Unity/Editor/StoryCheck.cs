@@ -27,6 +27,19 @@ namespace Thoth.AI.Game.Editor
         private static VillagerMind Mind(string id) => World.Minds.First(mind => mind.Brain.Profile.Id == id);
         private static VillageInteractionUI Player => Object.FindFirstObjectByType<VillageInteractionUI>();
 
+        private static float silent, silentNow, openest;
+
+        /// <summary>Listens in every frame: both layers must never be silent together.</summary>
+        internal static void Listen()
+        {
+            if (!World || !World.Sound || Time.timeSinceLevelLoad < 3)
+                return;
+            silentNow = World.Sound.Power < 0.9f ? silentNow + Time.unscaledDeltaTime : 0;
+            silent = Mathf.Max(silent, silentNow);
+            if (World.Sound.Loop == "6_we_are_hungry")
+                openest = Mathf.Max(openest, World.Sound.Cutoff);
+        }
+
         public static IEnumerator Check()
         {
             float start = Time.time;
@@ -77,6 +90,8 @@ namespace Thoth.AI.Game.Editor
         private static IEnumerator Opens(Chapter chapter, string picture = null)
         {
             yield return Until(() => Story.Now == chapter && Story.Screen.IsCardVisible, 40, $"the card of {chapter}");
+            Require(World.Sound.Loop == StoryScore.LoopFor(chapter, false), $"the music of {chapter}: {World.Sound.Loop}");
+            Require(World.Sound.Drift < 0.15f, $"it goes on at the place of the last one, {World.Sound.Drift:0.000} s apart, at {World.Sound.Position:0.0} s");
             yield return Wait(0.6f);
             Log($"   card: {Story.Screen.Card}");
             if (picture != null)
@@ -292,6 +307,7 @@ namespace Thoth.AI.Game.Editor
             var screen = Story.Screen;
             var village = World.Village.Society;
             Require(village.Day == 0 && village.Joined == 0, "nobody has stopped working");
+            Require(World.Sound.Cutoff < 19000, $"the music is duller: {World.Sound.Cutoff:0} Hz");
             yield return Capture("6-first");
             int clicks = 0, questions = 0;
             while (Story.Now == Chapter.WeAreHungry && clicks < 12)
@@ -342,6 +358,8 @@ namespace Thoth.AI.Game.Editor
             }
             Require(village.IsStrike && village.Joined == 5, $"all five are on strike after {clicks} clicks and {questions} questions, on day {village.Day + 1}");
             Require(clicks <= 6, "at most six clicks");
+            Require(World.Sound.Loops.Contains("6_we_are_hungry"), "with the strike the music changed");
+            Require(openest > 21000, $"and opened again: {openest:0} Hz");
             yield return Until(() => World.Village.Arrived, 20, "the last one arrives");
             yield return Wait(0.5f);
             yield return Capture("6-strike");
@@ -371,6 +389,18 @@ namespace Thoth.AI.Game.Editor
             }
             string all = string.Join(" ", stone.GetComponentsInChildren<TMP_Text>().Select(text => text.text));
             Require(all.Contains("Shared language: 3 of 13 words"), "the last page counts the shared words");
+            var heard = World.Sound.Played;
+            string[] cues = { "chapter", "understood", "word_travels", "reed_pen", "hieroglyph_revealed", "empty_bowl", "a_day_passes", "joins_strike", "truth_feather", "stone_carving" };
+            string lost = string.Join(", ", cues.Where(cue => !heard.Contains(cue)));
+            Require(lost == "", $"every effect was played {lost}: " + string.Join(", ", heard.GroupBy(cue => cue).Select(same => $"{same.Key} {same.Count()}")));
+            Require(heard.Count(cue => cue == "joins_strike") == 5, "one for each villager who joined");
+            Log("   loops: " + string.Join(", ", World.Sound.Loops));
+            Require(silent < 0.2f, $"the music never stopped, at most {silent:0.00} s");
+            yield return Press(Key.M);
+            Require(World.Sound.IsMuted && AudioListener.volume == 0, "M switches the sound off");
+            yield return Capture("7-muted");
+            yield return Press(Key.M);
+            Require(!World.Sound.IsMuted && AudioListener.volume == 1, "and on again");
         }
 
         private static IEnumerator SkipThrough()

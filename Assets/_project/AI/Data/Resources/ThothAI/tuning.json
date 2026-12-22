@@ -101,6 +101,20 @@
     "sure": 0.9,
     "signs": ["house_1", "bread_1", "water_1", "hungry_2", "water_2"]
   },
+  "sound": {
+    "enabled": true,
+    "music": 0.45,
+    "effects": 0.6,
+    "fadeSeconds": 4,
+    "ducked": 0.6,
+    "quiet": 0.5,
+    "openHertz": 22000,
+    "dullHertz": 5000,
+    "voiceSeconds": 3,
+    "birds": 0.25,
+    "wind": 1.3,
+    "repeatSeconds": 0.3
+  },
   "society": {
     "seed": 1,
     "ration": 1.4,

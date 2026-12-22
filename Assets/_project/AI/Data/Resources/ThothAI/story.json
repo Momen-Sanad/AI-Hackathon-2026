@@ -256,6 +256,10 @@
     }
   ],
   "texts": {
+    "soundOff": {
+      "english": "Sound off (M)",
+      "arabic": "الصوت مغلق"
+    },
     "title": {
       "english": "THOTH & MA'AT",
       "arabic": "تحوت وماعت"

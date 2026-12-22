@@ -96,9 +96,11 @@ namespace Thoth.AI.Game
         {
             foreach (var part in parts)
                 part.alpha = 0;
+            bool isHeard = world.Sound.Cue("stone_carving");
             foreach (var part in parts)
             {
-                world.PlayInscriptionSound();
+                if (!isHeard)
+                    world.PlayInscriptionSound();
                 for (float t = 0; t < 1; t += Time.unscaledDeltaTime / 0.45f)
                 {
                     part.alpha = t;

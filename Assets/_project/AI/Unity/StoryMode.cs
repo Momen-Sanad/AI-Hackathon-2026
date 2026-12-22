@@ -228,6 +228,7 @@ namespace Thoth.AI.Game
             inCard = IsReadingPapyrus = true;
             Screen.ShowGoal(null, null, false, false);
             Screen.ShowWork(false);
+            world.Sound.Cue("papyrus");
             yield return Screen.ShowCard(0, script.Text("papyrusCard"), TextSeconds, () => skip);
             if (!skip)
                 yield return Papyrus.Play(reader, Log, () => skip);
@@ -240,6 +241,7 @@ namespace Thoth.AI.Game
             inCard = true;
             Screen.ShowGoal(null, null, false, false);
             Screen.ShowWork(false);
+            world.Sound.Cue("chapter");
             yield return Screen.ShowCard((int)Now, text.Title, CardSeconds, () => skip);
             foreach (var card in text.Cards)
                 if (!skip)
@@ -255,6 +257,7 @@ namespace Thoth.AI.Game
             {
                 case Chapter.EmptyBowl:
                     world.Village.RationsLate = true;
+                    world.Sound.Cue("empty_bowl");
                     break;
                 case Chapter.WeAreHungry:
                     world.Village.RationsLate = true;
@@ -404,6 +407,7 @@ namespace Thoth.AI.Game
             {
                 bool wasStrike = world.Village.Society.IsStrike;
                 days.NextDay();
+                world.Sound.Cue("a_day_passes");
                 world.Village.ShowDay();
                 if (!days.ShouldStop)
                     yield return new WaitForSeconds(wasStrike ? 2.5f : 1.1f);
@@ -425,7 +429,8 @@ namespace Thoth.AI.Game
             if (line == Screen.Asked?.True)
             {
                 Log.Confirm(line);
-                world.PlayInscriptionSound();
+                if (!world.Sound.Cue("truth_feather"))
+                    world.PlayInscriptionSound();
                 Restless();
             }
             else
@@ -447,13 +452,15 @@ namespace Thoth.AI.Game
                 Skip();
         }
 
+        /// <summary>How far the village is out of balance. The light and the music both follow it.</summary>
+        internal float Trouble => (float)StoryScore.Trouble(Now, world.Village.Society.Maat);
+
         /// <summary>The light turns to evening as the village gets out of balance.</summary>
         private void Darken()
         {
             if (!sun || !IsRunning)
                 return;
-            float trouble = Now < Chapter.EmptyBowl ? 0 : Mathf.Clamp01(0.25f + 0.9f * (1 - (float)world.Village.Society.Maat));
-            sun.color = Color.Lerp(sun.color, Color.Lerp(daylight, daylight * new Color(1, 0.74f, 0.50f), trouble), Time.deltaTime);
+            sun.color = Color.Lerp(sun.color, Color.Lerp(daylight, daylight * new Color(1, 0.74f, 0.50f), Trouble), Time.deltaTime);
         }
 
         /// <summary>For the presenter: on to the next chapter, with everything in place that it needs.</summary>

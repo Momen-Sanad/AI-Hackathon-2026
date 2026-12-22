@@ -78,6 +78,7 @@ namespace Thoth.AI.Game
         internal VillageLife Village { get; private set; }
         /// <summary>The game from beginning to end, with its title.</summary>
         internal StoryMode Story { get; private set; }
+        internal StoryMusic Sound { get; private set; }
         /// <summary>F9: everything the models know right now.</summary>
         internal MindDashboard Dashboard { get; private set; }
         internal VillagerMind LastTaught => lastTaught;
@@ -124,6 +125,7 @@ namespace Thoth.AI.Game
             Village = VillageLife.Create(this);
             Dashboard = MindDashboard.Create(this);
             Story = StoryMode.Create(this);
+            Sound = StoryMusic.Create(this);
             ReadDictionary();
         }
 
@@ -203,6 +205,7 @@ namespace Thoth.AI.Game
             RememberDrawing(glyphId, drawing);
             Recognizer.Learn(glyphId, drawing);
             dictionary.Remember(Concept(conceptId), drawing, by.transform);
+            Sound.Cue("understood");
             Guide.Understood(by, conceptId);
             Story.Taught(by, conceptId);
             Effects.Transfer(Player, by.transform, drawing);
@@ -211,6 +214,7 @@ namespace Thoth.AI.Game
         /// <summary>The player knew what a villager's sign means, so they get the real hieroglyph.</summary>
         internal void WordRead(VillagerMind teacher, LessonSnapshot lesson)
         {
+            Sound.Cue("hieroglyph_revealed");
             Effects.Transfer(teacher.transform, Player, lesson.Sign.Drawing);
             dictionary.RememberHieroglyph(lesson.Concept, teacher.transform);
             Story.Read(teacher, lesson.Concept.Id);
@@ -258,10 +262,16 @@ namespace Thoth.AI.Game
             lastHover = Time.unscaledTime;
             PlayCue(interfaceHover, 0.12f);
         }
-        internal void PlayFailure() => PlayCue(uncertainty, 0.22f);
+        internal void PlayFailure()
+        {
+            if (!Sound.Cue("not_understood"))
+                PlayCue(uncertainty, 0.22f);
+        }
+
         internal void PlayDiscoverySound()
         {
-            if (Time.unscaledTime - lastJingle < 0.8f)
+            // The story's own sounds tell this moment already.
+            if (Sound.IsOn || Time.unscaledTime - lastJingle < 0.8f)
                 return;
             PlayCue(discoveryJingle, 0.2f);
             lastJingle = Time.unscaledTime;
@@ -277,7 +287,8 @@ namespace Thoth.AI.Game
         internal void LearningEffect(Transform learner)
         {
             Guide.Ripple(learner.position, UIKit.Gold);
-            PlayCue(confirmation, 0.28f);
+            if (!Sound.IsOn)
+                PlayCue(confirmation, 0.28f);
             if (!learningBurst || !learningMaterial || !learningMaterial.shader.isSupported)
                 return;
             var effect = Instantiate(learningBurst, learner.position + Vector3.up * 0.25f,

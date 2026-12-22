@@ -352,6 +352,8 @@ namespace Thoth.AI.Game
             if (agent.OnStrike == member.Gathers || !member.Body)
                 return;
             member.Gathers = agent.OnStrike;
+            if (agent.OnStrike)
+                world.Sound.CueInTurn("joins_strike");
             var goal = member.Home;
             if (agent.OnStrike)
             {

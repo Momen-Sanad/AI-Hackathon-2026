@@ -90,6 +90,8 @@ namespace Thoth.AI.Game.Editor
                 Log($"ok: the game runs at {Screen.width} by {Screen.height}");
             }
 
+            if (Name.StartsWith("story"))
+                StoryCheck.Listen();
             try
             {
                 if (Time.realtimeSinceStartup - startedAt > 900)

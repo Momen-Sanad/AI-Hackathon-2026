@@ -1,0 +1,203 @@
+using System.Collections;
+using System.Collections.Generic;
+using EgyptianVillage;
+using TMPro;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+
+namespace Thoth.AI.Game
+{
+    /// <summary>
+    /// The music and the sounds of the story. The music follows the chapter, and the trouble of the village makes it dull.
+    /// All loops have the same length and beat, so a new one goes on at the place of the old one. A clip that is missing
+    /// is left out, and nothing here ever holds the story up.
+    /// </summary>
+    internal sealed class StoryMusic : MonoBehaviour
+    {
+        private const string Folder = "ThothAudio/";
+        /// <summary>The presenter's choice lasts when the story starts again.</summary>
+        private static bool isMuted;
+
+        private AIWorld world;
+        private SoundTuning tuning;
+        private AudioSource effects;
+        private readonly AudioSource[] layers = new AudioSource[2];
+        private readonly AudioLowPassFilter[] filters = new AudioLowPassFilter[2];
+        private readonly CrossFade fade = new();
+        private readonly Dictionary<string, float> lastCues = new();
+        private readonly Dictionary<string, AudioClip> clips = new();
+        private readonly Queue<string> waiting = new();
+        private Coroutine queue;
+        private VillageAtmosphere village;
+        private GameObject note;
+        private float level, trouble, voice;
+
+        public bool IsOn => tuning is { Enabled: true };
+        public bool IsMuted => isMuted;
+        /// <summary>The loop that plays, or that comes in.</summary>
+        public string Loop { get; private set; }
+        /// <summary>How much of the music is heard, without the volume settings: 1 all the time.</summary>
+        public float Power => (float)(Sounding(0) + Sounding(1));
+        public float Cutoff => filters[fade.Now].cutoffFrequency;
+        public float Position => layers[fade.Now].time;
+        /// <summary>The seconds between the places of both layers. 0 when only one plays.</summary>
+        public float Drift
+        {
+            get
+            {
+                if (!layers[0].isPlaying || !layers[1].isPlaying)
+                    return 0;
+                float apart = Mathf.Abs(layers[0].timeSamples - layers[1].timeSamples) / (float)layers[0].clip.frequency;
+                return Mathf.Min(apart, layers[0].clip.length - apart);
+            }
+        }
+        /// <summary>Every loop and every effect that was played, for the check.</summary>
+        public List<string> Loops { get; } = new();
+        public List<string> Played { get; } = new();
+
+        /// <summary>The endings may ask for another loop than their chapter has.</summary>
+        internal string Instead { get; set; }
+
+        public static StoryMusic Create(AIWorld world)
+        {
+            var music = new GameObject("Story music").AddComponent<StoryMusic>();
+            music.transform.SetParent(world.transform, false);
+            music.world = world;
+            music.tuning = world.Tuning.Sound;
+            music.Build();
+            return music;
+        }
+
+        private void Build()
+        {
+            effects = gameObject.AddComponent<AudioSource>();
+            effects.playOnAwake = false;
+            effects.spatialBlend = 0;
+            for (int i = 0; i < 2; i++)
+            {
+                var layer = new GameObject("Layer " + (i + 1));
+                layer.transform.SetParent(transform, false);
+                layers[i] = layer.AddComponent<AudioSource>();
+                layers[i].playOnAwake = false;
+                layers[i].loop = true;
+                layers[i].spatialBlend = 0;
+                layers[i].volume = 0;
+                filters[i] = layer.AddComponent<AudioLowPassFilter>();
+                filters[i].cutoffFrequency = tuning.OpenHertz;
+            }
+            level = 1;
+            var canvas = UIKit.Canvas("Sound off", transform, 90, false);
+            var box = UIKit.Box("Note", canvas.transform, -14, 14, 170, 44);
+            box.anchorMin = box.anchorMax = box.pivot = new Vector2(1, 0);
+            UIKit.Fill(box, UIKit.Night);
+            var text = TwoLanguages.Create(UIKit.Box("Text", box, 6, 2, 158, 40), 16, UIKit.Amber);
+            text.Show(AIData.LoadStory().Text("soundOff"));
+            note = box.gameObject;
+            Mute(isMuted);
+        }
+
+        private void Start() => village = FindFirstObjectByType<VillageAtmosphere>();
+
+        internal void Mute(bool on)
+        {
+            isMuted = on;
+            AudioListener.volume = on ? 0 : 1;
+            note.SetActive(on);
+        }
+
+        private double Sounding(int layer) => layers[layer].isPlaying ? fade.Gain(layer) * fade.Gain(layer) : 0;
+
+        private AudioClip Clip(string name)
+        {
+            if (!clips.TryGetValue(name, out var clip))
+                clips[name] = clip = Resources.Load<AudioClip>(Folder + name);
+            return clip;
+        }
+
+        /// <summary>Plays an effect. False when the sound is off or its clip is missing, so the older sound can take its place.</summary>
+        internal bool Cue(string name)
+        {
+            if (!IsOn || Clip("effects/" + name) is not { } clip || !clip)
+                return false;
+            if (lastCues.TryGetValue(name, out float last) && Time.unscaledTime - last < tuning.RepeatSeconds)
+                return true;
+            lastCues[name] = Time.unscaledTime;
+            Played.Add(name);
+            effects.PlayOneShot(clip, tuning.Effects);
+            return true;
+        }
+
+        /// <summary>One after the other, for things that happen at the same moment.</summary>
+        internal void CueInTurn(string name)
+        {
+            waiting.Enqueue(name);
+            queue ??= StartCoroutine(PlayWaiting());
+        }
+
+        private IEnumerator PlayWaiting()
+        {
+            while (waiting.Count > 0)
+            {
+                Cue(waiting.Dequeue());
+                yield return new WaitForSecondsRealtime(Mathf.Max(0.6f, tuning.RepeatSeconds));
+            }
+            queue = null;
+        }
+
+        private void Play(string name)
+        {
+            if (name == Loop)
+                return;
+            Loop = name;
+            Loops.Add(name);
+            if (Clip("music/" + name) is not { } clip || !clip)
+                return;
+            int next = fade.Change();
+            var old = layers[1 - next];
+            layers[next].Stop();
+            layers[next].clip = clip;
+            layers[next].Play();
+            if (old.isPlaying)
+                layers[next].timeSamples = old.timeSamples % clip.samples;
+            else
+                fade.Step(1);
+        }
+
+        private void Update()
+        {
+            if (Keyboard.current is { } keys && keys.mKey.wasPressedThisFrame && !IsTyping())
+                Mute(!isMuted);
+            if (!IsOn)
+                return;
+            var story = world.Story;
+            var society = world.Village.Society;
+            if (society == null)
+                return;
+            bool free = !story.IsRunning && !story.CoversGame, strike = society.IsStrike;
+            Play(free ? StoryScore.FreePlay : Instead ?? StoryScore.LoopFor(story.Now, strike));
+
+            float passed = Time.unscaledDeltaTime;
+            fade.Step(passed / tuning.FadeSeconds);
+            bool talking = world.Pad.IsOpen || story.Screen && story.Screen.IsCardVisible;
+            float goal = (free || Instead != null ? tuning.Quiet : 1) * (talking ? tuning.Ducked : 1);
+            level = Mathf.MoveTowards(level, goal, passed * 1.2f);
+            // The same trouble that darkens the sun, a little smoother.
+            trouble = Mathf.MoveTowards(trouble, free ? 0 : story.Trouble, passed * 0.2f);
+            voice = Mathf.MoveTowards(voice, !free && StoryScore.IsMuffled(story.Now, strike) ? 0 : 1, passed / tuning.VoiceSeconds);
+            float cutoff = (float)StoryScore.Cutoff(trouble * (1 - voice), tuning.OpenHertz, tuning.DullHertz);
+            for (int i = 0; i < 2; i++)
+            {
+                layers[i].volume = tuning.Music * level * (float)fade.Gain(i);
+                filters[i].cutoffFrequency = cutoff;
+                if (layers[i].isPlaying && i != fade.Now && fade.Gain(i) < 0.001)
+                    layers[i].Stop();
+            }
+            if (village)
+                village.SetBalance(Mathf.Lerp(1, tuning.Birds, trouble), Mathf.Lerp(1, tuning.Wind, trouble));
+        }
+
+        private static bool IsTyping() => EventSystem.current && EventSystem.current.currentSelectedGameObject is { } chosen
+            && chosen && chosen.TryGetComponent<TMP_InputField>(out var field) && field.isFocused;
+    }
+}

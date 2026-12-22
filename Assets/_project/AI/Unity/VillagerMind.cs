@@ -185,6 +185,8 @@ namespace Thoth.AI.Game
             Say(lesson.Concept.Id, lesson.Try == 1 ? SpeechEvent.TeachPlayer : SpeechEvent.PlayerWrong);
             var thing = world.FindObject(lesson.Concept.Id, transform.position);
             bool isAction = lesson.Concept.IsGesture;
+            if (lesson.Strategy is null or TeachingStrategy.Redraw)
+                world.Sound.Cue("reed_pen");
             switch (lesson.Strategy)
             {
                 // The drawing itself happens on the player's pad.

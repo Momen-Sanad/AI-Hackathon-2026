@@ -28,12 +28,23 @@ namespace EgyptianVillage
         [SerializeField, Range(0, 1)] private float birdVolume = 0.12f;
         [SerializeField] private AudioClip[] marketSounds;
         private readonly List<LineRenderer> birds = new();
+        private AudioSource desertLoop, breezeLoop, birdLoop, market;
+        private const float MarketVolume = 0.2f;
+
+        /// <summary>1 and 1 is the usual village. The story makes the birds and the market quieter and the wind stronger.</summary>
+        public void SetBalance(float life, float wind)
+        {
+            if (desertLoop) desertLoop.volume = Mathf.Clamp01(atmosphereVolume * wind);
+            if (breezeLoop) breezeLoop.volume = Mathf.Clamp01(countrysideVolume * wind);
+            if (birdLoop) birdLoop.volume = birdVolume * life;
+            if (market) market.volume = MarketVolume * life;
+        }
 
         private void Start()
         {
-            Loop("Desert atmosphere", desertAtmosphere, atmosphereVolume);
-            Loop("Recorded countryside breeze", desertCountryside, countrysideVolume);
-            Loop("Distant desert birds", distantBirds, birdVolume);
+            desertLoop = Loop("Desert atmosphere", desertAtmosphere, atmosphereVolume);
+            breezeLoop = Loop("Recorded countryside breeze", desertCountryside, countrysideVolume);
+            birdLoop = Loop("Distant desert birds", distantBirds, birdVolume);
             if (teaService && marketSounds != null && marketSounds.Length > 0)
                 StartCoroutine(MarketSounds());
 
@@ -59,9 +70,9 @@ namespace EgyptianVillage
             CreateSunShaft();
         }
 
-        private void Loop(string name, AudioClip clip, float volume)
+        private AudioSource Loop(string name, AudioClip clip, float volume)
         {
-            if (!clip) return;
+            if (!clip) return null;
             var obj = new GameObject(name);
             obj.transform.SetParent(transform, false);
             var audio = obj.AddComponent<AudioSource>();
@@ -71,6 +82,7 @@ namespace EgyptianVillage
             audio.spatialBlend = 0;
             audio.volume = volume;
             audio.Play();
+            return audio;
         }
 
         private IEnumerator MarketSounds()
@@ -83,7 +95,8 @@ namespace EgyptianVillage
             audio.rolloffMode = AudioRolloffMode.Linear;
             audio.minDistance = 2;
             audio.maxDistance = 10;
-            audio.volume = 0.2f;
+            audio.volume = MarketVolume;
+            market = audio;
             while (true)
             {
                 yield return new WaitForSeconds(Random.Range(14f, 26f));
