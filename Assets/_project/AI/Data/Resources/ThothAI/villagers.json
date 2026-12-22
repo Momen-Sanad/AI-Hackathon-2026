@@ -1,4 +1,5 @@
 {
+  "note": "Every field says in \"sources\" how sure it is. Attested: an ancient source or the literature says so. Inferred: a conclusion. Imagined: made up for the game. Numbers for personalities are never more than inferred.",
   "villagers": [
     {
       "id": "meryt",
@@ -7,7 +8,32 @@
       "forgettingRate": 0.06,
       "rationality": 1.5,
       "literacy": 4.0,
-      "trust": 40
+      "trust": 40,
+      "society": {
+        "job": "villager",
+        "hunger": 0.15,
+        "food": 3,
+        "fear": 0.35,
+        "loyalty": 0.45,
+        "threshold": 0.25,
+        "trust": {"amennakht": 0.6, "tomb_worker": 0.8, "water_carrier": 0.6, "gardener": 0.5}
+      },
+      "sources": {
+        "id": {"tag": "Imagined", "source": "Made up for the game"},
+        "name": {"tag": "Imagined", "source": "Made up for the game"},
+        "learningRate": {"tag": "Imagined", "source": "Made up for the game"},
+        "forgettingRate": {"tag": "Imagined", "source": "Made up for the game"},
+        "rationality": {"tag": "Imagined", "source": "Made up for the game"},
+        "literacy": {"tag": "Imagined", "source": "Made up for the game"},
+        "trust": {"tag": "Imagined", "source": "Made up for the game"},
+        "society.job": {"tag": "Imagined", "source": "Made up for the game"},
+        "society.hunger": {"tag": "Imagined", "source": "Made up for the game"},
+        "society.food": {"tag": "Imagined", "source": "Made up for the game"},
+        "society.fear": {"tag": "Imagined", "source": "Made up for the game"},
+        "society.loyalty": {"tag": "Imagined", "source": "Made up for the game"},
+        "society.threshold": {"tag": "Imagined", "source": "Made up for the game"},
+        "society.trust": {"tag": "Imagined", "source": "Made up for the game"}
+      }
     },
     {
       "id": "amennakht",
@@ -17,7 +43,33 @@
       "rationality": 3.0,
       "literacy": 12.0,
       "temperature": 0.5,
-      "trust": 20
+      "trust": 20,
+      "society": {
+        "job": "scribe of the Tomb",
+        "hunger": 0.1,
+        "food": 3,
+        "fear": 0.7,
+        "loyalty": 0.75,
+        "threshold": 0.75,
+        "trust": {"meryt": 0.6, "tomb_worker": 0.6, "water_carrier": 0.2, "gardener": 0.3}
+      },
+      "sources": {
+        "id": {"tag": "Attested", "source": "Museo Egizio, Turin Strike Papyrus, Cat. 1880"},
+        "name": {"tag": "Attested", "source": "Museo Egizio, Turin Strike Papyrus, Cat. 1880"},
+        "learningRate": {"tag": "Imagined", "source": "Made up for the game"},
+        "forgettingRate": {"tag": "Imagined", "source": "Made up for the game"},
+        "rationality": {"tag": "Imagined", "source": "Made up for the game"},
+        "literacy": {"tag": "Inferred", "source": "He wrote the papyrus, so he could write well: Museo Egizio, Turin Strike Papyrus, Cat. 1880"},
+        "temperature": {"tag": "Imagined", "source": "Made up for the game"},
+        "trust": {"tag": "Imagined", "source": "Made up for the game"},
+        "society.job": {"tag": "Attested", "source": "Museo Egizio, Turin Strike Papyrus, Cat. 1880"},
+        "society.hunger": {"tag": "Imagined", "source": "Made up for the game"},
+        "society.food": {"tag": "Imagined", "source": "Made up for the game"},
+        "society.fear": {"tag": "Imagined", "source": "Made up for the game"},
+        "society.loyalty": {"tag": "Inferred", "source": "A scribe answered to the officials: Museo Egizio, Turin Strike Papyrus, Cat. 1880"},
+        "society.threshold": {"tag": "Imagined", "source": "Made up for the game"},
+        "society.trust": {"tag": "Imagined", "source": "Made up for the game"}
+      }
     },
     {
       "id": "naunakhte",
@@ -27,7 +79,119 @@
       "rationality": 2.0,
       "literacy": 5.0,
       "temperature": 0.3,
-      "trust": 10
+      "trust": 10,
+      "sources": {
+        "id": {"tag": "Imagined", "source": "Made up for the game"},
+        "name": {"tag": "Imagined", "source": "Made up for the game"},
+        "learningRate": {"tag": "Imagined", "source": "Made up for the game"},
+        "forgettingRate": {"tag": "Imagined", "source": "Made up for the game"},
+        "rationality": {"tag": "Imagined", "source": "Made up for the game"},
+        "literacy": {"tag": "Imagined", "source": "Made up for the game"},
+        "temperature": {"tag": "Imagined", "source": "Made up for the game"},
+        "trust": {"tag": "Imagined", "source": "Made up for the game"}
+      }
+    },
+    {
+      "id": "tomb_worker",
+      "name": "Tomb worker",
+      "learningRate": 0.9,
+      "forgettingRate": 0.03,
+      "rationality": 2.0,
+      "literacy": 1.0,
+      "trust": 30,
+      "society": {
+        "job": "tomb worker",
+        "hunger": 0.3,
+        "food": 1,
+        "fear": 0.2,
+        "loyalty": 0.4,
+        "threshold": 0.0,
+        "trust": {"meryt": 0.7, "amennakht": 0.5, "water_carrier": 0.5, "gardener": 0.4}
+      },
+      "sources": {
+        "id": {"tag": "Imagined", "source": "Made up for the game"},
+        "name": {"tag": "Imagined", "source": "Made up for the game"},
+        "learningRate": {"tag": "Imagined", "source": "Made up for the game"},
+        "forgettingRate": {"tag": "Imagined", "source": "Made up for the game"},
+        "rationality": {"tag": "Imagined", "source": "Made up for the game"},
+        "literacy": {"tag": "Imagined", "source": "Made up for the game"},
+        "trust": {"tag": "Imagined", "source": "Made up for the game"},
+        "society.job": {"tag": "Attested", "source": "Museo Egizio, Turin Strike Papyrus, Cat. 1880"},
+        "society.hunger": {"tag": "Imagined", "source": "Made up for the game"},
+        "society.food": {"tag": "Imagined", "source": "Made up for the game"},
+        "society.fear": {"tag": "Imagined", "source": "Made up for the game"},
+        "society.loyalty": {"tag": "Imagined", "source": "Made up for the game"},
+        "society.threshold": {"tag": "Inferred", "source": "The crew of the Tomb stopped work first: Museo Egizio, Turin Strike Papyrus, Cat. 1880"},
+        "society.trust": {"tag": "Imagined", "source": "Made up for the game"}
+      }
+    },
+    {
+      "id": "water_carrier",
+      "name": "Water carrier",
+      "learningRate": 1.0,
+      "forgettingRate": 0.04,
+      "rationality": 1.5,
+      "literacy": 0.0,
+      "trust": 30,
+      "society": {
+        "job": "water carrier",
+        "hunger": 0.25,
+        "food": 1,
+        "fear": 0.4,
+        "loyalty": 0.45,
+        "threshold": 0.25,
+        "trust": {"meryt": 0.6, "tomb_worker": 0.5, "amennakht": 0.3, "gardener": 0.6}
+      },
+      "sources": {
+        "id": {"tag": "Imagined", "source": "Made up for the game"},
+        "name": {"tag": "Imagined", "source": "Made up for the game"},
+        "learningRate": {"tag": "Imagined", "source": "Made up for the game"},
+        "forgettingRate": {"tag": "Imagined", "source": "Made up for the game"},
+        "rationality": {"tag": "Imagined", "source": "Made up for the game"},
+        "literacy": {"tag": "Imagined", "source": "Made up for the game"},
+        "trust": {"tag": "Imagined", "source": "Made up for the game"},
+        "society.job": {"tag": "Attested", "source": "Given by the project brief (support staff of Deir el-Medina, \"Who's Who around Deir el-Medina\"); the book itself could not be opened to check"},
+        "society.hunger": {"tag": "Imagined", "source": "Made up for the game"},
+        "society.food": {"tag": "Imagined", "source": "Made up for the game"},
+        "society.fear": {"tag": "Imagined", "source": "Made up for the game"},
+        "society.loyalty": {"tag": "Imagined", "source": "Made up for the game"},
+        "society.threshold": {"tag": "Imagined", "source": "Made up for the game"},
+        "society.trust": {"tag": "Imagined", "source": "Made up for the game"}
+      }
+    },
+    {
+      "id": "gardener",
+      "name": "Gardener",
+      "learningRate": 0.9,
+      "forgettingRate": 0.04,
+      "rationality": 1.5,
+      "literacy": 0.0,
+      "trust": 30,
+      "society": {
+        "job": "gardener",
+        "hunger": 0.2,
+        "food": 2,
+        "fear": 0.5,
+        "loyalty": 0.6,
+        "threshold": 0.5,
+        "trust": {"water_carrier": 0.7, "meryt": 0.5, "tomb_worker": 0.4, "amennakht": 0.3}
+      },
+      "sources": {
+        "id": {"tag": "Imagined", "source": "Made up for the game"},
+        "name": {"tag": "Imagined", "source": "Made up for the game"},
+        "learningRate": {"tag": "Imagined", "source": "Made up for the game"},
+        "forgettingRate": {"tag": "Imagined", "source": "Made up for the game"},
+        "rationality": {"tag": "Imagined", "source": "Made up for the game"},
+        "literacy": {"tag": "Imagined", "source": "Made up for the game"},
+        "trust": {"tag": "Imagined", "source": "Made up for the game"},
+        "society.job": {"tag": "Attested", "source": "Given by the project brief (support staff of Deir el-Medina, \"Who's Who around Deir el-Medina\"); the book itself could not be opened to check"},
+        "society.hunger": {"tag": "Imagined", "source": "Made up for the game"},
+        "society.food": {"tag": "Imagined", "source": "Made up for the game"},
+        "society.fear": {"tag": "Imagined", "source": "Made up for the game"},
+        "society.loyalty": {"tag": "Imagined", "source": "Made up for the game"},
+        "society.threshold": {"tag": "Imagined", "source": "Made up for the game"},
+        "society.trust": {"tag": "Imagined", "source": "Made up for the game"}
+      }
     }
   ]
 }

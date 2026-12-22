@@ -1,0 +1,13 @@
+{
+  "note": "Zones on the ground of EgyptianVillage.unity, in metres. The House of Life is the library. pretrained is what the debug key F10 loads.",
+  "places": [
+    {"id": "well", "english": "Well", "x": 3.6, "z": -0.8, "radius": 3.2},
+    {"id": "market", "english": "Market", "x": 7.0, "z": 2.5, "radius": 5.0},
+    {"id": "houses", "english": "Houses", "x": -5.5, "z": -5.5, "radius": 6.0},
+    {"id": "house_of_life", "english": "House of Life", "x": -29.0, "z": 4.5, "radius": 10.0}
+  ],
+  "pretrained": [
+    {"place": "well", "concept": "water", "times": 4},
+    {"place": "house_of_life", "concept": "book", "times": 4}
+  ]
+}

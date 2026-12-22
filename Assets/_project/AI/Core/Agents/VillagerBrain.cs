@@ -32,10 +32,16 @@ namespace Thoth.AI
         public string Guess { get; }
         /// <summary>True when the villager acts on the guess, false when it is a question.</summary>
         public bool IsConfident { get; }
+        /// <summary>The ID of the place where this happens, or null.</summary>
+        public string Place { get; }
+        /// <summary>How much the villager's experience with this place helped the likeliest meaning. 1 is not at all.</summary>
+        public double PlaceBoost { get; }
 
         internal MindSnapshot(MindState state, string glyphId, IReadOnlyList<Belief> beliefs, string guess,
-            bool isConfident)
+            bool isConfident, string place = null, double placeBoost = 1)
         {
+            Place = place;
+            PlaceBoost = placeBoost;
             State = state;
             GlyphId = glyphId;
             Beliefs = beliefs;
@@ -53,10 +59,13 @@ namespace Thoth.AI
         private readonly BrainTuning tuning;
         private readonly Pragmatics pragmatics;
         private readonly HashSet<string> ruledOut = new HashSet<string>(StringComparer.Ordinal);
+        private readonly IReadOnlyList<Concept> concepts;
         private SceneContext context = SceneContext.Empty;
 
         public VillagerProfile Profile { get; }
         public Lexicon Lexicon { get; }
+        /// <summary>What this villager learned about where words are used.</summary>
+        public PlaceModel Places { get; }
         public MindSnapshot Now { get; private set; }
 
         public event Action<MindSnapshot> Changed;
@@ -66,13 +75,15 @@ namespace Thoth.AI
             this.tuning = tuning.Brain;
             Profile = profile;
             Lexicon = new Lexicon(tuning.Lexicon, profile.LearningRate, concepts.Select(concept => concept.Id));
+            Places = new PlaceModel(tuning.Places, concepts.Select(concept => concept.Id));
+            this.concepts = concepts;
             pragmatics = new Pragmatics(tuning.Pragmatics, concepts);
             Now = new MindSnapshot(MindState.Idle, null, Array.Empty<Belief>(), null, false);
         }
 
         /// <summary>What the villager would believe about a sign, without starting a conversation.</summary>
         public IReadOnlyList<Belief> Interpret(string glyph, SceneContext scene) =>
-            pragmatics.Interpret(Lexicon, Profile.Rationality, glyph, scene);
+            pragmatics.Interpret(Lexicon, Profile.Rationality, glyph, scene, null, Places);
 
         /// <summary>The player opened the pad. Allowed at any time, and abandons an unfinished exchange.</summary>
         public void Listen()
@@ -112,6 +123,7 @@ namespace Thoth.AI
             if (correct)
             {
                 Lexicon.Teach(glyph, guess);
+                Places.Confirm(context.Place, guess);
                 if (Now.IsConfident)
                     Lexicon.Succeed(glyph, guess);
                 ruledOut.Clear();
@@ -159,6 +171,7 @@ namespace Thoth.AI
         public void Reset()
         {
             Lexicon.Reset();
+            Places.Reset();
             ruledOut.Clear();
             Show(MindState.Idle, null, Array.Empty<Belief>(), null, false);
         }
@@ -171,7 +184,7 @@ namespace Thoth.AI
         }
 
         private IReadOnlyList<Belief> Think(string glyph) =>
-            pragmatics.Interpret(Lexicon, Profile.Rationality, glyph, context, ruledOut);
+            pragmatics.Interpret(Lexicon, Profile.Rationality, glyph, context, ruledOut, Places);
 
         /// <summary>After a no, the meaning is probably something else in view. If nothing is, it can be anything.</summary>
         private IEnumerable<string> Alternatives()
@@ -182,7 +195,10 @@ namespace Thoth.AI
 
         private void Show(MindState state, string glyph, IReadOnlyList<Belief> beliefs, string guess, bool confident)
         {
-            Now = new MindSnapshot(state, glyph, beliefs, guess, confident);
+            bool isTalk = state is MindState.Thinking or MindState.Guessing or MindState.AwaitingConfirm or MindState.Understood;
+            double boost = isTalk && beliefs.Count > 0
+                ? Pragmatics.Learned(Places, concepts.First(item => item.Id == beliefs[0].Concept), context) : 1;
+            Now = new MindSnapshot(state, glyph, beliefs, guess, confident, isTalk ? context.Place : null, boost);
             Changed?.Invoke(Now);
         }
 

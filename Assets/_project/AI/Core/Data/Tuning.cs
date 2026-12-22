@@ -10,6 +10,7 @@ namespace Thoth.AI
         public RecorderTuning Recorder { get; }
         public LexiconTuning Lexicon { get; }
         public PragmaticsTuning Pragmatics { get; }
+        public PlaceTuning Places { get; }
         public BrainTuning Brain { get; }
         public TransmissionTuning Transmission { get; }
         public TeachingTuning Teaching { get; }
@@ -18,6 +19,7 @@ namespace Thoth.AI
         public PresentationTuning Presentation { get; }
         public HandNoiseTuning HandNoise { get; }
         public SimulationTuning Simulation { get; }
+        public SocietyTuning Society { get; }
 
         private Tuning(JsonValue json)
         {
@@ -25,6 +27,7 @@ namespace Thoth.AI
             Recorder = new RecorderTuning(json["recorder"]);
             Lexicon = new LexiconTuning(json["lexicon"]);
             Pragmatics = new PragmaticsTuning(json["pragmatics"]);
+            Places = new PlaceTuning(json["places"]);
             Brain = new BrainTuning(json["brain"]);
             Transmission = new TransmissionTuning(json["transmission"]);
             Teaching = new TeachingTuning(json["teaching"]);
@@ -33,6 +36,7 @@ namespace Thoth.AI
             Presentation = new PresentationTuning(json["presentation"]);
             HandNoise = new HandNoiseTuning(json["handNoise"]);
             Simulation = new SimulationTuning(json["simulation"]);
+            Society = new SocietyTuning(json["society"]);
         }
 
         public static Tuning Parse(string json) => new Tuning(JsonValue.Parse(json, "tuning"));
@@ -109,6 +113,19 @@ namespace Thoth.AI
             PointedBoost = json["pointedBoost"].AsDouble();
             if (NearbyBoost < 1 || PointedBoost < 1)
                 throw new AIDataException("tuning.pragmatics boosts must be at least 1.");
+        }
+    }
+
+    public sealed class PlaceTuning
+    {
+        /// <summary>The Dirichlet prior of the place model. The higher, the more lessons a habit of a place takes.</summary>
+        public double Prior { get; }
+
+        internal PlaceTuning(JsonValue json)
+        {
+            Prior = json["prior"].AsDouble();
+            if (Prior <= 0)
+                throw new AIDataException("tuning.places.prior must be above 0.");
         }
     }
 
@@ -294,6 +311,55 @@ namespace Thoth.AI
             if (BarSeconds <= 0 || TopBeliefs < 1 || TurnDegreesPerSecond <= 0 || WalkSpeed <= 0
                 || WalkAcceleration <= 0 || SignSize <= 0 || SignSize > 1 || RedrawSize <= 0 || RedrawSize > 1)
                 throw new AIDataException("tuning.presentation has a value out of range.");
+        }
+    }
+
+    /// <summary>The daily life of the village, and when it stops working.</summary>
+    public sealed class SocietyTuning
+    {
+        public int Seed { get; }
+        /// <summary>Days of grain that arrive when the rations are on time.</summary>
+        public double Ration { get; }
+        /// <summary>Days of grain that make a full store.</summary>
+        public double FullStore { get; }
+        /// <summary>Somebody with this many days of grain can give one away.</summary>
+        public double CanSpare { get; }
+        public double HungerPerDay { get; }
+        public double RecoveryPerDay { get; }
+        /// <summary>How much of the need is hunger. The rest is an empty store.</summary>
+        public double HungerWeight { get; }
+        /// <summary>After this many days without wages, half of the patience is gone.</summary>
+        public double PatienceDays { get; }
+        /// <summary>Nobody strikes with a need below this.</summary>
+        public double StrikeNeed { get; }
+        /// <summary>The share of the village that has to join before it is called a strike.</summary>
+        public double StrikeShare { get; }
+        /// <summary>People listen to somebody they trust at least this much.</summary>
+        public double TalkTrust { get; }
+        public double StrangerTrust { get; }
+        /// <summary>Days until a striker is noticed by those nobody has told.</summary>
+        public int NoticedAfterDays { get; }
+        /// <summary>The most that luck adds to or takes from a utility.</summary>
+        public double Noise { get; }
+
+        internal SocietyTuning(JsonValue json)
+        {
+            Seed = json["seed"].AsInt();
+            Ration = json["ration"].AsDouble();
+            FullStore = json["fullStore"].AsDouble();
+            CanSpare = json["canSpare"].AsDouble();
+            HungerPerDay = json["hungerPerDay"].AsDouble();
+            RecoveryPerDay = json["recoveryPerDay"].AsDouble();
+            HungerWeight = json["hungerWeight"].AsDouble();
+            PatienceDays = json["patienceDays"].AsDouble();
+            StrikeNeed = json["strikeNeed"].AsDouble();
+            StrikeShare = json["strikeShare"].AsDouble();
+            TalkTrust = json["talkTrust"].AsDouble();
+            StrangerTrust = json["strangerTrust"].AsDouble();
+            NoticedAfterDays = json["noticedAfterDays"].AsInt();
+            Noise = json["noise"].AsDouble();
+            if (FullStore <= 0 || PatienceDays <= 0 || HungerWeight < 0 || HungerWeight > 1 || Noise < 0 || CanSpare < 1)
+                throw new AIDataException("tuning.society has a value out of range.");
         }
     }
 
