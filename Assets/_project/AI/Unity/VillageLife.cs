@@ -466,6 +466,7 @@ namespace Thoth.AI.Game
             }
             // The story has its goal where the strip usually is.
             stripBox.anchoredPosition = new Vector2(0, world.Story.IsRunning ? -134 : -102);
+            stripBox.sizeDelta = new Vector2(860, LearnedDecide ? 64 : 40);
             strip.enabled = !world.Story.CoversGame && !(world.Story.IsRunning && world.Pad.IsOpen);
             foreach (var member in members)
             {
@@ -534,11 +535,11 @@ namespace Thoth.AI.Game
             var canvas = UIKit.Canvas("Closing title", transform, 60, false);
             title = canvas.gameObject.AddComponent<CanvasGroup>();
             title.blocksRaycasts = false;
-            var band = UIKit.Box("Band", canvas.transform, 0, 150, 0, 150);
+            var band = UIKit.Box("Band", canvas.transform, 0, 238, 0, 106);
             band.anchorMax = Vector2.right;
-            band.sizeDelta = new Vector2(0, 150);
+            band.sizeDelta = new Vector2(0, 106);
             UIKit.Fill(band, new Color(0.05f, 0.03f, 0.02f, 0.92f));
-            var text = UIKit.Text(UIKit.Stretch(UIKit.Rect("Text", band), 12), 40, UIKit.Gold, TextAlignmentOptions.Center);
+            var text = UIKit.Text(UIKit.Stretch(UIKit.Rect("Text", band), 6), 36, UIKit.Gold, TextAlignmentOptions.Center);
             text.text = "<b>c. 1157 BCE. The first recorded strike in history.</b>\n<size=60%>The grain rations, their wages, were late.</size>";
             title.alpha = 0;
         }

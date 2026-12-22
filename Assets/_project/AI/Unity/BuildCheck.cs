@@ -67,6 +67,7 @@ namespace Thoth.AI.Game
             int right = examples.Count(example => world.Recognizer.Recognize(example.drawing)[0].GlyphId == example.Id);
             report += $"{right} of {examples.Count} example drawings recognized\n";
             yield return Picture("1-start");
+            Measure();
             world.Village.PrepareStrike();
             yield return new WaitForSeconds(3);
             yield return Picture("2-before");
@@ -82,10 +83,58 @@ namespace Thoth.AI.Game
                 yield return null;
             yield return new WaitForSeconds(1);
             yield return Picture("4-strike");
+            report += Speed("the strike with the bar");
+            yield return Learned(world);
+            report += learned;
             report += $"{world.Village.Society.Joined} of 5 on strike, the title is {(world.Village.IsTitleVisible ? "on" : "NOT on")} the screen\n";
             File.WriteAllText(Path.Combine(folder, "result.txt"), report + (errors == "" ? "No errors.\n" : errors));
             Application.Quit();
         }
+
+        private string learned = "";
+
+        /// <summary>Free play with the button RL villagers on: every decision has to follow the learned table.</summary>
+        private IEnumerator Learned(AIWorld world)
+        {
+            while (world.Village.IsTitleVisible)
+                yield return null;
+            learned = $"at the strike: {world.Village.Society.Joined} of 5 joined\n";
+            world.ForgetEverything();
+            yield return new WaitForSeconds(1);
+            world.Bar["learned"].Button.onClick.Invoke();
+            world.Bar["late"].Button.onClick.Invoke();
+            learned += $"RL villagers {(world.Village.LearnedDecide ? "on" : "NOT on")}: {world.Village.StripText.Replace("\n", " | ")}\n";
+            int followed = 0, different = 0, all = 0;
+            for (int day = 0; day < 8; day++)
+            {
+                world.Bar["nextDay"].Button.onClick.Invoke();
+                yield return new WaitForSeconds(0.6f);
+                foreach (var agent in world.Village.Society.Agents)
+                {
+                    var choice = world.Village.Society.Learned.Of(agent.Id);
+                    all++;
+                    followed += agent.Chosen.Action == (choice.Learned ?? choice.Ours) ? 1 : 0;
+                    different += choice.Differs ? 1 : 0;
+                }
+                learned += $"  day {world.Village.Society.Day}: {string.Join(", ", world.Village.Society.Agents.Select(agent => $"{agent.Name} {agent.Chosen.Action}"))}\n";
+                if (day == 4)
+                    yield return Picture("5-learned");
+            }
+            learned += $"{followed} of {all} decisions follow the learned table, {different} are not what ours would do\n";
+            Measure();
+            world.Bar["mind"].Button.onClick.Invoke();
+            yield return new WaitForSeconds(3);
+            learned += Speed("AI Mind");
+            yield return Picture("5-learned-mind");
+            world.Dashboard.LearningButton.onClick.Invoke();
+            yield return new WaitForSeconds(0.5f);
+            yield return Picture("5-learning");
+            world.Dashboard.Toggle();
+            world.Bar["learned"].Button.onClick.Invoke();
+            learned += $"RL villagers {(world.Village.LearnedDecide ? "still on" : "off again")}\n";
+        }
+
+        private string Speed(string what) => $"{frames / (Time.unscaledTime - measuredFrom):0} frames a second with {what}\n";
 
         private void Update() => frames++;
 
@@ -110,7 +159,7 @@ namespace Thoth.AI.Game
             Measure();
             if (mutes)
                 world.Sound.Mute(true);
-            bool sawSentence = false, sawSources = false;
+            bool sawSentence = false, sawSources = false, sawMind = false;
             story.Begin();
             if (story.Film)
             {
@@ -146,6 +195,21 @@ namespace Thoth.AI.Game
                     sawSentence = true;
                     yield return Picture("6-sentence");
                     report += string.Concat(world.Village.Society.Agents.Select(agent => $"       {agent.Name} says: {string.Join(" + ", world.Village.SaidBy(agent.Id))}\n"));
+                }
+                if (!sawMind && chapter == Chapter.WeAreHungry && world.Village.Society.Day > 2 && story.Screen.Asked == null)
+                {
+                    sawMind = true;
+                    float before = frames / (Time.unscaledTime - measuredFrom);
+                    Measure();
+                    world.Bar["mind"].Button.onClick.Invoke();
+                    yield return new WaitForSeconds(3);
+                    report += $"       {before:0} frames a second with the bar, " + Speed("AI Mind");
+                    if (world.Village.Society.Learned is { } others)
+                        report += string.Concat(world.Village.Society.Agents.Select(agent => others.Of(agent.Id)).Select(choice =>
+                            $"       {choice.Villager}: ours {choice.Ours}, RL would {choice.Learned?.ToString() ?? "not seen in training"}{(choice.Differs ? " (different)" : "")}\n"));
+                    yield return Picture("6-mind");
+                    world.Dashboard.Toggle();
+                    Measure();
                 }
                 if (!sawSources && chapter == Chapter.WeAreHungry && story.Screen.SourcesButton && world.Village.Society.Day > 0)
                 {

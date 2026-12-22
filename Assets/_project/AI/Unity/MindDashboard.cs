@@ -265,8 +265,8 @@ namespace Thoth.AI.Game
         {
             Label(page, 960, 806, 230, 34, 24, "MA'AT, the village", UIKit.Paper);
             if (world.Story.Trust is { } trust)
-                Label(page, 1190, 806, 380, 34, 17, "Trust in you:  " + string.Join(",  ", society.Agents.Select(agent =>
-                    $"{agent.Name} {100 * trust.Trust(agent.Id):0}%")), UIKit.Amber, TextAlignmentOptions.MidlineRight);
+                Label(page, 1200, 803, 370, 42, 15, "Trust in you:  " + string.Join("", society.Agents.Select((agent, i) =>
+                    $"{(i == 0 ? "" : i == 2 ? ",\n" : ",  ")}{agent.Name} {100 * trust.Trust(agent.Id):0}%")), UIKit.Amber, TextAlignmentOptions.MidlineRight);
             var box = Section($"Day {society.Day + 1}.  Grain rations (wages): "
                 + (society.DaysLate == 0 ? "on time" : $"{society.DaysLate} {(society.DaysLate == 1 ? "day" : "days")} late"), 960, 214, 610, 586);
             float y = 440;
