@@ -172,6 +172,16 @@ namespace Thoth.AI
         public double Need(Agent agent) =>
             tuning.HungerWeight * agent.Hunger + (1 - tuning.HungerWeight) * (1 - Math.Min(1, agent.Food / tuning.FullStore));
 
+        /// <summary>The grain in the village's houses, as a share of full stores.</summary>
+        public double Granary => Agents.Average(agent => Math.Min(1, agent.Food / tuning.FullStore));
+
+        /// <summary>
+        /// How far the village is in balance: 1 when the wages come and nobody is hungry. It falls with late wages, with
+        /// hunger and with those who stop working. It only describes the village and changes nothing in it.
+        /// </summary>
+        public double Maat => 1 - (tuning.MaatLateness * Lateness + tuning.MaatHunger * Agents.Average(agent => agent.Hunger)
+            + tuning.MaatStrike * Joined / Agents.Count);
+
         /// <summary>The share of the others this villager knows to be on strike.</summary>
         public double ShareJoined(Agent agent) => (double)agent.KnownStrikers.Count / (Agents.Count - 1);
 

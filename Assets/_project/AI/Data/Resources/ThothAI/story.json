@@ -1,0 +1,543 @@
+{
+  "note": "Every text of the story: simple English, with Arabic under it. {who}, {word}, {day} and so on are filled in from what really happened in this game.",
+  "chapters": [
+    {
+      "id": "Arrival",
+      "title": {
+        "english": "The arrival",
+        "arabic": "الوصول"
+      },
+      "cards": [
+        {
+          "english": "You were a student, visiting a museum.",
+          "arabic": "كنتَ طالبًا في زيارة إلى المتحف."
+        },
+        {
+          "english": "You touched an old sign. The world went dark.",
+          "arabic": "لمستَ علامة قديمة، فأظلمت الدنيا."
+        },
+        {
+          "english": "You woke up in Deir el-Medina, around 1157 BCE.\nNobody here speaks your language.",
+          "arabic": "استيقظتَ في دير المدينة، نحو عام 1157 قبل الميلاد.\nلا أحد هنا يتكلم لغتك."
+        }
+      ],
+      "goals": {
+        "walk": {
+          "english": "Walk to the woman at the well",
+          "arabic": "اذهب إلى المرأة عند البئر"
+        }
+      },
+      "hints": {
+        "walk": {
+          "english": "Click the ground to walk. Double-click to run. Follow the golden light.",
+          "arabic": "انقر على الأرض لتمشي، ونقرتين لتركض. اتبع الضوء الذهبي."
+        }
+      }
+    },
+    {
+      "id": "FirstWord",
+      "title": {
+        "english": "The first word",
+        "arabic": "الكلمة الأولى"
+      },
+      "goals": {
+        "open": {
+          "english": "Click Meryt's name to speak with her",
+          "arabic": "انقر على اسم ميريت لتتحدث معها"
+        },
+        "draw": {
+          "english": "Teach Meryt your sign for water: click the well, then draw",
+          "arabic": "علّم ميريت علامتك للماء: انقر على البئر ثم ارسم"
+        },
+        "answer": {
+          "english": "Did she understand? Press the green or the red button",
+          "arabic": "هل فهمت؟ اضغط الزر الأخضر أو الأحمر"
+        },
+        "again": {
+          "english": "She has an idea now. Draw the same sign once more",
+          "arabic": "لديها فكرة الآن. ارسم العلامة نفسها مرة أخرى"
+        }
+      },
+      "hints": {
+        "open": {
+          "english": "Meryt stands by the glowing well. Her name appears when you are near.",
+          "arabic": "ميريت تقف عند البئر المضيء. يظهر اسمها عندما تقترب."
+        },
+        "draw": {
+          "english": "Any sign works, for example a wave. Then press Speak.",
+          "arabic": "أي علامة تصلح، مثل موجة. ثم اضغط Speak."
+        },
+        "answer": {
+          "english": "Green when she guessed water. Red when she guessed something else.",
+          "arabic": "الأخضر إذا فهمت أنها الماء، والأحمر إذا فهمت شيئًا آخر."
+        },
+        "again": {
+          "english": "Click the well again and draw the same sign, so that she is sure.",
+          "arabic": "انقر على البئر وارسم العلامة نفسها حتى تتأكد."
+        }
+      }
+    },
+    {
+      "id": "WordTravels",
+      "title": {
+        "english": "A word travels",
+        "arabic": "كلمة تسافر"
+      },
+      "goals": {
+        "watch": {
+          "english": "Watch: Meryt teaches Amennakht your sign",
+          "arabic": "شاهد: ميريت تعلّم أمون نخت علامتك"
+        },
+        "close": {
+          "english": "Close the pad, so that Meryt can go",
+          "arabic": "أغلق اللوحة حتى تذهب ميريت"
+        },
+        "again": {
+          "english": "He has an idea now. Meryt shows him once more",
+          "arabic": "لديه فكرة الآن. ميريت تريه العلامة مرة أخرى"
+        }
+      },
+      "hints": {
+        "watch": {
+          "english": "Nobody tells them what to do. He learns from what she shows him.",
+          "arabic": "لا أحد يملي عليهما ما يفعلان. هو يتعلم مما تريه."
+        },
+        "close": {
+          "english": "Press the X at the top of the pad.",
+          "arabic": "اضغط X أعلى اللوحة."
+        },
+        "again": {
+          "english": "Like Meryt, he needs two examples to be sure.",
+          "arabic": "مثل ميريت، يحتاج إلى مثالين حتى يتأكد."
+        }
+      }
+    },
+    {
+      "id": "Scribe",
+      "title": {
+        "english": "The scribe",
+        "arabic": "الكاتب"
+      },
+      "goals": {
+        "walk": {
+          "english": "Go to Amennakht, the scribe, and click his name",
+          "arabic": "اذهب إلى الكاتب أمون نخت وانقر على اسمه"
+        },
+        "look": {
+          "english": "Look: Amennakht draws a sign for you",
+          "arabic": "انظر: أمون نخت يرسم لك علامة"
+        },
+        "answer": {
+          "english": "What does his sign mean? Click the thing",
+          "arabic": "ماذا تعني علامته؟ انقر على الشيء"
+        },
+        "teach": {
+          "english": "Press \"Teach me\"",
+          "arabic": "اضغط Teach me"
+        }
+      },
+      "hints": {
+        "walk": {
+          "english": "He stands in the market, under the golden light.",
+          "arabic": "هو في السوق، تحت الضوء الذهبي."
+        },
+        "look": {
+          "english": "He knows this sign from Meryt, and she knows it from you.",
+          "arabic": "تعلّم هذه العلامة من ميريت، وهي تعلمتها منك."
+        },
+        "answer": {
+          "english": "You drew this sign yourself. Where does water come from?",
+          "arabic": "أنت رسمت هذه العلامة. من أين يأتي الماء؟"
+        },
+        "teach": {
+          "english": "The blue button on the pad asks him for a lesson.",
+          "arabic": "الزر الأزرق في اللوحة يطلب منه درسًا."
+        }
+      }
+    },
+    {
+      "id": "EmptyBowl",
+      "title": {
+        "english": "The empty bowl",
+        "arabic": "الوعاء الفارغ"
+      },
+      "cards": [
+        {
+          "english": "The workers of this village are paid in grain.\nThis month the grain, their wages, is late.",
+          "arabic": "عمال هذه القرية يتقاضون أجورهم حبوبًا.\nهذا الشهر تأخرت الحبوب، وهي أجورهم."
+        }
+      ],
+      "goals": {
+        "open": {
+          "english": "Go back to Meryt. She needs new words",
+          "arabic": "عد إلى ميريت. تحتاج إلى كلمات جديدة"
+        },
+        "hungry": {
+          "english": "Teach Meryt \"hungry\": click the empty bowl, then draw",
+          "arabic": "علّم ميريت كلمة «جعان»: انقر على الوعاء الفارغ ثم ارسم"
+        },
+        "many": {
+          "english": "Teach Meryt \"many\": click the row of jars, then draw",
+          "arabic": "علّم ميريت كلمة «كتير»: انقر على صف الجرار ثم ارسم"
+        },
+        "answer": {
+          "english": "Did she understand? Press the green or the red button",
+          "arabic": "هل فهمت؟ اضغط الزر الأخضر أو الأحمر"
+        },
+        "again": {
+          "english": "Once more: click the same thing and draw the same sign",
+          "arabic": "مرة أخرى: انقر على الشيء نفسه وارسم العلامة نفسها"
+        }
+      },
+      "hints": {
+        "open": {
+          "english": "Meryt is at the well. Follow the golden light.",
+          "arabic": "ميريت عند البئر. اتبع الضوء الذهبي."
+        },
+        "hungry": {
+          "english": "Draw any new sign, for example a person with a round head.",
+          "arabic": "ارسم أي علامة جديدة، مثل شخص برأس مستدير."
+        },
+        "many": {
+          "english": "Draw any new sign, for example three lines side by side.",
+          "arabic": "ارسم أي علامة جديدة، مثل ثلاثة خطوط متجاورة."
+        },
+        "answer": {
+          "english": "Green when she guessed right. Red when she guessed something else.",
+          "arabic": "الأخضر إذا فهمت، والأحمر إذا فهمت شيئًا آخر."
+        },
+        "again": {
+          "english": "She learns from every example. Two are enough.",
+          "arabic": "هي تتعلم من كل مثال. مثالان يكفيان."
+        }
+      }
+    },
+    {
+      "id": "WeAreHungry",
+      "title": {
+        "english": "We are hungry",
+        "arabic": "نحن جائعون"
+      },
+      "goals": {
+        "day": {
+          "english": "Let a day pass, and watch what each of them decides",
+          "arabic": "دع يومًا يمر، وشاهد ما يقرره كل منهم"
+        },
+        "watch": {
+          "english": "Watch. Nobody tells them what to do",
+          "arabic": "شاهد. لا أحد يملي عليهم ما يفعلون"
+        },
+        "question": {
+          "english": "Write only what is true in your journal",
+          "arabic": "اكتب في دفترك ما هو صحيح فقط"
+        }
+      },
+      "hints": {
+        "day": {
+          "english": "Press the button \"Let a day pass\". F9 shows why each of them acts.",
+          "arabic": "اضغط زر «دع يومًا يمر». المفتاح F9 يوضح سبب كل قرار."
+        },
+        "watch": {
+          "english": "Your words \"hungry\" and \"many\" are passing from one to another.",
+          "arabic": "كلمتاك «جعان» و«كتير» تنتقلان من شخص إلى آخر."
+        },
+        "question": {
+          "english": "Read the label above that villager again. You can also close the journal.",
+          "arabic": "اقرأ مرة أخرى ما هو مكتوب فوق هذا الشخص. يمكنك أيضًا إغلاق الدفتر."
+        }
+      }
+    },
+    {
+      "id": "Stone",
+      "title": {
+        "english": "The stone",
+        "arabic": "الحجر"
+      }
+    }
+  ],
+  "texts": {
+    "title": {
+      "english": "THOTH & MA'AT",
+      "arabic": "تحوت وماعت"
+    },
+    "subtitle": {
+      "english": "A shared language, and the first recorded strike in history",
+      "arabic": "لغة مشتركة، وأول إضراب مسجل في التاريخ"
+    },
+    "begin": {
+      "english": "Begin the story",
+      "arabic": "ابدأ القصة"
+    },
+    "free": {
+      "english": "Free play",
+      "arabic": "لعب حر"
+    },
+    "quit": {
+      "english": "Quit",
+      "arabic": "خروج"
+    },
+    "again": {
+      "english": "Play again",
+      "arabic": "العب مرة أخرى"
+    },
+    "next": {
+      "english": "Continue",
+      "arabic": "متابعة"
+    },
+    "chapter": {
+      "english": "Chapter",
+      "arabic": "الفصل"
+    },
+    "click": {
+      "english": "Click to continue",
+      "arabic": "انقر للمتابعة"
+    },
+    "day": {
+      "english": "Let a day pass",
+      "arabic": "دع يومًا يمر"
+    },
+    "journal": {
+      "english": "Your journal",
+      "arabic": "دفترك"
+    },
+    "journalEmpty": {
+      "english": "You are the recorder. What you see will be written here.",
+      "arabic": "أنت المسجّل. ما تراه سيُكتب هنا."
+    },
+    "question": {
+      "english": "What did you see today?",
+      "arabic": "ماذا رأيت اليوم؟"
+    },
+    "wrong": {
+      "english": "Amennakht shakes his head: \"Ma'at means truth.\" Look again.",
+      "arabic": "أمون نخت يهز رأسه: «ماعت تعني الحقيقة». انظر مرة أخرى."
+    },
+    "right": {
+      "english": "True. It goes into your record.",
+      "arabic": "صحيح. سيُكتب في سجلك."
+    },
+    "skipped": {
+      "english": "skipped",
+      "arabic": "تم التخطي"
+    },
+    "carving": {
+      "english": "You carve what you saw into your own stone.",
+      "arabic": "تنقش ما رأيته على حجرك الخاص."
+    },
+    "hieroglyphs": {
+      "english": "The real hieroglyphs",
+      "arabic": "الهيروغليفية الحقيقية"
+    },
+    "ownSigns": {
+      "english": "The signs you invented",
+      "arabic": "العلامات التي اخترعتها"
+    },
+    "record": {
+      "english": "Your record",
+      "arabic": "سجلك"
+    },
+    "skippedNote": {
+      "english": "Steps that were skipped are not in this record.",
+      "arabic": "الخطوات التي تم تخطيها ليست في هذا السجل."
+    },
+    "emptyRecord": {
+      "english": "Nothing was recorded in this game.",
+      "arabic": "لم يُسجل شيء في هذه اللعبة."
+    },
+    "realRecordTitle": {
+      "english": "The real record",
+      "arabic": "السجل الحقيقي"
+    },
+    "realRecord": {
+      "english": "Amennakht was a real scribe, and he really wrote about this strike.\nHis papyrus is in the Museo Egizio in Turin: Cat. 1880.",
+      "arabic": "كان أمون نخت كاتبًا حقيقيًا، وقد كتب فعلًا عن هذا الإضراب.\nبرديته محفوظة في المتحف المصري بتورينو: Cat. 1880."
+    },
+    "imagined": {
+      "english": "The strike is history. These conversations are imagined.",
+      "arabic": "الإضراب تاريخ حقيقي. أما هذه الحوارات فمتخيلة."
+    },
+    "realStoneTitle": {
+      "english": "A real stone",
+      "arabic": "حجر حقيقي"
+    },
+    "realStone": {
+      "english": "About 960 years later, in 196 BCE, Egyptians carved a decree in three scripts:\nhieroglyphic, Demotic and Greek. It was found at Rashid in 1799.\nIn 1822 it helped Champollion read hieroglyphs again.\nWe call it the Rosetta Stone.",
+      "arabic": "بعد نحو 960 عامًا، في سنة 196 قبل الميلاد، نقش المصريون مرسومًا بثلاثة خطوط:\nالهيروغليفي والديموطيقي واليوناني. عُثر عليه في رشيد عام 1799.\nوفي عام 1822 ساعد شامبليون على قراءة الهيروغليفية من جديد.\nنسميه حجر رشيد."
+    },
+    "lastLine": {
+      "english": "You needed only a wave, a well and a friend.",
+      "arabic": "لم تحتج إلا إلى موجة وبئر وصديق."
+    },
+    "team": {
+      "english": "Made by the THOTH & MA'AT team, AI Hackathon 2026",
+      "arabic": "من إعداد فريق تحوت وماعت، هاكاثون الذكاء الاصطناعي 2026"
+    }
+  },
+  "people": {
+    "meryt": {
+      "english": "Meryt",
+      "arabic": "ميريت",
+      "feminine": true
+    },
+    "amennakht": {
+      "english": "Amennakht",
+      "arabic": "أمون نخت"
+    },
+    "tomb_worker": {
+      "english": "the tomb worker",
+      "arabic": "عامل المقبرة"
+    },
+    "water_carrier": {
+      "english": "the water carrier",
+      "arabic": "السقّاء"
+    },
+    "gardener": {
+      "english": "the gardener",
+      "arabic": "البستاني"
+    }
+  },
+  "record": {
+    "Taught": {
+      "english": "I taught {who} my sign for \"{word}\".",
+      "arabic": "علّمتُ {who} علامتي لكلمة «{word}»."
+    },
+    "Passed": {
+      "english": "{who} taught {target} the sign for \"{word}\".",
+      "arabic": "علّم {who} {target} علامة «{word}»."
+    },
+    "PassedFeminine": {
+      "english": "{who} taught {target} the sign for \"{word}\".",
+      "arabic": "علّمت {who} {target} علامة «{word}»."
+    },
+    "Read": {
+      "english": "I read the sign for \"{word}\" that {who} drew.",
+      "arabic": "قرأتُ علامة «{word}» التي رسمها {who}."
+    },
+    "ReadFeminine": {
+      "english": "I read the sign for \"{word}\" that {who} drew.",
+      "arabic": "قرأتُ علامة «{word}» التي رسمتها {who}."
+    },
+    "Work": {
+      "english": "{who} went on working.",
+      "arabic": "واصل {who} العمل."
+    },
+    "WorkFeminine": {
+      "english": "{who} went on working.",
+      "arabic": "واصلت {who} العمل."
+    },
+    "ShareFood": {
+      "english": "{who} shared bread with {target}.",
+      "arabic": "تقاسم {who} الخبز مع {target}."
+    },
+    "ShareFoodFeminine": {
+      "english": "{who} shared bread with {target}.",
+      "arabic": "تقاسمت {who} الخبز مع {target}."
+    },
+    "Borrow": {
+      "english": "{who} borrowed grain from {target}.",
+      "arabic": "اقترض {who} حبوبًا من {target}."
+    },
+    "BorrowFeminine": {
+      "english": "{who} borrowed grain from {target}.",
+      "arabic": "اقترضت {who} حبوبًا من {target}."
+    },
+    "Complain": {
+      "english": "{who} complained about the late wages.",
+      "arabic": "اشتكى {who} من تأخر الأجور."
+    },
+    "ComplainFeminine": {
+      "english": "{who} complained about the late wages.",
+      "arabic": "اشتكت {who} من تأخر الأجور."
+    },
+    "Strike": {
+      "english": "{who} stopped working.",
+      "arabic": "توقف {who} عن العمل."
+    },
+    "StrikeFeminine": {
+      "english": "{who} stopped working.",
+      "arabic": "توقفت {who} عن العمل."
+    },
+    "Joined": {
+      "english": "Day {day}: {who} joined the strike.",
+      "arabic": "اليوم {day}: انضم {who} إلى الإضراب."
+    },
+    "JoinedFeminine": {
+      "english": "Day {day}: {who} joined the strike.",
+      "arabic": "اليوم {day}: انضمت {who} إلى الإضراب."
+    },
+    "All": {
+      "english": "Day {day}: {count} of 5 villagers were on strike. Their wages were {late} days late.",
+      "arabic": "اليوم {day}: أضرب {count} من 5 من أهل القرية. تأخرت أجورهم {late} أيام."
+    },
+    "Day": {
+      "english": "Day {day}: {line}",
+      "arabic": "اليوم {day}: {line}"
+    },
+    "DayAndReason": {
+      "english": "Day {day}: {line} Why: {reason}.",
+      "arabic": "اليوم {day}: {line} السبب: {reason}."
+    }
+  },
+  "reasons": [
+    {
+      "reason": "loyal to the work",
+      "english": "loyalty to the work",
+      "arabic": "الإخلاص للعمل"
+    },
+    {
+      "reason": "fears the officials",
+      "english": "fear of the officials",
+      "arabic": "الخوف من المسؤولين"
+    },
+    {
+      "reason": "hungry",
+      "english": "hunger",
+      "arabic": "الجوع"
+    },
+    {
+      "reason": "trusts",
+      "english": "trust",
+      "arabic": "الثقة"
+    },
+    {
+      "reason": "has grain to spare",
+      "english": "grain to spare",
+      "arabic": "وجود حبوب تكفي"
+    },
+    {
+      "reason": "the grain jar is empty",
+      "english": "an empty grain jar",
+      "arabic": "جرة الحبوب الفارغة"
+    },
+    {
+      "reason": "proud",
+      "english": "pride",
+      "arabic": "عزة النفس"
+    },
+    {
+      "reason": "rations are a day late",
+      "english": "wages a day late",
+      "arabic": "تأخر الأجور يومًا"
+    },
+    {
+      "reason": "rations are 2 days late",
+      "english": "wages 2 days late",
+      "arabic": "تأخر الأجور يومين"
+    },
+    {
+      "reason": "rations are {n} days late",
+      "english": "wages {n} days late",
+      "arabic": "تأخر الأجور {n} أيام"
+    },
+    {
+      "reason": "others are hungry too",
+      "english": "others are hungry too",
+      "arabic": "جوع الآخرين أيضًا"
+    },
+    {
+      "reason": "{n} already joined",
+      "english": "{n} had already joined",
+      "arabic": "من انضموا قبل ذلك: {n}"
+    }
+  ]
+}

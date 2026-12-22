@@ -343,9 +343,16 @@ namespace Thoth.AI
         public int NoticedAfterDays { get; }
         /// <summary>The most that luck adds to or takes from a utility.</summary>
         public double Noise { get; }
+        /// <summary>How much late wages, hunger and strikers take from the Ma'at meter. Together at most 1.</summary>
+        public double MaatLateness { get; }
+        public double MaatHunger { get; }
+        public double MaatStrike { get; }
 
         internal SocietyTuning(JsonValue json)
         {
+            MaatLateness = json["maatLateness"].AsDouble();
+            MaatHunger = json["maatHunger"].AsDouble();
+            MaatStrike = json["maatStrike"].AsDouble();
             Seed = json["seed"].AsInt();
             Ration = json["ration"].AsDouble();
             FullStore = json["fullStore"].AsDouble();
@@ -360,7 +367,8 @@ namespace Thoth.AI
             StrangerTrust = json["strangerTrust"].AsDouble();
             NoticedAfterDays = json["noticedAfterDays"].AsInt();
             Noise = json["noise"].AsDouble();
-            if (FullStore <= 0 || PatienceDays <= 0 || HungerWeight < 0 || HungerWeight > 1 || Noise < 0 || CanSpare < 1)
+            if (FullStore <= 0 || PatienceDays <= 0 || HungerWeight < 0 || HungerWeight > 1 || Noise < 0 || CanSpare < 1
+                || MaatLateness < 0 || MaatHunger < 0 || MaatStrike < 0 || MaatLateness + MaatHunger + MaatStrike > 1)
                 throw new AIDataException("tuning.society has a value out of range.");
         }
     }

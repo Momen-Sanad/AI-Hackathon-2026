@@ -110,7 +110,10 @@
     "talkTrust": 0.4,
     "strangerTrust": 0.2,
     "noticedAfterDays": 4,
-    "noise": 0.02
+    "noise": 0.02,
+    "maatLateness": 0.3,
+    "maatHunger": 0.3,
+    "maatStrike": 0.4
   },
   "simulation": {
     "games": 16,
