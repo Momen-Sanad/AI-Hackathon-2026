@@ -227,7 +227,7 @@ namespace Thoth.AI.Game
         {
             var texture = new Texture2D(width, height, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
             var pixels = new Color32[width * height];
-            var holes = new[] { new Vector3(width * 0.205f, height * 0.93f, 34), new Vector3(width * 0.715f, height * 0.02f, 34), new Vector3(width * 0.60f, height * 0.97f, 26) };
+            var holes = new[] { new Vector3(width * 0.205f, height * 0.93f, 34), new Vector3(width * 0.777f, height * 0.02f, 30), new Vector3(width * 0.60f, height * 0.97f, 26) };
             for (int y = 0; y < height; y++)
             for (int x = 0; x < width; x++)
             {
