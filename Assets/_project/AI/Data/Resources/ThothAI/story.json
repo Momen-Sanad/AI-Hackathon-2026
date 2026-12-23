@@ -343,7 +343,7 @@
     },
     "barNext": {
       "english": "Next chapter",
-      "arabic": "الفصل اللي بعده"
+      "arabic": "الفصل الجاي"
     },
     "barNextTip": {
       "english": "For the presenter: skips the rest of this chapter.",
@@ -862,7 +862,7 @@
     },
     "officialReal": {
       "english": "The strike papyrus records that officials tried to bring the men back, that grain was paid, and that the men stopped work again later.",
-      "arabic": "بردية الإضراب بتقول إن المسؤولين حاولوا يرجّعوا الرجالة،\nوإن القمح اتدفع، وإن الرجالة وقفوا الشغل تاني بعدها."
+      "arabic": "في البردية، المسؤولين حاولوا يرجّعوا الرجالة،\nوالقمح اتدفع، وبعدها الرجالة وقفوا الشغل تاني."
     },
     "trustTitle": {
       "english": "How far the villagers trust you",
@@ -1011,7 +1011,7 @@
     },
     "All": {
       "english": "Day {day}: {count} of 5 villagers were on strike. Their wages were {late} days late.",
-      "arabic": "يوم {day}: {count} من 5 من أهل القرية أضربوا. أجرتهم اتأخرت {late} أيام."
+      "arabic": "يوم {day}: أضرب {count} من 5 من أهل القرية. أجرتهم اتأخرت {late} أيام."
     },
     "Day": {
       "english": "Day {day}: {line}",
