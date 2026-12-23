@@ -41,7 +41,7 @@ namespace Thoth.AI.Game
         /// <summary>How much of the music is heard, without the volume settings: 1 all the time.</summary>
         public float Power => (float)(Sounding(0) + Sounding(1));
         public string State => string.Join(" | ", Enumerable.Range(0, 2).Select(i => $"{(i == fade.Now ? "in" : "out")} {layers[i].clip?.name} {(layers[i].isPlaying ? "plays" : "stopped")} at {layers[i].time:0.0}, gain {fade.Gain(i):0.00}")) + $", frame {Time.unscaledDeltaTime:0.00} s";
-        public float Cutoff => filters[fade.Now].cutoffFrequency;
+        public float Cutoff => filters[fade.Now] ? filters[fade.Now].cutoffFrequency : tuning.OpenHertz;
         public float Position => layers[fade.Now].time;
         /// <summary>The seconds between the places of both layers. 0 when only one plays.</summary>
         public float Drift
@@ -50,8 +50,13 @@ namespace Thoth.AI.Game
             {
                 if (!layers[0].isPlaying || !layers[1].isPlaying)
                     return 0;
-                float apart = Mathf.Abs(layers[0].timeSamples - layers[1].timeSamples) / (float)layers[0].clip.frequency;
-                return Mathf.Min(apart, layers[0].clip.length - apart);
+                var clip = layers[0].clip;
+                if (!clip || clip.length <= 0 || clip.frequency <= 0)
+                    return 0;
+                float apart = Application.platform == RuntimePlatform.WebGLPlayer
+                    ? Mathf.Abs(layers[0].time - layers[1].time)
+                    : Mathf.Abs(layers[0].timeSamples - layers[1].timeSamples) / (float)clip.frequency;
+                return Mathf.Max(0, Mathf.Min(apart, clip.length - apart));
             }
         }
         /// <summary>Every loop and every effect that was played, for the check.</summary>
@@ -89,8 +94,11 @@ namespace Thoth.AI.Game
                 layers[i].loop = true;
                 layers[i].spatialBlend = 0;
                 layers[i].volume = 0;
-                filters[i] = layer.AddComponent<AudioLowPassFilter>();
-                filters[i].cutoffFrequency = tuning.OpenHertz;
+                if (Application.platform != RuntimePlatform.WebGLPlayer)
+                {
+                    filters[i] = layer.AddComponent<AudioLowPassFilter>();
+                    filters[i].cutoffFrequency = tuning.OpenHertz;
+                }
             }
             level = 1;
             var canvas = UIKit.Canvas("Sound off", transform, 90, false);
@@ -155,9 +163,16 @@ namespace Thoth.AI.Game
         {
             if (name == Loop)
                 return;
+            var clip = Clip("music/" + name);
+            if (clip && clip.loadState == AudioDataLoadState.Loading)
+                return;
+            if (clip && Application.platform != RuntimePlatform.WebGLPlayer
+                && clip.loadState == AudioDataLoadState.Unloaded && clip.LoadAudioData()
+                && clip.loadState == AudioDataLoadState.Loading)
+                return;
             Loop = name;
             Loops.Add(name);
-            if (Clip("music/" + name) is not { } clip || !clip)
+            if (!clip || clip.loadState == AudioDataLoadState.Failed)
                 return;
             int next = fade.Change();
             var old = layers[1 - next];
@@ -165,9 +180,24 @@ namespace Thoth.AI.Game
             layers[next].clip = clip;
             layers[next].Play();
             if (old.isPlaying)
-                layers[next].timeSamples = old.timeSamples % clip.samples;
+                Seek(layers[next], old.timeSamples, old.time);
             else
                 fade.Step(1);
+        }
+
+        /// <summary>Browser audio can decode at a different sampling rate or expose no samples yet.</summary>
+        private static void Seek(AudioSource source, long samples, float seconds)
+        {
+            var clip = source.clip;
+            if (!clip)
+                return;
+            if (Application.platform == RuntimePlatform.WebGLPlayer)
+            {
+                if (clip.length > 0 && float.IsFinite(seconds))
+                    source.time = Mathf.Repeat(seconds, clip.length);
+            }
+            else if (clip.samples > 0)
+                source.timeSamples = (int)(samples % clip.samples);
         }
 
         /// <summary>
@@ -180,20 +210,22 @@ namespace Thoth.AI.Game
             if (layer.isPlaying)
             {
                 place = layer.timeSamples;
+                placeSeconds = layer.time;
                 heardAt = Time.unscaledTime;
                 return;
             }
-            if (!layer.clip || Time.unscaledTime < retryAt)
+            if (!layer.clip || layer.clip.loadState != AudioDataLoadState.Loaded || Time.unscaledTime < retryAt)
                 return;
-            Debug.Log($"[Thoth AI] The music had stopped: {layer.clip.name}, {layer.clip.loadState}, at {place / 44100f:0.0} s. It goes on.");
+            Debug.Log($"[Thoth AI] The music had stopped: {layer.clip.name}, {layer.clip.loadState}, at {placeSeconds:0.0} s. It goes on.");
             retryAt = Time.unscaledTime + 1;
             Restarts++;
             layer.Play();
-            layer.timeSamples = (place + (int)((Time.unscaledTime - heardAt) * layer.clip.frequency)) % layer.clip.samples;
+            float elapsed = Time.unscaledTime - heardAt;
+            Seek(layer, place + (long)(elapsed * layer.clip.frequency), placeSeconds + elapsed);
         }
 
         private int place;
-        private float heardAt, retryAt;
+        private float placeSeconds, heardAt, retryAt;
         /// <summary>How often the music had to be started again.</summary>
         public int Restarts { get; private set; }
 
@@ -228,7 +260,8 @@ namespace Thoth.AI.Game
             for (int i = 0; i < 2; i++)
             {
                 layers[i].volume = tuning.Music * level * Calm * (float)fade.Gain(i);
-                filters[i].cutoffFrequency = cutoff;
+                if (filters[i])
+                    filters[i].cutoffFrequency = cutoff;
                 if (layers[i].isPlaying && i != fade.Now && fade.Gain(i) < 0.001)
                     layers[i].Stop();
             }

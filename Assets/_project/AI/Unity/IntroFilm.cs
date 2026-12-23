@@ -17,9 +17,11 @@ namespace Thoth.AI.Game
         internal enum Trial { None, Off, Missing, Broken }
 
         private const float Patience = 3, HintSeconds = 3, FadeOut = 1, OpenSeconds = 1.2f;
+        private const float WebPreparePatience = 15, WebStallPatience = 10;
 
         internal static Trial Try;
         internal const string NoFilm = "file:///nowhere/no_film.mp4";
+        internal const string WebFilmFile = "game_intro.mp4";
         /// <summary>True once the player has seen the film or has skipped it, also after Play again. A new title starts afresh.</summary>
         internal static bool WasShown { get; private set; }
 
@@ -35,7 +37,7 @@ namespace Thoth.AI.Game
         private RawImage image;
         private GameObject hint;
         private float hintUntil;
-        private bool isOver;
+        private bool isOver, web;
 
         public Ending End { get; private set; }
         public string Problem { get; private set; }
@@ -45,7 +47,7 @@ namespace Thoth.AI.Game
         public bool IsHintVisible => hint && hint.activeInHierarchy;
         public bool CoversAll => canvas && canvas.gameObject.activeInHierarchy && black.color.a > 0.99f;
         public double Position => player ? player.time : 0;
-        public double Length => player && player.clip ? player.clip.length : 0;
+        public double Length => player ? player.clip ? player.clip.length : player.length : 0;
         public AudioSource Sound => sound;
         public Texture Picture => picture;
 
@@ -85,8 +87,9 @@ namespace Thoth.AI.Game
                 Problem = "there is no graphics device";
                 return;
             }
-            var reel = Try == Trial.Missing ? null : AIData.LoadFilm();
-            if (!reel || !reel.Clip)
+            web = Application.platform == RuntimePlatform.WebGLPlayer;
+            var reel = Try == Trial.Missing || web ? null : AIData.LoadFilm();
+            if (Try == Trial.Missing || (!web && (!reel || !reel.Clip)))
             {
                 Problem = "the film is missing";
                 return;
@@ -106,16 +109,22 @@ namespace Thoth.AI.Game
             player.skipOnDrop = true;
             player.renderMode = VideoRenderMode.RenderTexture;
             player.targetTexture = picture;
-            player.audioOutputMode = VideoAudioOutputMode.AudioSource;
+            player.audioOutputMode = web ? VideoAudioOutputMode.Direct : VideoAudioOutputMode.AudioSource;
             player.controlledAudioTrackCount = 1;
             player.EnableAudioTrack(0, true);
-            player.SetTargetAudioSource(0, sound);
+            if (!web)
+                player.SetTargetAudioSource(0, sound);
             player.errorReceived += (_, message) => Problem ??= message;
             player.loopPointReached += _ => isOver = true;
             if (Try == Trial.Broken)
             {
                 player.source = VideoSource.Url;
                 player.url = NoFilm;
+            }
+            else if (web)
+            {
+                player.source = VideoSource.Url;
+                player.url = Application.streamingAssetsPath + "/" + WebFilmFile;
             }
             else
             {
@@ -148,10 +157,11 @@ namespace Thoth.AI.Game
                 yield return null;
             }
             black.color = Color.black;
+            float patience = web ? WebPreparePatience : Patience;
             for (float waited = FadeOut; Problem == null && End == Ending.None && !player.isPrepared; waited += Step)
             {
-                if (waited > Patience)
-                    Problem = "the film was not ready after 3 seconds";
+                if (waited > patience)
+                    Problem = $"the film was not ready after {patience:0} seconds";
                 yield return null;
             }
             if (Problem == null && End == Ending.None)
@@ -167,7 +177,7 @@ namespace Thoth.AI.Game
             for (float t = 0; image.enabled && t < 0.4f; t += Step)
             {
                 image.color = Color.Lerp(Color.white, Color.black, t / 0.4f);
-                sound.volume = loud * (1 - t / 0.4f);
+                SetFilmVolume(loud * (1 - t / 0.4f));
                 yield return null;
             }
             image.enabled = false;
@@ -177,22 +187,36 @@ namespace Thoth.AI.Game
 
         private IEnumerator Run()
         {
+            SetFilmVolume(sound.volume);
             player.Play();
-            long frame = -1;
+            double position = -1;
+            float patience = web ? WebStallPatience : Patience;
             for (float still = 0; !isOver && Problem == null && End == Ending.None; still += Step)
             {
-                if (player.frame != frame)
+                // Web video does not guarantee accurate frame indices, but the playback clock advances.
+                double current = web ? player.time : player.frame;
+                if (current != position)
                 {
-                    frame = player.frame;
+                    position = current;
                     still = 0;
                 }
                 // The first frame is in the texture now, so nothing old can flash up.
-                if (frame >= 1)
+                if (position > 0)
                     image.enabled = true;
-                if (still > Patience)
+                if (still > patience)
                     Problem = $"the film stood still at {player.time:0.0} s";
                 yield return null;
             }
+        }
+
+        private void SetFilmVolume(float volume)
+        {
+            sound.volume = volume;
+            if (!web || !player || !player.isPrepared || player.audioTrackCount == 0)
+                return;
+            player.SetDirectAudioMute(0, volume <= 0 || (music && music.IsMuted));
+            if (player.canSetDirectAudioVolume)
+                player.SetDirectAudioVolume(0, volume);
         }
 
         /// <summary>A frame that took very long, for example while the window was away, is not the film's fault.</summary>
@@ -225,6 +249,8 @@ namespace Thoth.AI.Game
         {
             if (!IsRunning || End != Ending.None)
                 return;
+            if (web && sound)
+                SetFilmVolume(sound.volume);
             if (Keyboard.current is { } keys && keys.escapeKey.wasPressedThisFrame)
             {
                 Skip();
