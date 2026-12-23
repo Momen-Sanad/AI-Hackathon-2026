@@ -50,7 +50,7 @@ namespace Thoth.AI.Game
                     TwoLanguages.Create(UIKit.Box("Closed", box, 30, 110, 640, 80), 24, UIKit.Grey).Show(script.Text("sourceClosed"));
                     continue;
                 }
-                TwoLanguages.Create(UIKit.Box("Name", box, 24, 222, 440, 76), 29, UIKit.Gold, TMPro.TextAlignmentOptions.MidlineLeft).Show(card.Name);
+                TwoLanguages.Create(UIKit.Box("Name", box, 24, 222, world.Tuning.Features.TruthLabels ? 440 : 652, 76), 29, UIKit.Gold, TMPro.TextAlignmentOptions.MidlineLeft).Show(card.Name);
                 TruthTag.Create(box, 476, 258, card.Truth);
                 TwoLanguages.Create(UIKit.Box("Place", box, 24, 158, 652, 58), 20, UIKit.Amber, TMPro.TextAlignmentOptions.MidlineLeft).Show(card.Place);
                 TwoLanguages.Create(UIKit.Box("Text", box, 24, 14, 652, 138), 23, UIKit.Paper, TMPro.TextAlignmentOptions.MidlineLeft).Show(card.Text);

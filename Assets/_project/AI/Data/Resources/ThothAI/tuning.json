@@ -102,7 +102,7 @@
     "signs": ["house_1", "bread_1", "water_1", "hungry_2", "water_2"]
   },
   "features": {
-    "truthLabels": true,
+    "truthLabels": false,
     "historyMirror": true,
     "strikeSentence": true,
     "official": true,

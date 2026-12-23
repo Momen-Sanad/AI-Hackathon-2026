@@ -120,7 +120,7 @@ namespace Thoth.AI.Game
             ShowTrust(Trust.Trust);
 
             TruthTag.Create(page, 1150, 606, Truth.Attested);
-            TwoLanguages.Create(UIKit.Box("Real", page, 1150, 382, 360, 216), 20, UIKit.Paper, TextAlignmentOptions.TopLeft).Show(script.Text("officialReal"));
+            TwoLanguages.Create(UIKit.Box("Real", page, 1150, 382, 360, world.Tuning.Features.TruthLabels ? 216 : 262), 20, UIKit.Paper, TextAlignmentOptions.TopLeft).Show(script.Text("officialReal"));
         }
 
         private void ShowTrust(Func<string, double> share)

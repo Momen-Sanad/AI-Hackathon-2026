@@ -38,8 +38,8 @@ namespace Thoth.AI.Game
         /// <summary>The bar at the bottom has these two.</summary>
         public Button DayButton => AIWorld.Instance.Bar["day"].Button;
         public Button CloseQuestion { get; private set; }
-        /// <summary>Opens the source cards. Null when the labels are switched off.</summary>
-        public Button SourcesButton => AIWorld.Instance.Tuning.Features.TruthLabels ? AIWorld.Instance.Bar["sources"].Button : null;
+        /// <summary>Opens the source cards.</summary>
+        public Button SourcesButton => AIWorld.Instance.Bar["sources"].Button;
         public bool IsJournalOpen { get; private set; } = true;
         public bool IsJournalVisible => journal.gameObject.activeInHierarchy;
         public void ToggleJournal() => IsJournalOpen = !IsJournalOpen;

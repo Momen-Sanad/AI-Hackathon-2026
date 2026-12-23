@@ -308,10 +308,7 @@ namespace Thoth.AI.Game
             switch (mode)
             {
                 case Mode.Story:
-                    if (world.Tuning.Features.TruthLabels)
-                        Put(6, "journal", "sources", "mind");
-                    else
-                        Put(6, "journal", "mind");
+                    Put(6, "journal", "sources", "mind");
                     if (IsDayVisible)
                         Put(width / 2 - this["day"].Width / 2 + 20, "day");
                     Put(width - 6 - 140 - 130 - 160 - 2 * Gap, "sound", "menu", "next");

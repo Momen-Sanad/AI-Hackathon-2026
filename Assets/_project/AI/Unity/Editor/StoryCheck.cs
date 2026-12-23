@@ -86,7 +86,8 @@ namespace Thoth.AI.Game.Editor
             yield return Wait(1);
             yield return Click(Centre(Story.Screen.BeginButton));
             yield return PassFilm("shortcut");
-            yield return Until(() => Story.Now == Chapter.Arrival && Story.Screen.Labels.Count == 2, 30, "a card with two labels");
+            yield return Until(() => Story.Now == Chapter.Arrival && Story.Screen.IsCardVisible
+                && (!World.Tuning.Features.TruthLabels || Story.Screen.Labels.Count == 2), 30, "a card, with two labels when they are on");
             yield return Wait(0.6f);
             yield return Capture("1-labels");
             foreach (var chapter in new[] { Chapter.FirstWord, Chapter.WordTravels, Chapter.Scribe, Chapter.EmptyBowl, Chapter.WeAreHungry })
@@ -220,7 +221,7 @@ namespace Thoth.AI.Game.Editor
             Require(World.Sound.Drift < 0.15f, $"it goes on at the place of the last one, {World.Sound.Drift:0.000} s apart, at {World.Sound.Position:0.0} s");
             yield return Wait(0.6f);
             Log($"   card: {Story.Screen.Card}");
-            Require(Story.Screen.Labels.Count > 0 || !Story.Screen.Card.Contains("BCE") && !Story.Screen.Card.Contains("wages"), "a card about history has its label");
+            Require(!World.Tuning.Features.TruthLabels || Story.Screen.Labels.Count > 0 || !Story.Screen.Card.Contains("BCE") && !Story.Screen.Card.Contains("wages"), "a card about history has its label");
             if (picture != null)
                 yield return Capture(picture);
             for (int i = 0; i < 5 && Story.CoversGame && Story.Now != Chapter.Stone; i++)
@@ -578,7 +579,7 @@ namespace Thoth.AI.Game.Editor
             foreach (var item in Story.Log.Events.Where(item => item.Day > 0 && item.Kind != StoryEventKind.Passed))
                 if (request.DaysLate(item.Day) != item.DaysLate)
                     throw new InvalidOperationException($"The scribe counts {request.DaysLate(item.Day)} late days on day {item.Day} and the village {item.DaysLate}.");
-            Require(shown.Contains("Imagined record of a simulated game"), "it is labelled as imagined");
+            Require(shown.Contains("Imagined record of a simulated game") == World.Tuning.Features.TruthLabels, "it is labelled as imagined when the labels are on");
             Require(written.Accepted > 0 || shown.Contains("The template wrote every line") == written.Lines.All(line => line.RejectedEnglish == null), "it says who wrote");
         }
 
@@ -616,6 +617,7 @@ namespace Thoth.AI.Game.Editor
                 yield return Capture("7-page" + page);
             }
             string all = string.Join(" ", stone.GetComponentsInChildren<TMP_Text>().Select(text => text.text));
+            Require(World.Tuning.Features.TruthLabels || !Resources.FindObjectsOfTypeAll<RectTransform>().Any(part => part.gameObject.scene.IsValid() && part.name.StartsWith("Truth ")), "no label is left anywhere");
             Require(all.Contains("Shared language: 3 of 13 words"), "the last page counts the shared words");
             if (stone.SourcesButton)
             {

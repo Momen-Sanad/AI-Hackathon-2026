@@ -146,17 +146,24 @@ namespace Thoth.AI.Game
         private void Reflect(StoryLog log)
         {
             TwoLanguages.Create(UIKit.Box("Title", page, 500, 800, 600, 86), 38, UIKit.Gold).Show(script.Text("mirrorTitle"));
-            TwoLanguages.Create(UIKit.Box("Yours", page, 60, 716, 640, 76), 28, UIKit.Amber).Show(script.Text("mirrorYours"));
-            TwoLanguages.Create(UIKit.Box("Real", page, 800, 716, 540, 76), 28, UIKit.Amber).Show(script.Text("mirrorReal"));
-            UIKit.Fill(UIKit.Box("Glass", page, 749, 140, 3, 640), UIKit.Gold);
+            // Without the labels the two halves have the whole page.
+            bool labels = world.Tuning.Features.TruthLabels;
+            float real = labels ? 800 : 860;
+            float wide = labels ? 540 : 680;
+            TwoLanguages.Create(UIKit.Box("Yours", page, 60, 716, labels ? 640 : 680, 76), 28, UIKit.Amber).Show(script.Text("mirrorYours"));
+            TwoLanguages.Create(UIKit.Box("Real", page, real, 716, wide, 76), 28, UIKit.Amber).Show(script.Text("mirrorReal"));
+            UIKit.Fill(UIKit.Box("Glass", page, labels ? 749 : 799, 140, 3, 640), UIKit.Gold);
             Mirror = MirrorRow.All(script, log);
             for (int i = 0; i < Mirror.Count; i++)
             {
                 var row = Mirror[i];
+                // This row is only there to say that its words are imagined.
+                if (!labels && row.Real == null)
+                    continue;
                 var box = Part("Row", 60, 596 - 118 * i, 1500, 104);
-                TwoLanguages.Create(UIKit.Box("Yours", box, 0, 6, 640, 92), 26, row.IsSkipped ? UIKit.Grey : UIKit.Paper).Show(row.Yours);
+                TwoLanguages.Create(UIKit.Box("Yours", box, 0, 6, labels ? 640 : 680, 92), 26, row.IsSkipped ? UIKit.Grey : UIKit.Paper).Show(row.Yours);
                 if (row.Real != null)
-                    TwoLanguages.Create(UIKit.Box("Real", box, 740, 6, 540, 92), 26, UIKit.Paper).Show(row.Real);
+                    TwoLanguages.Create(UIKit.Box("Real", box, real - 60, 6, wide, 92), 26, UIKit.Paper).Show(row.Real);
                 TruthTag.Create(box, row.Real == null ? 910 : 1290, 36, row.Truth);
             }
         }
@@ -253,9 +260,11 @@ namespace Thoth.AI.Game
         private void ShowScribe()
         {
             Written = scribe.Record();
-            TwoLanguages.Create(UIKit.Box("Title", page, 90, 800, 700, 88), 38, UIKit.Gold, TextAlignmentOptions.MidlineLeft).Show(script.Text("scribeTitle"));
+            bool labels = world.Tuning.Features.TruthLabels;
+            TwoLanguages.Create(UIKit.Box("Title", page, 90, labels ? 800 : 772, 700, 88), 38, UIKit.Gold, TextAlignmentOptions.MidlineLeft).Show(script.Text("scribeTitle"));
             TruthTag.Create(page, 90, 758, Truth.Imagined);
-            TwoLanguages.Create(UIKit.Box("Record", page, 306, 750, 480, 48), 19, UIKit.Amber, TextAlignmentOptions.MidlineLeft).Show(script.Text("scribeRecord"));
+            if (labels)
+                TwoLanguages.Create(UIKit.Box("Record", page, 306, 750, 480, 48), 19, UIKit.Amber, TextAlignmentOptions.MidlineLeft).Show(script.Text("scribeRecord"));
             TwoLanguages.Create(UIKit.Box("How", page, 810, 756, 700, 130), 21, UIKit.Paper, TextAlignmentOptions.TopLeft).Show(script.Text("scribeHow"));
             const float height = 100;
             for (int i = 0; i < Written.Lines.Count; i++)
@@ -316,10 +325,9 @@ namespace Thoth.AI.Game
             shared.text = world.Guide.CountSharedWords();
             TwoLanguages.Create(Part("Team", 300, 290, 1000, 80), 24, UIKit.Paper).Show(Team());
             var buttons = Part("Buttons", 0, 120, 1600, 90);
-            AgainButton = StoryUI.Button("Play again", buttons, world.Tuning.Features.TruthLabels ? 330 : 480, 0, 300, 84, script.Text("again"), UIKit.Teal, () => Again?.Invoke(), 27);
-            if (world.Tuning.Features.TruthLabels)
-                SourcesButton = StoryUI.Button("Sources", buttons, 650, 0, 300, 84, script.Text("sources"), UIKit.TeachBlue, () => SourcesAsked?.Invoke(), 27);
-            StoryUI.Button("Quit", buttons, world.Tuning.Features.TruthLabels ? 970 : 820, 0, 300, 84, script.Text("quit"), UIKit.Ink, Application.Quit, 27);
+            AgainButton = StoryUI.Button("Play again", buttons, 330, 0, 300, 84, script.Text("again"), UIKit.Teal, () => Again?.Invoke(), 27);
+            SourcesButton = StoryUI.Button("Sources", buttons, 650, 0, 300, 84, script.Text("sources"), UIKit.TeachBlue, () => SourcesAsked?.Invoke(), 27);
+            StoryUI.Button("Quit", buttons, 970, 0, 300, 84, script.Text("quit"), UIKit.Ink, Application.Quit, 27);
         }
 
         /// <summary>The team's name, from team.txt beside the game if there is one: English, then Arabic on the second line.</summary>
