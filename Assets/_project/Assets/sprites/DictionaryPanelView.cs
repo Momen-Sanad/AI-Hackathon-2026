@@ -139,6 +139,8 @@ internal sealed class DictionaryPanelView : IDisposable
         drawTab = IconButton("Draw", panel, sprites.drawTab, Ink);
         SetAnchoredSize((RectTransform)drawTab.transform, new Vector2(0.92f, 0.61f), new Vector2(200f, 200f), new Vector2(80f, -194.4f));
         drawTab.onClick.AddListener(() => showTab(true));
+        // The player draws on the pad beside a villager, so the page for drawing here has no button.
+        drawTab.gameObject.SetActive(false);
 
         ShowTab(false);
     }

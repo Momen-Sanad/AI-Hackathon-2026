@@ -322,26 +322,24 @@ namespace Thoth.AI.Game.Editor
             Require(body > 20 && gaze < 15, $"Amennakht's head follows the player, {gaze:0} degrees off, his body {body:0}");
         }
 
-        /// <summary>Rana's dictionary shows the word, and a drawing can still be added by hand.</summary>
+        /// <summary>Rana's dictionary shows the words. Its page for drawing has no button.</summary>
         private static IEnumerator CheckDictionary()
         {
             var book = Object.FindFirstObjectByType<DictionaryController>();
             yield return Click(Centre(book));
             Require(DictionaryController.IsAnyOpen, "the dictionary opens");
             yield return Wait(0.5f);
-            int Entries() => Object.FindObjectsByType<TMP_InputField>(FindObjectsSortMode.None).Length;
             var words = Object.FindObjectsByType<TMP_InputField>(FindObjectsSortMode.None).Select(field => field.text).ToList();
             Require(words.Contains("water") && words.Contains("bread") && words.Contains(learned) && words.Contains("many")
                 && words.Count(word => word == "water") == 2 && words.Count == 5,
                 "it has the words " + string.Join(", ", words));
             yield return Capture("8-dictionary");
 
-            Button Find(string name) => Object.FindObjectsByType<Button>(FindObjectsSortMode.None).First(item => item.name == name);
-            yield return Click(Centre(Find("Draw")));
-            yield return Draw(Wave, (RectTransform)Object.FindFirstObjectByType<DictionarySketch>().transform);
-            yield return Click(Centre(Find("Save")));
-            yield return Wait(0.5f);
-            Require(Entries() == 6, "a drawing made in the dictionary is saved");
+            var titles = Object.FindObjectsByType<RectTransform>(FindObjectsSortMode.None).Where(part => part.name == "Whose sign")
+                .Select(part => part.GetComponentInChildren<TMP_Text>().text).OrderBy(text => text).ToList();
+            Require(titles.SequenceEqual(new[] { "The Egyptian sign", "Your sign" }), "only the word with two pictures says whose they are: " + string.Join(", ", titles));
+            Require(Object.FindObjectsByType<Button>(FindObjectsSortMode.None).All(item => item.name != "Draw")
+                && !Object.FindFirstObjectByType<DictionarySketch>(), "the page for drawing is hidden");
             yield return Tap(Centre(book));
             Require(!DictionaryController.IsAnyOpen, "the dictionary icon closes it on touch");
         }
