@@ -35,7 +35,7 @@ public sealed class MainMenuController : MonoBehaviour, IPointerEnterHandler, IP
     private void Awake()
     {
         arabicText.text = ArabicText.ToVisual("ابدأ");
-        arabicTitle.text = ArabicText.ToVisual("قرية بلا لسان");
+        arabicTitle.text = ArabicText.ToVisual("تحوت وماعت");
         hieroglyphText.text = hieroglyphLabel;
         hasHieroglyphs = hieroglyphText.font.HasCharacters(hieroglyphLabel, out uint[] _, true, false);
         touchOnly = Mouse.current == null && Touchscreen.current != null;

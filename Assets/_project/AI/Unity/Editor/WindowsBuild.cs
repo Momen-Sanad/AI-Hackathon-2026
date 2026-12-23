@@ -7,7 +7,7 @@ using UnityEngine;
 namespace Thoth.AI.Game.Editor
 {
     /// <summary>
-    /// Builds the village for Windows into Builds/Story, or into the folder after -buildFolder. Builds are not committed.
+    /// Builds the main menu and the village for Windows into Builds/Story, or into the folder after -buildFolder. Builds are not committed.
     /// Builds/Windows holds the older version without the story and is never written to.
     /// Unity -batchmode -quit -executeMethod Thoth.AI.Game.Editor.WindowsBuild.Run
     /// </summary>
@@ -35,7 +35,7 @@ namespace Thoth.AI.Game.Editor
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
-                scenes = new[] { VillageMenu.ScenePath },
+                scenes = new[] { "Assets/Scenes/MainMenu.unity", VillageMenu.ScenePath },
                 locationPathName = target,
                 target = BuildTarget.StandaloneWindows64
             });

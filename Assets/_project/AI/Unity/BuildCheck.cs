@@ -1,15 +1,19 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.SceneManagement;
 
 namespace Thoth.AI.Game
 {
     /// <summary>
     /// Lets a finished build check itself. ThothMaat.exe -selfcheck folder recognizes our example drawings and plays the
     /// strike of the free game. ThothMaat.exe -storycheck folder plays the whole story from the title to the last line.
-    /// Both save pictures and result.txt in the folder, and quit. Without those arguments it does nothing.
+    /// Both save pictures and result.txt in the folder, and quit. With -menu the story
+    /// begins at the main menu. Without those arguments it does nothing.
     /// </summary>
     internal sealed class BuildCheck : MonoBehaviour
     {
@@ -17,7 +21,8 @@ namespace Thoth.AI.Game
         private string papyrus = "";
         private bool isStory;
         private Answer answer = Answer.Truth;
-        private bool mutes, watchesFilm;
+        private bool mutes, watchesFilm, fromMenu;
+        private const string Village = "EgyptianVillage";
         private int frames;
         private float measuredFrom;
 
@@ -37,6 +42,8 @@ namespace Thoth.AI.Game
                 Enum.TryParse(words[ending + 1], true, out check.answer);
             check.mutes = words.Contains("-muted");
             check.watchesFilm = words.Contains("-film");
+            check.fromMenu = words.Contains("-menu");
+            DontDestroyOnLoad(check.gameObject);
             check.folder = Path.GetFullPath(words[at + 1]);
         }
 
@@ -52,6 +59,10 @@ namespace Thoth.AI.Game
         private IEnumerator Start()
         {
             Directory.CreateDirectory(folder);
+            if (fromMenu)
+                yield return PressPlay();
+            else if (SceneManager.GetActiveScene().name != Village)
+                SceneManager.LoadScene(Village);
             yield return new WaitForSeconds(4);
             var world = AIWorld.Instance;
             if (isStory)
@@ -89,6 +100,30 @@ namespace Thoth.AI.Game
             report += $"{world.Village.Society.Joined} of 5 on strike, the title is {(world.Village.IsTitleVisible ? "on" : "NOT on")} the screen\n";
             File.WriteAllText(Path.Combine(folder, "result.txt"), report + (errors == "" ? "No errors.\n" : errors));
             Application.Quit();
+        }
+
+        /// <summary>One click in the middle of the main menu's button, on whatever is really there.</summary>
+        private IEnumerator PressPlay()
+        {
+            yield return new WaitForSeconds(3);
+            yield return Picture("0-menu");
+            var button = FindFirstObjectByType<MainMenuController>().GetComponentInChildren<UnityEngine.UI.Button>();
+            var canvas = button.GetComponentInParent<Canvas>().rootCanvas;
+            var rect = (RectTransform)button.transform;
+            var camera = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
+            var click = new PointerEventData(EventSystem.current)
+            {
+                position = RectTransformUtility.WorldToScreenPoint(camera, rect.TransformPoint(rect.rect.center)),
+                button = PointerEventData.InputButton.Left
+            };
+            var hits = new List<RaycastResult>();
+            EventSystem.current.RaycastAll(click, hits);
+            if (hits.Count == 0 || !ExecuteEvents.ExecuteHierarchy(hits[0].gameObject, click, ExecuteEvents.pointerClickHandler))
+                errors += $"The menu's button does not get the click: {(hits.Count == 0 ? "nothing is there" : hits[0].gameObject.name)}\n";
+            for (float left = 15; left > 0 && SceneManager.GetActiveScene().name != Village; left -= Time.unscaledDeltaTime)
+                yield return null;
+            if (SceneManager.GetActiveScene().name != Village)
+                errors += "The menu did not open the village.\n";
         }
 
         private string learned = "";
