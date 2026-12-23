@@ -424,6 +424,9 @@ namespace Thoth.AI.Game.Editor
             };
             foreach (var (word, sign) in new[] { ("hungry", figure), ("many", ThreeBars) })
             {
+                yield return Until(() => Story.Screen.Goal.Contains(word), 10, "the goal for " + word);
+                yield return Wait(0.3f);
+                Require(World.Minds.All(mind => !mind.Overlay.IsVisible), "no percentages cover the thing to click for " + word);
                 for (int lesson = 0; lesson < 5 && !village.Knows(village.Find("meryt"), word); lesson++)
                     yield return Teach(meryt, word, sign, lesson == 0 ? "5-" + word : null);
                 Require(village.Knows(village.Find("meryt"), word), $"Meryt knows {word}");

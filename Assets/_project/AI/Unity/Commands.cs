@@ -17,7 +17,12 @@ namespace Thoth.AI.Game
         }
 
         public static void Sound(AIWorld world) => world.Sound.Mute(!world.Sound.IsMuted);
-        public static void Minds(AIWorld world) => world.ShowMinds = !world.ShowMinds;
+        public static void Minds(AIWorld world)
+        {
+            if (!world.Story.AskForMinds())
+                world.ShowMinds = !world.ShowMinds;
+        }
+
         public static void PlayerModel(AIWorld world) => world.ShowPlayerModels = !world.ShowPlayerModels;
         public static void NextDay(AIWorld world) => world.Village.NextDay();
         public static void LateWages(AIWorld world) => world.Village.RationsLate = !world.Village.RationsLate;

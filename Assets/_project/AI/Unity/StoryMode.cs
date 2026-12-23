@@ -38,6 +38,7 @@ namespace Thoth.AI.Game
         private Quaternion titleTurn;
         private bool hasBegun, freePlay, skip, isPassing, hasGreeted, arrivedLate, autoLesson, inCard;
         private string goalKey;
+        private bool mindsAsked;
         private float goalSince, checkAt;
         private double waterBelief, hisBelief;
         private int meetings;
@@ -72,6 +73,29 @@ namespace Thoth.AI.Game
         internal bool IsRunning => progress != null && !freePlay && Now != Chapter.Title;
         /// <summary>True while a screen covers the village.</summary>
         internal bool CoversGame => progress != null && !freePlay && (Now == Chapter.Title || Now == Chapter.Stone || inCard);
+        /// <summary>
+        /// True while what villagers think would cover something the player has to click or read. AI Mind and Minds bring
+        /// it back.
+        /// </summary>
+        internal bool HidesMinds => IsInTheWay && !mindsAsked && !world.Dashboard.IsOpen;
+        private bool IsInTheWay => progress != null && !freePlay && (CoversGame || AsksForThing || world.Village.ShowsSigns);
+        private bool AsksForThing => Now switch
+        {
+            // After her first lesson the player sees for a moment how sure she is now.
+            Chapter.FirstWord => goalKey == "draw" || goalKey == "again" && Time.time - goalSince > 3,
+            Chapter.Scribe => goalKey == "answer",
+            Chapter.EmptyBowl => goalKey is Hungry or Many or "again",
+            _ => false
+        };
+
+        /// <summary>The key and the button Minds. False when nothing hides them, so that they switch as always.</summary>
+        internal bool AskForMinds()
+        {
+            if (!IsInTheWay || !world.ShowMinds)
+                return false;
+            mindsAsked = !mindsAsked;
+            return true;
+        }
 
         public static StoryMode Create(AIWorld world)
         {
@@ -442,6 +466,7 @@ namespace Thoth.AI.Game
             if (key == goalKey)
                 return;
             goalKey = key;
+            mindsAsked = false;
             Restless();
         }
 

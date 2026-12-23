@@ -189,7 +189,7 @@ namespace Thoth.AI.Game
             Animate();
             var now = brain.Now;
             // The player has to see what they can click, so the others keep their thoughts to themselves in a lesson.
-            bool allowed = villager && (IsTeaching || !world.Pad.InLesson);
+            bool allowed = villager && (IsTeaching || !world.Pad.InLesson) && !world.Story.HidesMinds;
             bool visible = allowed && world.ShowMinds && (now.State != MindState.Idle || now.Beliefs.Count > 0);
             canvas.gameObject.SetActive(visible);
             shift = Vector2.Lerp(shift, KeptOnScreen(WantedShift()), 1 - Mathf.Exp(-10 * Time.deltaTime));

@@ -425,6 +425,9 @@ namespace Thoth.AI.Game
             member.Text.rectTransform.offsetMax = new Vector2(-6, member.Said.Count > 0 ? -SentenceHeight - 6 : -6);
         }
 
+        /// <summary>True while a striker shows "We are hungry" in signs.</summary>
+        internal bool ShowsSigns => members.Any(member => member.Said.Count > 0);
+
         /// <summary>The words above a striker, for the check.</summary>
         internal IReadOnlyList<string> SaidBy(string id) => members.First(member => member.Agent.Id == id).Said;
 
