@@ -225,16 +225,10 @@ namespace Thoth.AI.Game
             Story.Read(teacher, lesson.Concept.Id);
         }
 
-        /// <summary>In the story nobody can read anything at first. Words from earlier games do not count.</summary>
-        internal void StartOwnDictionary()
+        /// <summary>A new game starts with an empty dictionary.</summary>
+        internal void EmptyDictionary()
         {
-            dictionary.OnlyThisGame = true;
-            ReadDictionary();
-        }
-
-        internal void UseWholeDictionary()
-        {
-            dictionary.OnlyThisGame = false;
+            DictionaryStorage.Clear();
             ReadDictionary();
         }
 

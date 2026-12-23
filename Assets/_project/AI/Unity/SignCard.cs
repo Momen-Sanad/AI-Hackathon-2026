@@ -75,11 +75,9 @@ namespace Thoth.AI.Game
             pair = box.gameObject;
             float half = size.x / 2;
             float under = AIWorld.Instance.Tuning.Features.TruthLabels ? TruthTag.Height + 6 : 0;
-            HieroglyphRenderer Side(string label, float x, Color color, Truth truth)
+            HieroglyphRenderer Side(StoryText label, float x, Color color, Truth truth)
             {
-                var title = UIKit.Text(UIKit.Box(label, box, x, size.y - 62, half, 44), 20, color, TextAlignmentOptions.Center);
-                title.text = label;
-                title.fontStyle = FontStyles.Bold;
+                TwoLanguages.Create(UIKit.Box(label.English, box, x, size.y - 62, half, 50), 20, color).Show(label);
                 var sign = UIKit.Box("Sign", box, x + 24, WordHeight + 8 + under, half - 48, size.y - 62 - WordHeight - 12 - under)
                     .gameObject.AddComponent<HieroglyphRenderer>();
                 sign.color = color;
@@ -87,8 +85,8 @@ namespace Thoth.AI.Game
                 TruthTag.Create(box, x + (half - TruthTag.Width) / 2, WordHeight + 6, truth);
                 return sign;
             }
-            own = Side("Your sign", 0, UIKit.TeachBlue, Truth.Imagined);
-            real = Side("The Egyptian sign", half, UIKit.Ink, Truth.Attested);
+            own = Side(PlayerDictionary.OwnTitle, 0, UIKit.TeachBlue, Truth.Imagined);
+            real = Side(PlayerDictionary.RealTitle, half, UIKit.Ink, Truth.Attested);
             UIKit.Fill(UIKit.Box("Line", box, half - 1, WordHeight + 8, 2, size.y - WordHeight - 34), UIKit.Gold);
         }
 

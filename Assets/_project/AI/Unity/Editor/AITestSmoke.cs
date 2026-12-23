@@ -67,8 +67,8 @@ namespace Thoth.AI.Game.Editor
             Require(Near(meryt.Overlay.Shown("water"), 0.593), "the water bar grew to 59%");
             RequireLine(meryt, SpeechEvent.Understood, "water");
             yield return Capture("4-understood");
-            Require(File.Exists(DictionaryPath) && File.ReadAllText(DictionaryPath).Contains("\"translation\":\"water\""),
-                "the word is in the dictionary file");
+            Require(DictionaryStorage.Now.Any(entry => entry.translation == "water"),
+                "the word is in the dictionary");
 
             // Lesson 2: she is almost sure, and asks once more.
             yield return Draw(Wave);
@@ -132,7 +132,7 @@ namespace Thoth.AI.Game.Editor
             yield return Click(Centre(world.Pad.YesButton));
             yield return Wait(0.6f);
             yield return Capture("9-sun");
-            Require(File.ReadAllText(DictionaryPath).Split(new[] { "\"translation\"" }, StringSplitOptions.None).Length == 4,
+            Require(DictionaryStorage.Now.Count == 3,
                 "the dictionary has the player's two signs and one hieroglyph");
 
             yield return Press(Key.F1);

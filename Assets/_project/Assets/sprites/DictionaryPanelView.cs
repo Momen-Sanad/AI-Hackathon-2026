@@ -31,6 +31,7 @@ internal sealed class DictionaryPanelView : IDisposable
     private readonly TMP_Text listStatus;
     private readonly TMP_Text drawStatus;
     private readonly List<Texture2D> previews = new();
+    private readonly List<(DictionaryDrawing entry, GameObject title)> titles = new();
 
     public DictionarySketch Sketch { get; }
     public Button SaveDrawing { get; }
@@ -224,7 +225,36 @@ internal sealed class DictionaryPanelView : IDisposable
         var status = Text("Translation status", row, 16, TextAlignmentOptions.MidlineLeft);
         Place(status.rectTransform, Vector2.zero, Vector2.right, new Vector2(247, 3), new Vector2(-6, 25));
         field.onEndEdit.AddListener(_ => editTranslation(field, status));
+        AddTitle(entry, row);
     }
+
+    /// <summary>A word that has two pictures says which one is the player's and which one is Egyptian.</summary>
+    private void AddTitle(DictionaryDrawing entry, RectTransform row)
+    {
+        bool isReal = IsReal(entry);
+        var words = isReal ? Thoth.AI.Game.PlayerDictionary.RealTitle : Thoth.AI.Game.PlayerDictionary.OwnTitle;
+        var title = Rect("Whose sign", row);
+        Place(title, Vector2.zero, Vector2.right, new Vector2(247, 3), new Vector2(-6, 27));
+        var english = Text("English", title, 16, TextAlignmentOptions.MidlineRight);
+        Place(english.rectTransform, Vector2.zero, new Vector2(0.62f, 1));
+        english.text = words.English;
+        english.color = isReal ? Ink : Teal;
+        var font = Thoth.AI.Game.AIWorld.Instance ? Thoth.AI.Game.AIWorld.Instance.ArabicFont : null;
+        if (font)
+        {
+            var arabic = Text("Arabic", title, 16, TextAlignmentOptions.MidlineRight);
+            Place(arabic.rectTransform, new Vector2(0.62f, 0), Vector2.one);
+            arabic.font = font;
+            arabic.color = english.color;
+            arabic.text = Thoth.AI.ArabicText.ToVisual(words.Arabic);
+        }
+        titles.Add((entry, title.gameObject));
+        foreach (var item in titles)
+            item.title.SetActive(titles.Exists(other => IsReal(other.entry) != IsReal(item.entry)
+                && !string.IsNullOrEmpty(item.entry.translation) && other.entry.translation == item.entry.translation));
+    }
+
+    private static bool IsReal(DictionaryDrawing entry) => entry.id.StartsWith(Thoth.AI.Game.PlayerDictionary.RealSign);
 
     public void Dispose()
     {

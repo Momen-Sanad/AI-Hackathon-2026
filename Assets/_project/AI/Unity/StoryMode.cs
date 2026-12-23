@@ -118,7 +118,7 @@ namespace Thoth.AI.Game
             Screen.Chosen += Record;
             Stone.Again += () => Open(Opening.Story);
             world.Village.Society.Changed += Restless;
-            world.StartOwnDictionary();
+            world.EmptyDictionary();
             if (Next == Opening.Story)
                 Begin();
             else
@@ -157,7 +157,7 @@ namespace Thoth.AI.Game
             StopAllCoroutines();
             if (Film)
                 Destroy(Film.gameObject);
-            world.UseWholeDictionary();
+            world.EmptyDictionary();
             HideTitle();
             Screen.ShowTeamPanels(true);
         }

@@ -78,25 +78,6 @@ namespace Thoth.AI.Game.Editor
             Debug.Log($"[Language] {english.Count} texts became hieroglyphs");
         }
 
-        /// <summary>Words in the dictionary stay known, so a fresh start needs an empty one.</summary>
-        [MenuItem("Thoth AI/Empty the player's dictionary")]
-        public static void EmptyDictionary()
-        {
-            string path = PlayModeCheck.DictionaryPath;
-            string backup = Path.ChangeExtension(path, ".backup.json");
-            if (!File.Exists(path))
-                EditorUtility.DisplayDialog("Empty the player's dictionary", "It is empty already.", "OK");
-            else if (EditorUtility.DisplayDialog("Empty the player's dictionary",
-                         $"The village forgets which words you know. The old dictionary is kept as\n{backup}", "Empty", "Cancel"))
-            {
-                File.Delete(backup);
-                File.Move(path, backup);
-            }
-        }
-
-        [MenuItem("Thoth AI/Empty the player's dictionary", true)]
-        private static bool CanEmptyDictionary() => !Application.isPlaying;
-
         private static IEnumerable<T> All<T>() where T : Component =>
             SceneManager.GetActiveScene().GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<T>(true));
 

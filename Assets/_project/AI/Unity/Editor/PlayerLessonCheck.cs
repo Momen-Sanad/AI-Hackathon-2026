@@ -51,7 +51,7 @@ namespace Thoth.AI.Game.Editor
                 $"{who} remembers that {used} worked");
             var concept = world.Concept(word);
             Require(world.Pad.Card.Caption.Contains(concept.Gardiner), $"the card shows the hieroglyph {concept.Gardiner}");
-            Require(File.ReadAllText(DictionaryPath).Contains("\"hieroglyph-" + concept.Gardiner), "and so does the dictionary file");
+            Require(DictionaryStorage.Now.Any(entry => entry.id.StartsWith("hieroglyph-" + concept.Gardiner)), "and so does the dictionary");
             yield return Wait(0.8f);
             Require(blue.Shown(word) > before + 0.15f, $"the blue bar for {word} grew to {blue.Shown(word):0.00}");
             yield return Capture(picture + "-correct");

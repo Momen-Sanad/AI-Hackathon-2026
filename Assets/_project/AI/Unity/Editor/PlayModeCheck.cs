@@ -23,7 +23,6 @@ namespace Thoth.AI.Game.Editor
     {
         private const string Running = "ThothAI.Smoke";
         private const string CheckName = "ThothAI.Smoke.Name";
-        private const string SavedDictionary = "ThothAI.Smoke.Dictionary";
         private static readonly Stack<IEnumerator> Steps = new();
         private static readonly List<string> Errors = new();
         private static int lastFrame;
@@ -34,8 +33,6 @@ namespace Thoth.AI.Game.Editor
 
         private static string Name => SessionState.GetString(CheckName, "aitest");
         private static string Report => $"Logs/{Name}-smoke.txt";
-        public static string DictionaryPath =>
-            Path.Combine(Application.persistentDataPath, "village-dictionary.json");
 
         static PlayModeCheck()
         {
@@ -52,10 +49,6 @@ namespace Thoth.AI.Game.Editor
             Directory.CreateDirectory("Logs");
             SessionState.SetString(CheckName, name);
             File.WriteAllText(Report, "");
-            // The lesson writes to the player's real dictionary file, so put that back afterwards.
-            SessionState.SetString(SavedDictionary,
-                File.Exists(DictionaryPath) ? Convert.ToBase64String(File.ReadAllBytes(DictionaryPath)) : "");
-            File.Delete(DictionaryPath);
             EditorSceneManager.OpenScene(scene);
             // The size the UI is made for. Batch mode would use 640 by 480.
             PlayModeWindow.SetCustomRenderingResolution(1600, 900, "Thoth AI check");
@@ -125,11 +118,6 @@ namespace Thoth.AI.Game.Editor
             EditorApplication.update -= Step;
             EditorApplication.UnlockReloadAssemblies();
             SessionState.SetBool(Running, false);
-            string saved = SessionState.GetString(SavedDictionary, "");
-            if (saved.Length > 0)
-                File.WriteAllBytes(DictionaryPath, Convert.FromBase64String(saved));
-            else
-                File.Delete(DictionaryPath);
             if (Application.isBatchMode)
                 EditorApplication.Exit(result);
             else

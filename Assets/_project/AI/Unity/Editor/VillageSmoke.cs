@@ -164,7 +164,7 @@ namespace Thoth.AI.Game.Editor
             Require(world.ShowMinds && meryt.Overlay.IsVisible, "F1 again restores the actual confidence bars");
             RequireLine(meryt, SpeechEvent.Understood, "water");
             yield return Capture("4-understood");
-            Require(File.ReadAllText(DictionaryPath).Contains("\"translation\":\"water\""), "the word is in the dictionary file");
+            Require(DictionaryStorage.Now.Any(entry => entry.translation == "water"), "the word is in the dictionary");
 
             Require(world.SpreadLastWord() != null, "after one lesson she is not sure enough to teach it");
             yield return Say(world, meryt, "water", 0.686, sure: true);
