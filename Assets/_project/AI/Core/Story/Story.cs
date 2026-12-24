@@ -74,6 +74,7 @@ namespace Thoth.AI
         internal IReadOnlyList<(string from, StoryText to)> Reasons { get; }
         public IReadOnlyList<ChapterText> Chapters { get; }
         public IReadOnlyList<SourceCard> Sources { get; }
+        public VillageMap Map { get; }
 
         private StoryScript(JsonValue json)
         {
@@ -83,6 +84,7 @@ namespace Thoth.AI
             People = json["people"].Members.ToDictionary(item => item.Key, item => new StoryPerson(item.Value));
             Reasons = json["reasons"].Items.Select(item => (item["reason"].AsString(), StoryText.Parse(item))).ToList();
             Sources = json["sources"].Items.Select(item => new SourceCard(item)).ToList();
+            Map = new VillageMap(json["map"]);
             foreach (Chapter chapter in Enum.GetValues(typeof(Chapter)))
                 if (chapter != Chapter.Title && Chapters.All(item => item.Id != chapter))
                     throw new AIDataException($"story has no chapter {chapter}.");

@@ -146,6 +146,10 @@
         "teach": {
           "english": "Press \"Teach me\"",
           "arabic": "دوس Teach me"
+        },
+        "house": {
+          "english": "Go to the House of Life. Amennakht has an old papyrus there",
+          "arabic": "روح بيت الحياة. أمون نخت عنده بردية قديمة هناك"
         }
       },
       "hints": {
@@ -164,6 +168,10 @@
         "teach": {
           "english": "The blue button on the pad asks him for a lesson.",
           "arabic": "الزرار الأزرق في اللوحة بيطلب منه درس."
+        },
+        "house": {
+          "english": "It is in the west, past the water. Follow the arrow, or click twice to run.",
+          "arabic": "هو ناحية الغرب، بعد المية. امشي ورا السهم، ودوس مرتين عشان تجري."
         }
       }
     },
@@ -915,6 +923,134 @@
     "stoneEndingLie": {
       "english": "I promised grain, and no grain came.",
       "arabic": "وعدت بالقمح، ومفيش قمح جه."
+    },
+    "chapters": {
+      "english": "Chapters",
+      "arabic": "الفصول"
+    },
+    "chaptersTitle": {
+      "english": "The way through the story",
+      "arabic": "طريق القصة"
+    },
+    "chapterStart": {
+      "english": "Start here",
+      "arabic": "ابدأ من هنا"
+    },
+    "chapterLocked": {
+      "english": "Finish the chapters before this one first.",
+      "arabic": "خلّص الفصول اللي قبله الأول."
+    },
+    "chapterAgain": {
+      "english": "The game starts again from here. Your words and your journal are cleared.",
+      "arabic": "اللعبة هتبدأ من هنا، وكلماتك ودفترك هيتمسحوا."
+    },
+    "map": {
+      "english": "Map",
+      "arabic": "الخريطة"
+    },
+    "mapTitle": {
+      "english": "The village",
+      "arabic": "القرية"
+    },
+    "mapWord": {
+      "english": "Who knows the word \"{word}\"?",
+      "arabic": "مين عارف كلمة «{word}»؟"
+    },
+    "mapNot": {
+      "english": "Doesn't know it",
+      "arabic": "مش عارفها"
+    },
+    "mapIdea": {
+      "english": "Has an idea",
+      "arabic": "عنده فكرة"
+    },
+    "mapKnows": {
+      "english": "Knows it",
+      "arabic": "عارفها"
+    },
+    "mapStrike": {
+      "english": "On strike",
+      "arabic": "مضرب"
+    },
+    "mapYou": {
+      "english": "You",
+      "arabic": "إنت"
+    },
+    "mapClick": {
+      "english": "Click the map to set a waypoint. Click again to remove it.",
+      "arabic": "دوس على الخريطة عشان تحط علامة، ودوس تاني عشان تشيلها."
+    },
+    "waypointHere": {
+      "english": "Your waypoint",
+      "arabic": "علامتك"
+    },
+    "metres": {
+      "english": "{n} m",
+      "arabic": "{n} متر"
+    },
+    "difficulty": {
+      "english": "Difficulty",
+      "arabic": "الصعوبة"
+    },
+    "adaptive": {
+      "english": "Adaptive",
+      "arabic": "متغير"
+    },
+    "easy": {
+      "english": "Easy",
+      "arabic": "سهل"
+    },
+    "normal": {
+      "english": "Normal",
+      "arabic": "عادي"
+    },
+    "hard": {
+      "english": "Hard",
+      "arabic": "صعب"
+    },
+    "adaptiveAbout": {
+      "english": "The game watches your answers and gives more or less help.",
+      "arabic": "اللعبة بتشوف إجاباتك وبتزود المساعدة أو بتقللها."
+    },
+    "easyAbout": {
+      "english": "Footprints show the way, and villagers understand faster.",
+      "arabic": "آثار رجلين بتوريك الطريق، وأهل القرية بيفهموا أسرع."
+    },
+    "normalAbout": {
+      "english": "An arrow shows the way. You see what villagers think.",
+      "arabic": "سهم بيوريك الطريق، وبتشوف أهل القرية بيفكروا في إيه."
+    },
+    "hardAbout": {
+      "english": "Only the map helps. Villagers must be surer, and hunger grows faster.",
+      "arabic": "الخريطة بس هي اللي بتساعدك. أهل القرية لازم يتأكدوا أكتر، والجوع بيزيد أسرع."
+    },
+    "moreHelp": {
+      "english": "More help",
+      "arabic": "مساعدة أكتر"
+    },
+    "lessHelp": {
+      "english": "You are doing well. Less help",
+      "arabic": "إنت شاطر. مساعدة أقل"
+    },
+    "playedOn": {
+      "english": "Played on: {level}",
+      "arabic": "مستوى الصعوبة: {level}"
+    },
+    "barMap": {
+      "english": "Map",
+      "arabic": "الخريطة"
+    },
+    "barMapTip": {
+      "english": "Opens the map: your way, the places, and who knows your words.",
+      "arabic": "بيفتح الخريطة: طريقك والأماكن ومين عارف كلماتك."
+    },
+    "barDifficulty": {
+      "english": "Difficulty",
+      "arabic": "الصعوبة"
+    },
+    "barDifficultyTip": {
+      "english": "Changes how hard the game is. Nothing starts again.",
+      "arabic": "بيغيّر صعوبة اللعبة، ومفيش حاجة بتبدأ من الأول."
     }
   },
   "people": {
@@ -1149,5 +1285,127 @@
         "arabic": "ست من القرية دي قررت بنفسها مين يورثها،\nبعد قصتنا بكام سنة."
       }
     }
-  ]
+  ],
+  "map": {
+    "west": -34,
+    "east": 20,
+    "south": -22,
+    "north": 20,
+    "landmarks": [
+      {
+        "id": "gate",
+        "english": "The gate",
+        "arabic": "البوابة",
+        "x": 5.6,
+        "z": -12.6
+      },
+      {
+        "id": "well",
+        "english": "The well",
+        "arabic": "البير",
+        "x": 8.6,
+        "z": -2.6
+      },
+      {
+        "id": "market",
+        "english": "The market",
+        "arabic": "السوق",
+        "x": 11.2,
+        "z": 1.6
+      },
+      {
+        "id": "house_of_life",
+        "english": "House of Life",
+        "arabic": "بيت الحياة",
+        "x": -28.6,
+        "z": 8.6
+      },
+      {
+        "id": "temple",
+        "english": "The temple",
+        "arabic": "المعبد",
+        "x": 0,
+        "z": 15.2
+      },
+      {
+        "id": "water",
+        "english": "The water",
+        "arabic": "المية",
+        "x": -12,
+        "z": 5
+      }
+    ],
+    "stops": [
+      {
+        "chapter": "Arrival",
+        "place": "gate",
+        "x": 0,
+        "z": -16,
+        "about": {
+          "english": "You come to a village where nobody speaks your language.",
+          "arabic": "بتوصل لقرية محدش فيها بيتكلم لغتك."
+        }
+      },
+      {
+        "chapter": "FirstWord",
+        "place": "well",
+        "x": 1.4,
+        "z": -4.2,
+        "about": {
+          "english": "Invent a sign for water and teach it to Meryt.",
+          "arabic": "اخترع علامة للمية وعلّمها لميريت."
+        }
+      },
+      {
+        "chapter": "WordTravels",
+        "place": "market",
+        "x": 6,
+        "z": 3.4,
+        "about": {
+          "english": "Meryt teaches your sign to Amennakht.",
+          "arabic": "ميريت بتعلّم علامتك لأمون نخت."
+        }
+      },
+      {
+        "chapter": "Scribe",
+        "place": "house_of_life",
+        "x": -26,
+        "z": 3.4,
+        "about": {
+          "english": "Read the scribe's sign, and then a real old papyrus.",
+          "arabic": "اقرا علامة الكاتب، وبعدها بردية قديمة حقيقية."
+        }
+      },
+      {
+        "chapter": "EmptyBowl",
+        "place": "well",
+        "x": -4.4,
+        "z": -0.6,
+        "about": {
+          "english": "The grain is late. Teach two new words.",
+          "arabic": "القمح اتأخر. علّم كلمتين جداد."
+        }
+      },
+      {
+        "chapter": "WeAreHungry",
+        "place": "temple",
+        "x": -2.4,
+        "z": 6.6,
+        "about": {
+          "english": "The villagers decide. The strike gathers at the temple.",
+          "arabic": "أهل القرية بيقرروا. الإضراب بيتجمع عند المعبد."
+        }
+      },
+      {
+        "chapter": "Stone",
+        "place": "temple",
+        "x": 0.4,
+        "z": 11.4,
+        "about": {
+          "english": "Your story is carved in stone.",
+          "arabic": "قصتك بتتنقش على الحجر."
+        }
+      }
+    ]
+  }
 }

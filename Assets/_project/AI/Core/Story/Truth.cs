@@ -123,6 +123,17 @@ namespace Thoth.AI
         public bool Film { get; }
         /// <summary>The villagers from reinforcement learning on the page of the AI, and their button in free play.</summary>
         public bool LearnedVillagers { get; }
+        /// <summary>The marker over the target, the arrow at the edge of the screen and the footprints.</summary>
+        public bool Waypoint { get; }
+        public bool Minimap { get; }
+        /// <summary>The choice on the title. Without it the game is always Normal.</summary>
+        public bool Difficulty { get; }
+        /// <summary>The page with the seven chapters, and starting from one that was reached.</summary>
+        public bool ChapterMap { get; }
+        /// <summary>The walk to the House of Life, and the strike in front of the temple.</summary>
+        public bool ChapterPlaces { get; }
+        /// <summary>For a presenter: every chapter can be started.</summary>
+        public bool AllChapters { get; }
 
         internal FeatureTuning(JsonValue json)
         {
@@ -133,6 +144,12 @@ namespace Thoth.AI
             Scribe = json["scribe"].AsBool();
             Film = json["film"].AsBool();
             LearnedVillagers = json["learnedVillagers"].AsBool();
+            Waypoint = json["waypoint"].AsBool();
+            Minimap = json["minimap"].AsBool();
+            Difficulty = json["difficulty"].AsBool();
+            ChapterMap = json["chapterMap"].AsBool();
+            ChapterPlaces = json["chapterPlaces"].AsBool();
+            AllChapters = json["allChapters"].AsBool();
         }
     }
 }
