@@ -42,7 +42,7 @@
       "hints": {
         "walk": {
           "english": "Click the ground to walk. Double-click to run. Follow the golden light.",
-          "arabic": "اضغط على الأرض عشان تمشي، ومرتين عشان تجري. امشي ورا النور الدهبي."
+          "arabic": "دوس على الأرض عشان تمشي، ومرتين عشان تجري. امشي ورا النور الدهبي."
         }
       }
     },
@@ -55,19 +55,19 @@
       "goals": {
         "open": {
           "english": "Click Meryt's name to speak with her",
-          "arabic": "اضغط على اسم ميريت عشان تكلمها"
+          "arabic": "دوس على اسم ميريت عشان تكلمها"
         },
         "draw": {
           "english": "Teach Meryt your sign for water: click the well, then draw",
-          "arabic": "علّم ميريت علامتك للمية: اضغط على البير وبعدين ارسم"
+          "arabic": "علّم ميريت علامتك للمية: دوس على البير وبعدين ارسم"
         },
         "answer": {
           "english": "Did she understand? Press the green or the red button",
-          "arabic": "فهمت ولا لأ؟ اضغط الزرار الأخضر أو الأحمر"
+          "arabic": "فهمت ولا لأ؟ دوس الزرار الأخضر أو الأحمر"
         },
         "again": {
           "english": "She has an idea now. Draw the same sign once more",
-          "arabic": "بقى عندها فكرة. ارسم نفس العلامة كمان مرة"
+          "arabic": "بقى عندها فكرة. ارسم نفس العلامة مرة كمان"
         }
       },
       "hints": {
@@ -77,7 +77,7 @@
         },
         "draw": {
           "english": "Any sign works, for example a wave. Then press Speak.",
-          "arabic": "أي علامة تنفع، زي موجة. وبعدين اضغط Speak."
+          "arabic": "أي علامة تنفع، زي موجة. وبعدين دوس Speak."
         },
         "answer": {
           "english": "Green when she guessed water. Red when she guessed something else.",
@@ -85,7 +85,7 @@
         },
         "again": {
           "english": "Click the well again and draw the same sign, so that she is sure.",
-          "arabic": "اضغط على البير تاني وارسم نفس العلامة عشان تتأكد."
+          "arabic": "دوس على البير تاني وارسم نفس العلامة عشان تتأكد."
         }
       }
     },
@@ -106,7 +106,7 @@
         },
         "again": {
           "english": "He has an idea now. Meryt shows him once more",
-          "arabic": "بقى عنده فكرة. ميريت بتوريه العلامة كمان مرة"
+          "arabic": "بقى عنده فكرة. ميريت بتوريه العلامة مرة كمان"
         }
       },
       "hints": {
@@ -116,7 +116,7 @@
         },
         "close": {
           "english": "Press the X at the top of the pad.",
-          "arabic": "اضغط X اللي فوق اللوحة."
+          "arabic": "دوس X اللي فوق اللوحة."
         },
         "again": {
           "english": "Like Meryt, he needs two examples to be sure.",
@@ -133,7 +133,7 @@
       "goals": {
         "walk": {
           "english": "Go to Amennakht, the scribe, and click his name",
-          "arabic": "روح لأمون نخت الكاتب واضغط على اسمه"
+          "arabic": "روح لأمون نخت الكاتب ودوس على اسمه"
         },
         "look": {
           "english": "Look: Amennakht draws a sign for you",
@@ -141,11 +141,11 @@
         },
         "answer": {
           "english": "What does his sign mean? Click the thing",
-          "arabic": "علامته معناها إيه؟ اضغط على الحاجة"
+          "arabic": "علامته معناها إيه؟ دوس على الحاجة"
         },
         "teach": {
           "english": "Press \"Teach me\"",
-          "arabic": "اضغط Teach me"
+          "arabic": "دوس Teach me"
         }
       },
       "hints": {
@@ -176,7 +176,7 @@
       "cards": [
         {
           "english": "The workers of this village are paid in grain.\nThis month the grain, their wages, is late.",
-          "arabic": "عمال القرية دي بياخدوا أجرتهم قمح.\nالشهر ده القمح، اللي هو أجرتهم، اتأخر.",
+          "arabic": "عمال القرية دي بياخدوا مرتبهم قمح.\nالشهر ده القمح، يعني مرتبهم، اتأخر.",
           "labels": [
             {
               "truth": "attested"
@@ -191,19 +191,19 @@
         },
         "hungry": {
           "english": "Teach Meryt \"hungry\": click the empty bowl, then draw",
-          "arabic": "علّم ميريت كلمة «جعان»: اضغط على الطبق الفاضي وبعدين ارسم"
+          "arabic": "علّم ميريت كلمة «جعان»: دوس على الطبق الفاضي وبعدين ارسم"
         },
         "many": {
           "english": "Teach Meryt \"many\": click the row of jars, then draw",
-          "arabic": "علّم ميريت كلمة «كتير»: اضغط على صف الجرار وبعدين ارسم"
+          "arabic": "علّم ميريت كلمة «كتير»: دوس على صف الجرار وبعدين ارسم"
         },
         "answer": {
           "english": "Did she understand? Press the green or the red button",
-          "arabic": "فهمت ولا لأ؟ اضغط الزرار الأخضر أو الأحمر"
+          "arabic": "فهمت ولا لأ؟ دوس الزرار الأخضر أو الأحمر"
         },
         "again": {
           "english": "Once more: click the same thing and draw the same sign",
-          "arabic": "كمان مرة: اضغط على نفس الحاجة وارسم نفس العلامة"
+          "arabic": "مرة كمان: دوس على نفس الحاجة وارسم نفس العلامة"
         }
       },
       "hints": {
@@ -252,7 +252,7 @@
       "hints": {
         "day": {
           "english": "Press the button \"Let a day pass\". F9 shows why each of them acts.",
-          "arabic": "اضغط زرار «سيب يوم يعدي». مفتاح F9 بيوريك كل واحد عمل كده ليه."
+          "arabic": "دوس زرار «سيب يوم يعدي». مفتاح F9 بيوريك كل واحد عمل كده ليه."
         },
         "watch": {
           "english": "Your words \"hungry\" and \"many\" are passing from one to another.",
@@ -311,7 +311,7 @@
     },
     "barMindTip": {
       "english": "Shows what the AI models know and decide right now.",
-      "arabic": "بيوريك نماذج الذكاء الاصطناعي عارفة إيه وبتقرر إيه دلوقتي."
+      "arabic": "بيوريك موديلات الـ AI عارفة إيه وبتقرر إيه دلوقتي."
     },
     "barDay": {
       "english": "Let a day pass",
@@ -319,7 +319,7 @@
     },
     "barDayTip": {
       "english": "One more day goes by. The villagers decide for themselves what to do.",
-      "arabic": "يوم كمان بيعدي، وأهل القرية بيقرروا بنفسهم هيعملوا إيه."
+      "arabic": "يوم كمان بيعدي، وأهل القرية بيقرروا لوحدهم هيعملوا إيه."
     },
     "barSound": {
       "english": "Sound",
@@ -371,11 +371,11 @@
     },
     "barLate": {
       "english": "Late wages",
-      "arabic": "أخّر الأجرة"
+      "arabic": "أخّر المرتب"
     },
     "barLateTip": {
       "english": "The grain rations, their wages, come late or on time.",
-      "arabic": "القمح، اللي هو أجرتهم، بيتأخر أو بييجي في معاده."
+      "arabic": "القمح، يعني مرتبهم، بيتأخر أو بييجي في ميعاده."
     },
     "barStrike": {
       "english": "Strike",
@@ -511,7 +511,7 @@
     },
     "filmSkip": {
       "english": "Click again to skip",
-      "arabic": "اضغط تاني عشان تعدّي"
+      "arabic": "دوس تاني عشان تعدّي"
     },
     "soundOff": {
       "english": "Sound off (M)",
@@ -551,7 +551,7 @@
     },
     "click": {
       "english": "Click to continue",
-      "arabic": "اضغط عشان تكمّل"
+      "arabic": "دوس عشان تكمّل"
     },
     "day": {
       "english": "Let a day pass",
@@ -611,7 +611,7 @@
     },
     "realRecord": {
       "english": "Amennakht was a real scribe, and he really wrote about this strike.\nHis papyrus is in the Museo Egizio in Turin: Cat. 1880.",
-      "arabic": "أمون نخت كان كاتب حقيقي، وكتب فعلًا عن الإضراب ده.\nبرديته محفوظة في المتحف المصري في تورينو: Cat. 1880.",
+      "arabic": "أمون نخت كان كاتب حقيقي، وكتب بجد عن الإضراب ده.\nبرديته موجودة في المتحف المصري في تورينو: Cat. 1880.",
       "labels": [
         {
           "truth": "attested"
@@ -620,7 +620,7 @@
     },
     "imagined": {
       "english": "The strike is history. These conversations are imagined.",
-      "arabic": "الإضراب تاريخ حقيقي. لكن الكلام اللي دار هنا متخيل.",
+      "arabic": "الإضراب تاريخ حقيقي. لكن الكلام اللي اتقال هنا من خيالنا.",
       "labels": [
         {
           "truth": "imagined"
@@ -754,11 +754,11 @@
     },
     "scribeHow": {
       "english": "A small language model on this computer writes.\nMa'at lets a line pass only if the game's events prove it.",
-      "arabic": "نموذج لغوي صغير على الجهاز ده بيكتب.\nماعت مابتعدّيش سطر غير لو أحداث اللعبة أثبتته."
+      "arabic": "موديل لغة صغير على الجهاز ده بيكتب.\nماعت مش بتعدّي سطر غير لو أحداث اللعبة أثبتته."
     },
     "byModel": {
       "english": "Written by the model",
-      "arabic": "كتبه النموذج"
+      "arabic": "كتبه الموديل"
     },
     "byTemplate": {
       "english": "Written by the template",
@@ -770,19 +770,19 @@
     },
     "scribeMissing": {
       "english": "The model did not write this line",
-      "arabic": "النموذج ماكتبش السطر ده"
+      "arabic": "الموديل ماكتبش السطر ده"
     },
     "scribeCount": {
       "english": "The model wrote {model} of {all} lines. Ma'at refused {refused}.\nThe Arabic lines are all from the template.",
-      "arabic": "النموذج كتب {model} من {all} سطور. ماعت رفضت {refused}.\nكل السطور العربي من القالب."
+      "arabic": "الموديل كتب {model} من {all} سطور. ماعت رفضت {refused}.\nكل السطور العربي من القالب."
     },
     "scribeLate": {
       "english": "The language model was not ready in time.\nThe template wrote every line.",
-      "arabic": "النموذج اللغوي مالحقش يجهز.\nالقالب كتب كل السطور."
+      "arabic": "موديل اللغة مالحقش يجهز.\nالقالب كتب كل السطور."
     },
     "scribeTemplates": {
       "english": "No language model answered.\nThe template wrote every line.",
-      "arabic": "مفيش نموذج لغوي رد.\nالقالب كتب كل السطور."
+      "arabic": "مفيش موديل لغة رد.\nالقالب كتب كل السطور."
     },
     "mirrorTitle": {
       "english": "The History Mirror",
@@ -806,15 +806,15 @@
     },
     "mirrorWordReal": {
       "english": "The crew came out saying \"We are hungry\".",
-      "arabic": "العمال خرجوا وهم بيقولوا «إحنا جعانين»."
+      "arabic": "العمال خرجوا وهما بيقولوا «إحنا جعانين»."
     },
     "mirrorBegan": {
       "english": "The strike began on day {day}. The wages were {late} days late.",
-      "arabic": "الإضراب بدأ يوم {day}. الأجرة اتأخرت {late} أيام."
+      "arabic": "الإضراب بدأ يوم {day}. المرتب اتأخر {late} أيام."
     },
     "mirrorBeganReal": {
       "english": "The papyrus: the men stopped because their wages were late.",
-      "arabic": "البردية بتقول: الرجالة وقفوا عشان أجرتهم اتأخرت."
+      "arabic": "البردية بتقول: الرجالة وقفوا عشان مرتبهم اتأخر."
     },
     "mirrorJoined": {
       "english": "{count} of 5 villagers joined.",
@@ -850,7 +850,7 @@
     },
     "officialTruth": {
       "english": "Tell the truth: \"They are hungry. Their wages are late.\"",
-      "arabic": "قول الحقيقة: «هم جعانين. أجرتهم متأخرة.»"
+      "arabic": "قول الحقيقة: «هما جعانين. مرتبهم متأخر.»"
     },
     "officialSilence": {
       "english": "Stay silent.",
@@ -987,11 +987,11 @@
     },
     "Complain": {
       "english": "{who} complained about the late wages.",
-      "arabic": "{who} اشتكى من تأخير الأجرة."
+      "arabic": "{who} اشتكى من تأخير المرتب."
     },
     "ComplainFeminine": {
       "english": "{who} complained about the late wages.",
-      "arabic": "{who} اشتكت من تأخير الأجرة."
+      "arabic": "{who} اشتكت من تأخير المرتب."
     },
     "Strike": {
       "english": "{who} stopped working.",
@@ -1011,7 +1011,7 @@
     },
     "All": {
       "english": "Day {day}: {count} of 5 villagers were on strike. Their wages were {late} days late.",
-      "arabic": "يوم {day}: أضرب {count} من 5 من أهل القرية. أجرتهم اتأخرت {late} أيام."
+      "arabic": "يوم {day}: أضرب {count} من 5 من أهل القرية. مرتبهم اتأخر {late} أيام."
     },
     "Day": {
       "english": "Day {day}: {line}",
@@ -1061,17 +1061,17 @@
     {
       "reason": "rations are a day late",
       "english": "wages a day late",
-      "arabic": "الأجرة اتأخرت يوم"
+      "arabic": "المرتب اتأخر يوم"
     },
     {
       "reason": "rations are 2 days late",
       "english": "wages 2 days late",
-      "arabic": "الأجرة اتأخرت يومين"
+      "arabic": "المرتب اتأخر يومين"
     },
     {
       "reason": "rations are {n} days late",
       "english": "wages {n} days late",
-      "arabic": "الأجرة اتأخرت {n} أيام"
+      "arabic": "المرتب اتأخر {n} أيام"
     },
     {
       "reason": "others are hungry too",
