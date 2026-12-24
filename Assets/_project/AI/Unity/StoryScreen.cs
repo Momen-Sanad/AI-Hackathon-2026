@@ -55,7 +55,10 @@ namespace Thoth.AI.Game
         public string Result => questionResult.English;
         public bool IsSkippedVisible => skippedText.transform.parent.gameObject.activeInHierarchy;
 
-        public event Action Begun, FreePlay;
+        public Button ChaptersButton { get; private set; }
+        public DifficultyPicker Levels { get; private set; }
+
+        public event Action Begun, FreePlay, ChaptersAsked;
         public event Action<StoryEvent> Chosen;
 
         public static StoryScreen Create(Transform parent, StoryScript script, StoryWriter writer)
@@ -217,15 +220,21 @@ namespace Thoth.AI.Game
             band.anchorMax = Vector2.up;
             band.sizeDelta = new Vector2(700, 0);
             UIKit.Fill(band, Dark, true);
-            var box = UIKit.Box("Title box", band, 60, -330, 580, 660);
+            var box = UIKit.Box("Title box", band, 60, -350, 580, 700);
             box.anchorMin = box.anchorMax = new Vector2(0, 0.5f);
-            TwoLanguages.Create(UIKit.Box("Title", box, 0, 500, 580, 160), 70, UIKit.Gold, TextAlignmentOptions.Left, 0.54f)
+            TwoLanguages.Create(UIKit.Box("Title", box, 0, 550, 580, 150), 70, UIKit.Gold, TextAlignmentOptions.Left, 0.54f)
                 .Show(script.Text("title"));
-            TwoLanguages.Create(UIKit.Box("Subtitle", box, 0, 380, 580, 96), 24, UIKit.Paper, TextAlignmentOptions.TopLeft, 0.62f)
+            TwoLanguages.Create(UIKit.Box("Subtitle", box, 0, 446, 580, 92), 24, UIKit.Paper, TextAlignmentOptions.TopLeft, 0.62f)
                 .Show(script.Text("subtitle"));
-            BeginButton = StoryUI.Button("Begin the story", box, 0, 250, 420, 84, script.Text("begin"), UIKit.Teal, () => Begun?.Invoke(), 30);
-            FreeButton = StoryUI.Button("Free play", box, 0, 150, 420, 72, script.Text("free"), UIKit.TeachBlue, () => FreePlay?.Invoke(), 24);
-            StoryUI.Button("Quit", box, 0, 62, 420, 72, script.Text("quit"), UIKit.Ink, Application.Quit, 24);
+            BeginButton = StoryUI.Button("Begin the story", box, 0, 206, 580, 90, script.Text("begin"), UIKit.Teal, () => Begun?.Invoke(), 30);
+            var features = AIWorld.Instance.Tuning.Features;
+            if (features.Difficulty)
+                Levels = DifficultyPicker.Create(AIWorld.Instance, UIKit.Box("Levels", box, 0, 312, 580, 112), 21);
+            if (features.ChapterMap)
+                ChaptersButton = StoryUI.Button("Chapters", box, 0, 118, 286, 74, script.Text("chapters"), UIKit.TeachBlue, () => ChaptersAsked?.Invoke(), 24);
+            FreeButton = StoryUI.Button("Free play", box, features.ChapterMap ? 294 : 0, 118, features.ChapterMap ? 286 : 580, 74, script.Text("free"),
+                UIKit.TeachBlue, () => FreePlay?.Invoke(), 24);
+            StoryUI.Button("Quit", box, 0, 34, 580, 70, script.Text("quit"), UIKit.Ink, Application.Quit, 24);
             titleCanvas.gameObject.SetActive(false);
         }
 

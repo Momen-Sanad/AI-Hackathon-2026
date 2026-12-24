@@ -29,6 +29,7 @@ namespace Thoth.AI.Game
         private Coroutine acting;
         private Transform partner;
         private Vector3 home;
+        private bool wasRefused;
 
         public VillagerBrain Brain { get; private set; }
         /// <summary>Where the villager stands when nobody needs them.</summary>
@@ -94,6 +95,7 @@ namespace Thoth.AI.Game
             Stop();
             Bubble.Hide();
             drawing = strokes;
+            wasRefused = false;
             body.LookAt = partner = player;
             Brain.Hear(glyphId, scene);
             acting = StartCoroutine(Think());
@@ -104,6 +106,7 @@ namespace Thoth.AI.Game
             string glyph = Brain.Now.GlyphId;
             string guess = Brain.Now.Guess;
             bool wasConfident = Brain.Now.IsConfident;
+            wasRefused |= !correct;
             Brain.Answer(correct);
             if (!correct && Brain.Now.State != MindState.Confused)
                 world.PlayFailure();
@@ -116,6 +119,7 @@ namespace Thoth.AI.Game
             body.LookAt = partner;
             if (Brain.Now.State == MindState.Confused)
             {
+                world.Help.Mistake();
                 Say(guess, SpeechEvent.Confused);
                 world.Guide.Ripple(transform.position, UIKit.Red);
                 world.PlayFailure();
@@ -127,6 +131,7 @@ namespace Thoth.AI.Game
                 Say(guess, SpeechEvent.Understood);
             world.WordUnderstood(this, glyph, guess, drawing);
             world.Dashboard.Learned(this);
+            world.Help.Success(Teacher.Player.Probability(glyph, guess), !wasRefused);
             Teacher.SawSign(glyph, guess, drawing);
         }
 
@@ -147,8 +152,14 @@ namespace Thoth.AI.Game
         internal void AnswerLesson(string conceptId)
         {
             Stop();
+            var asked = Teacher.Now;
+            double believed = Teacher.Player.Probability(asked.Sign.Sign, asked.Concept.Id);
             Teacher.Answer(conceptId);
             var lesson = Teacher.Now;
+            if (lesson.State == LessonState.Correct)
+                world.Help.Success(believed, asked.Try == 1);
+            else
+                world.Help.Mistake();
             body.LookAt = partner;
             switch (lesson.State)
             {

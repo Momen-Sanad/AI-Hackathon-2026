@@ -44,6 +44,10 @@ namespace Thoth.AI.Game
             storyThing = what;
         }
 
+        /// <summary>Where the golden light is that the player should go to, for the waypoint and the maps.</summary>
+        internal Transform Target => world.Story.IsRunning ? storyPerson ? storyPerson : storyThing
+            : !world.Story.CoversGame && villager && !hasSpoken && !hasTaught ? villager.transform : null;
+
         /// <summary>True while the dictionary, a scroll or a message covers the village.</summary>
         internal bool IsReading => DictionaryController.IsAnyOpen || world.Scroll.IsOpen || world.Player
             && world.Player.TryGetComponent<EgyptianVillage.VillageInteractionUI>(out var interaction) && interaction.IsReading;

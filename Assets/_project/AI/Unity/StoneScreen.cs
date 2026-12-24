@@ -324,6 +324,13 @@ namespace Thoth.AI.Game
             var shared = UIKit.Text(Part("Shared language", 300, 400, 1000, 60), 34, UIKit.Paper, TextAlignmentOptions.Center);
             shared.text = world.Guide.CountSharedWords();
             TwoLanguages.Create(Part("Team", 300, 290, 1000, 80), 24, UIKit.Paper).Show(Team());
+            if (world.Tuning.Features.Difficulty)
+            {
+                var played = script.Text("playedOn");
+                var level = script.Text(world.Help.Difficulty.ToString().ToLowerInvariant());
+                TwoLanguages.Create(Part("Difficulty", 300, 226, 1000, 54), 19, UIKit.Grey).Show(new StoryText(
+                    played.English.Replace("{level}", level.English), played.Arabic.Replace("{level}", level.Arabic)));
+            }
             var buttons = Part("Buttons", 0, 120, 1600, 90);
             AgainButton = StoryUI.Button("Play again", buttons, 330, 0, 300, 84, script.Text("again"), UIKit.Teal, () => Again?.Invoke(), 27);
             SourcesButton = StoryUI.Button("Sources", buttons, 650, 0, 300, 84, script.Text("sources"), UIKit.TeachBlue, () => SourcesAsked?.Invoke(), 27);

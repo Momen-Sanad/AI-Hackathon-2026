@@ -364,6 +364,16 @@ namespace Thoth.AI.Game.Editor
         private static IEnumerator Papyrus(bool mistakes)
         {
             var screen = Story.Papyrus;
+            if (Story.HousePlace is { } house)
+            {
+                yield return Until(() => Story.IsOnTheWay, 15, "the way to the House of Life");
+                yield return Wait(1);
+                Require(Story.Screen.Goal.StartsWith("Go to the House of Life") && World.Waypoint.IsMarkVisible && World.Waypoint.IsAtEdge,
+                    "an arrow at the edge shows where it is");
+                yield return Capture("4-way");
+                Player.GetComponent<UnityEngine.AI.NavMeshAgent>().SetDestination(house);
+                yield return Until(() => !Story.IsOnTheWay, 30, "the player gets there");
+            }
             yield return Until(() => Story.IsReadingPapyrus && Story.Screen.IsCardVisible, 20, "the card of the House of Life");
             yield return Wait(0.6f);
             yield return Capture("4b-card");

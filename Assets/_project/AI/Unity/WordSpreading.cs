@@ -16,6 +16,8 @@ namespace Thoth.AI.Game
         private VillagerMind learner;
 
         public bool IsRunning => meeting != null;
+        internal VillagerMind Teacher => teacher;
+        internal VillagerMind Learner => learner;
         /// <summary>The last word that was passed on, or null.</summary>
         public SharedWord Last { get; private set; }
         /// <summary>Replaceable, so the Play mode check can force a mutation.</summary>

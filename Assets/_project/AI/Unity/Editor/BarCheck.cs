@@ -83,6 +83,7 @@ namespace Thoth.AI.Game.Editor
             yield return Same("place", Key.F10, () => World.Experience.IsInLibrary);
             yield return Wait(0.5f);
             yield return Same("sound", Key.M, () => World.Sound.IsMuted);
+            yield return Maps();
 
             foreach (bool on in new[] { true, false })
             {
@@ -92,6 +93,7 @@ namespace Thoth.AI.Game.Editor
 
             yield return Press("more");
             yield return Look("more");
+            yield return Levels();
             yield return Same("minds", Key.F1, () => World.ShowMinds);
             yield return Same("player", Key.F6, () => World.ShowPlayerModels);
             int lines = 0;
@@ -159,6 +161,42 @@ namespace Thoth.AI.Game.Editor
             yield return Until(() => World && World != before2 && World.Bar && World.Bar.IsVisible, 20, "Restart loads the village again");
             Require(World.Village.Society.Day == 0, "from the beginning");
             yield return Wait(2);
+        }
+
+        private static IEnumerator Maps()
+        {
+            Require(World.SmallMap.IsVisible, "the small map");
+            yield return Press("map");
+            Require(World.Maps.IsOpen && !World.Maps.ShowsChapters, "Map opens the big map");
+            yield return Capture("map");
+            yield return PlayModeCheck.Press(Key.Tab);
+            Require(!World.Maps.IsOpen, "and Tab closes it");
+            yield return Click(Centre(World.SmallMap.Button));
+            Require(World.Maps.IsOpen, "a click on the small map opens it, too");
+            World.Maps.OpenChapters();
+            yield return Wait(0.3f);
+            yield return Click(Centre(World.Maps.StopButton(Chapter.Arrival)));
+            Require(World.Maps.Selected == Chapter.Arrival && World.Maps.StartButton, "the first chapter can always be started");
+            yield return Capture("chapters");
+            yield return Click(Centre(World.Maps.CloseButton));
+            Require(!World.Maps.IsOpen, "X closes it");
+            Require(Vector3.Distance(stood, Player) < 0.2f, "and the player never walked");
+        }
+
+        private static IEnumerator Levels()
+        {
+            var before = World.Help.Difficulty;
+            double normal = AIData.LoadTuning().Brain.ActThreshold;
+            foreach (Difficulty level in Enum.GetValues(typeof(Difficulty)))
+            {
+                yield return Press("difficulty");
+                if (level == Difficulty.Adaptive)
+                    yield return Capture("difficulty");
+                yield return Click(Centre(Bar.Levels.Buttons[(int)level]));
+                Require(World.Help.Difficulty == level && World.Tuning.Brain.ActThreshold == World.Tuning.Difficulty[level].ActThreshold, $"{level} counts at once");
+                Require(level is Difficulty.Easy or Difficulty.Hard || World.Tuning.Brain.ActThreshold == normal, "Adaptive and Normal keep the numbers of the file");
+            }
+            World.SetDifficulty(before);
         }
 
         private static IEnumerator InStory()
@@ -248,7 +286,7 @@ namespace Thoth.AI.Game.Editor
         }
 
         private static AIWorld before;
-        private static IEnumerable<string> AllItems() => new[] { "journal", "sources", "mind", "day", "sound", "menu", "next", "nextDay", "late", "strike",
+        private static IEnumerable<string> AllItems() => new[] { "journal", "sources", "mind", "map", "difficulty", "day", "sound", "menu", "next", "nextDay", "late", "strike",
             "place", "learned", "restart", "more", "minds", "forget", "print", "curve", "player", "time", "left", "right", "nearer", "farther", "up", "down" };
 
         private static IEnumerator Village(Chapter chapter)

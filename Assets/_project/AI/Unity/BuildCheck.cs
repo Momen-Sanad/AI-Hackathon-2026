@@ -254,6 +254,11 @@ namespace Thoth.AI.Game
                     yield return Picture("6-sources");
                     story.Sources.CloseButton.onClick.Invoke();
                 }
+                if (story.IsOnTheWay)
+                {
+                    agent.SetDestination(story.HousePlace.Value);
+                    continue;
+                }
                 if (story.IsReadingPapyrus)
                 {
                     yield return ReadPapyrus(story.Papyrus);

@@ -41,7 +41,7 @@ namespace Thoth.AI.Game
 
         private AIWorld world;
         private Canvas canvas;
-        private RectTransform row, second, tip, ask;
+        private RectTransform row, second, tip, ask, levels;
         private TwoLanguages tipText, askText;
         private readonly List<Choice> items = new();
         private Mode mode = Mode.Hidden;
@@ -83,6 +83,8 @@ namespace Thoth.AI.Game
             Add("sources", null, 176, Papyrus, () => world.Story.ShowSources());
             Add("mind", "F9", 150, Head, () => Commands.Mind(world), () => world.Dashboard.IsOpen);
             Add("day", null, 330, Sun, () => world.Story.LetDayPass()).IsGold = true;
+            Add("map", "Tab", 130, Map, () => world.Maps.Toggle());
+            Add("difficulty", null, 160, Balance, ToggleLevels, () => levels.gameObject.activeSelf);
             Add("sound", "M", 140, Speaker, () => Commands.Sound(world), () => !world.Sound.IsMuted);
             Add("menu", null, 130, Lines, () => Ask("menu", "barMenuAsk", () => StoryMode.Open(StoryMode.Opening.Title)));
             Add("next", "Ctrl >", 160, Forward, NextChapter);
@@ -120,6 +122,11 @@ namespace Thoth.AI.Game
             YesButton = StoryUI.Button("Yes", ask, 12, 8, 198, 50, world.StoryTexts.Text("yes"), UIKit.Teal, () => Answer(true), 19);
             NoButton = StoryUI.Button("No", ask, 220, 8, 198, 50, world.StoryTexts.Text("no"), UIKit.Ink, () => Answer(false), 19);
             ask.gameObject.SetActive(false);
+
+            levels = UIKit.Box("Levels", canvas.transform, 0, 0, 600, 122);
+            UIKit.Fill(levels, new Color(0.05f, 0.03f, 0.02f, 0.97f), true);
+            Levels = DifficultyPicker.Create(world, UIKit.Box("Choice", levels, 10, 8, 580, 106), 20, () => levels.gameObject.SetActive(false));
+            levels.gameObject.SetActive(false);
             canvas.gameObject.SetActive(false);
         }
 
@@ -179,7 +186,7 @@ namespace Thoth.AI.Game
 
         private void ShowTip(Choice item)
         {
-            if (IsAsking)
+            if (IsAsking || levels.gameObject.activeSelf)
                 return;
             tipText.Show(item.Tip);
             PlaceAbove(tip, item);
@@ -199,10 +206,21 @@ namespace Thoth.AI.Game
         /// <summary>Above the bar and above the line or the question that stands on it.</summary>
         private float Clear => Top + (mode == Mode.Free ? 64 : mode == Mode.Story && world.Story.Screen.Asked != null ? 144 : 6);
 
+        /// <summary>The four difficulties, for the checks.</summary>
+        internal DifficultyPicker Levels { get; private set; }
+
+        private void ToggleLevels()
+        {
+            ask.gameObject.SetActive(false);
+            PlaceAbove(levels, this["difficulty"]);
+            levels.gameObject.SetActive(!levels.gameObject.activeSelf);
+        }
+
         /// <summary>For what cannot be taken back.</summary>
         private void Ask(string id, string question, Action yes)
         {
             agreed = yes;
+            levels.gameObject.SetActive(false);
             askText.Show(world.StoryTexts.Text(question));
             PlaceAbove(ask, this[id]);
             ask.gameObject.SetActive(true);
@@ -272,6 +290,7 @@ namespace Thoth.AI.Game
                 mode = wanted;
                 ask.gameObject.SetActive(false);
                 tip.gameObject.SetActive(false);
+                levels.gameObject.SetActive(false);
             }
             if (IsVisible != (mode != Mode.Hidden))
                 canvas.gameObject.SetActive(mode != Mode.Hidden);
@@ -308,10 +327,18 @@ namespace Thoth.AI.Game
             switch (mode)
             {
                 case Mode.Story:
-                    Put(6, "journal", "sources", "mind");
+                    string[] left = { "journal", "sources", "mind", "map" }, right = { "difficulty", "sound", "menu", "next" };
+                    // A narrow screen has no room for all of them beside the day. The map keeps its key and its picture.
+                    if (IsDayVisible && width - 12 - Wide(left) - Wide(right) < 250)
+                        (left, right) = (left.Take(3).ToArray(), right.Skip(1).ToArray());
+                    Put(6, left);
+                    Put(width - 6 - Wide(right), right);
                     if (IsDayVisible)
-                        Put(width / 2 - this["day"].Width / 2 + 20, "day");
-                    Put(width - 6 - 140 - 130 - 160 - 2 * Gap, "sound", "menu", "next");
+                    {
+                        float from = 6 + Wide(left) + Gap, room = width - 6 - Wide(right) - Gap - from;
+                        float wide = Mathf.Min(this["day"].Width, room);
+                        Place(this["day"], from + (room - wide) / 2, wide);
+                    }
                     break;
                 case Mode.Official:
                     Put(width - 6 - 140 - 130 - 160 - 2 * Gap, "sound", "menu", "next");
@@ -320,16 +347,26 @@ namespace Thoth.AI.Game
                     Put(6, "sound", "mind");
                     break;
                 case Mode.Free:
-                    Fill(width, "share", "mind", "nextDay", "late", "strike", "place", "learned", "sound", "restart", "menu", "more");
+                    Fill(width, "share", "mind", "map", "nextDay", "late", "strike", "place", "learned", "sound", "restart", "menu", "more");
                     if (hasMore)
-                        Fill(width, "minds", "forget", "print", "curve", "player", "time", "left", "right", "nearer", "farther", "up", "down");
+                        Fill(width, "difficulty", "minds", "forget", "print", "curve", "player", "time", "left", "right", "nearer", "farther", "up", "down");
                     break;
             }
         }
 
+        private bool Has(string id) => id switch
+        {
+            "learned" => world.Tuning.Features.LearnedVillagers,
+            "map" => world.Tuning.Features.Minimap,
+            "difficulty" => world.Tuning.Features.Difficulty,
+            _ => true
+        };
+
+        private float Wide(string[] ids) => ids.Where(Has).Sum(id => this[id].Width + Gap) - Gap;
+
         private void Put(float x, params string[] ids)
         {
-            foreach (string id in ids)
+            foreach (string id in ids.Where(Has))
             {
                 Place(this[id], x, this[id].Width);
                 x += this[id].Width + Gap;
@@ -338,7 +375,7 @@ namespace Thoth.AI.Game
 
         private void Fill(float width, params string[] ids)
         {
-            ids = ids.Where(id => id != "learned" || world.Tuning.Features.LearnedVillagers).ToArray();
+            ids = ids.Where(Has).ToArray();
             float each = (width - 12 - Gap * (ids.Length - 1)) / ids.Length;
             for (int i = 0; i < ids.Length; i++)
                 Place(this[ids[i]], 6 + i * (each + Gap), each);
@@ -369,6 +406,8 @@ namespace Thoth.AI.Game
         private static readonly Point[][] Speaker = { Path(10, 36, 10, 64, 28, 64, 52, 86, 52, 14, 28, 36, 10, 36), Circle(54, 50, 18, -50, 50), Circle(54, 50, 36, -50, 50) };
         private static readonly Point[][] Lines = { Path(14, 76, 86, 76), Path(14, 50, 86, 50), Path(14, 24, 86, 24) };
         private static readonly Point[][] Forward = { Path(16, 16, 16, 84, 60, 50, 16, 16), Path(78, 14, 78, 86) };
+        private static readonly Point[][] Map = { Path(10, 78, 36, 88, 64, 78, 90, 88, 90, 22, 64, 12, 36, 22, 10, 12, 10, 78), Path(36, 88, 36, 22), Path(64, 78, 64, 12) };
+        private static readonly Point[][] Balance = { Path(50, 92, 50, 10), Path(28, 10, 72, 10), Path(16, 78, 84, 78), Path(16, 78, 4, 44, 28, 44, 16, 78), Path(84, 78, 72, 44, 96, 44, 84, 78) };
         private static readonly Point[][] Share = { Circle(24, 50, 13), Circle(76, 80, 13), Circle(76, 20, 13), Path(36, 57, 64, 73), Path(36, 43, 64, 27) };
         private static readonly Point[][] Bowl = { Path(10, 54, 90, 54), Circle(50, 54, 38, 180, 360), Path(34, 14, 66, 14) };
         private static readonly Point[][] Hand = { Path(28, 10, 28, 50, 28, 74), Path(28, 50, 42, 50, 42, 88), Path(42, 50, 56, 50, 56, 90), Path(56, 50, 70, 50, 70, 80), Path(70, 50, 84, 60, 78, 10, 28, 10) };

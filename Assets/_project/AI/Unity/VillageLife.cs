@@ -4,6 +4,7 @@ using System.Linq;
 using EgyptianVillage;
 using TMPro;
 using UnityEngine;
+using UnityEngine.AI;
 
 namespace Thoth.AI.Game
 {
@@ -22,7 +23,8 @@ namespace Thoth.AI.Game
             ["gardener"] = "Temple Attendant"
         };
 
-        private static readonly Vector3 GatheringPoint = new(-0.2f, 0, -2.6f);
+        /// <summary>Beside the well, and with the places of the chapters in front of the temple.</summary>
+        private static readonly Vector3 AtTheWell = new(-0.2f, 0, -2.6f), AtTheTemple = new(-0.6f, 0, 6.4f);
         private const float RingRadius = 1.8f;
         private const float CloseSize = 4.8f;
         private const float DaySeconds = 3;
@@ -32,6 +34,7 @@ namespace Thoth.AI.Game
         private readonly List<Member> members = new();
         private AIWorld world;
         private Transform middle;
+        private Vector3 gatheringPoint = AtTheWell;
         private DayTimeHudController clock;
         private ResourceMetersController meters;
         private RectTransform stripBox;
@@ -107,7 +110,8 @@ namespace Thoth.AI.Game
         {
             middle = new GameObject("Gathering point").transform;
             middle.SetParent(transform, false);
-            middle.position = GatheringPoint;
+            gatheringPoint = world.Tuning.Features.ChapterPlaces && HasRoom(AtTheTemple) ? AtTheTemple : AtTheWell;
+            middle.position = gatheringPoint;
             clock = FindFirstObjectByType<DayTimeHudController>();
             clockDay = clock ? clock.CurrentDay : 0;
             meters = FindFirstObjectByType<ResourceMetersController>();
@@ -136,6 +140,25 @@ namespace Thoth.AI.Game
             ShowMeters();
         }
 
+        /// <summary>True when all five can stand there and walk there. Somebody may move a wall in the scene.</summary>
+        private static bool HasRoom(Vector3 place)
+        {
+            var path = new NavMeshPath();
+            for (int i = 0; i < 5; i++)
+            {
+                float angle = 2 * Mathf.PI * i / 5;
+                var stand = place + new Vector3(Mathf.Sin(angle), 0, Mathf.Cos(angle)) * RingRadius;
+                if (!NavMesh.SamplePosition(stand, out var ground, 0.6f, NavMesh.AllAreas)
+                    || !NavMesh.SamplePosition(AtTheWell, out var well, 1, NavMesh.AllAreas)
+                    || !NavMesh.CalculatePath(well.position, ground.position, NavMesh.AllAreas, path) || path.status != NavMeshPathStatus.PathComplete)
+                    return false;
+            }
+            return true;
+        }
+
+        /// <summary>Where a villager of the simulation is in the village, or null.</summary>
+        internal Transform BodyOf(Agent agent) => members.FirstOrDefault(member => member.Agent == agent)?.Place;
+
         /// <summary>The team's two meters show the simulation. They never change it.</summary>
         private void ShowMeters()
         {
@@ -160,7 +183,7 @@ namespace Thoth.AI.Game
         internal IEnumerator ShowGathering()
         {
             if (IsFraming)
-                yield return world.Pad.CloseIn(GatheringPoint, CloseSize, 2);
+                yield return world.Pad.CloseIn(gatheringPoint, CloseSize, 2);
             for (float end = Time.time + 16; !Arrived && Time.time < end;)
                 yield return null;
         }
@@ -276,7 +299,7 @@ namespace Thoth.AI.Game
                 clockDay = clock ? clock.CurrentDay : 0;
                 Society.NextDay(!late);
             } while (Society.Joined > joined);
-            yield return world.Pad.CloseIn(GatheringPoint, CloseSize, 2);
+            yield return world.Pad.CloseIn(gatheringPoint, CloseSize, 2);
             float giveUp = Time.time + 14;
             while (!Arrived && Time.time < giveUp)
                 yield return null;
@@ -301,7 +324,7 @@ namespace Thoth.AI.Game
             // In the story the name of whoever stands beside the player would cover what the others do.
             if (world.Story.IsRunning)
                 ShowNames(false);
-            world.Pad.FramePlaces(members.Where(member => member.Place).Select(member => member.Home).Append(GatheringPoint));
+            world.Pad.FramePlaces(members.Where(member => member.Place).Select(member => member.Home).Append(gatheringPoint));
         }
 
         internal bool IsFraming { get; private set; }
@@ -445,7 +468,7 @@ namespace Thoth.AI.Game
             if (agent.OnStrike)
             {
                 float angle = 2 * Mathf.PI * members.IndexOf(member) / members.Count;
-                goal = GatheringPoint + new Vector3(Mathf.Sin(angle), 0, Mathf.Cos(angle)) * RingRadius;
+                goal = gatheringPoint + new Vector3(Mathf.Sin(angle), 0, Mathf.Cos(angle)) * RingRadius;
             }
             if (member.Mind)
                 member.Mind.Home = goal;
