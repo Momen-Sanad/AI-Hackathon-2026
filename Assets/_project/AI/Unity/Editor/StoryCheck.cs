@@ -153,7 +153,8 @@ namespace Thoth.AI.Game.Editor
                 Require(Story.Screen.Card.StartsWith(first), "the next card: " + Story.Screen.Card);
                 yield return Until(() => World.Sound.Calm >= 1, 3, "the village can be heard again");
                 Require(World.Sound.Loop == "1_arrival", "the music of the chapter");
-                yield return Until(() => !Story.CoversGame, 30, "the village");
+                // Without the film there are five cards, of 7 s each.
+                yield return Until(() => !Story.CoversGame, 45, "the village");
                 Require(Story.Screen.Goal.StartsWith("Walk to"), "the goal: " + Story.Screen.Goal);
             }
             IntroFilm.Try = IntroFilm.Trial.None;

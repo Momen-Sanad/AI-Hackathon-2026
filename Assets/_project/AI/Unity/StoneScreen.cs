@@ -202,22 +202,23 @@ namespace Thoth.AI.Game
             TwoLanguages.Create(UIKit.Box("Carving", page, 1320, 560, 250, 170), 22, UIKit.Paper).Show(script.Text("carving"));
             StoryUI.Sign(page, 1385, 740, 120, UIKit.Gold, StoryUI.Feather, 5);
 
-            Words = StoryWriter.Words(log).Take(MaxWords).ToList();
+            Words = StoryWriter.StoneWords(log, ending).Take(MaxWords).ToList();
             OwnSigns = 0;
             if (world.Tuning.Features.RealSigns)
                 CarveLearned(StoryWriter.ReadWords(log), left);
             else
                 CarveBoth(left);
 
-            Record = writer.Record(log, ending);
+            // Silence is one line, and nothing else.
+            Record = ending == Answer.Silence ? Array.Empty<StoryEvent>() : writer.Record(log, ending);
             // The answer to the official is the last line, so the others move together a little.
             float room = ending == null ? 72 : 63;
             for (int i = 0; i < Record.Count; i++)
                 Line(422 - i * room, room, ending == Answer.Truth ? writer.Nameless(Record[i]) : writer.Entry(Record[i]));
-            if (Record.Count == 0)
+            if (Record.Count == 0 && ending != Answer.Silence)
                 Line(422, room, script.Text("emptyRecord"));
             if (ending != null)
-                Line(422 - Mathf.Max(1, Record.Count) * room, room, script.Text("stoneEnding" + ending));
+                Line(422 - (ending == Answer.Silence ? 0 : Mathf.Max(1, Record.Count)) * room, room, script.Text("stoneEnding" + ending));
             if (log.HasSkipped)
                 TwoLanguages.Create(UIKit.Box("Skipped steps", page, 20, 60, 260, 100), 17, UIKit.Amber).Show(script.Text("skippedNote"));
         }
@@ -226,24 +227,26 @@ namespace Thoth.AI.Game
         private void CarveLearned(IReadOnlyCollection<string> read, float left)
         {
             RealSigns = Words.Where(read.Contains).ToList();
+            // The gods from the top of the stone in the museum. It is the same stone.
+            StoryUI.Relief(page, left + StoneWidth / 2 - 220, 696, 440, 159, new Rect(0.022f, 0.026f, 0.956f, 0.5f), Carved);
             float step = Mathf.Min(230, 860f / Mathf.Max(1, Words.Count));
             float first = left + StoneWidth / 2 - step * (Words.Count - 1) / 2;
-            float size = Mathf.Min(150, step - 16);
+            float size = Mathf.Min(112, step - 16);
             for (int i = 0; i < Words.Count; i++)
             {
                 var concept = world.Concept(Words[i]);
                 var column = Part("Sign " + concept.Id, first + i * step - 100, 510, 200, 250);
                 if (RealSigns.Contains(concept.Id))
-                    StoryUI.Sign(column, 100 - size / 2, 150 - size / 2, size, Carved, concept.Hieroglyph, 7);
+                    StoryUI.Sign(column, 100 - size / 2, 118 - size / 2, size, Carved, concept.Hieroglyph, 7);
                 else if (world.OwnSignFor(concept.Id) is { } own)
                 {
-                    StoryUI.Sign(column, 100 - size / 2, 150 - size / 2, size, OwnInk, GlyphTemplateFile.FitToBox(own), 7);
+                    StoryUI.Sign(column, 100 - size / 2, 118 - size / 2, size, OwnInk, GlyphTemplateFile.FitToBox(own), 7);
                     OwnSigns++;
                 }
                 TwoLanguages.Create(UIKit.Box("Word", column, 30, 4, 140, 52), 22, Carved).Show(new StoryText(concept.English, concept.Arabic));
             }
             UIKit.Fill(UIKit.Box("Line", page, left + 60, 498, StoneWidth - 120, 3), new Color(0.40f, 0.29f, 0.19f, 0.7f));
-            if (OwnSigns == 0 || RealSigns.Count > 0)
+            if (RealSigns.Count > 0)
                 Label(690, "hieroglyphsRead", Truth.Attested);
             if (OwnSigns == 0)
                 return;
@@ -371,7 +374,10 @@ namespace Thoth.AI.Game
         private readonly List<(CanvasGroup group, float from, float to)> captions = new();
         private Image gold, dark;
 
-        /// <summary>The same signs as on the player's stone: the real one where they learned it, and otherwise their own.</summary>
+        /// <summary>
+        /// The same signs as on the player's stone: the real one where they learned it, and otherwise their own. After silence
+        /// there is only what was on it in the beginning, so the child has a reason to ask.
+        /// </summary>
         private List<(string word, IReadOnlyList<IReadOnlyList<Point>> strokes)> MuseumSigns() => Words.Where(word => RealSigns.Contains(word) || world.OwnSignFor(word) != null)
             .Select(word => (word, RealSigns.Contains(word) ? world.Concept(word).Hieroglyph : GlyphTemplateFile.FitToBox(world.OwnSignFor(word)))).ToList();
 

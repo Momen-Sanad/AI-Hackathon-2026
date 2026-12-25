@@ -143,6 +143,22 @@ namespace Thoth.AI.Tests
         }
 
         [Test]
+        public void ALieAndSilenceLeaveNothingOfTheStrikeOnTheStone()
+        {
+            var log = new StoryLog();
+            foreach (string word in new[] { "water", "hungry", "many" })
+            {
+                log.Taught("meryt", word);
+                log.Read("amennakht", word);
+            }
+            Assert.That(StoryWriter.StoneWords(log, Answer.Silence), Is.Empty);
+            Assert.That(StoryWriter.StoneWords(log, Answer.Lie), Is.EqualTo(new[] { "water" }));
+            Assert.That(writer.Record(log, Answer.Lie).All(item => item.Concept == "water"), Is.True);
+            foreach (var ending in new Answer?[] { null, Answer.Names, Answer.Truth })
+                Assert.That(StoryWriter.StoneWords(log, ending), Is.EqualTo(StoryWriter.Words(log)));
+        }
+
+        [Test]
         public void OnlyRealEventsCanBeRecorded() =>
             Assert.Throws<ArgumentException>(() => new StoryLog().Confirm(new StoryEvent { Kind = StoryEventKind.Joined, Who = "meryt" }));
 

@@ -240,7 +240,8 @@ namespace Thoth.AI
         /// </summary>
         public List<StoryEvent> Record(StoryLog log, Answer? ending = null)
         {
-            var real = log.Events.Where(item => !item.IsSkipped && (item.Day == 0 || ending is not (Answer.Lie or Answer.Silence))).ToList();
+            var real = log.Events.Where(item => !item.IsSkipped && (item.Day == 0 || ending is not (Answer.Lie or Answer.Silence))
+                && (ending != Answer.Lie || !StrikeWords.Contains(item.Concept))).ToList();
             var lines = new List<StoryEvent>();
             void Take(IEnumerable<StoryEvent> from, int count) =>
                 lines.AddRange(from.Where(item => !lines.Contains(item)).Take(Math.Min(count, MaxStoneLines - lines.Count)));
@@ -259,6 +260,16 @@ namespace Thoth.AI
         public static List<string> Words(StoryLog log) => log.Events
             .Where(item => !item.IsSkipped && (item.Kind is StoryEventKind.Taught or StoryEventKind.Read))
             .Select(item => item.Concept).Distinct().ToList();
+
+        /// <summary>What the strike said. Who told the official that nobody was hungry cannot carve it.</summary>
+        private static readonly string[] StrikeWords = { "hungry", "many" };
+
+        /// <summary>
+        /// The words for the player's own stone, after what they told the official. A lie leaves out the words of the strike,
+        /// and silence leaves the stone as it was found.
+        /// </summary>
+        public static List<string> StoneWords(StoryLog log, Answer? ending) =>
+            ending == Answer.Silence ? new List<string>() : Words(log).Where(word => ending != Answer.Lie || !StrikeWords.Contains(word)).ToList();
 
         /// <summary>The words whose sign the player read when a villager drew it. Skipped ones do not count.</summary>
         public static List<string> ReadWords(StoryLog log) => log.Events

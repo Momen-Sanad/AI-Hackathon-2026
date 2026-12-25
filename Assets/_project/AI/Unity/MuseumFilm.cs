@@ -15,7 +15,7 @@ namespace Thoth.AI.Game
         internal enum Part { None, Return, Find }
 
         private const float ReturnSeconds = 15.5f, StoneSeconds = 5, FindSeconds = 15;
-        /// <summary>When the first sign begins to shine, and when the hall can be seen.</summary>
+        /// <summary>When the feather begins to shine, and when the hall can be seen.</summary>
         private const float Shine = 2.3f, Hall = 7.2f, Watch = 11.6f;
         private static readonly Vector3 BeforeStone = new(0.12f, 0, -0.98f), Aside = new(0.62f, 0, -1.02f), Near = new(0.44f, 0, -0.74f);
 
@@ -40,7 +40,7 @@ namespace Thoth.AI.Game
         public int Visitors => new[] { woman, man, child, guide }.Count(actor => actor.IsHere);
 
         /// <summary>Null when the player's figure is not in the scene. Then the story shows pictures of the film.</summary>
-        /// <param name="shine">Called when the first sign begins to shine.</param>
+        /// <param name="shine">Called when the feather begins to shine.</param>
         public static MuseumFilm Create(AIWorld world, Transform parent, IReadOnlyList<IReadOnlyList<IReadOnlyList<Point>>> signs, Answer? ending, Action shine)
         {
             var skin = world.Player ? world.Player.GetComponentsInChildren<SkinnedMeshRenderer>(true).FirstOrDefault(part => part.name.StartsWith("Researcher")) : null;
@@ -153,7 +153,7 @@ namespace Thoth.AI.Game
             {
                 student.Stand(Near, -16);
                 // The wrist stops before the stone, and the fingers reach it.
-                student.Hold(null, time > 0.7f ? hall.FirstSign + new Vector3(-0.02f, -0.02f, -0.13f) : null);
+                student.Hold(null, time > 0.7f ? hall.FirstSign + new Vector3(-0.09f, -0.05f, -0.13f) : null);
                 student.Gaze(hall.FirstSign);
                 return;
             }
@@ -190,7 +190,7 @@ namespace Thoth.AI.Game
             woman.Walk(new Vector3(-2.3f, 0, -3.6f), new Vector3(-0.98f, 0, -1.22f), Even(StoneSeconds - 1.2f, StoneSeconds + 1.3f), 40);
             man.Walk(new Vector3(-2.7f, 0, -4.4f), new Vector3(-1.28f, 0, -1.95f), Even(StoneSeconds - 1.2f, StoneSeconds + 1.7f), 32);
             // The hand goes from one sign to the next.
-            var line = hall.At(Mathf.Lerp(-0.30f, 0.22f, Even(StoneSeconds + 1.6f, StoneSeconds + 4.6f)), 1.38f, 0);
+            var line = hall.At(Mathf.Lerp(-0.30f, 0.22f, Even(StoneSeconds + 1.6f, StoneSeconds + 4.6f)), 1.24f, 0);
             woman.Point(at is > 1.3f and < 8.4f ? line : null);
             woman.Gaze(line);
             man.Gaze(at < 7.4f ? line : hall.At(1.35f, 1.6f, -1.7f));
@@ -203,7 +203,7 @@ namespace Thoth.AI.Game
         private void Truth()
         {
             student.Walk(Aside, new Vector3(0.50f, 0, -0.76f), Even(StoneSeconds, StoneSeconds + 0.7f), -18);
-            student.Hold(null, time > StoneSeconds + 0.6f && time < StoneSeconds + 5.6f ? hall.At(0.27f, 1.30f, -0.17f) : null);
+            student.Hold(null, time > StoneSeconds + 0.6f && time < StoneSeconds + 5.6f ? hall.At(0.27f, 1.20f, -0.17f) : null);
             student.Gaze(hall.At(0, 1.22f, 0));
             student.Feel(0, time > StoneSeconds + 1.8f ? 1 : 0);
             woman.Walk(new Vector3(-2.6f, 0, -4.6f), new Vector3(-0.98f, 0, -1.50f), Even(StoneSeconds + 3.4f, StoneSeconds + 7.0f), 26);
@@ -279,8 +279,9 @@ namespace Thoth.AI.Game
                 {
                     // The same place of the camera as when the sign was touched in the beginning.
                     Move(new Vector3(-0.27f, 1.84f, -1.85f), new Vector3(-0.22f, 1.82f, -1.62f), new Vector3(0.13f, 1.80f, 0), new Vector3(0.13f, 1.81f, 0), 22, 0, Hall - 1);
-                    float glow = Share(Shine, Shine + 1.6f);
-                    hall.Light(0.6f, 0.95f - 0.25f * glow, 0, 1.4f * glow);
+                    float glow = Share(Shine, Shine + 0.7f);
+                    // The stone goes darker, so that the two signs are the only light on it.
+                    hall.Light(0.6f, 0.95f - 0.72f * glow, 0, 1.4f * glow);
                 }
                 else if (time < Watch)
                 {

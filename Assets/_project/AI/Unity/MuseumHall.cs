@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.UI;
 using UnityEngine.Rendering.Universal;
 
 namespace Thoth.AI.Game
@@ -15,10 +16,12 @@ namespace Thoth.AI.Game
     {
         public const float StoneWidth = 1.25f, StoneHeight = 1.55f, PlinthTop = 0.70f;
         private const float Shoulders = 1.10f;
+        /// <summary>How far down the carving goes. The stone has 1240 of these.</summary>
+        private const float ReliefHeight = 690;
         private const int Width = 1600, Height = 663;
         /// <summary>Unity's own layer for effects. Only the light and lens effects of the hall are on it.</summary>
         private const int EffectsLayer = 1;
-        private static readonly Color Carved = new(0.10f, 0.055f, 0.03f), Edge = new(0.96f, 0.84f, 0.64f, 0.55f), Bright = new(1, 0.80f, 0.10f);
+        private static readonly Color Carved = new(0.10f, 0.055f, 0.03f), Edge = new(0.96f, 0.84f, 0.64f, 0.55f), Bright = new(1, 0.94f, 0.52f), Halo = new(1, 0.70f, 0.10f);
 
         private AIWorld world;
         private Material plain;
@@ -28,7 +31,7 @@ namespace Thoth.AI.Game
         private readonly List<(Light light, float power)> others = new();
         private DepthOfField focus;
         private VolumeProfile lens;
-        private HieroglyphRenderer water;
+        private (RawImage signs, RawImage glow) relief;
         private readonly List<UnityEngine.Object> made = new();
         private (Light sun, bool wasOn, bool fog, float reflections, AmbientMode mode, int seen) before;
         private bool isOpen;
@@ -36,12 +39,12 @@ namespace Thoth.AI.Game
         public Texture Picture => picture;
         /// <summary>The middle of the papyrus in its glass case.</summary>
         public Vector3 Papyrus => At(2.5f, 1.06f, -1.15f);
-        /// <summary>The right end of the first sign, where the hand lay in the film.</summary>
-        public Vector3 FirstSign => At(0.26f, 1.74f, -0.02f);
+        /// <summary>The feather of Ma'at, where the hand lay in the film.</summary>
+        public Vector3 FirstSign => At(0.17f, 1.68f, -0.02f);
 
         public Vector3 At(float x, float y, float z) => transform.position + new Vector3(x, y, z);
 
-        /// <param name="signs">The signs that the player's own stone has. As in the film there is nothing else on it.</param>
+        /// <param name="signs">The signs that the player's own stone has. They stand under the gods, where the stone was smooth in the film.</param>
         public static MuseumHall Create(AIWorld world, Material plain, IReadOnlyList<IReadOnlyList<IReadOnlyList<Point>>> signs)
         {
             var hall = new GameObject("Museum").AddComponent<MuseumHall>();
@@ -97,13 +100,14 @@ namespace Thoth.AI.Game
         }
 
         /// <param name="light">How bright the hall is, and separately the lamp above the stone.</param>
-        /// <param name="glow">How much the first sign shines, as when it was touched in the film.</param>
+        /// <param name="glow">How much the signs of Thoth and Ma'at shine, as when they were touched in the film.</param>
         public void Light(float light, float stone, float papyrus, float glow)
         {
             key.intensity = 82 * stone;
             caseLight.intensity = 34 * papyrus;
-            touch.intensity = 2.6f * glow;
-            water.color = Color.Lerp(Carved, Bright, 1.4f * glow);
+            touch.intensity = 0.5f * glow;
+            relief.signs.color = Color.Lerp(Carved, Bright, 1.4f * glow);
+            relief.glow.color = new Color(Halo.r, Halo.g, Halo.b, Mathf.Clamp01(glow));
             foreach (var (lamp, power) in others)
                 lamp.intensity = power * light;
             // The village sets its own light every frame, so this has to come later than it.
@@ -325,17 +329,15 @@ namespace Thoth.AI.Game
                 StoryUI.Sign(face.transform, x + 0.18f * thick, y - 0.30f * thick, size, Edge, strokes, thick);
                 return StoryUI.Sign(face.transform, x, y, size, Carved, strokes, thick);
             }
-            // One long water line was on the stone before the story began.
-            var line = Enumerable.Range(0, 17).Select(i => new Point(100.0 * i / 16, i % 2 == 0 ? 40 : 60)).ToArray();
-            water = Sign(190, 505, 620, new[] { line }, 21);
+            relief = StoryUI.Relief(face.transform, 0, 1240 - ReliefHeight, 1000, ReliefHeight, new Rect(0, 0, 1, 1), Carved);
             // Up to four in a row. With more there are two rows, and the signs get a little smaller.
-            int count = Mathf.Min(StoneScreen.MaxWords, signs.Count), first = count > 4 ? (count + 1) / 2 : count;
+            int count = Mathf.Min(StoneScreen.MaxWords, signs.Count), upper = count > 4 ? (count + 1) / 2 : count;
             float size = count > 4 ? 160 : 185;
             for (int i = 0; i < count; i++)
             {
-                bool isBelow = i >= first;
-                int inRow = isBelow ? count - first : first, place = isBelow ? i - first : i;
-                Sign(500 + (place - (inRow - 1) / 2f) * 230 - size / 2, isBelow ? 265 : 455, size, signs[i], 13);
+                bool isBelow = i >= upper;
+                int inRow = isBelow ? count - upper : upper, place = isBelow ? i - upper : i;
+                Sign(500 + (place - (inRow - 1) / 2f) * 230 - size / 2, isBelow ? 145 : 525 - size, size, signs[i], 13);
             }
         }
 

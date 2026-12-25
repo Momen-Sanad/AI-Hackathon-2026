@@ -9,8 +9,8 @@
       },
       "cards": [
         {
-          "english": "You were a student, visiting a museum.\nOne old stone was nearly empty: a single sign, and no story.",
-          "arabic": "كنت طالب بتزور المتحف.\nفيه حجر قديم شبه فاضي: علامة واحدة، ومن غير حكاية."
+          "english": "You were a student, visiting a museum.\nOne old stone was nearly empty: Thoth and Ma'at at the top, and no story below.",
+          "arabic": "كنت طالب بتزور المتحف.\nفيه حجر قديم شبه فاضي: فوق تحوت وماعت، وتحتهم مفيش حكاية."
         },
         {
           "english": "You touched the sign. The world went dark.",
@@ -33,8 +33,8 @@
           ]
         },
         {
-          "english": "The stone in the museum had one sign and no story.\nMaybe its story is here.",
-          "arabic": "الحجر اللي في المتحف كان عليه علامة واحدة ومن غير حكاية.\nيمكن حكايته هنا."
+          "english": "The stone in the museum had Thoth, Ma'at, and no story.\nMaybe its story is here.",
+          "arabic": "الحجر اللي في المتحف كان عليه تحوت وماعت ومن غير حكاية.\nيمكن حكايته هنا."
         },
         {
           "english": "You don't understand what people say here.\nThe words above their heads are only for you, the player.",
@@ -363,8 +363,8 @@
       },
       "cards": [
         {
-          "english": "Amennakht brings you a smooth stone.\nOne sign is on it already: water, the first word of all.",
-          "arabic": "أمون نخت جابلك حجر أملس.\nعليه علامة واحدة بس: المية، أول كلمة خالص."
+          "english": "Amennakht brings you a smooth stone.\nOnly its top is carved: Thoth, who writes, and Ma'at, the truth.",
+          "arabic": "أمون نخت جابلك حجر أملس.\nمنقوش من فوق بس: تحوت اللي بيكتب، وماعت اللي هي الحقيقة."
         },
         {
           "english": "You know this stone.",
@@ -750,8 +750,8 @@
       ]
     },
     "lastLine": {
-      "english": "You needed only a wave, a well and a friend.",
-      "arabic": "كل اللي احتجته موجة وبير وصاحب."
+      "english": "You needed only a sign, a well and a friend.",
+      "arabic": "كل اللي احتجته علامة وبير وصاحب."
     },
     "team": {
       "english": "Made by the THOTH & MA'AT team, AI Hackathon 2026",
@@ -1218,12 +1218,12 @@
       "arabic": "قلت للمسؤول أساميهم."
     },
     "filmTouch": {
-      "english": "You laid your hand on the first sign.",
-      "arabic": "حطيت إيدك على أول علامة."
+      "english": "You laid your hand on the feather of Ma'at.",
+      "arabic": "حطيت إيدك على ريشة ماعت."
     },
     "filmShine": {
-      "english": "It shone, as it had the first time.",
-      "arabic": "ونوّرت، زي أول مرة."
+      "english": "It shone, and the ibis of Thoth with it, as they had the first time.",
+      "arabic": "ونوّرت هي وطائر تحوت، زي أول مرة."
     },
     "filmDark": {
       "english": "And the world went dark.",
@@ -1310,8 +1310,8 @@
       "arabic": "إنت الوحيد اللي عارف الحكاية كلها."
     },
     "homeDark": {
-      "english": "You lay your hand on the first sign. The world goes dark.",
-      "arabic": "حطيت إيدك على أول علامة، والدنيا ضلمت."
+      "english": "You lay your hand on the feather of Ma'at. The world goes dark.",
+      "arabic": "حطيت إيدك على ريشة ماعت، والدنيا ضلمت."
     },
     "homeHall": {
       "english": "The museum. The same hall, and the same stone.\nYour watch says that one minute has passed.",
@@ -1338,8 +1338,8 @@
       "arabic": "وتحتهم مكتوب: «محدش وقف الشغل». بس فيه بردية في تورينو بتقول إنهم وقفوا."
     },
     "homeSilence": {
-      "english": "Under them the stone is smooth. A child asks why. The guide does not know.",
-      "arabic": "وتحتهم الحجر فاضي. طفل سأل ليه، والمرشد ماعرفش يرد."
+      "english": "Under Thoth and Ma'at the stone is smooth. A child asks why. The guide does not know.",
+      "arabic": "وتحت تحوت وماعت الحجر فاضي. طفل سأل ليه، والمرشد ماعرفش يرد."
     },
     "homeStoneRead": {
       "english": "The stone is not empty any more, and people can read it, because its signs are real.\nNobody knows who carved them. You do.",

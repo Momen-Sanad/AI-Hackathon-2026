@@ -311,6 +311,9 @@ The other keys belong to free play. **Menu** in the bar leaves either one.
 `IntroFilm` gets it ready behind the title. The village, its music and the player rest until it is over, and then only
 the last card of the arrival is shown.
 
+- The project of the film is not in this repository. Its first 20 seconds (474 frames) were edited on the video itself: the
+  stone had a sign for water, and now has the same carving as the stone of the ending (`stone_lines.png`, `stone_signs.png`).
+  The version before that is in commit `8fe4671`. Whoever changes the carving has to change it in both.
 - A click asks for a second one, which skips the film. **Esc** and **Ctrl + Right Arrow** skip it at once. **M** turns
   its sound off, too.
 - The film can never stop the story. When it is missing, broken, not ready after 3 seconds or stands still for 3
@@ -357,9 +360,10 @@ it says what the answer gives and what it costs: none of the four is free. `Docs
   adds 1 to α and 2 to β. Names add 3 to β for everybody on the list and 1 for the others. A wrong answer in the journal costs nothing.
 - Each answer has its own ending and changes the stone: with names, "one of them" in their place, a false line instead of the
   strike, or nothing about it.
-- **The way home** ends the intro film (two pages, about 15 seconds each; Continue jumps to the end of each). The hand touches the same sign, it
-  turns gold, the world goes dark, and the student stands in the same hall. The stone carries the signs of this game (real ones
-  where the player learned them) and no other writing. The story goes on in captions as in the film (`film...` in `story.json`),
+- **The way home** ends the intro film (two pages, about 15 seconds each; Continue jumps to the end of each). The hand touches the feather of Ma'at on the
+  carved top of the stone, only that feather and the ibis of Thoth turn gold, the world goes dark, and the student stands in the same hall. The stone carries the signs of this game (real ones
+  where the player learned them) and no other writing. After a lie the words of the strike are missing, and after silence
+  only that top is carved, as in the beginning. The story goes on in captions as in the film (`film...` in `story.json`),
   with another scene for each of the four answers.
   `features.homecoming` switches it off.
 - It is no video file. `MuseumHall` builds the hall of the film from simple shapes far below the village and gives it its own

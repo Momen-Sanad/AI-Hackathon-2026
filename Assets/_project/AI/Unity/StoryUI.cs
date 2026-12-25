@@ -87,6 +87,31 @@ namespace Thoth.AI.Game
             new[] { new Point(52, 62), new Point(71, 68) }, new[] { new Point(56, 76), new Point(74, 81) }
         };
 
+        /// <summary>
+        /// What was carved on the top of the stone before the story began: Thoth and Ma'at with their signs under a winged sun,
+        /// and a man who raises his hands to them. Our own drawing, in the manner of the round-topped stelae in museums. The film
+        /// of the beginning shows the same one.
+        /// </summary>
+        /// <param name="part">Which part of the drawing, from its lower left corner.</param>
+        /// <returns>The ibis of Thoth and the feather of Ma'at, and the light around the two. Only these shine.</returns>
+        public static (RawImage signs, RawImage glow) Relief(Transform parent, float x, float y, float width, float height, Rect part, Color color)
+        {
+            RawImage Layer(string file, Color paint)
+            {
+                var image = UIKit.Box(file, parent, x, y, width, height).gameObject.AddComponent<RawImage>();
+                image.texture = AIData.LoadPicture(file);
+                image.enabled = image.texture;
+                image.uvRect = part;
+                image.color = paint;
+                image.raycastTarget = false;
+                return image;
+            }
+            Layer("stone_shade", Color.white);
+            Layer("stone_lines", color);
+            var glow = Layer("stone_glow", Color.clear);
+            return (Layer("stone_signs", color), glow);
+        }
+
         public static HieroglyphRenderer Sign(Transform parent, float x, float y, float size, Color color,
             IReadOnlyList<IReadOnlyList<Point>> strokes, float thickness)
         {
