@@ -152,6 +152,8 @@ namespace Thoth.AI
         public double Food(int villager) => food[villager];
         public bool OnStrike(int villager) => onStrike[villager];
         public double Trust(int from, int to) => trust[from, to];
+        /// <summary>Whether somebody listens to a neighbour.</summary>
+        public bool Talks(int listener, int speaker) => trust[listener, speaker] >= tuning.TalkTrust;
         public int Strikers => onStrike.Count(joined => joined);
 
         /// <summary>The share of the others this villager knows to be on strike.</summary>

@@ -87,6 +87,8 @@ namespace Thoth.AI.Game
         /// <summary>The big map and the page of the chapters.</summary>
         internal MapScreen Maps { get; private set; }
         internal MiniMap SmallMap { get; private set; }
+        /// <summary>The people around the story. Null without the feature.</summary>
+        internal VillageResidents Residents { get; private set; }
         /// <summary>It stays when the village loads again, and a new start of the game begins with Adaptive.</summary>
         private static Difficulty chosenDifficulty = Difficulty.Adaptive;
         private StoryScript storyTexts;
@@ -149,6 +151,8 @@ namespace Thoth.AI.Game
             if (Tuning.Features.Minimap)
                 SmallMap = MiniMap.Create(this);
             HelpNotice.Create(this);
+            if (Tuning.Features.DailyLife)
+                Residents = VillageResidents.Create(this);
             ReadDictionary();
         }
 
@@ -239,6 +243,7 @@ namespace Thoth.AI.Game
             Sound.Cue("understood");
             Guide.Understood(by, conceptId);
             Story.Taught(by, conceptId);
+            Residents?.Taught(by);
             Effects.Transfer(Player, by.transform, drawing);
         }
 

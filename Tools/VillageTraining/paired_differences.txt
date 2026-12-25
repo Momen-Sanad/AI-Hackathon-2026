@@ -1,4 +1,4 @@
-game: learned minus hand-written, hunger: -0.022 ± 0.008 (95%), better in 99, same in 72, worse in 29 of 200
-game: learned minus hand-written, days until paid: -0.440 ± 0.184 (95%), better in 52, same in 129, worse in 19 of 200
-free: learned minus hand-written, hunger: -0.081 ± 0.003 (95%), better in 200, same in 0, worse in 0 of 200
-free: learned minus hand-written, days until paid: -2.950 ± 0.055 (95%), better in 200, same in 0, worse in 0 of 200
+game: learned minus hand-written, hunger: -0.023 ± 0.008 (95%), better in 79, same in 87, worse in 34 of 200
+game: learned minus hand-written, days until paid: -0.465 ± 0.178 (95%), better in 50, same in 136, worse in 14 of 200
+free: learned minus hand-written, hunger: -0.082 ± 0.003 (95%), better in 200, same in 0, worse in 0 of 200
+free: learned minus hand-written, days until paid: -3.000 ± 0.042 (95%), better in 200, same in 0, worse in 0 of 200

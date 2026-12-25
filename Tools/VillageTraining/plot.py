@@ -16,7 +16,7 @@ games = [g for g, _ in runs["1"]]
 mean = [sum(run[i][1] for run in runs.values()) / len(runs) for i in range(len(games))]
 
 INK, SOFT, GRID, BLUE = "#0b0b0b", "#52514e", "#e6e5e0", "#2a78d6"
-plt.rcParams.update({"font.family": "Segoe UI", "font.size": 13, "text.color": INK})
+plt.rcParams.update({"font.family": ["Segoe UI", "Open Sans", "Liberation Sans", "DejaVu Sans"], "font.size": 13, "text.color": INK})
 fig, ax = plt.subplots(figsize=(11, 6.2), dpi=160, facecolor="#fcfcfb")
 ax.set_facecolor("#fcfcfb")
 for run in runs.values():
@@ -41,8 +41,8 @@ ax.tick_params(length=0, colors=SOFT, pad=8)
 ax.set_xlabel("Training games (log scale)", color=SOFT, labelpad=10)
 ax.set_ylabel("Average hunger, 0 to 1 (lower is better)", color=SOFT, labelpad=10)
 fig.subplots_adjust(left=.08, right=.80, top=.83, bottom=.17)
-fig.text(.03, .94, "Villagers learn when to work, borrow, complain or strike", size=19, weight="bold")
-fig.text(.03, .885, "They pass our hand-written numbers after about 1,000 games, by a small margin", size=13, color=SOFT)
+fig.text(.03, .94, "Villagers learn from their own days, each other and the village", size=19, weight="bold")
+fig.text(.03, .885, "They pass our hand-written numbers after about 200 games, by a small margin", size=13, color=SOFT)
 fig.text(.03, .025, "Thick line: mean of 5 training runs (thin lines). Checked on 200 games not used in training. "
          "Simulation; the rule that pay follows a strike is our assumption.", size=10, color=SOFT)
 fig.savefig(here / "learning_curve.png")

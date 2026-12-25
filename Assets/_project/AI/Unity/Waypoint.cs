@@ -13,7 +13,7 @@ namespace Thoth.AI.Game
     /// </summary>
     internal sealed class Waypoint : MonoBehaviour
     {
-        private const float AboveTarget = 3.7f, Near = 2.6f, AboveGround = 0.10f;
+        private const float AboveTarget = 3.7f, Near = 5, AboveGround = 0.10f;
         private const float StepLength = 0.85f, StepWidth = 0.17f, PathSeconds = 0.35f;
         private const int Steps = 18;
         private static readonly Color Bright = new(1, 0.78f, 0.12f);

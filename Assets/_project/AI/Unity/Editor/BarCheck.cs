@@ -270,8 +270,8 @@ namespace Thoth.AI.Game.Editor
             yield return Wait(0.8f);
             Require(Bar.Now == BottomBar.Mode.Official && Bar.IsVisible, "he has the bar, too");
             yield return Look("official");
-            Require(Area((RectTransform)story.Official.Choices[2].transform).yMin >= Area((RectTransform)Bar["menu"].Button.transform).yMax, "his answers stand above the bar");
-            yield return Click(Centre(story.Official.Choices[0]));
+            Require(Area((RectTransform)story.Official.Choices[3].transform).yMin >= Area((RectTransform)Bar["menu"].Button.transform).yMax, "his answers stand above the bar");
+            yield return Click(Centre(story.Official.Choices[1]));
             yield return Until(() => story.Official.NextButton && story.Official.NextButton.isActiveAndEnabled, 5, "they heard it");
             yield return Look("official-trust");
             yield return Click(Centre(story.Official.NextButton));

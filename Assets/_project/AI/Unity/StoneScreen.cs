@@ -9,11 +9,13 @@ using UnityEngine.UI;
 
 namespace Thoth.AI.Game
 {
-    /// <summary>The ending: the player's own stone, the real record, the real stone, and the last line.</summary>
+    /// <summary>
+    /// The ending: the player's own stone, the way back to the museum, the real record, the real stone, and the last line.
+    /// </summary>
     internal sealed class StoneScreen : MonoBehaviour
     {
         private const float StoneWidth = 1000, StoneHeight = 840;
-        private const int MaxWords = 8;
+        internal const int MaxWords = 8;
         private static readonly Color Carved = new(0.24f, 0.15f, 0.09f);
         private static readonly Color OwnInk = new(0.10f, 0.24f, 0.42f);
 
@@ -35,17 +37,26 @@ namespace Thoth.AI.Game
         public bool IsCarved { get; private set; }
         /// <summary>What the History Mirror showed.</summary>
         public IReadOnlyList<MirrorRow> Mirror { get; private set; } = Array.Empty<MirrorRow>();
+        /// <summary>The first of the two pages in the museum, or 0. They come right after the player's stone.</summary>
+        public int HomePage => world.Tuning.Features.Homecoming ? 2 : 0;
+        private bool IsAtHome => HomePage > 0 && (Page == HomePage || Page == HomePage + 1);
+        /// <summary>The end of the intro film, played in the hall that the film shows. Null outside the museum.</summary>
+        internal MuseumFilm Film { get; private set; }
+        private int AfterHome => HomePage > 0 ? HomePage + 2 : 2;
         /// <summary>The page with the mirror, or 0.</summary>
-        public int MirrorPage => !world.Tuning.Features.HistoryMirror ? 0 : ScribePage > 0 ? 3 : 2;
+        public int MirrorPage => !world.Tuning.Features.HistoryMirror ? 0 : ScribePage > 0 ? AfterHome + 1 : AfterHome;
         /// <summary>The page where Ma'at checks the scribe, or 0. There is none when a part of the strike was skipped.</summary>
-        public int ScribePage => scribe is { HasRecord: true } ? 2 : 0;
+        public int ScribePage => scribe is { HasRecord: true } ? AfterHome : 0;
         /// <summary>What the scribe's page showed.</summary>
         public ScribeRecord Written { get; private set; }
         public Button SourcesButton { get; private set; }
         /// <summary>The lines on the player's stone.</summary>
         public IReadOnlyList<StoryEvent> Record { get; private set; } = Array.Empty<StoryEvent>();
         public IReadOnlyList<string> Words { get; private set; } = Array.Empty<string>();
+        /// <summary>How many of the player's own signs are carved.</summary>
         public int OwnSigns { get; private set; }
+        /// <summary>The words whose real hieroglyph is carved.</summary>
+        public IReadOnlyList<string> RealSigns { get; private set; } = Array.Empty<string>();
         public Button NextButton { get; private set; }
         public Button AgainButton { get; private set; }
 
@@ -75,6 +86,8 @@ namespace Thoth.AI.Game
                 pages.Insert(1, () => Reflect(log));
             if (ScribePage > 0)
                 pages.Insert(1, ShowScribe);
+            if (HomePage > 0)
+                pages.InsertRange(1, new Action[] { () => ReturnHome(ending), () => FindStone(ending) });
             LastPage = pages.Count;
             foreach (var show in pages)
             {
@@ -85,9 +98,15 @@ namespace Thoth.AI.Game
                 show();
                 IsCarved = false;
                 next = false;
-                carving = StartCoroutine(Reveal());
+                carving = StartCoroutine(IsAtHome && Film ? ShowFilm() : Reveal());
                 while (!next)
+                {
+                    if (IsAtHome && Film)
+                        ShowCaptions();
                     yield return null;
+                }
+                if (Film && Page == HomePage + 1)
+                    Destroy(Film.gameObject);
             }
         }
 
@@ -97,6 +116,8 @@ namespace Thoth.AI.Game
             if (!IsCarved)
             {
                 StopCoroutine(carving);
+                if (IsAtHome && Film)
+                    Film.Finish();
                 foreach (var part in parts)
                     part.alpha = 1;
                 IsCarved = true;
@@ -120,12 +141,13 @@ namespace Thoth.AI.Game
         {
             foreach (var part in parts)
                 part.alpha = 0;
-            bool isHeard = world.Sound.Cue("stone_carving");
+            bool isHome = IsAtHome;
+            bool isHeard = world.Sound.Cue(isHome ? "hieroglyph_revealed" : "stone_carving") || isHome;
             foreach (var part in parts)
             {
                 if (!isHeard)
                     world.PlayInscriptionSound();
-                for (float t = 0; t < 1; t += Time.unscaledDeltaTime / 0.45f)
+                for (float t = 0; t < 1; t += Time.unscaledDeltaTime / (isHome ? 1.1f : 0.45f))
                 {
                     part.alpha = t;
                     yield return null;
@@ -176,14 +198,65 @@ namespace Thoth.AI.Game
             var slab = UIKit.Box("Stone", page, left, 30, StoneWidth, StoneHeight).gameObject.AddComponent<RawImage>();
             slab.texture = stone;
             slab.raycastTarget = false;
-            Label(690, "hieroglyphs", Truth.Attested);
-            Label(545, "ownSigns", Truth.Imagined);
             Label(260, "record", Truth.Imagined);
             TwoLanguages.Create(UIKit.Box("Carving", page, 1320, 560, 250, 170), 22, UIKit.Paper).Show(script.Text("carving"));
             StoryUI.Sign(page, 1385, 740, 120, UIKit.Gold, StoryUI.Feather, 5);
 
             Words = StoryWriter.Words(log).Take(MaxWords).ToList();
             OwnSigns = 0;
+            if (world.Tuning.Features.RealSigns)
+                CarveLearned(StoryWriter.ReadWords(log), left);
+            else
+                CarveBoth(left);
+
+            Record = writer.Record(log, ending);
+            // The answer to the official is the last line, so the others move together a little.
+            float room = ending == null ? 72 : 63;
+            for (int i = 0; i < Record.Count; i++)
+                Line(422 - i * room, room, ending == Answer.Truth ? writer.Nameless(Record[i]) : writer.Entry(Record[i]));
+            if (Record.Count == 0)
+                Line(422, room, script.Text("emptyRecord"));
+            if (ending != null)
+                Line(422 - Mathf.Max(1, Record.Count) * room, room, script.Text("stoneEnding" + ending));
+            if (log.HasSkipped)
+                TwoLanguages.Create(UIKit.Box("Skipped steps", page, 20, 60, 260, 100), 17, UIKit.Amber).Show(script.Text("skippedNote"));
+        }
+
+        /// <summary>One sign for each word: the real hieroglyph once the player has read it, and until then their own sign.</summary>
+        private void CarveLearned(IReadOnlyCollection<string> read, float left)
+        {
+            RealSigns = Words.Where(read.Contains).ToList();
+            float step = Mathf.Min(230, 860f / Mathf.Max(1, Words.Count));
+            float first = left + StoneWidth / 2 - step * (Words.Count - 1) / 2;
+            float size = Mathf.Min(150, step - 16);
+            for (int i = 0; i < Words.Count; i++)
+            {
+                var concept = world.Concept(Words[i]);
+                var column = Part("Sign " + concept.Id, first + i * step - 100, 510, 200, 250);
+                if (RealSigns.Contains(concept.Id))
+                    StoryUI.Sign(column, 100 - size / 2, 150 - size / 2, size, Carved, concept.Hieroglyph, 7);
+                else if (world.OwnSignFor(concept.Id) is { } own)
+                {
+                    StoryUI.Sign(column, 100 - size / 2, 150 - size / 2, size, OwnInk, GlyphTemplateFile.FitToBox(own), 7);
+                    OwnSigns++;
+                }
+                TwoLanguages.Create(UIKit.Box("Word", column, 30, 4, 140, 52), 22, Carved).Show(new StoryText(concept.English, concept.Arabic));
+            }
+            UIKit.Fill(UIKit.Box("Line", page, left + 60, 498, StoneWidth - 120, 3), new Color(0.40f, 0.29f, 0.19f, 0.7f));
+            if (OwnSigns == 0 || RealSigns.Count > 0)
+                Label(690, "hieroglyphsRead", Truth.Attested);
+            if (OwnSigns == 0)
+                return;
+            Label(545, "ownSigns", Truth.Imagined);
+            TwoLanguages.Create(UIKit.Box("Not learned yet", page, 1320, 410, 250, 130), 19, UIKit.Amber).Show(script.Text("notLearnedYet"));
+        }
+
+        /// <summary>The real hieroglyph of every word, and the player's own sign under it.</summary>
+        private void CarveBoth(float left)
+        {
+            Label(690, "hieroglyphs", Truth.Attested);
+            Label(545, "ownSigns", Truth.Imagined);
+            RealSigns = Words;
             float step = Mathf.Min(170, 860f / Mathf.Max(1, Words.Count));
             float first = left + StoneWidth / 2 - step * (Words.Count - 1) / 2;
             for (int i = 0; i < Words.Count; i++)
@@ -207,18 +280,6 @@ namespace Thoth.AI.Game
             }
             foreach (float y in new[] { 658f, 498f })
                 UIKit.Fill(UIKit.Box("Line", page, left + 60, y, StoneWidth - 120, 3), new Color(0.40f, 0.29f, 0.19f, 0.7f));
-
-            Record = writer.Record(log);
-            // The answer to the official is the last line, so the others move together a little.
-            float room = ending == null ? 72 : 63;
-            for (int i = 0; i < Record.Count; i++)
-                Line(422 - i * room, room, writer.Entry(Record[i]));
-            if (Record.Count == 0)
-                Line(422, room, script.Text("emptyRecord"));
-            if (ending != null)
-                Line(422 - Mathf.Max(1, Record.Count) * room, room, script.Text("stoneEnding" + ending));
-            if (log.HasSkipped)
-                TwoLanguages.Create(UIKit.Box("Skipped steps", page, 20, 60, 260, 100), 17, UIKit.Amber).Show(script.Text("skippedNote"));
         }
 
         /// <summary>English on the left half of the stone and Arabic on the right.</summary>
@@ -245,6 +306,147 @@ namespace Thoth.AI.Game
         {
             foreach (var label in script.Text(key).Labels)
                 TruthTag.Create(Part("Tag", 700, y, 200, 32), 0, 0, label.Kind);
+        }
+
+        /// <summary>The hand on the stone, the dark, and the hall of the museum. The pictures come from the film of the beginning.</summary>
+        private void ReturnHome(Answer? ending)
+        {
+            captions.Clear();
+            Film = MuseumFilm.Create(world, transform, MuseumSigns().Select(sign => sign.strokes).ToList(), ending, () => world.Sound.Cue("hieroglyph_revealed"));
+            if (Film)
+            {
+                Screen();
+                Film.Play(MuseumFilm.Part.Return);
+                Caption("filmTouch", 0.5f, 2.6f);
+                Caption("filmShine", 2.8f, 4.8f);
+                Caption("filmDark", 5.0f, 7.4f);
+                Caption("filmHall", 8.2f, 11.6f);
+                Caption("filmWatch", 11.9f);
+                return;
+            }
+            Still("Touch", "museum_touch");
+            UIKit.Fill(Part("Dark", 0, 0, 1600, 900), new Color(0.02f, 0.014f, 0.01f));
+            TwoLanguages.Create(Part("Leaving", 200, 390, 1200, 130), 36, UIKit.Paper).Show(script.Text("homeDark"));
+            Still("Hall", "museum_hall");
+            TwoLanguages.Create(Part("Arriving", 200, 66, 1200, 154), 32, UIKit.Paper).Show(script.Text("homeHall"));
+        }
+
+        /// <summary>The same stone as in the beginning, and now it tells the player's story, with whatever they told the official.</summary>
+        private void FindStone(Answer? ending)
+        {
+            if (Film)
+            {
+                Found = MuseumSigns().Count;
+                Screen();
+                Film.Play(MuseumFilm.Part.Find);
+                Caption(Found == 0 ? "filmStoneEmpty" : "filmStone", 0.4f, 2.6f);
+                Caption("film" + Label().Substring("home".Length) + "People", 2.8f, 5.1f);
+                if (ending == null)
+                    Caption("filmAlone", 5.6f);
+                else
+                {
+                    Caption($"film{ending}1", 5.6f, 8.3f);
+                    Caption($"film{ending}2", 8.5f, 11.4f);
+                    Caption($"film{ending}3", 11.6f);
+                }
+                TruthTag.Create(page, 40, 44, Truth.Imagined);
+                return;
+            }
+            var picture = Still("Stone in the museum", "museum_stone");
+            var signs = MuseumSigns();
+            for (int i = 0; i < signs.Count && i < 4; i++)
+            {
+                var sign = UIKit.Box("Sign " + signs[i].word, picture, 250 + 210 * i, 14, 150, 150);
+                // A light edge below, as if it were cut into the stone.
+                StoryUI.Sign(sign, 3, -3, 146, new Color(0.93f, 0.80f, 0.60f, 0.7f), signs[i].strokes, 7);
+                StoryUI.Sign(sign, 0, 0, 146, new Color(0.13f, 0.08f, 0.05f), signs[i].strokes, 7);
+            }
+            Found = signs.Count;
+            TwoLanguages.Create(Part("Label", 60, 104, 1240, 118), 25, UIKit.Gold).Show(script.Text(Label()));
+            if (ending != null)
+                TwoLanguages.Create(Part("Under it", 60, 10, 1240, 90), 27, UIKit.Paper).Show(script.Text("home" + ending));
+            TruthTag.Create(page, 1370, 150, Truth.Imagined);
+        }
+
+        private readonly List<(CanvasGroup group, float from, float to)> captions = new();
+        private Image gold, dark;
+
+        /// <summary>The same signs as on the player's stone: the real one where they learned it, and otherwise their own.</summary>
+        private List<(string word, IReadOnlyList<IReadOnlyList<Point>> strokes)> MuseumSigns() => Words.Where(word => RealSigns.Contains(word) || world.OwnSignFor(word) != null)
+            .Select(word => (word, RealSigns.Contains(word) ? world.Concept(word).Hieroglyph : GlyphTemplateFile.FitToBox(world.OwnSignFor(word)))).ToList();
+
+        private string Label()
+        {
+            var signs = MuseumSigns();
+            return signs.Count == 0 ? "homeStoneEmpty" : signs.All(sign => RealSigns.Contains(sign.word)) ? "homeStoneRead" : "homeStone";
+        }
+
+        /// <summary>The picture of the film, with room for the gold and the dark over it.</summary>
+        private void Screen()
+        {
+            captions.Clear();
+            UIKit.Fill(UIKit.Box("Black", page, -1200, -600, 4000, 2100), Color.black).transform.SetAsFirstSibling();
+            var box = UIKit.Box("Film", page, 0, 118, 1600, 663);
+            var image = box.gameObject.AddComponent<RawImage>();
+            image.texture = Film.Picture;
+            image.raycastTarget = false;
+            gold = UIKit.Fill(UIKit.Box("Gold", box, 0, 0, 1600, 663), Color.clear);
+            dark = UIKit.Fill(UIKit.Box("Dark", box, 0, 0, 1600, 663), Color.black);
+        }
+
+        /// <summary>The story goes on in the picture as in the film: Arabic, and English below it, with a dark edge.</summary>
+        /// <param name="to">When the next line comes. The last line stays.</param>
+        private void Caption(string key, float from, float to = float.MaxValue)
+        {
+            const float wide = 1200;
+            var text = script.Text(key);
+            var box = UIKit.Box("Caption " + key, page, (1600 - wide) / 2, 136, wide, 100);
+            void Write(string name, float y, float size, TMP_FontAsset font, string line)
+            {
+                for (int i = 0; i <= 8; i++)
+                {
+                    float angle = Mathf.PI * i / 4;
+                    var shift = i == 8 ? Vector2.zero : 2.2f * new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+                    var words = UIKit.Text(UIKit.Box(i == 8 ? name : name + " edge", box, shift.x, y + shift.y, wide, 48), size, i == 8 ? Color.white : new Color(0, 0, 0, 0.75f), TextAlignmentOptions.Center);
+                    if (font)
+                        words.font = font;
+                    words.text = line;
+                }
+            }
+            Write("English", 0, 27, null, text.English);
+            if (world.ArabicFont)
+                Write("Arabic", 46, 40, world.ArabicFont, ArabicText.ToVisual(text.Arabic));
+            captions.Add((box.gameObject.AddComponent<CanvasGroup>(), from, to));
+        }
+
+        private IEnumerator ShowFilm()
+        {
+            while (!Film.IsOver)
+                yield return null;
+            IsCarved = true;
+        }
+
+        private void ShowCaptions()
+        {
+            gold.color = new Color(1, 0.84f, 0.42f, Film.Gold);
+            dark.color = new Color(0, 0, 0, Film.Dark);
+            foreach (var (group, from, to) in captions)
+                group.alpha = Mathf.Clamp01((Film.Seconds - from) / 0.35f) * Mathf.Clamp01((to - Film.Seconds) / 0.35f);
+        }
+
+        /// <summary>How many signs are on the stone in the museum.</summary>
+        public int Found { get; private set; }
+
+        /// <summary>A picture from the film, as wide as the page.</summary>
+        private RectTransform Still(string name, string file)
+        {
+            var box = Part(name, 0, 227, 1600, 663);
+            var image = box.gameObject.AddComponent<RawImage>();
+            image.texture = AIData.LoadPicture(file);
+            image.raycastTarget = false;
+            if (!image.texture)
+                image.color = new Color(0.10f, 0.08f, 0.07f);
+            return box;
         }
 
         private void RealRecord()

@@ -112,6 +112,76 @@ namespace Thoth.AI.Game
             apron = leftLeg.parent.Find("Apron");
         }
 
+        /// <summary>Two people who block each other's way for too long may pass through each other. The walls stay walls.</summary>
+        private bool SlipsThrough
+        {
+            get => slips;
+            set
+            {
+                slips = value;
+                agent.obstacleAvoidanceType = value ? ObstacleAvoidanceType.NoObstacleAvoidance : ObstacleAvoidanceType.HighQualityObstacleAvoidance;
+            }
+        }
+        private bool slips;
+        private float width;
+        // Where somebody was when they last got on, and since when they do not.
+        private Vector3 gotTo;
+        private float gotAt;
+        private const float WaitsFor = 2, SettlesAfter = 4, SettlesWithin = 0.9f;
+
+        /// <summary>
+        /// Somebody who is in the way is walked around. When that does not work for a moment, they pass through each other, and
+        /// when somebody else stands right at the goal, close to it is near enough. Otherwise a strike could wait for ever.
+        /// </summary>
+        private void GetPast(float left)
+        {
+            // Whoever passes through somebody goes on until they are past them.
+            if (!goal.HasValue || Vector3.Distance(transform.position, gotTo) > (slips ? 1.4f : 0.4f))
+            {
+                gotTo = transform.position;
+                gotAt = Time.time;
+                if (slips)
+                    SlipsThrough = false;
+                return;
+            }
+            float waits = Time.time - gotAt;
+            if (waits > WaitsFor && !slips)
+                SlipsThrough = true;
+            if (waits < SettlesAfter || left > SettlesWithin)
+                return;
+            goal = null;
+            turning = true;
+            agent.ResetPath();
+        }
+
+        private Renderer[] parts;
+
+        /// <summary>Behind the door of their house: nobody sees them, and they are in nobody's way.</summary>
+        internal bool IsInside
+        {
+            get => parts != null;
+            set
+            {
+                if (value == IsInside)
+                    return;
+                if (value)
+                {
+                    Stop();
+                    goal = null;
+                    parts = System.Array.FindAll(GetComponentsInChildren<Renderer>(), part => part.enabled);
+                }
+                foreach (var part in parts)
+                    if (part)
+                        part.enabled = !value;
+                if (!value)
+                    parts = null;
+                agent.enabled = !value;
+            }
+        }
+
+        /// <summary>For somebody with a place of their own: this is how they stand when they look at nobody.</summary>
+        internal void StandLike(Quaternion rotation) => homeRotation = rotation;
+
         /// <summary>Puts the villager somewhere else at once.</summary>
         internal void Warp(Vector3 place)
         {
@@ -211,10 +281,15 @@ namespace Thoth.AI.Game
                     agent.SetDestination(place);
                 }
             }
+            GetPast(goal is { } there ? FlatWay(there).magnitude : 0);
             speed = Mathf.MoveTowards(speed, wanted, style.WalkAcceleration * Time.deltaTime);
             agent.speed = speed;
             // A walking villager gives way. Otherwise they can push the player against a corner, who gets stuck there.
             agent.avoidancePriority = goal.HasValue ? WalkingPriority : StandingPriority;
+            // Without this, somebody who stands in a narrow place, like Meryt between the well and her jar, closes it for everybody.
+            if (width <= 0)
+                width = agent.radius;
+            agent.radius = slips ? 0.05f : goal.HasValue ? width : 0.3f * width;
             return way;
         }
 

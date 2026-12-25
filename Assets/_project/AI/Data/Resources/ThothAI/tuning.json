@@ -114,6 +114,11 @@
     "difficulty": true,
     "chapterMap": true,
     "chapterPlaces": true,
+    "dailyLife": true,
+    "learnedLife": true,
+    "liveLearning": true,
+    "realSigns": true,
+    "homecoming": true,
     "allChapters": false
   },
   "difficulty": {

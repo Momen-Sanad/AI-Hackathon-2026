@@ -161,21 +161,28 @@ namespace Thoth.AI
             var text = new StringBuilder();
             for (int i = 0; i < chosen.Count; i++)
             {
-                int day = chosen[i].Max(item => item.Day), late = request.DaysLate(day);
                 text.Append("Entry ").Append(i + 1).Append(". events: ").Append(string.Join(", ", chosen[i].Select(item => item.Id)))
-                    .Append(". Day ").Append(day).Append('\n');
-                // Those who stopped work on earlier days are only counted, so the model does not tell them again.
-                foreach (var group in chosen[i].Where(item => item.Day == day).GroupBy(item => (item.Action, item.Target)))
-                    text.Append("- ").Append(Note(request, group.ToList())).Append('\n');
-                var strikers = chosen[i].Where(item => item.Action == ScribeEvent.JoinsStrike).ToList();
-                if (strikers.Count == 1 && request.Strikers(day).Count == 1)
-                    text.Append("- the first of all to stop work\n");
-                if (strikers.Count > request.Villagers.Count / 2)
-                    text.Append("- count: ").Append(ScribeFallback.Number(strikers.Count)).Append(" of the ")
-                        .Append(ScribeFallback.Number(request.Villagers.Count)).Append(" had stopped work\n");
-                else if (late > 0 && chosen[i][0].Action != ScribeEvent.WagesLate)
-                    text.Append("- grain: ").Append(ScribeFallback.Number(late)).Append(late == 1 ? " day late\n" : " days late\n");
+                    .Append(". ").Append(Notes(request, chosen[i]));
             }
+            return text.ToString();
+        }
+
+        /// <summary>The notes about one line: the day, and what happened on it.</summary>
+        internal static string Notes(ScribeRequest request, IReadOnlyList<ScribeEvent> events)
+        {
+            int day = events.Max(item => item.Day), late = request.DaysLate(day);
+            var text = new StringBuilder().Append("Day ").Append(day).Append('\n');
+            // Those who stopped work on earlier days are only counted, so the model does not tell them again.
+            foreach (var group in events.Where(item => item.Day == day).GroupBy(item => (item.Action, item.Target)))
+                text.Append("- ").Append(Note(request, group.ToList())).Append('\n');
+            var strikers = events.Where(item => item.Action == ScribeEvent.JoinsStrike).ToList();
+            if (strikers.Count == 1 && request.Strikers(day).Count == 1)
+                text.Append("- the first of all to stop work\n");
+            if (strikers.Count > request.Villagers.Count / 2)
+                text.Append("- count: ").Append(ScribeFallback.Number(strikers.Count)).Append(" of the ")
+                    .Append(ScribeFallback.Number(request.Villagers.Count)).Append(" had stopped work\n");
+            else if (late > 0 && events[0].Action != ScribeEvent.WagesLate)
+                text.Append("- grain: ").Append(ScribeFallback.Number(late)).Append(late == 1 ? " day late\n" : " days late\n");
             return text.ToString();
         }
 

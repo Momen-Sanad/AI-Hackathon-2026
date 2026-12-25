@@ -14,11 +14,16 @@ namespace Thoth.AI
     public sealed class ScribeWriter
     {
         private readonly ScribeClient client;
+        private readonly LittleScribe little;
 
+        /// <summary>Our own small model writes. This is what the game uses.</summary>
+        public ScribeWriter(LittleScribe little) => this.little = little ?? throw new ArgumentNullException(nameof(little));
+
+        /// <summary>A large model behind Ollama writes. Only Tools/ScribeBench still uses it, to compare the two.</summary>
         public ScribeWriter(ScribeSettings settings = null) => client = new ScribeClient(settings);
 
         /// <summary>Loads the model early, so that the record itself is quick. See <see cref="ScribeClient.WarmUp"/>.</summary>
-        public Task<bool> WarmUp(CancellationToken cancel = default) => client.WarmUp(cancel);
+        public Task<bool> WarmUp(CancellationToken cancel = default) => little != null ? Task.FromResult(true) : client.WarmUp(cancel);
 
         /// <summary>
         /// Never throws for a problem with the model, and never takes longer than the limit in the settings. A cancelled
@@ -31,12 +36,13 @@ namespace Thoth.AI
             var clock = Stopwatch.StartNew();
             var chosen = ScribeFallback.Choose(request);
             var lines = chosen.Select(events => ScribeFallback.Tell(request, events)).ToList();
-            string model = client.Settings.Model, problem = null;
+            string model = little?.Name ?? client.Settings.Model, problem = null;
             if (chosen.Count == 0)
                 return new ScribeRecord(lines, null, clock.Elapsed.TotalSeconds, "nothing happened that can be told");
             try
             {
-                var written = await client.Ask(request, chosen, cancel).ConfigureAwait(false);
+                var written = little != null ? await Task.Run(() => Write(little, request, chosen, cancel), cancel).ConfigureAwait(false)
+                    : await client.Ask(request, chosen, cancel).ConfigureAwait(false);
                 lines = Judge(request, chosen, lines, written);
             }
             catch (OperationCanceledException)
@@ -48,6 +54,20 @@ namespace Thoth.AI
                 problem = $"{error.GetType().Name}: {error.Message}";
             }
             return new ScribeRecord(lines, model, clock.Elapsed.TotalSeconds, problem);
+        }
+
+        private static List<ModelLine> Write(LittleScribe little, ScribeRequest request, IReadOnlyList<IReadOnlyList<ScribeEvent>> chosen,
+            CancellationToken cancel)
+        {
+            var random = new Random(29);
+            var lines = new List<ModelLine>();
+            foreach (var events in chosen)
+            {
+                cancel.ThrowIfCancellationRequested();
+                lines.Add(new ModelLine(little.Write(ScribeClient.Notes(request, events), 0.3, random) ?? "", null,
+                    events.Select(item => item.Id).ToList()));
+            }
+            return lines;
         }
 
         /// <summary>Lets Ma'at choose between each line of the model and its template.</summary>
@@ -93,7 +113,7 @@ namespace Thoth.AI
         /// Why a line cannot stand for these events, or null. A true line about something else would leave a hole in the story,
         /// or tell one thing twice.
         /// </summary>
-        private static string WhyNot(Verdict verdict, IReadOnlyList<ScribeEvent> events) =>
+        internal static string WhyNot(Verdict verdict, IReadOnlyList<ScribeEvent> events) =>
             !verdict.Passed ? verdict.Reason
             : !Needed(events).All(verdict.Events.Contains) ? "it is true, but it leaves out what this line is for"
             : verdict.Events.Any(id => events.All(item => item.Id != id)) ? "it is true, but it belongs to another line" : null;

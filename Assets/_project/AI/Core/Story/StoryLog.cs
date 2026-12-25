@@ -226,13 +226,21 @@ namespace Thoth.AI
                 : Short(item);
         }
 
+        /// <summary>The same line without saying who it was. What happened before the strike is no danger to anybody.</summary>
+        public StoryText Nameless(StoryEvent item) => Entry(item.Day == 0 || item.Who == null ? item : new StoryEvent
+        {
+            Kind = item.Kind, Day = item.Day, Who = "somebody", Target = item.Target == null ? null : "somebody_else", Concept = item.Concept,
+            Action = item.Action, Reason = item.Reason, DaysLate = item.DaysLate, Count = item.Count
+        });
+
         /// <summary>
         /// The record for the stone: at most six lines, in the order in which they happened. Nothing that a shortcut did
-        /// is in it. What the player chose in the journal always is.
+        /// is in it. What the player chose in the journal always is. After a lie or silence in front of the official the
+        /// days of the strike are missing.
         /// </summary>
-        public List<StoryEvent> Record(StoryLog log)
+        public List<StoryEvent> Record(StoryLog log, Answer? ending = null)
         {
-            var real = log.Events.Where(item => !item.IsSkipped).ToList();
+            var real = log.Events.Where(item => !item.IsSkipped && (item.Day == 0 || ending is not (Answer.Lie or Answer.Silence))).ToList();
             var lines = new List<StoryEvent>();
             void Take(IEnumerable<StoryEvent> from, int count) =>
                 lines.AddRange(from.Where(item => !lines.Contains(item)).Take(Math.Min(count, MaxStoneLines - lines.Count)));
@@ -251,6 +259,10 @@ namespace Thoth.AI
         public static List<string> Words(StoryLog log) => log.Events
             .Where(item => !item.IsSkipped && (item.Kind is StoryEventKind.Taught or StoryEventKind.Read))
             .Select(item => item.Concept).Distinct().ToList();
+
+        /// <summary>The words whose sign the player read when a villager drew it. Skipped ones do not count.</summary>
+        public static List<string> ReadWords(StoryLog log) => log.Events
+            .Where(item => !item.IsSkipped && item.Kind == StoryEventKind.Read).Select(item => item.Concept).Distinct().ToList();
 
         /// <summary>The simulation's reason in the words of the story, or null when there is no text for it.</summary>
         public StoryText Reason(string reason)

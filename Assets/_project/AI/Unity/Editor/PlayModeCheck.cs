@@ -78,6 +78,10 @@ namespace Thoth.AI.Game.Editor
                     "strike" => StrikeCheck.Check(),
                     "sound" => SoundCheck.Check(),
                     "bar" => BarCheck.Check(),
+                    "menu" => MenuCheck.Check(),
+                    "museum" => MuseumCheck.Check(),
+                    "life" => LifeCheck.Check(),
+                    "lifeday" => LifeCheck.CheckDay(),
                     "story" => StoryCheck.Check(),
                     "storyend" => StoryCheck.CheckEnding(),
                     "storyfilm" => StoryCheck.CheckFilm(),
@@ -94,7 +98,7 @@ namespace Thoth.AI.Game.Editor
             {
                 if (Time.realtimeSinceStartup - startedAt > 900)
                     throw new TimeoutException("The check took too long.");
-                if (Name != "aitest" && Time.frameCount % 5 == 0)
+                if (Name != "aitest" && AIWorld.Instance && Time.frameCount % 5 == 0)
                     LanguageCheck.Scan();
                 if (!Steps.Peek().MoveNext())
                     Steps.Pop();
@@ -118,10 +122,18 @@ namespace Thoth.AI.Game.Editor
             EditorApplication.update -= Step;
             EditorApplication.UnlockReloadAssemblies();
             SessionState.SetBool(Running, false);
+            RemoveVirtualInput();
             if (Application.isBatchMode)
                 EditorApplication.Exit(result);
             else
                 EditorApplication.ExitPlaymode();
+        }
+
+        /// <summary>The editor keeps devices between runs. Too many touchscreens break the bindings of the UI.</summary>
+        private static void RemoveVirtualInput()
+        {
+            foreach (var device in InputSystem.devices.Where(device => device.name.StartsWith("Test ")).ToList())
+                InputSystem.RemoveDevice(device);
         }
 
         private static IEnumerator UseVirtualInput()
@@ -132,6 +144,7 @@ namespace Thoth.AI.Game.Editor
             settings.editorInputBehaviorInPlayMode =
                 InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
             InputSystem.settings = settings;
+            RemoveVirtualInput();
             mouse = InputSystem.AddDevice<Mouse>("Test Mouse");
             mouse.MakeCurrent();
             keyboard = InputSystem.AddDevice<Keyboard>("Test Keyboard");
@@ -346,6 +359,10 @@ namespace Thoth.AI.Game.Editor
             var overlays = UnityEngine.Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None)
                 .Where(canvas => canvas.isRootCanvas && canvas.renderMode == RenderMode.ScreenSpaceOverlay).ToList();
             camera.targetTexture = target;
+            // In the museum this camera sees nothing, and the pages would be missing in the picture, too.
+            int seen = camera.cullingMask;
+            if (seen == 0)
+                camera.cullingMask = ~0;
             foreach (var canvas in overlays)
             {
                 canvas.renderMode = RenderMode.ScreenSpaceCamera;
@@ -366,6 +383,7 @@ namespace Thoth.AI.Game.Editor
             File.WriteAllBytes($"Logs/{Name}-{name}.png", image.EncodeToPNG());
             RenderTexture.active = null;
             camera.targetTexture = null;
+            camera.cullingMask = seen;
             foreach (var canvas in overlays)
                 canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             Canvas.ForceUpdateCanvases();

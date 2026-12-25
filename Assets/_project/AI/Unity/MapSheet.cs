@@ -355,7 +355,7 @@ namespace Thoth.AI.Game
             Button.onClick.AddListener(() => { world.PlayClick(); world.Maps.Toggle(); });
             var window = UIKit.Stretch(UIKit.Rect("Window", frame), 4);
             window.gameObject.AddComponent<RectMask2D>();
-            UIKit.Fill(UIKit.Stretch(UIKit.Rect("Outside", window)), new Color(0.70f, 0.53f, 0.33f));
+            UIKit.Fill(UIKit.Stretch(UIKit.Rect("Outside", window)), new Color(0.93f, 0.83f, 0.61f));
             sheet = MapSheet.Create(world, window, PixelsPerMetre, 13, false);
             sheet.ShowsTarget = false;
             var box = (RectTransform)sheet.transform;

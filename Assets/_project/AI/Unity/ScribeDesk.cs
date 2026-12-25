@@ -7,12 +7,12 @@ using UnityEngine;
 namespace Thoth.AI.Game
 {
     /// <summary>
-    /// Lets the local language model write the record of the game while the story goes on. All of it runs on other threads,
+    /// Lets our own small language model write the record of the game while the story goes on. All of it runs on other threads,
     /// so no frame waits for it. Without a model the templates write the record.
     /// </summary>
     internal sealed class ScribeDesk
     {
-        private readonly ScribeWriter writer = new();
+        private readonly ScribeWriter writer = new(AIData.LoadScribe());
         private readonly CancellationTokenSource stop = new();
         private ScribeRequest request;
         private Task<ScribeRecord> writing;
@@ -27,7 +27,7 @@ namespace Thoth.AI.Game
         public bool? HasModel { get; private set; }
         public double WarmSeconds { get; private set; }
 
-        /// <summary>Loads the model early. The first answer after a start can take a minute.</summary>
+        /// <summary>Says early whether there is a model.</summary>
         public async void WarmUp()
         {
             var clock = System.Diagnostics.Stopwatch.StartNew();

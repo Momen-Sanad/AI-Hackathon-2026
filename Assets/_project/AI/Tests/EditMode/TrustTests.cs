@@ -18,12 +18,53 @@ namespace Thoth.AI.Tests
 
         [TestCase(Answer.Truth, 3.0 / 5)]
         [TestCase(Answer.Silence, 2.0 / 5)]
-        [TestCase(Answer.Lie, 2.0 / 7)]
+        [TestCase(Answer.Names, 2.0 / 7)]
+        [TestCase(Answer.Lie, 3.0 / 7)]
         public void EveryAnswerMovesTheTrust(Answer answer, double expected)
         {
             var trust = new TrustModel(Villagers);
             trust.Hear(answer);
             Assert.That(Villagers.Select(trust.Trust), Is.All.EqualTo(expected).Within(1e-12));
+        }
+
+        [Test]
+        public void OnlyTheNamedOnesAreGivenAway()
+        {
+            var trust = new TrustModel(Villagers);
+            trust.Hear(Answer.Names, new[] { "tomb_worker" });
+            Assert.That(trust.Trust("tomb_worker"), Is.LessThan(trust.Trust("meryt")));
+            Assert.That(trust.Trust("meryt"), Is.LessThan(0.5), "the others see it, too");
+        }
+
+        [Test]
+        public void TheStoneShowsWhatTheOfficialWasTold()
+        {
+            var script = StoryScript.Parse(TestData.Read("story.json"));
+            var writer = new StoryWriter(script, Concept.ParseFile(TestData.Read("concepts.json")));
+            var log = Strike(out var village);
+            log.Taught("meryt", "water");
+            log.Read("amennakht", "water");
+            var full = writer.Record(log, Answer.Names);
+            Assert.That(full.Any(item => item.Kind == StoryEventKind.Strike));
+            Assert.That(writer.Record(log, Answer.Truth), Is.EqualTo(full));
+            string[] names = { "Meryt", "Amennakht", "tomb worker", "water carrier", "gardener" };
+            foreach (var item in log.Events.Where(item => item.Day > 0))
+            {
+                var line = writer.Nameless(item);
+                Assert.That(names.All(name => !line.English.Contains(name)), line.English);
+                Assert.That(line.English + line.Arabic, Does.Not.Contain("{"));
+            }
+            foreach (var answer in new[] { Answer.Lie, Answer.Silence })
+                Assert.That(writer.Record(log, answer).Select(item => item.Kind), Is.EquivalentTo(new[] { StoryEventKind.Taught, StoryEventKind.Read }), "the strike is missing");
+        }
+
+        [Test]
+        public void EveryAnswerHasAllItsWordsAndItsPrice()
+        {
+            var script = StoryScript.Parse(TestData.Read("story.json"));
+            foreach (Answer answer in Enum.GetValues(typeof(Answer)))
+                foreach (string part in new[] { "official", "outcome", "gain", "cost", "ending", "endingText", "stoneEnding", "home" })
+                    Assert.That(script.Text(part + answer).Arabic, Is.Not.Empty);
         }
 
         [Test]

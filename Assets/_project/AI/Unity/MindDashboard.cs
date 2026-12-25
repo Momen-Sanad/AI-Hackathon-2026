@@ -333,7 +333,7 @@ namespace Thoth.AI.Game
             var why = Section("What we did with it", 30, 60, 560, 320);
             var story = UIKit.Text(UIKit.Box("Story", why, 16, 14, 528, 262), 22, UIKit.Paper, TextAlignmentOptions.TopLeft);
             story.textWrappingMode = TextWrappingModes.Normal;
-            story.text = "The learned villagers stopped sharing food, so our own villagers play the story.\n\n"
+            story.text = "They learned from their own days, trusted neighbours and the village. They stopped sharing food, so our own villagers play the story.\n\n"
                 + "In the story, this page only shows what the learned ones would do. In free play, <b>RL villagers</b> lets them decide.\n\n"
                 + "All of this is a simulation. That the wages come after three evenings of strike is our own assumption.";
             if (!learningCurve)

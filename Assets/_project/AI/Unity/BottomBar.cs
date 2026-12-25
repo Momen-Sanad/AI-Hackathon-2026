@@ -324,6 +324,8 @@ namespace Thoth.AI.Game
             foreach (var item in items)
                 item.Button.gameObject.SetActive(false);
             second.gameObject.SetActive(mode == Mode.Free && hasMore);
+            // The story has it in its only row, and free play in the second one.
+            this["difficulty"].Button.transform.SetParent(mode == Mode.Free ? second : row, false);
             switch (mode)
             {
                 case Mode.Story:
@@ -376,9 +378,14 @@ namespace Thoth.AI.Game
         private void Fill(float width, params string[] ids)
         {
             ids = ids.Where(Has).ToArray();
-            float each = (width - 12 - Gap * (ids.Length - 1)) / ids.Length;
-            for (int i = 0; i < ids.Length; i++)
-                Place(this[ids[i]], 6 + i * (each + Gap), each);
+            // A short word leaves its room to the long ones.
+            static float Share(string id) => id is "map" or "menu" or "sound" or "more" or "mind" or "print" or "curve" or "time" or "up" or "down" ? 0.8f : 1;
+            float each = (width - 12 - Gap * (ids.Length - 1)) / ids.Sum(Share), x = 6;
+            foreach (string id in ids)
+            {
+                Place(this[id], x, each * Share(id));
+                x += each * Share(id) + Gap;
+            }
         }
 
         private static void Place(Choice item, float x, float width)

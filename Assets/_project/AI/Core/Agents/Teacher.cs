@@ -89,6 +89,20 @@ namespace Thoth.AI
             return true;
         }
 
+        /// <summary>
+        /// Starts a lesson about the real hieroglyph of one word, also when the player has a sign of their own for it.
+        /// Returns false when this villager cannot write it.
+        /// </summary>
+        public bool BeginHieroglyph(string conceptId)
+        {
+            var concept = concepts.First(item => item.Id == conceptId);
+            var sign = Speaker.RateSigns(concept).FirstOrDefault(option => option.Sign == concept.HieroglyphId);
+            if (sign == null)
+                return false;
+            Show(new LessonSnapshot(LessonState.Showing, concept, sign, @try: 1));
+            return true;
+        }
+
         /// <summary>The villager has finished showing the sign and waits.</summary>
         public void WaitForAnswer()
         {

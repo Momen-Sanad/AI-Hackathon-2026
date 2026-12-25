@@ -206,7 +206,7 @@ namespace Thoth.AI.Game
             }
             var chapter = Chapter.Title;
             int clicks = 0, pictures = 0;
-            while (Time.time - start < 420 && !(story.Stone.Page == story.Stone.LastPage && story.Stone.IsCarved))
+            while (Time.time - start < 480 && !(story.Stone.Page == story.Stone.LastPage && story.Stone.IsCarved))
             {
                 yield return new WaitForSeconds(0.5f);
                 if (story.Now != chapter)
@@ -262,6 +262,17 @@ namespace Thoth.AI.Game
                 if (story.IsReadingPapyrus)
                 {
                     yield return ReadPapyrus(story.Papyrus);
+                    continue;
+                }
+                if (story.IsReadingSigns)
+                {
+                    if (world.Pad.Villager != amennakht)
+                        world.Pad.Open(amennakht, player);
+                    else if (amennakht.Teacher.Now.State == LessonState.AwaitingAnswer)
+                    {
+                        yield return Picture("5b-" + amennakht.Teacher.Now.Concept.Id);
+                        amennakht.AnswerLesson(amennakht.Teacher.Now.Concept.Id);
+                    }
                     continue;
                 }
                 if (pictures++ is 3 or 14 && chapter != Chapter.Stone)

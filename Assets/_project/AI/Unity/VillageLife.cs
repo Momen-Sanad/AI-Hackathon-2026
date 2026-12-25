@@ -174,6 +174,8 @@ namespace Thoth.AI.Game
             if (clock)
                 clock.SetDayAndTime(Society.Day + 1, 0.08f);
             clockDay = clock ? clock.CurrentDay : 0;
+            if (world.Residents && world.Residents.Night)
+                world.Residents.Night.Pass();
             strip.gameObject.SetActive(true);
             Refresh();
             FrameVillage();
@@ -189,12 +191,13 @@ namespace Thoth.AI.Game
         }
 
         /// <summary>One day passes, for the village and for the clock on the screen.</summary>
-        internal void NextDay()
+        /// <param name="byItself">The night has ended and nobody pressed the button, so the camera stays with the player.</param>
+        internal void NextDay(bool byItself = false)
         {
             if (clock)
                 clock.NextDay();
             clockDay = clock ? clock.CurrentDay : 0;
-            Live();
+            Live(byItself);
         }
 
         /// <summary>
@@ -267,7 +270,7 @@ namespace Thoth.AI.Game
             strip.gameObject.SetActive(false);
         }
 
-        private void Live()
+        private void Live(bool byItself = false)
         {
             strip.gameObject.SetActive(true);
             Society.NextDay(!late);
@@ -275,7 +278,7 @@ namespace Thoth.AI.Game
             hasEnded &= Society.Joined > 0;
             if (Society.IsStrike && !hasEnded && ending == null)
                 ending = StartCoroutine(FollowStrike());
-            else if (ending == null)
+            else if (ending == null && !byItself)
                 FrameVillage();
         }
 

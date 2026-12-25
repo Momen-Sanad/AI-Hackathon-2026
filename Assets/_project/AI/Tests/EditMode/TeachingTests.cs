@@ -95,6 +95,22 @@ namespace Thoth.AI.Tests
         }
 
         [Test]
+        public void HeCanAskForTheRealHieroglyphAlsoWhenThePlayerHasAnOwnSign()
+        {
+            TeachHer(Wave, "water");
+            Assert.That(teacher.BeginHieroglyph("water"));
+            Assert.That(teacher.Now.Concept.Id, Is.EqualTo("water"));
+            Assert.That(teacher.Now.Sign.Sign, Is.EqualTo(Sign("water")));
+            Assert.That(teacher.Now.State, Is.EqualTo(LessonState.Showing));
+            Assert.That(teacher.Now.Try, Is.EqualTo(1));
+            foreach (string word in new[] { "hungry", "many" })
+            {
+                Assert.That(teacher.BeginHieroglyph(word), word);
+                Assert.That(teacher.Now.Sign.Drawing, Is.SameAs(Find(word).Hieroglyph));
+            }
+        }
+
+        [Test]
         public void SheUsesThePlayersOwnSignWhenTheyShareOne()
         {
             TeachHer(Wave, "water");

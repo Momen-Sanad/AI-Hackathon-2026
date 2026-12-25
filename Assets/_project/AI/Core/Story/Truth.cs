@@ -115,7 +115,7 @@ namespace Thoth.AI
         public bool HistoryMirror { get; }
         /// <summary>Two signs above a striker who knows both words.</summary>
         public bool StrikeSentence { get; }
-        /// <summary>The official, the trust of the villagers and the three endings.</summary>
+        /// <summary>The official, the trust of the villagers and the four endings.</summary>
         public bool Official { get; }
         /// <summary>The local language model that writes a record, and Ma'at, who checks it.</summary>
         public bool Scribe { get; }
@@ -132,6 +132,16 @@ namespace Thoth.AI
         public bool ChapterMap { get; }
         /// <summary>The walk to the House of Life, and the strike in front of the temple.</summary>
         public bool ChapterPlaces { get; }
+        /// <summary>The people who live around the story: the market, the temple, quarrels and help.</summary>
+        public bool DailyLife { get; }
+        /// <summary>Those people decide as they learned it. Without it they follow our own rules.</summary>
+        public bool LearnedLife { get; }
+        /// <summary>They go on learning in the game, from what happens to them, what they see and what they are told.</summary>
+        public bool LiveLearning { get; }
+        /// <summary>Amennakht asks for the real hieroglyphs of chapter 5, and only what the player read is carved.</summary>
+        public bool RealSigns { get; }
+        /// <summary>After the stone the student is back in the museum, in front of the same stone.</summary>
+        public bool Homecoming { get; }
         /// <summary>For a presenter: every chapter can be started.</summary>
         public bool AllChapters { get; }
 
@@ -149,6 +159,11 @@ namespace Thoth.AI
             Difficulty = json["difficulty"].AsBool();
             ChapterMap = json["chapterMap"].AsBool();
             ChapterPlaces = json["chapterPlaces"].AsBool();
+            DailyLife = json["dailyLife"].AsBool();
+            LearnedLife = json["learnedLife"].AsBool();
+            LiveLearning = json["liveLearning"].AsBool();
+            RealSigns = json["realSigns"].AsBool();
+            Homecoming = json["homecoming"].AsBool();
             AllChapters = json["allChapters"].AsBool();
         }
     }

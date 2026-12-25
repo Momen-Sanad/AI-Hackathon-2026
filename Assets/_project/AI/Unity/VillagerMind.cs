@@ -136,12 +136,13 @@ namespace Thoth.AI.Game
         }
 
         /// <summary>The player asks to be taught. Does nothing when this villager has no word left for them.</summary>
-        internal void Teach(SceneContext scene, Transform player)
+        /// <param name="hieroglyph">The word whose real hieroglyph they show, or null to let them choose.</param>
+        internal void Teach(SceneContext scene, Transform player, string hieroglyph = null)
         {
             Stop();
             body.LookAt = partner = player;
             Brain.Listen();
-            if (!Teacher.Begin(scene))
+            if (!(hieroglyph == null ? Teacher.Begin(scene) : Teacher.BeginHieroglyph(hieroglyph)))
                 return;
             // After a lesson at the bread, for example, the next one starts beside the player again.
             body.WalkTo(home, 0);

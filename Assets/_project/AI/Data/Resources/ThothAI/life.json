@@ -1,0 +1,3447 @@
+{
+  "note": "The daily life around the story. The jobs, the hours and the kinds of events follow what is known from Deir el-Medina (see Docs/STORY.md). The people, their characters, their words and all numbers here are made up for the game. The five villagers of villagers.json stay where they are: they talk and carry news, but the strike never depends on anything in this file.",
+  "rules": {
+    "daySeconds": 400,
+    "incidentEvery": 90,
+    "stingChance": 0.0002,
+    "helpFrom": 0.42,
+    "helpWithin": 17,
+    "calmWithin": 13,
+    "waitForHelp": 15,
+    "quarrelChance": 0.6,
+    "greetAgain": 45,
+    "bumpWithin": 1.0,
+    "bumpChance": 0.15,
+    "bumpFall": 0.15,
+    "tripWithin": 0.55,
+    "tripChance": 0.035,
+    "nightFrom": 0.82
+  },
+  "ranks": [
+    {
+      "rank": 3,
+      "english": "Leaders of the village",
+      "arabic": "كبار القرية"
+    },
+    {
+      "rank": 2,
+      "english": "The crew and their families",
+      "arabic": "أهل الصنعة وعائلاتهم"
+    },
+    {
+      "rank": 1,
+      "english": "Those who serve the village",
+      "arabic": "اللي بيخدموا القرية"
+    }
+  ],
+  "people": [
+    {
+      "id": "foreman",
+      "english": "the foreman",
+      "arabic": "ريّس العمال",
+      "rank": 3,
+      "woman": false,
+      "truth": "attested",
+      "home": {
+        "x": -5.0,
+        "z": 6.2
+      },
+      "cloth": [
+        0.86,
+        0.7,
+        0.3
+      ],
+      "carries": "none",
+      "temper": 0.55,
+      "kindness": 0.45,
+      "piety": 0.45,
+      "company": 0.45,
+      "about": {
+        "english": "There were two foremen, one for each half of the crew. They gave out the tools and sat in the village court.",
+        "arabic": "كان فيه ريّسين، كل واحد على نص الفريق. بيوزّعوا العدّة، وبيقعدوا في محكمة القرية."
+      },
+      "day": [
+        {
+          "x": -0.5,
+          "z": -9.5,
+          "share": 0.9,
+          "mime": "book",
+          "english": "Counting the crew at the gate",
+          "arabic": "بيعدّ العمال عند البوابة"
+        },
+        {
+          "x": -0.5,
+          "z": -9.5,
+          "share": 0.3,
+          "mime": "talk",
+          "english": "Giving out the tools",
+          "arabic": "بيوزّع العدّة"
+        },
+        {
+          "x": -2.2,
+          "z": -9.2,
+          "share": 0.8,
+          "mime": "see",
+          "english": "Watching over the work",
+          "arabic": "بيراقب الشغل"
+        },
+        {
+          "x": 3.4,
+          "z": 6.6,
+          "share": 0.25,
+          "mime": "talk",
+          "english": "Hearing complaints before the village court",
+          "arabic": "بيسمع الشكاوي قدام محكمة القرية"
+        }
+      ],
+      "learning": 0.5,
+      "reads": true
+    },
+    {
+      "id": "scribe",
+      "english": "the young scribe",
+      "arabic": "الكاتب الصغير",
+      "rank": 2,
+      "woman": false,
+      "truth": "attested",
+      "home": {
+        "x": -9.4,
+        "z": 8.2
+      },
+      "cloth": [
+        0.9,
+        0.88,
+        0.78
+      ],
+      "carries": "none",
+      "temper": 0.25,
+      "kindness": 0.6,
+      "piety": 0.5,
+      "company": 0.6,
+      "day": [
+        {
+          "x": -28.2,
+          "z": 4.2,
+          "share": 1,
+          "mime": "book",
+          "english": "Copying a papyrus in the library",
+          "arabic": "بينسخ بردية في المكتبة"
+        },
+        {
+          "x": 2.0,
+          "z": -8.6,
+          "share": 0.6,
+          "mime": "book",
+          "english": "Writing down who came to work and who did not",
+          "arabic": "بيكتب مين جه الشغل ومين غاب"
+        },
+        {
+          "x": -28.2,
+          "z": 4.2,
+          "share": 0.8,
+          "mime": "book",
+          "english": "Writing letters for people",
+          "arabic": "بيكتب جوابات للناس"
+        },
+        {
+          "x": -28.2,
+          "z": 4.2,
+          "share": 0.6,
+          "mime": "see",
+          "english": "Putting the papyri away",
+          "arabic": "بيرجّع البرديات مكانها"
+        }
+      ],
+      "learning": 0,
+      "reads": true,
+      "about": {
+        "english": "The scribe of the tomb wrote down who was absent and why, and the grain that came. The job often went from father to son.",
+        "arabic": "كاتب المقبرة كان بيكتب مين غاب وليه، والقمح اللي وصل. والشغلانة كتير كانت بتتورّث من الأب لابنه."
+      }
+    },
+    {
+      "id": "priest",
+      "english": "the priest",
+      "arabic": "الكاهن",
+      "rank": 2,
+      "woman": false,
+      "truth": "attested",
+      "home": {
+        "x": -13.0,
+        "z": 7.5
+      },
+      "cloth": [
+        0.95,
+        0.94,
+        0.9
+      ],
+      "carries": "none",
+      "temper": 0.15,
+      "kindness": 0.75,
+      "piety": 1.0,
+      "company": 0.5,
+      "about": {
+        "english": "The village had no full-time priests. Workmen served in its chapels in turns.",
+        "arabic": "القرية ماكانش فيها كهنة متفرغين. العمال نفسهم كانوا بيخدموا في مقاصيرها بالدور."
+      },
+      "day": [
+        {
+          "x": -3.2,
+          "z": 9.0,
+          "share": 0.9,
+          "mime": "pray",
+          "english": "Washing and opening the shrine at dawn",
+          "arabic": "بيتطهّر وبيفتح المقصورة الفجر"
+        },
+        {
+          "x": -1.4,
+          "z": 9.6,
+          "share": 0.4,
+          "mime": "jar",
+          "english": "Bringing the offering at noon",
+          "arabic": "بيقدّم القربان الضهر"
+        },
+        {
+          "x": -3.2,
+          "z": 9.0,
+          "share": 0.4,
+          "mime": "wash",
+          "english": "Cleaning the temple",
+          "arabic": "بينضّف المعبد"
+        },
+        {
+          "x": -1.4,
+          "z": 9.6,
+          "share": 0.9,
+          "mime": "pray",
+          "english": "Watching the stars, to count the hours of the night",
+          "arabic": "بيراقب النجوم عشان يعدّ ساعات الليل",
+          "night": true
+        }
+      ],
+      "learning": 0.6,
+      "reads": true
+    },
+    {
+      "id": "healer",
+      "english": "the healer",
+      "arabic": "الحكيم",
+      "rank": 2,
+      "woman": false,
+      "truth": "attested",
+      "home": {
+        "x": -6.0,
+        "z": -3.6
+      },
+      "cloth": [
+        0.3,
+        0.45,
+        0.4
+      ],
+      "carries": "none",
+      "temper": 0.2,
+      "kindness": 0.9,
+      "piety": 0.6,
+      "company": 0.55,
+      "about": {
+        "english": "A workman named Paherypedjet was often excused from work to prepare medicines and visit the sick.",
+        "arabic": "عامل اسمه باحري بدجت كان كتير بيتعفي من الشغل عشان يحضّر الأدوية ويزور العيانين."
+      },
+      "day": [
+        {
+          "x": -3.6,
+          "z": 1.6,
+          "share": 0.7,
+          "mime": "jar",
+          "english": "Preparing medicines",
+          "arabic": "بيحضّر الأدوية"
+        },
+        {
+          "x": -3.6,
+          "z": 1.6,
+          "share": 0.2,
+          "mime": "water",
+          "english": "Mixing herbs",
+          "arabic": "بيخلط أعشاب"
+        },
+        {
+          "x": -6.2,
+          "z": -1.2,
+          "share": 0.7,
+          "mime": "wash",
+          "english": "Visiting the sick in their houses",
+          "arabic": "بيزور العيانين في بيوتهم"
+        },
+        {
+          "x": -3.6,
+          "z": 1.6,
+          "share": 0.2,
+          "mime": "jar",
+          "english": "Preparing medicines",
+          "arabic": "بيحضّر الأدوية"
+        }
+      ],
+      "learning": 0.9,
+      "reads": true
+    },
+    {
+      "id": "trader",
+      "english": "the trader",
+      "arabic": "التاجر",
+      "rank": 2,
+      "woman": false,
+      "truth": "attested",
+      "home": {
+        "x": 12.3,
+        "z": -1.9
+      },
+      "cloth": [
+        0.62,
+        0.24,
+        0.16
+      ],
+      "carries": "sack",
+      "temper": 0.6,
+      "kindness": 0.3,
+      "piety": 0.25,
+      "company": 0.85,
+      "sells": {
+        "english": "dried fish",
+        "arabic": "سمك مجفف"
+      },
+      "about": {
+        "english": "There was no money. People swapped things of the same worth.",
+        "arabic": "مكانش فيه فلوس. الناس كانت بتبدّل حاجات قيمتها زي بعض."
+      },
+      "day": [
+        {
+          "x": 9.2,
+          "z": -1.1,
+          "share": 0.8,
+          "mime": "many",
+          "english": "Laying out his goods",
+          "arabic": "بيرص بضاعته",
+          "sells": true
+        },
+        {
+          "x": 9.2,
+          "z": -1.1,
+          "share": 0.5,
+          "mime": "many",
+          "english": "Selling in the market",
+          "arabic": "بيبيع في السوق",
+          "sells": true
+        },
+        {
+          "x": 9.2,
+          "z": -1.1,
+          "share": 0.8,
+          "mime": "many",
+          "english": "Selling in the market",
+          "arabic": "بيبيع في السوق",
+          "sells": true
+        },
+        {
+          "x": 9.2,
+          "z": -1.1,
+          "share": 0.15,
+          "mime": "book",
+          "english": "Counting what is left",
+          "arabic": "بيعدّ اللي فاضل",
+          "sells": true
+        }
+      ],
+      "learning": 0.3,
+      "reads": false
+    },
+    {
+      "id": "baker",
+      "english": "the baker",
+      "arabic": "الخبّازة",
+      "rank": 2,
+      "woman": true,
+      "truth": "attested",
+      "home": {
+        "x": 9.0,
+        "z": 7.2
+      },
+      "cloth": [
+        0.88,
+        0.8,
+        0.62
+      ],
+      "carries": "none",
+      "temper": 0.35,
+      "kindness": 0.7,
+      "piety": 0.5,
+      "company": 0.8,
+      "sells": {
+        "english": "bread",
+        "arabic": "عيش"
+      },
+      "about": {
+        "english": "Women ground the grain, baked and brewed. The state sent servants to help with the grinding.",
+        "arabic": "الستات كانوا بيطحنوا ويخبزوا ويعملوا البيرة. والدولة كانت بتبعت خدامات يساعدوا في الطحن."
+      },
+      "day": [
+        {
+          "x": 1.7,
+          "z": 4.6,
+          "share": 0.95,
+          "mime": "wash",
+          "english": "Grinding grain and baking",
+          "arabic": "بتطحن القمح وبتخبز",
+          "sells": true
+        },
+        {
+          "x": 1.7,
+          "z": 4.6,
+          "share": 0.5,
+          "mime": "bread",
+          "english": "Handing out warm bread",
+          "arabic": "بتوزّع العيش السخن",
+          "sells": true
+        },
+        {
+          "x": 1.7,
+          "z": 4.6,
+          "share": 0.4,
+          "mime": "jar",
+          "english": "Brewing beer",
+          "arabic": "بتعمل البيرة",
+          "sells": true
+        },
+        {
+          "x": 1.7,
+          "z": 4.6,
+          "share": 0.6,
+          "mime": "wash",
+          "english": "Leaving the dough to rise for tomorrow",
+          "arabic": "بتسيب العجين يخمر لبكرة",
+          "sells": true,
+          "night": true
+        }
+      ],
+      "learning": 0.3,
+      "reads": false
+    },
+    {
+      "id": "farmer",
+      "english": "the farmer",
+      "arabic": "الفلاح",
+      "rank": 1,
+      "woman": false,
+      "truth": "attested",
+      "home": {
+        "x": -15.5,
+        "z": -8.4
+      },
+      "cloth": [
+        0.42,
+        0.4,
+        0.2
+      ],
+      "carries": "basket",
+      "temper": 0.45,
+      "kindness": 0.65,
+      "piety": 0.55,
+      "company": 0.6,
+      "sells": {
+        "english": "onions",
+        "arabic": "بصل"
+      },
+      "about": {
+        "english": "The village had no fields of its own. Its vegetables came from gardeners and farmers near the river.",
+        "arabic": "القرية ماكانش عندها غيطان. الخضار كان بييجي من جناينية وفلاحين جنب النيل."
+      },
+      "day": [
+        {
+          "x": -14.6,
+          "z": -11.6,
+          "share": 1,
+          "mime": "field",
+          "english": "Working in the field",
+          "arabic": "بيشتغل في الغيط"
+        },
+        {
+          "x": 6.6,
+          "z": -2.9,
+          "share": 0.3,
+          "mime": "many",
+          "english": "Bringing vegetables to the village",
+          "arabic": "بيجيب خضار للقرية",
+          "sells": true
+        },
+        {
+          "x": 6.6,
+          "z": -2.9,
+          "share": 0.8,
+          "mime": "many",
+          "english": "Selling vegetables in the market",
+          "arabic": "بيبيع خضار في السوق",
+          "sells": true
+        },
+        {
+          "x": -12.2,
+          "z": -11.0,
+          "share": 0.2,
+          "mime": "water",
+          "english": "Watering the field at sunset",
+          "arabic": "بيسقي الغيط المغرب"
+        }
+      ],
+      "learning": 0.2,
+      "reads": false
+    },
+    {
+      "id": "washerman",
+      "english": "the washerman",
+      "arabic": "الغسّال",
+      "rank": 1,
+      "woman": false,
+      "truth": "attested",
+      "home": {
+        "x": -11.2,
+        "z": -3.2
+      },
+      "cloth": [
+        0.55,
+        0.62,
+        0.68
+      ],
+      "carries": "laundry",
+      "temper": 0.4,
+      "kindness": 0.6,
+      "piety": 0.35,
+      "company": 0.7,
+      "about": {
+        "english": "The state sent washermen. Each one had his own houses to wash for.",
+        "arabic": "الدولة كانت بتبعت غسّالين، وكل واحد ليه بيوت معينة يغسل لها."
+      },
+      "day": [
+        {
+          "x": -6.8,
+          "z": 3.0,
+          "share": 0.95,
+          "mime": "wash",
+          "english": "Washing at the water",
+          "arabic": "بيغسل عند المية"
+        },
+        {
+          "x": -6.8,
+          "z": 3.0,
+          "share": 0.3,
+          "mime": "wash",
+          "english": "Spreading linen to dry",
+          "arabic": "بينشر الكتان"
+        },
+        {
+          "x": -6.2,
+          "z": -2.4,
+          "share": 0.7,
+          "mime": "talk",
+          "english": "Bringing clean linen to the houses",
+          "arabic": "بيوصّل الهدوم النضيفة للبيوت"
+        },
+        {
+          "x": -6.8,
+          "z": 3.0,
+          "share": 0.1,
+          "mime": "wash",
+          "english": "Washing at the water",
+          "arabic": "بيغسل عند المية"
+        }
+      ],
+      "learning": 0.15,
+      "reads": false
+    },
+    {
+      "id": "potter",
+      "english": "the potter",
+      "arabic": "الفخراني",
+      "rank": 1,
+      "woman": false,
+      "truth": "attested",
+      "home": {
+        "x": -14.2,
+        "z": -1.8
+      },
+      "cloth": [
+        0.55,
+        0.33,
+        0.2
+      ],
+      "carries": "jar",
+      "temper": 0.7,
+      "kindness": 0.4,
+      "piety": 0.3,
+      "company": 0.4,
+      "sells": {
+        "english": "a jar of beer",
+        "arabic": "جرّة بيرة"
+      },
+      "about": {
+        "english": "The village needed jars all the time, most of all for water. Potters outside it made them.",
+        "arabic": "القرية كانت محتاجة جرار على طول، خصوصًا للمية. وفخرانية من براها كانوا بيعملوها."
+      },
+      "day": [
+        {
+          "x": -0.6,
+          "z": 3.9,
+          "share": 0.9,
+          "mime": "jar",
+          "english": "Shaping jars",
+          "arabic": "بيشكّل الجرار",
+          "sells": true
+        },
+        {
+          "x": -0.6,
+          "z": 3.9,
+          "share": 0.3,
+          "mime": "jar",
+          "english": "Turning jars in the sun",
+          "arabic": "بيقلّب الجرار في الشمس",
+          "sells": true
+        },
+        {
+          "x": -0.6,
+          "z": 3.9,
+          "share": 0.8,
+          "mime": "jar",
+          "english": "Shaping jars",
+          "arabic": "بيشكّل الجرار",
+          "sells": true
+        },
+        {
+          "x": -0.6,
+          "z": 3.9,
+          "share": 0.1,
+          "mime": "jar",
+          "english": "Looking after the kiln",
+          "arabic": "بيراعي الفرن",
+          "sells": true
+        }
+      ],
+      "learning": 0.15,
+      "reads": false
+    }
+  ],
+  "anchors": [
+    {
+      "id": "amennakht",
+      "english": "Amennakht",
+      "arabic": "أمون نخت",
+      "rank": 3,
+      "woman": false,
+      "temper": 0.2,
+      "kindness": 0.5
+    },
+    {
+      "id": "meryt",
+      "english": "Meryt",
+      "arabic": "ميريت",
+      "rank": 2,
+      "woman": true,
+      "temper": 0.3,
+      "kindness": 0.8
+    },
+    {
+      "id": "tomb_worker",
+      "english": "the tomb worker",
+      "arabic": "عامل المقابر",
+      "rank": 2,
+      "woman": false,
+      "temper": 0.6,
+      "kindness": 0.6
+    },
+    {
+      "id": "water_carrier",
+      "english": "the water carrier",
+      "arabic": "السقا",
+      "rank": 1,
+      "woman": false,
+      "temper": 0.4,
+      "kindness": 0.7
+    },
+    {
+      "id": "gardener",
+      "english": "the gardener",
+      "arabic": "الجنايني",
+      "rank": 1,
+      "woman": false,
+      "temper": 0.3,
+      "kindness": 0.6
+    }
+  ],
+  "bonds": [
+    [
+      "farmer",
+      "trader",
+      -0.2
+    ],
+    [
+      "potter",
+      "foreman",
+      -0.25
+    ],
+    [
+      "washerman",
+      "farmer",
+      0.4
+    ],
+    [
+      "priest",
+      "healer",
+      0.5
+    ],
+    [
+      "baker",
+      "meryt",
+      0.5
+    ],
+    [
+      "foreman",
+      "amennakht",
+      0.4
+    ],
+    [
+      "trader",
+      "foreman",
+      0.3
+    ],
+    [
+      "washerman",
+      "water_carrier",
+      0.5
+    ],
+    [
+      "potter",
+      "tomb_worker",
+      0.2
+    ],
+    [
+      "priest",
+      "gardener",
+      0.4
+    ],
+    [
+      "scribe",
+      "amennakht",
+      0.6
+    ],
+    [
+      "scribe",
+      "healer",
+      0.3
+    ]
+  ],
+  "prayer": [
+    {
+      "x": -1.4,
+      "z": 9.6
+    },
+    {
+      "x": 0.0,
+      "z": 9.2
+    }
+  ],
+  "events": {
+    "Fell": {
+      "english": "{a} tripped over {c} and fell.",
+      "arabic": "{a} {a:اتكعبل|اتكعبلت} في {c} و{a:وقع|وقعت}."
+    },
+    "Helps": {
+      "english": "{b} runs to help {a}.",
+      "arabic": "{b} {b:راح يساعد|راحت تساعد} {a}."
+    },
+    "HelpedUp": {
+      "english": "{b} helped {a} up.",
+      "arabic": "{b} {b:سند|سندت} {a} لحد ما {a:قام|قامت}."
+    },
+    "GotUpAlone": {
+      "english": "Nobody helped {a}, who got up alone.",
+      "arabic": "محدش ساعد {a}، و{a:قام لوحده|قامت لوحدها}."
+    },
+    "Stung": {
+      "english": "A scorpion stung {a}!",
+      "arabic": "عقرب لدغ {a}!"
+    },
+    "Healed": {
+      "english": "The healer treated {a}.",
+      "arabic": "الحكيم عالج {a}."
+    },
+    "Quarrel": {
+      "english": "{a} and {b} are quarrelling about {c}.",
+      "arabic": "{a} و{b} بيتخانقوا على {c}."
+    },
+    "Calmed": {
+      "english": "{b} calmed {a} down. The quarrel is over.",
+      "arabic": "{b} {b:هدّى|هدّت} {a}، والخناقة خلصت."
+    },
+    "WalkedOff": {
+      "english": "{a} and {b} walked away angry.",
+      "arabic": "{a} و{b} مشيوا زعلانين من بعض."
+    },
+    "MadeUp": {
+      "english": "{a} and {b} made up.",
+      "arabic": "{a} و{b} اتصالحوا."
+    },
+    "Traded": {
+      "english": "{a} got {c} from {b}.",
+      "arabic": "{a} {a:أخد|أخدت} {c} من {b}."
+    },
+    "ToldNews": {
+      "english": "{a} told {b} about you: {c}.",
+      "arabic": "{a} {a:حكى|حكت} لـ{b} عنك: {c}."
+    },
+    "GreetsWarmly": {
+      "english": "{a} smiles and greets you.",
+      "arabic": "{a} {a:ابتسم وسلّم|ابتسمت وسلّمت} عليك."
+    },
+    "Nods": {
+      "english": "{a} only nods. You are still a stranger.",
+      "arabic": "{a} {a:هز راسه بس|هزت راسها بس}. إنت لسه غريب."
+    },
+    "LooksAway": {
+      "english": "{a} looks away. {a:He|She} does not know you.",
+      "arabic": "{a} {a:بص بعيد. مايعرفكش|بصت بعيد. ماتعرفكش}."
+    },
+    "YouHelped": {
+      "english": "You helped {a} up. People saw it.",
+      "arabic": "إنت سندت {a} لحد ما {a:قام|قامت}. والناس شافت."
+    },
+    "ToldStory": {
+      "english": "{a} tells {b}: \"{c}\"",
+      "arabic": "{a} {a:حكى|حكت} لـ{b}: «{c}»"
+    },
+    "PassedOnStory": {
+      "english": "{a} passes on to {b}: \"{c}\"",
+      "arabic": "{a} {a:نقل|نقلت} لـ{b}: «{c}»"
+    },
+    "KnockedDown": {
+      "english": "{b} bumped into {a}, who fell.",
+      "arabic": "{b} {b:خبط|خبطت} في {a} و{b:وقّع|وقّعت}{a:ه|ها}."
+    },
+    "Apologized": {
+      "english": "{a} bumped into {b} and said sorry.",
+      "arabic": "{a} {a:خبط|خبطت} في {b} و{a:اتأسف|اتأسفت}."
+    }
+  },
+  "deeds": {
+    "Helped": {
+      "english": "you helped somebody up",
+      "arabic": "إنك ساعدت حد يقوم"
+    },
+    "Taught": {
+      "english": "you teach new signs",
+      "arabic": "إنك بتعلّم علامات جديدة"
+    },
+    "PassedBy": {
+      "english": "you walked past somebody who fell",
+      "arabic": "إنك عدّيت على حد واقع وماساعدتوش"
+    }
+  },
+  "quarrels": [
+    {
+      "english": "the price",
+      "arabic": "السعر"
+    },
+    {
+      "english": "the hire of a donkey",
+      "arabic": "إيجار حمار"
+    },
+    {
+      "english": "an old debt",
+      "arabic": "دين قديم"
+    },
+    {
+      "english": "a place in the market",
+      "arabic": "مكان في السوق"
+    }
+  ],
+  "texts": {
+    "help": {
+      "english": "Help him up",
+      "arabic": "ساعده يقوم"
+    },
+    "helpHer": {
+      "english": "Help her up",
+      "arabic": "ساعدها تقوم"
+    },
+    "greet": {
+      "english": "Greet",
+      "arabic": "سلّم"
+    },
+    "news": {
+      "english": "In the village",
+      "arabic": "في القرية"
+    },
+    "thinks": {
+      "english": "Trust in you: {n}%",
+      "arabic": "ثقته فيك: {n}%"
+    },
+    "thinksHer": {
+      "english": "Trust in you: {n}%",
+      "arabic": "ثقتها فيك: {n}%"
+    },
+    "whyHungry": {
+      "english": "RL: hunger decides",
+      "arabic": "RL: الجوع هو السبب"
+    },
+    "whyGrain": {
+      "english": "RL: there is grain to spend",
+      "arabic": "RL: فيه قمح يتصرف"
+    },
+    "whyNoGrain": {
+      "english": "RL: the grain is running out",
+      "arabic": "RL: القمح بيخلص"
+    },
+    "whyTired": {
+      "english": "RL: too tired for more",
+      "arabic": "RL: التعب هو السبب"
+    },
+    "whyDevotion": {
+      "english": "RL: the gods are waiting",
+      "arabic": "RL: وقت الصلاة"
+    },
+    "whyLonely": {
+      "english": "RL: company is missing",
+      "arabic": "RL: الوحدة هي السبب"
+    },
+    "whyGoods": {
+      "english": "RL: it is about the goods",
+      "arabic": "RL: عشان البضاعة"
+    },
+    "whyDay": {
+      "english": "RL: this is the hour for it",
+      "arabic": "RL: ده وقتها"
+    },
+    "whyLate": {
+      "english": "RL: the wages are late",
+      "arabic": "RL: الأجرة متأخرة"
+    },
+    "whyNear": {
+      "english": "RL: it is close by",
+      "arabic": "RL: المكان قريب"
+    },
+    "whyFriend": {
+      "english": "RL: they like each other",
+      "arabic": "RL: عشان الصحوبية"
+    },
+    "whyThem": {
+      "english": "RL: the other one matters",
+      "arabic": "RL: عشان التاني"
+    },
+    "whyVillage": {
+      "english": "RL: what the others do counts",
+      "arabic": "RL: عشان اللي بيحصل في القرية"
+    },
+    "heardFrom": {
+      "english": "Heard about it from {b}",
+      "arabic": "{a:سمع|سمعت} عن ده من {b}"
+    },
+    "whyThirst": {
+      "english": "RL: there is no water at home",
+      "arabic": "RL: البيت مفيهوش مية"
+    },
+    "whyWonder": {
+      "english": "RL: it has been long since the library",
+      "arabic": "RL: بقاله كتير مراحش المكتبة"
+    },
+    "whyDuty": {
+      "english": "The job comes first now",
+      "arabic": "الشغل الأول دلوقتي"
+    },
+    "bump": {
+      "english": "a bump",
+      "arabic": "خبطة في السكة"
+    },
+    "knock": {
+      "english": "who should have watched out",
+      "arabic": "مين فيهم ماكانش واخد باله"
+    }
+  },
+  "doing": {
+    "Work": {
+      "english": "Working",
+      "arabic": "{a:بيشتغل|بتشتغل}"
+    },
+    "Rest": {
+      "english": "Resting at home",
+      "arabic": "{a:بيرتاح|بترتاح} في البيت"
+    },
+    "Buy": {
+      "english": "Shopping",
+      "arabic": "{a:بيتسوّق|بتتسوّق}"
+    },
+    "Pray": {
+      "english": "Praying at the temple",
+      "arabic": "{a:بيصلي|بتصلي} في المعبد"
+    },
+    "Talk": {
+      "english": "Talking",
+      "arabic": "{a:بيتكلم|بتتكلم}"
+    },
+    "Help": {
+      "english": "Helping",
+      "arabic": "{a:بيساعد|بتساعد}"
+    },
+    "Heal": {
+      "english": "Treating somebody",
+      "arabic": "بيعالج حد"
+    },
+    "Calm": {
+      "english": "Settling a quarrel",
+      "arabic": "{a:بيحل|بتحل} خناقة"
+    },
+    "Quarrel": {
+      "english": "Quarrelling",
+      "arabic": "{a:بيتخانق|بتتخانق}"
+    },
+    "Down": {
+      "english": "Needs help!",
+      "arabic": "{a:محتاج|محتاجة} مساعدة!"
+    },
+    "Fetch": {
+      "english": "Fetching water",
+      "arabic": "{a:بيملا|بتملا} مية"
+    },
+    "Read": {
+      "english": "Reading in the library",
+      "arabic": "{a:بيقرا|بتقرا} في المكتبة"
+    },
+    "Letter": {
+      "english": "Having a letter written in the library",
+      "arabic": "{a:بيكتب|بتكتب} جواب عند الكاتب في المكتبة"
+    },
+    "Sleep": {
+      "english": "Asleep at home",
+      "arabic": "{a:نايم|نايمة} في البيت"
+    }
+  },
+  "stories": {
+    "good": {
+      "Work": {
+        "english": "A day of work pays off",
+        "arabic": "الشغل بيجيب همّه"
+      },
+      "Rest": {
+        "english": "A rest at home did good",
+        "arabic": "الراحة في البيت فرقت"
+      },
+      "Buy": {
+        "english": "The market was worth the walk",
+        "arabic": "السوق يستاهل المشوار"
+      },
+      "Pray": {
+        "english": "The temple gave peace",
+        "arabic": "المعبد ريّح القلب"
+      },
+      "Talk": {
+        "english": "A good talk helps",
+        "arabic": "الكلام مع الناس بيريّح"
+      },
+      "Help": {
+        "english": "It was right to help",
+        "arabic": "المساعدة طلعت في محلها"
+      },
+      "Heal": {
+        "english": "The treatment worked",
+        "arabic": "العلاج نفع"
+      },
+      "Calm": {
+        "english": "Making peace was worth it",
+        "arabic": "الصلح كان يستاهل"
+      },
+      "Fetch": {
+        "english": "Water at home saves the day",
+        "arabic": "المية في البيت بتفرق"
+      },
+      "Read": {
+        "english": "The library was worth it",
+        "arabic": "المكتبة كانت تستاهل"
+      }
+    },
+    "bad": {
+      "Work": {
+        "english": "All that work, and little for it",
+        "arabic": "شغل كتير وفايدة قليلة"
+      },
+      "Rest": {
+        "english": "Sitting at home brought nothing",
+        "arabic": "القعدة في البيت ماجابتش حاجة"
+      },
+      "Buy": {
+        "english": "The market was not worth the walk",
+        "arabic": "السوق ماكانش يستاهل المشوار"
+      },
+      "Pray": {
+        "english": "The prayer took too long",
+        "arabic": "الصلاة خدت وقت كتير"
+      },
+      "Talk": {
+        "english": "The talk was a waste of time",
+        "arabic": "الكلام ضيّع الوقت"
+      },
+      "Help": {
+        "english": "Helping cost a lot of time",
+        "arabic": "المساعدة خدت وقت كتير"
+      },
+      "Heal": {
+        "english": "The treatment took long",
+        "arabic": "العلاج خد وقت"
+      },
+      "Calm": {
+        "english": "Better not to step into a quarrel",
+        "arabic": "الأحسن محدش يدخل في خناقة"
+      },
+      "Fetch": {
+        "english": "The way to the water is too long",
+        "arabic": "مشوار المية طويل أوي"
+      },
+      "Read": {
+        "english": "The scribe kept everybody waiting",
+        "arabic": "الكاتب خلّى الناس تستنى كتير"
+      }
+    }
+  },
+  "water": [
+    {
+      "x": 3.0,
+      "z": 0.6
+    },
+    {
+      "x": 4.9,
+      "z": -2.1
+    },
+    {
+      "x": 3.4,
+      "z": -2.4
+    }
+  ],
+  "library": [
+    {
+      "x": -27.6,
+      "z": 2.6
+    },
+    {
+      "x": -29.6,
+      "z": 3.0
+    },
+    {
+      "x": -26.8,
+      "z": 4.8
+    }
+  ],
+  "field": [
+    {
+      "x": -16.4,
+      "z": -14.4
+    },
+    {
+      "x": -10.6,
+      "z": -10.4
+    }
+  ],
+  "things": [
+    {
+      "x": 0.9,
+      "z": -4.6,
+      "kind": "stone",
+      "english": "a stone",
+      "arabic": "حجر"
+    },
+    {
+      "x": -1.6,
+      "z": 1.4,
+      "kind": "jar",
+      "english": "a broken jar",
+      "arabic": "جرّة مكسورة"
+    },
+    {
+      "x": 6.2,
+      "z": -0.6,
+      "kind": "rope",
+      "english": "a rope",
+      "arabic": "حبل"
+    },
+    {
+      "x": -4.8,
+      "z": 5.6,
+      "kind": "stone",
+      "english": "a stone",
+      "arabic": "حجر"
+    },
+    {
+      "x": -9.0,
+      "z": -1.0,
+      "kind": "basket",
+      "english": "a basket",
+      "arabic": "قفة"
+    },
+    {
+      "x": 0.4,
+      "z": 7.4,
+      "kind": "stone",
+      "english": "a stone",
+      "arabic": "حجر"
+    }
+  ],
+  "talk": {
+    "greet": [
+      {
+        "when": "warm",
+        "lines": [
+          {
+            "who": "a",
+            "english": "What a good day, now that I see you!",
+            "arabic": "يومي نوّر لما شفتك!"
+          },
+          {
+            "who": "b",
+            "english": "Mine too, my friend.",
+            "arabic": "ويومي أنا كمان."
+          }
+        ]
+      },
+      {
+        "when": "warm",
+        "lines": [
+          {
+            "who": "a",
+            "english": "How is everybody at home?",
+            "arabic": "أهل البيت عاملين إيه؟"
+          },
+          {
+            "who": "b",
+            "english": "All well. And yours?",
+            "arabic": "كلهم بخير. وأهلك؟"
+          }
+        ]
+      },
+      {
+        "when": "cool",
+        "lines": [
+          {
+            "who": "a",
+            "english": "Have you got a moment?",
+            "arabic": "عندك دقيقة؟"
+          },
+          {
+            "who": "b",
+            "english": "A short one.",
+            "arabic": "دقيقة صغيرة."
+          }
+        ]
+      },
+      {
+        "when": "cool",
+        "lines": [
+          {
+            "who": "a",
+            "english": "Hot today.",
+            "arabic": "الجو حر النهارده."
+          },
+          {
+            "who": "b",
+            "english": "Hotter than yesterday.",
+            "arabic": "أحر من امبارح."
+          }
+        ]
+      },
+      {
+        "when": "angry",
+        "lines": [
+          {
+            "who": "a",
+            "english": "I still have something to say to you.",
+            "arabic": "أنا لسه عندي كلام ليك."
+          },
+          {
+            "who": "b",
+            "english": "Then say it.",
+            "arabic": "{a:قول|قولي} اللي عندك."
+          }
+        ]
+      },
+      {
+        "when": "warm",
+        "lines": [
+          {
+            "who": "a",
+            "english": "How are you?",
+            "arabic": "{b:عامل|عاملة} إيه؟"
+          },
+          {
+            "who": "b",
+            "english": "Well, thank you. And you?",
+            "arabic": "بخير، {a:تسلم. وإنت|تسلمي. وإنتي}؟"
+          }
+        ]
+      },
+      {
+        "when": "warm",
+        "lines": [
+          {
+            "who": "a",
+            "english": "I was just thinking of you.",
+            "arabic": "لسه كنت بفكر {b:فيك|فيكي}."
+          },
+          {
+            "who": "b",
+            "english": "Something good, I hope!",
+            "arabic": "يارب يكون خير!"
+          }
+        ]
+      },
+      {
+        "when": "warm",
+        "lines": [
+          {
+            "who": "a",
+            "english": "You look tired. Is everything fine?",
+            "arabic": "{b:شكلك تعبان|شكلك تعبانة}. كله تمام؟"
+          },
+          {
+            "who": "b",
+            "english": "A long day, that is all.",
+            "arabic": "يوم طويل بس."
+          }
+        ]
+      },
+      {
+        "when": "cool",
+        "lines": [
+          {
+            "who": "a",
+            "english": "Good day to you.",
+            "arabic": "نهارك سعيد."
+          },
+          {
+            "who": "b",
+            "english": "And to you.",
+            "arabic": "{a:ونهارك|ونهارك} أسعد."
+          }
+        ]
+      },
+      {
+        "when": "cool",
+        "lines": [
+          {
+            "who": "a",
+            "english": "What is the news?",
+            "arabic": "إيه الأخبار؟"
+          },
+          {
+            "who": "b",
+            "english": "Nothing new. The same as every day.",
+            "arabic": "مفيش جديد. زي كل يوم."
+          }
+        ]
+      },
+      {
+        "when": "cool",
+        "lines": [
+          {
+            "who": "a",
+            "english": "Is it far to go, with this heat?",
+            "arabic": "المشوار صعب في الحر ده، صح؟"
+          },
+          {
+            "who": "b",
+            "english": "You get used to it.",
+            "arabic": "بنتعود."
+          }
+        ]
+      },
+      {
+        "when": "angry",
+        "lines": [
+          {
+            "who": "a",
+            "english": "So you still talk to me?",
+            "arabic": "لسه {b:بتكلمني|بتكلميني}؟"
+          },
+          {
+            "who": "b",
+            "english": "Only if I have to.",
+            "arabic": "لو اضطريت بس."
+          }
+        ]
+      },
+      {
+        "when": "night",
+        "lines": [
+          {
+            "who": "a",
+            "english": "Still awake?",
+            "arabic": "لسه {b:صاحي|صاحية}؟"
+          },
+          {
+            "who": "b",
+            "english": "It is too hot to sleep.",
+            "arabic": "الحر مش مخلّيني أنام."
+          }
+        ]
+      },
+      {
+        "when": "night",
+        "lines": [
+          {
+            "who": "a",
+            "english": "Good evening.",
+            "arabic": "مساء الخير."
+          },
+          {
+            "who": "b",
+            "english": "A quiet evening to you.",
+            "arabic": "مساء النور والهدوء."
+          }
+        ]
+      }
+    ],
+    "news": [
+      {
+        "when": "Helped",
+        "lines": [
+          {
+            "who": "a",
+            "english": "Did you see? The stranger helped somebody up.",
+            "arabic": "{b:شفت|شفتي}؟ الغريب ساعد حد يقوم."
+          },
+          {
+            "who": "b",
+            "english": "Then there is good in that one.",
+            "arabic": "يبقى فيه خير."
+          }
+        ]
+      },
+      {
+        "when": "Taught",
+        "lines": [
+          {
+            "who": "a",
+            "english": "The stranger knows new signs, and teaches them.",
+            "arabic": "الغريب عنده علامات جديدة وبيعلّمها."
+          },
+          {
+            "who": "b",
+            "english": "Signs? I want to see that.",
+            "arabic": "علامات؟ {b:عايز|عايزة} أشوف ده."
+          }
+        ]
+      },
+      {
+        "when": "PassedBy",
+        "lines": [
+          {
+            "who": "a",
+            "english": "Somebody fell, and the stranger just walked on.",
+            "arabic": "حد وقع، والغريب عدّى ولا كأنه شاف."
+          },
+          {
+            "who": "b",
+            "english": "I will remember that.",
+            "arabic": "هفتكرها له."
+          }
+        ]
+      }
+    ],
+    "story": [
+      {
+        "when": "believes",
+        "lines": [
+          {
+            "who": "a",
+            "english": "I tell you: {c}.",
+            "arabic": "بقولك إيه: {c}."
+          },
+          {
+            "who": "b",
+            "english": "If you say so, I'll try it.",
+            "arabic": "طالما {a:إنت قلت|إنتي قلتي}، هجرّب."
+          }
+        ]
+      },
+      {
+        "when": "doubts",
+        "lines": [
+          {
+            "who": "a",
+            "english": "I tell you: {c}.",
+            "arabic": "بقولك إيه: {c}."
+          },
+          {
+            "who": "b",
+            "english": "Hm. We will see.",
+            "arabic": "همم. هنشوف."
+          }
+        ]
+      }
+    ],
+    "topics": [
+      {
+        "when": "late",
+        "lines": [
+          {
+            "who": "a",
+            "english": "Still no grain.",
+            "arabic": "لسه القمح ماجاش."
+          },
+          {
+            "who": "b",
+            "english": "How long can a house live on promises?",
+            "arabic": "البيت هيعيش على الوعود لحد إمتى؟"
+          }
+        ]
+      },
+      {
+        "when": "late",
+        "lines": [
+          {
+            "who": "a",
+            "english": "My jar is nearly empty.",
+            "arabic": "جرّة القمح عندي قربت تفضى."
+          },
+          {
+            "who": "b",
+            "english": "Mine too. Nobody tells us anything.",
+            "arabic": "وأنا كمان. ومحدش بيقولنا حاجة."
+          }
+        ]
+      },
+      {
+        "when": "hungry",
+        "lines": [
+          {
+            "who": "a",
+            "english": "I have not eaten since the morning.",
+            "arabic": "ماكلتش حاجة من الصبح."
+          },
+          {
+            "who": "b",
+            "english": "Go to the market, before the food is gone.",
+            "arabic": "{a:روح|روحي} السوق قبل ما الأكل يخلص."
+          }
+        ]
+      },
+      {
+        "when": "tired",
+        "lines": [
+          {
+            "who": "a",
+            "english": "My back is broken today.",
+            "arabic": "ضهري اتكسر النهارده."
+          },
+          {
+            "who": "b",
+            "english": "Go home. The work will wait.",
+            "arabic": "{a:روّح ارتاح|روّحي ارتاحي}. الشغل مش هيطير."
+          }
+        ]
+      },
+      {
+        "when": "morning",
+        "lines": [
+          {
+            "who": "a",
+            "english": "The crew left for the valley at dawn.",
+            "arabic": "الفريق طلع على الوادي من الفجر."
+          },
+          {
+            "who": "b",
+            "english": "Eight days of work, and two at home.",
+            "arabic": "تمن أيام شغل، ويومين في البيت."
+          }
+        ]
+      },
+      {
+        "when": "evening",
+        "lines": [
+          {
+            "who": "a",
+            "english": "The sun is going down over the hill.",
+            "arabic": "الشمس بتنزل ورا الجبل."
+          },
+          {
+            "who": "b",
+            "english": "Time to light the lamps.",
+            "arabic": "ييجي وقت القناديل."
+          }
+        ]
+      },
+      {
+        "when": "any",
+        "lines": [
+          {
+            "who": "a",
+            "english": "The water carriers came late with the donkeys.",
+            "arabic": "السقايين اتأخروا بالحمير."
+          },
+          {
+            "who": "b",
+            "english": "Without them this village would dry up.",
+            "arabic": "من غيرهم القرية دي تنشف."
+          }
+        ]
+      },
+      {
+        "when": "any",
+        "lines": [
+          {
+            "who": "a",
+            "english": "There is a feast for King Amenhotep soon.",
+            "arabic": "عيد الملك أمنحتب قرّب."
+          },
+          {
+            "who": "b",
+            "english": "Then we need more beer!",
+            "arabic": "يبقى محتاجين بيرة أكتر!"
+          }
+        ]
+      },
+      {
+        "when": "any",
+        "lines": [
+          {
+            "who": "a",
+            "english": "My son wants to learn to write.",
+            "arabic": "ابني عايز يتعلم الكتابة."
+          },
+          {
+            "who": "b",
+            "english": "Good! A scribe is never thirsty.",
+            "arabic": "حلو! الكاتب عمره ما يعطش."
+          }
+        ]
+      },
+      {
+        "when": "foreman",
+        "lines": [
+          {
+            "who": "a",
+            "english": "Did the whole crew come today?",
+            "arabic": "الفريق كله جه النهارده؟"
+          },
+          {
+            "who": "b",
+            "english": "One is ill, and one is brewing beer.",
+            "arabic": "واحد عيان، وواحد بيعمل بيرة."
+          }
+        ]
+      },
+      {
+        "when": "scribe",
+        "lines": [
+          {
+            "who": "a",
+            "english": "What are you copying now?",
+            "arabic": "بتنسخ إيه دلوقتي؟"
+          },
+          {
+            "who": "b",
+            "english": "An old story. The worms ate the end.",
+            "arabic": "حكاية قديمة. السوس أكل آخرها."
+          }
+        ]
+      },
+      {
+        "when": "priest",
+        "lines": [
+          {
+            "who": "a",
+            "english": "Will you ask the god for me?",
+            "arabic": "تسأل الإله عشاني؟"
+          },
+          {
+            "who": "b",
+            "english": "Bring your question on the feast day.",
+            "arabic": "هات سؤالك يوم العيد."
+          }
+        ]
+      },
+      {
+        "when": "healer",
+        "lines": [
+          {
+            "who": "a",
+            "english": "My eyes hurt from the lamp smoke.",
+            "arabic": "عينيّا بتوجعني من دخان القناديل."
+          },
+          {
+            "who": "b",
+            "english": "I have honey and black kohl for that.",
+            "arabic": "عندي عسل وكحل للموضوع ده."
+          }
+        ]
+      },
+      {
+        "when": "trader",
+        "lines": [
+          {
+            "who": "a",
+            "english": "What do you want for the fish?",
+            "arabic": "عايز إيه في السمك؟"
+          },
+          {
+            "who": "b",
+            "english": "Two jars of beer, and it is yours.",
+            "arabic": "جرّتين بيرة ويبقى بتاعك."
+          }
+        ]
+      },
+      {
+        "when": "baker",
+        "lines": [
+          {
+            "who": "a",
+            "english": "I could smell your bread from the gate.",
+            "arabic": "ريحة عيشك واصلة لحد البوابة."
+          },
+          {
+            "who": "b",
+            "english": "The dough was up all night, and so was I.",
+            "arabic": "العجين سهر طول الليل، وأنا سهرت معاه."
+          }
+        ]
+      },
+      {
+        "when": "farmer",
+        "lines": [
+          {
+            "who": "a",
+            "english": "How is the field?",
+            "arabic": "الغيط عامل إيه؟"
+          },
+          {
+            "who": "b",
+            "english": "Thirsty. But the onions are fat.",
+            "arabic": "عطشان. بس البصل كبر."
+          }
+        ]
+      },
+      {
+        "when": "washerman",
+        "lines": [
+          {
+            "who": "a",
+            "english": "Is my linen ready?",
+            "arabic": "هدومي جهزت؟"
+          },
+          {
+            "who": "b",
+            "english": "Tomorrow. A crocodile was looking at me today!",
+            "arabic": "بكرة. النهارده كان فيه تمساح بيبصلي!"
+          }
+        ]
+      },
+      {
+        "when": "potter",
+        "lines": [
+          {
+            "who": "a",
+            "english": "My water jar has a crack.",
+            "arabic": "جرّة المية عندي اتشرخت."
+          },
+          {
+            "who": "b",
+            "english": "Everybody's has. I make ten a day.",
+            "arabic": "الناس كلها كده. بعمل عشرة في اليوم."
+          }
+        ]
+      },
+      {
+        "when": "amennakht",
+        "lines": [
+          {
+            "who": "a",
+            "english": "What are you writing about us?",
+            "arabic": "بتكتب عنّا إيه؟"
+          },
+          {
+            "who": "b",
+            "english": "Only what happened.",
+            "arabic": "اللي حصل وبس."
+          }
+        ]
+      },
+      {
+        "when": "meryt",
+        "lines": [
+          {
+            "who": "a",
+            "english": "Who is that stranger you speak with?",
+            "arabic": "مين الغريب اللي بتكلميه ده؟"
+          },
+          {
+            "who": "b",
+            "english": "Somebody who draws what cannot be said.",
+            "arabic": "حد بيرسم اللي مايتقالش."
+          }
+        ]
+      },
+      {
+        "when": "tomb_worker",
+        "lines": [
+          {
+            "who": "a",
+            "english": "How deep is the new tomb now?",
+            "arabic": "المقبرة الجديدة وصلت لحد فين؟"
+          },
+          {
+            "who": "b",
+            "english": "Two lamps deep, and full of dust.",
+            "arabic": "عمق قنديلين، وكلها تراب."
+          }
+        ]
+      },
+      {
+        "when": "water_carrier",
+        "lines": [
+          {
+            "who": "a",
+            "english": "How many trips today?",
+            "arabic": "كام مشوار النهارده؟"
+          },
+          {
+            "who": "b",
+            "english": "Six. Ask the donkey, he counts better.",
+            "arabic": "ستة. اسأل الحمار، بيعدّ أحسن مني."
+          }
+        ]
+      },
+      {
+        "when": "gardener",
+        "lines": [
+          {
+            "who": "a",
+            "english": "Nice flowers for the temple.",
+            "arabic": "ورد حلو للمعبد."
+          },
+          {
+            "who": "b",
+            "english": "The god likes the blue ones.",
+            "arabic": "الإله بيحب الأزرق."
+          }
+        ]
+      },
+      {
+        "when": "any",
+        "lines": [
+          {
+            "who": "a",
+            "english": "Water is short these days.",
+            "arabic": "المية شاحة اليومين دول."
+          },
+          {
+            "who": "b",
+            "english": "I fill only half a jar, and make it last.",
+            "arabic": "بملا نص جرّة بس، وبمشّي نفسي بيها."
+          }
+        ]
+      },
+      {
+        "when": "any",
+        "lines": [
+          {
+            "who": "a",
+            "english": "My donkey ran away again.",
+            "arabic": "حماري هرب تاني."
+          },
+          {
+            "who": "b",
+            "english": "Look behind the market. He knows the good straw.",
+            "arabic": "{a:دوّر|دوّري} ورا السوق. هو عارف التبن الحلو فين."
+          }
+        ]
+      },
+      {
+        "when": "any",
+        "lines": [
+          {
+            "who": "a",
+            "english": "What will you cook today?",
+            "arabic": "هتاكلوا إيه النهارده؟"
+          },
+          {
+            "who": "b",
+            "english": "Lentils and onions. As yesterday.",
+            "arabic": "عدس وبصل. زي امبارح."
+          }
+        ]
+      },
+      {
+        "when": "any",
+        "lines": [
+          {
+            "who": "a",
+            "english": "The children made noise all night.",
+            "arabic": "العيال عملوا دوشة طول الليل."
+          },
+          {
+            "who": "b",
+            "english": "We were worse, at their age.",
+            "arabic": "إحنا كنا ألعن منهم وإحنا قدهم."
+          }
+        ]
+      },
+      {
+        "when": "any",
+        "lines": [
+          {
+            "who": "a",
+            "english": "My roof needs new mud before the winter.",
+            "arabic": "سقف بيتي محتاج طين جديد قبل الشتا."
+          },
+          {
+            "who": "b",
+            "english": "Call me on the day off. I will help.",
+            "arabic": "{a:ناديني|ناديني} يوم الراحة وأنا أساعد."
+          }
+        ]
+      },
+      {
+        "when": "any",
+        "lines": [
+          {
+            "who": "a",
+            "english": "Have you seen my cat?",
+            "arabic": "{b:شفت|شفتي} قطتي؟"
+          },
+          {
+            "who": "b",
+            "english": "On the grain jar, waiting for a mouse.",
+            "arabic": "فوق جرّة القمح، مستنية فار."
+          }
+        ]
+      },
+      {
+        "when": "any",
+        "lines": [
+          {
+            "who": "a",
+            "english": "They say the flood will be high this year.",
+            "arabic": "بيقولوا الفيضان هيبقى عالي السنة دي."
+          },
+          {
+            "who": "b",
+            "english": "High is good. Too high is not.",
+            "arabic": "عالي كويس. عالي زيادة لأ."
+          }
+        ]
+      },
+      {
+        "when": "any",
+        "lines": [
+          {
+            "who": "a",
+            "english": "My neighbour borrowed my pot, and forgot it.",
+            "arabic": "جاري استلف حلتي ونسيها."
+          },
+          {
+            "who": "b",
+            "english": "Neighbours forget only what they borrow!",
+            "arabic": "الجيران مابينسوش غير اللي استلفوه!"
+          }
+        ]
+      },
+      {
+        "when": "any",
+        "lines": [
+          {
+            "who": "a",
+            "english": "Is that a new amulet?",
+            "arabic": "التميمة دي جديدة؟"
+          },
+          {
+            "who": "b",
+            "english": "My mother gave it to me, against bad dreams.",
+            "arabic": "أمي ادّتهالي، عشان الأحلام الوحشة."
+          }
+        ]
+      },
+      {
+        "when": "any",
+        "lines": [
+          {
+            "who": "a",
+            "english": "Shall we play senet tonight?",
+            "arabic": "نلعب سنت الليلة؟"
+          },
+          {
+            "who": "b",
+            "english": "You only want to win your sandals back.",
+            "arabic": "{a:إنت عايز ترجّع الصندل اللي خسرته|إنتي عايزة ترجّعي الصندل اللي خسرتيه} وبس."
+          }
+        ]
+      },
+      {
+        "when": "any",
+        "lines": [
+          {
+            "who": "a",
+            "english": "The wind brings sand into everything.",
+            "arabic": "الريح مدخّلة الرمل في كل حتة."
+          },
+          {
+            "who": "b",
+            "english": "I had some in my bread today.",
+            "arabic": "النهارده لقيته في العيش."
+          }
+        ]
+      },
+      {
+        "when": "any",
+        "lines": [
+          {
+            "who": "a",
+            "english": "My daughter lost her first tooth.",
+            "arabic": "بنتي وقعت أول سنة ليها."
+          },
+          {
+            "who": "b",
+            "english": "Then she is a big girl now!",
+            "arabic": "يبقى كبرت خلاص!"
+          }
+        ]
+      },
+      {
+        "when": "morning",
+        "lines": [
+          {
+            "who": "a",
+            "english": "Good morning!",
+            "arabic": "صباح الخير!"
+          },
+          {
+            "who": "b",
+            "english": "Good morning. May Ra bring us a good day.",
+            "arabic": "صباح النور. رع يدّينا يوم حلو."
+          }
+        ]
+      },
+      {
+        "when": "morning",
+        "lines": [
+          {
+            "who": "a",
+            "english": "Did you sleep well?",
+            "arabic": "{b:نمت|نمتي} كويس؟"
+          },
+          {
+            "who": "b",
+            "english": "Until the donkeys began to sing.",
+            "arabic": "لحد ما الحمير بدأت تغني."
+          }
+        ]
+      },
+      {
+        "when": "evening",
+        "lines": [
+          {
+            "who": "a",
+            "english": "Is your work done?",
+            "arabic": "{b:خلصت|خلصتي} شغلك؟"
+          },
+          {
+            "who": "b",
+            "english": "Work is never done. The light is.",
+            "arabic": "الشغل مابيخلصش. النور هو اللي بيخلص."
+          }
+        ]
+      },
+      {
+        "when": "evening",
+        "lines": [
+          {
+            "who": "a",
+            "english": "Come and eat with us tonight.",
+            "arabic": "{b:تعالى|تعالي} {b:كل|كلي} معانا الليلة."
+          },
+          {
+            "who": "b",
+            "english": "I will bring the beer.",
+            "arabic": "وأنا عليّا البيرة."
+          }
+        ]
+      },
+      {
+        "when": "foreman",
+        "lines": [
+          {
+            "who": "a",
+            "english": "When is the next day off?",
+            "arabic": "يوم الراحة الجاي إمتى؟"
+          },
+          {
+            "who": "b",
+            "english": "When the tenth day comes. And not before.",
+            "arabic": "لما ييجي اليوم العاشر. مش قبل كده."
+          }
+        ]
+      },
+      {
+        "when": "foreman",
+        "lines": [
+          {
+            "who": "a",
+            "english": "My chisel is blunt.",
+            "arabic": "الإزميل بتاعي تلم."
+          },
+          {
+            "who": "b",
+            "english": "Bring it. Copper is weighed, so I need the old one.",
+            "arabic": "{a:هاته|هاتيه}. النحاس بالوزن، فلازم آخد القديم."
+          }
+        ]
+      },
+      {
+        "when": "foreman",
+        "lines": [
+          {
+            "who": "a",
+            "english": "Is the crew content?",
+            "arabic": "الرجالة مبسوطين؟"
+          },
+          {
+            "who": "b",
+            "english": "Ask me when the grain is here.",
+            "arabic": "{a:اسألني|اسأليني} لما القمح ييجي."
+          }
+        ]
+      },
+      {
+        "when": "scribe",
+        "lines": [
+          {
+            "who": "a",
+            "english": "Can you write a letter for me?",
+            "arabic": "تكتبلي جواب؟"
+          },
+          {
+            "who": "b",
+            "english": "Of course. To whom, and how angry?",
+            "arabic": "أكيد. لمين، {a:ومتعصب|ومتعصبة} قد إيه؟"
+          }
+        ]
+      },
+      {
+        "when": "scribe",
+        "lines": [
+          {
+            "who": "a",
+            "english": "How long did it take to learn all the signs?",
+            "arabic": "{b:خدت|خدتي} قد إيه عشان تتعلم العلامات كلها؟"
+          },
+          {
+            "who": "b",
+            "english": "Ten years, and I still look some up.",
+            "arabic": "عشر سنين، ولسه بدوّر على شوية منهم."
+          }
+        ]
+      },
+      {
+        "when": "scribe",
+        "lines": [
+          {
+            "who": "a",
+            "english": "Who did not come to work today?",
+            "arabic": "مين غاب النهارده؟"
+          },
+          {
+            "who": "b",
+            "english": "One. He says his mother was stung.",
+            "arabic": "واحد. بيقول أمه اتقرصت."
+          }
+        ]
+      },
+      {
+        "when": "priest",
+        "lines": [
+          {
+            "who": "a",
+            "english": "How is it in the temple?",
+            "arabic": "المعبد عامل إيه؟"
+          },
+          {
+            "who": "b",
+            "english": "Quiet. The god likes it that way.",
+            "arabic": "هادي. والإله بيحبه كده."
+          }
+        ]
+      },
+      {
+        "when": "priest",
+        "lines": [
+          {
+            "who": "a",
+            "english": "Pray for my son. He is ill.",
+            "arabic": "{b:ادعي|ادعي} لابني. هو عيان."
+          },
+          {
+            "who": "b",
+            "english": "I will say his name before the shrine tonight.",
+            "arabic": "هقول اسمه قدام المقصورة الليلة."
+          }
+        ]
+      },
+      {
+        "when": "priest",
+        "lines": [
+          {
+            "who": "a",
+            "english": "Why do you wash so often?",
+            "arabic": "ليه بتغسل نفسك كتير كده؟"
+          },
+          {
+            "who": "b",
+            "english": "Nobody goes to a god with dusty hands.",
+            "arabic": "محدش بيدخل على الإله وإيده فيها تراب."
+          }
+        ]
+      },
+      {
+        "when": "healer",
+        "lines": [
+          {
+            "who": "a",
+            "english": "Many ill people today?",
+            "arabic": "العيانين كتير النهارده؟"
+          },
+          {
+            "who": "b",
+            "english": "Two bad stomachs and one lazy worker.",
+            "arabic": "بطنين تعبانين، وعامل واحد كسلان."
+          }
+        ]
+      },
+      {
+        "when": "healer",
+        "lines": [
+          {
+            "who": "a",
+            "english": "What helps against a scorpion?",
+            "arabic": "إيه اللي ينفع لقرصة العقرب؟"
+          },
+          {
+            "who": "b",
+            "english": "A tight band, a knife, and a good prayer.",
+            "arabic": "رباط مشدود، وسكينة، ودعوة حلوة."
+          }
+        ]
+      },
+      {
+        "when": "healer",
+        "lines": [
+          {
+            "who": "a",
+            "english": "My tooth is killing me.",
+            "arabic": "ضرسي هيموّتني."
+          },
+          {
+            "who": "b",
+            "english": "You eat sand with your bread. Everybody does.",
+            "arabic": "{a:بتاكل|بتاكلي} رمل مع العيش. كلنا كده."
+          }
+        ]
+      },
+      {
+        "when": "trader",
+        "lines": [
+          {
+            "who": "a",
+            "english": "What came on the boats?",
+            "arabic": "إيه اللي جه في المراكب؟"
+          },
+          {
+            "who": "b",
+            "english": "Dried fish, salt, and a lot of lies.",
+            "arabic": "سمك ناشف وملح وكدب كتير."
+          }
+        ]
+      },
+      {
+        "when": "trader",
+        "lines": [
+          {
+            "who": "a",
+            "english": "Your prices climb like monkeys.",
+            "arabic": "أسعارك بتطلع زي القرود."
+          },
+          {
+            "who": "b",
+            "english": "And my donkey eats like a hippo!",
+            "arabic": "وحماري بياكل زي فرس النهر!"
+          }
+        ]
+      },
+      {
+        "when": "trader",
+        "lines": [
+          {
+            "who": "a",
+            "english": "How is business?",
+            "arabic": "السوق عامل إيه؟"
+          },
+          {
+            "who": "b",
+            "english": "Slow. People look, and do not buy.",
+            "arabic": "نايم. الناس بتتفرج ومابتشتريش."
+          }
+        ]
+      },
+      {
+        "when": "baker",
+        "lines": [
+          {
+            "who": "a",
+            "english": "Is there still warm bread?",
+            "arabic": "لسه فيه عيش سخن؟"
+          },
+          {
+            "who": "b",
+            "english": "For you, always.",
+            "arabic": "{a:ليك|ليكي}، دايمًا."
+          }
+        ]
+      },
+      {
+        "when": "baker",
+        "lines": [
+          {
+            "who": "a",
+            "english": "How is the flour this time?",
+            "arabic": "الدقيق عامل إيه المرة دي؟"
+          },
+          {
+            "who": "b",
+            "english": "Coarse. I grind it twice.",
+            "arabic": "خشن. بطحنه مرتين."
+          }
+        ]
+      },
+      {
+        "when": "baker",
+        "lines": [
+          {
+            "who": "a",
+            "english": "Your arms must hurt from the grinding.",
+            "arabic": "دراعك أكيد بيوجعك من الطحن."
+          },
+          {
+            "who": "b",
+            "english": "My knees more. The stone is low.",
+            "arabic": "ركبي أكتر. الرحاية واطية."
+          }
+        ]
+      },
+      {
+        "when": "farmer",
+        "lines": [
+          {
+            "who": "a",
+            "english": "What news of the crop?",
+            "arabic": "إيه أخبار المحصول؟"
+          },
+          {
+            "who": "b",
+            "english": "The barley is good. The birds think so, too.",
+            "arabic": "الشعير حلو. والعصافير كمان شايفة كده."
+          }
+        ]
+      },
+      {
+        "when": "farmer",
+        "lines": [
+          {
+            "who": "a",
+            "english": "When is the harvest?",
+            "arabic": "الحصاد إمتى؟"
+          },
+          {
+            "who": "b",
+            "english": "When the ears bend. Not long now.",
+            "arabic": "لما السنابل تميل. قرّبنا."
+          }
+        ]
+      },
+      {
+        "when": "farmer",
+        "lines": [
+          {
+            "who": "a",
+            "english": "Is there enough water for the field?",
+            "arabic": "المية مكفّية الغيط؟"
+          },
+          {
+            "who": "b",
+            "english": "It is short these days. I carry it by hand.",
+            "arabic": "شاحة اليومين دول. بشيلها بإيدي."
+          }
+        ]
+      },
+      {
+        "when": "washerman",
+        "lines": [
+          {
+            "who": "a",
+            "english": "How is the river today?",
+            "arabic": "النهر عامل إيه النهارده؟"
+          },
+          {
+            "who": "b",
+            "english": "Low and brown. The linen is not happy.",
+            "arabic": "واطي وعكر. والهدوم مش مبسوطة."
+          }
+        ]
+      },
+      {
+        "when": "washerman",
+        "lines": [
+          {
+            "who": "a",
+            "english": "You lost one of my shirts.",
+            "arabic": "{b:ضيّعت|ضيّعتي} قميص من هدومي."
+          },
+          {
+            "who": "b",
+            "english": "I drew a mark on every piece. Look again!",
+            "arabic": "أنا راسم علامة على كل حتة. {a:بص|بصي} تاني!"
+          }
+        ]
+      },
+      {
+        "when": "washerman",
+        "lines": [
+          {
+            "who": "a",
+            "english": "Hard work, in this sun.",
+            "arabic": "شغلانة صعبة في الشمس دي."
+          },
+          {
+            "who": "b",
+            "english": "My feet are the coldest in the village!",
+            "arabic": "رجلي أبرد رجل في القرية!"
+          }
+        ]
+      },
+      {
+        "when": "potter",
+        "lines": [
+          {
+            "who": "a",
+            "english": "Is the clay good?",
+            "arabic": "الطين حلو؟"
+          },
+          {
+            "who": "b",
+            "english": "After the flood it is the best.",
+            "arabic": "بعد الفيضان بيبقى أحسن حاجة."
+          }
+        ]
+      },
+      {
+        "when": "potter",
+        "lines": [
+          {
+            "who": "a",
+            "english": "Make me a jar that does not leak.",
+            "arabic": "{b:اعمللي|اعمليلي} جرّة مابتسرّبش."
+          },
+          {
+            "who": "b",
+            "english": "A jar that sweats keeps the water cold!",
+            "arabic": "الجرّة اللي بتعرق بتسقّع المية!"
+          }
+        ]
+      },
+      {
+        "when": "potter",
+        "lines": [
+          {
+            "who": "a",
+            "english": "How is the kiln?",
+            "arabic": "الفرن عامل إيه؟"
+          },
+          {
+            "who": "b",
+            "english": "Hungry. It eats more wood than I have.",
+            "arabic": "جعان. بياكل خشب أكتر من اللي عندي."
+          }
+        ]
+      },
+      {
+        "when": "amennakht",
+        "lines": [
+          {
+            "who": "a",
+            "english": "Will you write my name one day?",
+            "arabic": "هتكتب اسمي في يوم؟"
+          },
+          {
+            "who": "b",
+            "english": "If you do something worth ink.",
+            "arabic": "لو عملت حاجة تستاهل الحبر."
+          }
+        ]
+      },
+      {
+        "when": "meryt",
+        "lines": [
+          {
+            "who": "a",
+            "english": "How is the water in the well?",
+            "arabic": "مية البير عاملة إيه؟"
+          },
+          {
+            "who": "b",
+            "english": "Low. We wait for the donkeys.",
+            "arabic": "قليلة. مستنيين الحمير."
+          }
+        ]
+      },
+      {
+        "when": "tomb_worker",
+        "lines": [
+          {
+            "who": "a",
+            "english": "What do you paint down there?",
+            "arabic": "بترسموا إيه تحت؟"
+          },
+          {
+            "who": "b",
+            "english": "Stars on the ceiling. Thousands of them.",
+            "arabic": "نجوم على السقف. بالآلاف."
+          }
+        ]
+      },
+      {
+        "when": "water_carrier",
+        "lines": [
+          {
+            "who": "a",
+            "english": "Is there still water for my house?",
+            "arabic": "لسه فيه مية لبيتي؟"
+          },
+          {
+            "who": "b",
+            "english": "Half a jar. It is short these days.",
+            "arabic": "نص جرّة. شاحة اليومين دول."
+          }
+        ]
+      },
+      {
+        "when": "gardener",
+        "lines": [
+          {
+            "who": "a",
+            "english": "What are you planting?",
+            "arabic": "بتزرع إيه؟"
+          },
+          {
+            "who": "b",
+            "english": "Lettuce and poppies. If the goats let me.",
+            "arabic": "خس وخشخاش. لو المعيز سابتني."
+          }
+        ]
+      },
+      {
+        "when": "night",
+        "lines": [
+          {
+            "who": "a",
+            "english": "Look, the moon. Thoth is counting the days.",
+            "arabic": "{b:بص|بصي}، القمر. تحوت بيعدّ الأيام."
+          },
+          {
+            "who": "b",
+            "english": "Then he knows how late our grain is.",
+            "arabic": "يبقى عارف القمح متأخر قد إيه."
+          }
+        ]
+      },
+      {
+        "when": "night",
+        "lines": [
+          {
+            "who": "a",
+            "english": "So many stars tonight.",
+            "arabic": "النجوم كتير أوي الليلة."
+          },
+          {
+            "who": "b",
+            "english": "My grandmother said they are the ones who left us.",
+            "arabic": "جدتي كانت بتقول دول الناس اللي سابونا."
+          }
+        ]
+      },
+      {
+        "when": "night",
+        "lines": [
+          {
+            "who": "a",
+            "english": "Go to sleep. The work starts at dawn.",
+            "arabic": "{b:روح نام|روحي نامي}. الشغل من الفجر."
+          },
+          {
+            "who": "b",
+            "english": "You, too. Good night.",
+            "arabic": "{a:وإنت|وإنتي} كمان. {a:تصبح|تصبحي} على خير."
+          }
+        ]
+      },
+      {
+        "when": "night",
+        "lines": [
+          {
+            "who": "a",
+            "english": "Did you hear that? A jackal.",
+            "arabic": "{b:سمعت|سمعتي}؟ ده ابن آوى."
+          },
+          {
+            "who": "b",
+            "english": "He stays on the hill. Keep your lamp lit.",
+            "arabic": "هو فوق الجبل. {a:خلي|خلي} قنديلك والع."
+          }
+        ]
+      },
+      {
+        "when": "night",
+        "lines": [
+          {
+            "who": "a",
+            "english": "How quiet the village is now.",
+            "arabic": "القرية هادية أوي دلوقتي."
+          },
+          {
+            "who": "b",
+            "english": "This is the hour I like best.",
+            "arabic": "دي أكتر ساعة بحبها."
+          }
+        ]
+      },
+      {
+        "when": "night",
+        "lines": [
+          {
+            "who": "a",
+            "english": "My lamp is out of oil.",
+            "arabic": "زيت قنديلي خلص."
+          },
+          {
+            "who": "b",
+            "english": "Take some of mine until the morning.",
+            "arabic": "{a:خد|خدي} من عندي لحد الصبح."
+          }
+        ]
+      },
+      {
+        "when": "temple",
+        "lines": [
+          {
+            "who": "a",
+            "english": "What did you ask for?",
+            "arabic": "{b:طلبت|طلبتي} إيه؟"
+          },
+          {
+            "who": "b",
+            "english": "Bread for the house, and a calm heart.",
+            "arabic": "عيش للبيت، وقلب مرتاح."
+          }
+        ]
+      },
+      {
+        "when": "temple",
+        "lines": [
+          {
+            "who": "a",
+            "english": "Do you think he hears us?",
+            "arabic": "تفتكر بيسمعنا؟"
+          },
+          {
+            "who": "b",
+            "english": "He hears the poor first. So they say.",
+            "arabic": "بيسمع الغلبان الأول. كده بيقولوا."
+          }
+        ]
+      },
+      {
+        "when": "temple",
+        "lines": [
+          {
+            "who": "a",
+            "english": "May your prayer be heard.",
+            "arabic": "دعوتك مقبولة."
+          },
+          {
+            "who": "b",
+            "english": "And yours, too.",
+            "arabic": "منّا ومنكم."
+          }
+        ]
+      },
+      {
+        "when": "temple",
+        "lines": [
+          {
+            "who": "a",
+            "english": "I brought bread for the offering.",
+            "arabic": "جبت عيش للقربان."
+          },
+          {
+            "who": "b",
+            "english": "Put it there, in the shade.",
+            "arabic": "{a:حطه|حطيه} هناك في الضل."
+          }
+        ]
+      },
+      {
+        "when": "library",
+        "lines": [
+          {
+            "who": "a",
+            "english": "What does this papyrus say?",
+            "arabic": "البردية دي بتقول إيه؟"
+          },
+          {
+            "who": "b",
+            "english": "A sailor, an island, and a snake who talks.",
+            "arabic": "بحّار وجزيرة وتعبان بيتكلم."
+          }
+        ]
+      },
+      {
+        "when": "library",
+        "lines": [
+          {
+            "who": "a",
+            "english": "Is there a book about dreams?",
+            "arabic": "فيه كتاب عن الأحلام؟"
+          },
+          {
+            "who": "b",
+            "english": "Yes. It says which are good, and which are bad.",
+            "arabic": "أيوه. بيقول أنهي حلم خير وأنهي شر."
+          }
+        ]
+      },
+      {
+        "when": "library",
+        "lines": [
+          {
+            "who": "a",
+            "english": "Why do you copy what is written already?",
+            "arabic": "ليه بتنسخ حاجة مكتوبة أصلًا؟"
+          },
+          {
+            "who": "b",
+            "english": "Papyrus dies. What is copied lives on.",
+            "arabic": "البردي بيموت. واللي بيتنسخ بيعيش."
+          }
+        ]
+      },
+      {
+        "when": "library",
+        "lines": [
+          {
+            "who": "a",
+            "english": "How do I learn to count large numbers?",
+            "arabic": "أتعلم أعدّ الأرقام الكبيرة إزاي؟"
+          },
+          {
+            "who": "b",
+            "english": "Start with loaves for ten men.",
+            "arabic": "{a:ابدأ|ابدئي} بأرغفة لعشر رجالة."
+          }
+        ]
+      },
+      {
+        "when": "library",
+        "lines": [
+          {
+            "who": "a",
+            "english": "Speak quietly in here.",
+            "arabic": "{b:وطّي|وطّي} صوتك هنا."
+          },
+          {
+            "who": "b",
+            "english": "Sorry. All these scrolls!",
+            "arabic": "معلش. اللفايف دي كلها خطفتني!"
+          }
+        ]
+      }
+    ],
+    "buy": [
+      {
+        "lines": [
+          {
+            "who": "a",
+            "english": "Have you got {c} for me? I pay in grain.",
+            "arabic": "عندك {c}؟ {b:هديك|هديكي} قمح."
+          },
+          {
+            "who": "b",
+            "english": "Take it, it is fresh.",
+            "arabic": "{a:اتفضل|اتفضلي}، لسه طازة."
+          }
+        ]
+      },
+      {
+        "lines": [
+          {
+            "who": "a",
+            "english": "How much grain for {c}?",
+            "arabic": "{c} بكام قمح؟"
+          },
+          {
+            "who": "b",
+            "english": "One measure, for you.",
+            "arabic": "كيلة واحدة، عشان خاطرك."
+          }
+        ]
+      },
+      {
+        "lines": [
+          {
+            "who": "a",
+            "english": "Is {c} from today?",
+            "arabic": "{c} بتاع النهارده؟"
+          },
+          {
+            "who": "b",
+            "english": "From this morning. Smell it!",
+            "arabic": "من الصبح. {a:شم|شمي} كده!"
+          }
+        ]
+      },
+      {
+        "lines": [
+          {
+            "who": "a",
+            "english": "That is too much. Half?",
+            "arabic": "ده كتير. نص الكمية؟"
+          },
+          {
+            "who": "b",
+            "english": "Three quarters, and we stay friends.",
+            "arabic": "تلات ترباع، ونفضل حبايب."
+          }
+        ]
+      }
+    ],
+    "trip": [
+      {
+        "lines": [
+          {
+            "who": "a",
+            "english": "Ow! Who left {c} here?",
+            "arabic": "آه! مين ساب {c} هنا؟"
+          }
+        ]
+      },
+      {
+        "lines": [
+          {
+            "who": "a",
+            "english": "Ow, my leg!",
+            "arabic": "آه، رجلي!"
+          }
+        ]
+      }
+    ],
+    "knocked": [
+      {
+        "lines": [
+          {
+            "who": "a",
+            "english": "Hey! You knocked me over!",
+            "arabic": "إيه ده! {b:وقّعتني|وقّعتيني}!"
+          },
+          {
+            "who": "b",
+            "english": "I did not see you!",
+            "arabic": "{a:ماشفتكش|ماشفتكيش}!"
+          }
+        ]
+      }
+    ],
+    "sorry": [
+      {
+        "lines": [
+          {
+            "who": "a",
+            "english": "Sorry, I was not looking.",
+            "arabic": "معلش، ماخدتش بالي."
+          },
+          {
+            "who": "b",
+            "english": "Never mind.",
+            "arabic": "ولا يهمك."
+          }
+        ]
+      },
+      {
+        "lines": [
+          {
+            "who": "a",
+            "english": "Oh! Forgive me.",
+            "arabic": "يوه! حقك عليّا."
+          },
+          {
+            "who": "b",
+            "english": "It happens.",
+            "arabic": "بتحصل."
+          }
+        ]
+      },
+      {
+        "lines": [
+          {
+            "who": "a",
+            "english": "Careful! Are you all right?",
+            "arabic": "{b:حاسب|حاسبي}! {b:إنت|إنتي} {b:كويس|كويسة}؟"
+          },
+          {
+            "who": "b",
+            "english": "Yes, nothing happened.",
+            "arabic": "آه، محصلش حاجة."
+          }
+        ]
+      }
+    ],
+    "stung": [
+      {
+        "lines": [
+          {
+            "who": "a",
+            "english": "A scorpion! Help!",
+            "arabic": "عقرب! الحقوني!"
+          }
+        ]
+      }
+    ],
+    "helped": [
+      {
+        "lines": [
+          {
+            "who": "b",
+            "english": "Give me your hand. Up!",
+            "arabic": "{a:هات إيدك. قوم|هاتي إيدك. قومي}!"
+          },
+          {
+            "who": "a",
+            "english": "Thank you. I won't forget it.",
+            "arabic": "{b:تسلم|تسلمي}. مش هنساها لك."
+          }
+        ]
+      },
+      {
+        "lines": [
+          {
+            "who": "b",
+            "english": "Slowly. Lean on me.",
+            "arabic": "براحة. {a:اسند|اسندي} عليّا."
+          },
+          {
+            "who": "a",
+            "english": "What would I do without you?",
+            "arabic": "من غيرك كنت هعمل إيه؟"
+          }
+        ]
+      }
+    ],
+    "healed": [
+      {
+        "lines": [
+          {
+            "who": "b",
+            "english": "Hold still. This draws the poison out.",
+            "arabic": "{a:ماتتحركش|ماتتحركيش}. ده بيسحب السم."
+          },
+          {
+            "who": "a",
+            "english": "It is better already.",
+            "arabic": "بقيت أحسن خلاص."
+          }
+        ]
+      }
+    ],
+    "alone": [
+      {
+        "lines": [
+          {
+            "who": "a",
+            "english": "Nobody helps anybody here...",
+            "arabic": "محدش بيساعد حد هنا..."
+          }
+        ]
+      }
+    ],
+    "thanks": [
+      {
+        "lines": [
+          {
+            "who": "a",
+            "english": "You helped me, stranger. I will tell the others.",
+            "arabic": "ساعدتني يا غريب. هقول للناس كلها."
+          }
+        ]
+      }
+    ],
+    "calmed": [
+      {
+        "lines": [
+          {
+            "who": "b",
+            "english": "Enough! The village needs you both.",
+            "arabic": "كفاية! القرية محتاجاكم انتوا الاتنين."
+          },
+          {
+            "who": "a",
+            "english": "All right. For your sake.",
+            "arabic": "ماشي. عشان خاطرك."
+          }
+        ]
+      }
+    ],
+    "quarrel": [
+      {
+        "when": "0",
+        "lines": [
+          {
+            "who": "a",
+            "english": "So much grain for that? Thief!",
+            "arabic": "كل القمح ده في دي؟ {b:حرامي|حرامية}!"
+          },
+          {
+            "who": "b",
+            "english": "Then make it yourself!",
+            "arabic": "يبقى {a:اعمله|اعمليه} لنفسك!"
+          },
+          {
+            "who": "a",
+            "english": "I will tell the whole market!",
+            "arabic": "هقول للسوق كله!"
+          }
+        ]
+      },
+      {
+        "when": "1",
+        "lines": [
+          {
+            "who": "a",
+            "english": "Where is the hire for my donkey?",
+            "arabic": "فين إيجار حماري؟"
+          },
+          {
+            "who": "b",
+            "english": "Your donkey sat down half way!",
+            "arabic": "حمارك قعد في نص السكة!"
+          },
+          {
+            "who": "a",
+            "english": "Because you loaded him like a boat!",
+            "arabic": "عشان حمّلته زي المركب!"
+          }
+        ]
+      },
+      {
+        "when": "2",
+        "lines": [
+          {
+            "who": "a",
+            "english": "You owe me since the flood!",
+            "arabic": "ليّا عندك دين من أيام الفيضان!"
+          },
+          {
+            "who": "b",
+            "english": "I paid you. Ask the scribe!",
+            "arabic": "دفعتهولك. {a:اسأل|اسألي} الكاتب!"
+          },
+          {
+            "who": "a",
+            "english": "I did ask him!",
+            "arabic": "ما أنا سألته!"
+          }
+        ]
+      },
+      {
+        "when": "3",
+        "lines": [
+          {
+            "who": "a",
+            "english": "That is my place in the market!",
+            "arabic": "ده مكاني في السوق!"
+          },
+          {
+            "who": "b",
+            "english": "Is your name written on it?",
+            "arabic": "مكتوب عليه اسمك؟"
+          },
+          {
+            "who": "a",
+            "english": "My father sat there!",
+            "arabic": "أبويا كان بيقعد فيه!"
+          }
+        ]
+      },
+      {
+        "when": "bump",
+        "lines": [
+          {
+            "who": "a",
+            "english": "Watch where you walk!",
+            "arabic": "{b:بص قدامك وإنت ماشي|بصي قدامك وإنتي ماشية}!"
+          },
+          {
+            "who": "b",
+            "english": "Me? You ran into me!",
+            "arabic": "أنا؟ {a:إنت اللي خبطت|إنتي اللي خبطتي} فيّا!"
+          },
+          {
+            "who": "a",
+            "english": "The street is wide enough!",
+            "arabic": "ما الشارع واسع أهو!"
+          }
+        ]
+      },
+      {
+        "when": "knock",
+        "lines": [
+          {
+            "who": "a",
+            "english": "You knock me over, and just stand there?",
+            "arabic": "{b:توقّعني وتقف تتفرج|توقّعيني وتقفي تتفرجي}؟"
+          },
+          {
+            "who": "b",
+            "english": "You were in the middle of the street!",
+            "arabic": "ما {a:إنت واقف|إنتي واقفة} في نص الشارع!"
+          },
+          {
+            "who": "a",
+            "english": "The foreman will hear of this!",
+            "arabic": "الريّس هيعرف باللي حصل!"
+          }
+        ]
+      }
+    ],
+    "pray": [
+      {
+        "lines": [
+          {
+            "who": "a",
+            "english": "Amun, who hears the poor, take my hand.",
+            "arabic": "يا آمون، يا سامع الغلبان، خد بإيدي."
+          }
+        ]
+      },
+      {
+        "lines": [
+          {
+            "who": "a",
+            "english": "Keep my house and my children.",
+            "arabic": "احفظ بيتي وولادي."
+          }
+        ]
+      },
+      {
+        "lines": [
+          {
+            "who": "a",
+            "english": "Let the flood be good this year.",
+            "arabic": "خلي الفيضان خير السنة دي."
+          }
+        ]
+      },
+      {
+        "lines": [
+          {
+            "who": "a",
+            "english": "Ma'at, keep my heart light as a feather.",
+            "arabic": "يا ماعت، خلي قلبي خفيف زي الريشة."
+          }
+        ]
+      },
+      {
+        "lines": [
+          {
+            "who": "a",
+            "english": "King Amenhotep, look after your village.",
+            "arabic": "يا ملك أمنحتب، خد بالك من قريتك."
+          }
+        ]
+      },
+      {
+        "lines": [
+          {
+            "who": "a",
+            "english": "Forgive me what I said in anger.",
+            "arabic": "سامحني على اللي قلته وأنا متعصب."
+          }
+        ]
+      },
+      {
+        "lines": [
+          {
+            "who": "a",
+            "english": "Heal those who are ill at home.",
+            "arabic": "اشفي العيانين اللي في بيوتهم."
+          }
+        ]
+      },
+      {
+        "lines": [
+          {
+            "who": "a",
+            "english": "Thank you for this day.",
+            "arabic": "شكرًا على اليوم ده."
+          }
+        ]
+      }
+    ],
+    "prayLate": [
+      {
+        "lines": [
+          {
+            "who": "a",
+            "english": "Amun, let the grain come. The jars are empty.",
+            "arabic": "يا آمون، خلي القمح ييجي. الجرار فضيت."
+          }
+        ]
+      }
+    ],
+    "prayNight": [
+      {
+        "lines": [
+          {
+            "who": "a",
+            "english": "Khonsu, light the way of those who are still out.",
+            "arabic": "يا خونسو، نوّر السكة للي لسه برّه."
+          }
+        ]
+      },
+      {
+        "lines": [
+          {
+            "who": "a",
+            "english": "Bring the sun back to us tomorrow.",
+            "arabic": "رجّعلنا الشمس بكرة."
+          }
+        ]
+      }
+    ],
+    "read": [
+      {
+        "lines": [
+          {
+            "who": "a",
+            "english": "\"Be a scribe. It saves you from hard labour.\"",
+            "arabic": "«خليك كاتب. ده هيريحك من الشغل التقيل.»"
+          }
+        ]
+      },
+      {
+        "lines": [
+          {
+            "who": "a",
+            "english": "\"Once there was a sailor whose ship went down...\"",
+            "arabic": "«كان فيه بحّار مركبه غرقت...»"
+          }
+        ]
+      },
+      {
+        "lines": [
+          {
+            "who": "a",
+            "english": "Honey on the wound, and a clean band. Good.",
+            "arabic": "عسل على الجرح، ورباط نضيف. تمام."
+          }
+        ]
+      },
+      {
+        "lines": [
+          {
+            "who": "a",
+            "english": "Ten loaves for ten men... and one is the foreman.",
+            "arabic": "عشر أرغفة لعشر رجالة... وواحد فيهم الريّس."
+          }
+        ]
+      },
+      {
+        "lines": [
+          {
+            "who": "a",
+            "english": "\"To see yourself at a window in a dream: good.\"",
+            "arabic": "«لو شفت نفسك في شباك في الحلم: خير.»"
+          }
+        ]
+      },
+      {
+        "lines": [
+          {
+            "who": "a",
+            "english": "This sign is a reed. This one is a mouth.",
+            "arabic": "العلامة دي بوصة. ودي بُق."
+          }
+        ]
+      },
+      {
+        "lines": [
+          {
+            "who": "a",
+            "english": "A book lasts longer than a house.",
+            "arabic": "الكتاب بيعيش أكتر من البيت."
+          }
+        ]
+      },
+      {
+        "lines": [
+          {
+            "who": "a",
+            "english": "Every star has its hour in the night.",
+            "arabic": "كل نجمة ليها ساعتها بالليل."
+          }
+        ]
+      },
+      {
+        "lines": [
+          {
+            "who": "a",
+            "english": "Knowledge is Thoth's gift. Don't spill the ink!",
+            "arabic": "العلم هدية تحوت. حاسب على الحبر!"
+          }
+        ]
+      }
+    ],
+    "look": [
+      {
+        "lines": [
+          {
+            "who": "a",
+            "english": "So many books! Can somebody read me one?",
+            "arabic": "كل دي كتب! حد يقرالي واحد؟"
+          }
+        ]
+      },
+      {
+        "lines": [
+          {
+            "who": "a",
+            "english": "I know the sign for water. That is a start.",
+            "arabic": "علامة المية دي أعرفها. أهي بداية."
+          }
+        ]
+      }
+    ],
+    "workNight": [
+      {
+        "lines": [
+          {
+            "who": "a",
+            "english": "The dough does not know that it is night.",
+            "arabic": "العجين مايعرفش إن الدنيا ليل."
+          }
+        ],
+        "when": "baker"
+      },
+      {
+        "when": "priest",
+        "lines": [
+          {
+            "who": "a",
+            "english": "That star is up. It is the third hour.",
+            "arabic": "النجمة دي طلعت. يبقى الساعة التالتة."
+          }
+        ]
+      },
+      {
+        "when": "priest",
+        "lines": [
+          {
+            "who": "a",
+            "english": "Sleep well, village. I will keep the lamp.",
+            "arabic": "ناموا بخير. القنديل عليّا."
+          }
+        ]
+      },
+      {
+        "when": "baker",
+        "lines": [
+          {
+            "who": "a",
+            "english": "One more basket, and I can sleep.",
+            "arabic": "سَبَت كمان وأنام."
+          }
+        ]
+      }
+    ],
+    "welcomeLibrary": [
+      {
+        "lines": [
+          {
+            "who": "a",
+            "english": "Welcome to the House of Life. Nothing is forgotten here.",
+            "arabic": "أهلًا في بيت الحياة. هنا مفيش حاجة بتتنسي."
+          }
+        ]
+      },
+      {
+        "lines": [
+          {
+            "who": "a",
+            "english": "Come in, stranger. Books love visitors with clean hands.",
+            "arabic": "اتفضل يا غريب. الكتب بتحب الضيف اللي إيده نضيفة."
+          }
+        ]
+      },
+      {
+        "lines": [
+          {
+            "who": "a",
+            "english": "Knowledge is the only jar that never runs dry.",
+            "arabic": "العلم هو الجرّة الوحيدة اللي مابتخلصش."
+          }
+        ]
+      },
+      {
+        "lines": [
+          {
+            "who": "a",
+            "english": "Here are the stars, the healing and the old stories. Where shall we begin?",
+            "arabic": "هنا النجوم والعلاج والحكايات القديمة. نبدأ منين؟"
+          }
+        ]
+      }
+    ],
+    "welcomeTemple": [
+      {
+        "lines": [
+          {
+            "who": "a",
+            "english": "Welcome. Leave your worries at the door.",
+            "arabic": "أهلًا. سيب همومك على الباب."
+          }
+        ]
+      },
+      {
+        "lines": [
+          {
+            "who": "a",
+            "english": "Ask what you want. Amun hears every language.",
+            "arabic": "اطلب اللي في قلبك. آمون بيسمع كل اللغات."
+          }
+        ]
+      },
+      {
+        "lines": [
+          {
+            "who": "a",
+            "english": "Peace be on you here, stranger.",
+            "arabic": "السلام ليك هنا يا غريب."
+          }
+        ]
+      }
+    ]
+  }
+}

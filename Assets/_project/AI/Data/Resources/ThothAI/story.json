@@ -9,12 +9,12 @@
       },
       "cards": [
         {
-          "english": "You were a student, visiting a museum.",
-          "arabic": "كنت طالب بتزور المتحف."
+          "english": "You were a student, visiting a museum.\nOne old stone was nearly empty: a single sign, and no story.",
+          "arabic": "كنت طالب بتزور المتحف.\nفيه حجر قديم شبه فاضي: علامة واحدة، ومن غير حكاية."
         },
         {
-          "english": "You touched an old sign. The world went dark.",
-          "arabic": "لمست علامة قديمة، والدنيا ضلمت."
+          "english": "You touched the sign. The world went dark.",
+          "arabic": "لمست العلامة، والدنيا ضلمت."
         },
         {
           "english": "You woke up in Deir el-Medina, around 1157 BCE.\nNobody here speaks your language.",
@@ -31,6 +31,14 @@
               "truth": "imagined"
             }
           ]
+        },
+        {
+          "english": "The stone in the museum had one sign and no story.\nMaybe its story is here.",
+          "arabic": "الحجر اللي في المتحف كان عليه علامة واحدة ومن غير حكاية.\nيمكن حكايته هنا."
+        },
+        {
+          "english": "You don't understand what people say here.\nThe words above their heads are only for you, the player.",
+          "arabic": "إنت مش فاهم كلام الناس هنا.\nالكلام المكتوب فوق راسهم للاعب بس."
         }
       ],
       "goals": {
@@ -122,7 +130,25 @@
           "english": "Like Meryt, he needs two examples to be sure.",
           "arabic": "زي ميريت، محتاج مثالين عشان يتأكد."
         }
-      }
+      },
+      "cards": [
+        {
+          "english": "Meryt wants her neighbour to be able to speak with you, too.\nThe workmen here already used marks of their own, beside the real writing.",
+          "arabic": "ميريت عايزة جارها كمان يعرف يكلمك.\nوعمال القرية أصلًا كان ليهم علامات خاصة بيهم، جنب الكتابة الحقيقية.",
+          "labels": [
+            {
+              "english": "the workmen's own marks",
+              "arabic": "علامات العمال",
+              "truth": "attested"
+            },
+            {
+              "english": "your signs",
+              "arabic": "علاماتك إنت",
+              "truth": "imagined"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "Scribe",
@@ -190,6 +216,17 @@
               "truth": "attested"
             }
           ]
+        },
+        {
+          "english": "Nobody dares to say it aloud: the officials would hear.\nBut no official can read your signs.",
+          "arabic": "محدش بيتجرأ يقولها بصوت عالي: المسؤولين هيسمعوا.\nبس مفيش مسؤول يعرف يقرا علاماتك.",
+          "labels": [
+            {
+              "english": "the secret signs",
+              "arabic": "العلامات السرية",
+              "truth": "imagined"
+            }
+          ]
         }
       ],
       "goals": {
@@ -212,6 +249,26 @@
         "again": {
           "english": "Once more: click the same thing and draw the same sign",
           "arabic": "مرة كمان: دوس على نفس الحاجة وارسم نفس العلامة"
+        },
+        "signs": {
+          "english": "Go to Amennakht. He wants to show you the real signs",
+          "arabic": "روح لأمون نخت. عايز يوريك العلامات الحقيقية"
+        },
+        "look": {
+          "english": "Look: Amennakht draws a real hieroglyph",
+          "arabic": "بص: أمون نخت بيرسم علامة هيروغليفي حقيقية"
+        },
+        "sign": {
+          "english": "What does this hieroglyph mean? Click the thing",
+          "arabic": "العلامة دي معناها إيه؟ دوس على الحاجة"
+        },
+        "carved": {
+          "english": "Right! This hieroglyph goes on your stone",
+          "arabic": "صح! العلامة دي هتتنقش على حجرك"
+        },
+        "empty": {
+          "english": "Not this time. Your own sign goes on your stone instead",
+          "arabic": "مش المرة دي. علامتك إنت هتتنقش مكانها على حجرك"
         }
       },
       "hints": {
@@ -234,6 +291,26 @@
         "again": {
           "english": "She learns from every example. Two are enough.",
           "arabic": "هي بتتعلم من كل مثال. مثالين كفاية."
+        },
+        "signs": {
+          "english": "Your signs are a secret between friends. What has to last needs signs that everybody can read. He is in the market.",
+          "arabic": "علاماتك سر بين أصحاب. واللي لازم يعيش محتاج علامات الكل يقراها. هو في السوق."
+        },
+        "look": {
+          "english": "The Egyptians wrote it like this, long before you came.",
+          "arabic": "المصريين كانوا بيكتبوها كده من قبل ما تيجي بكتير."
+        },
+        "sign": {
+          "english": "It is one of the two words that you have just taught to Meryt.",
+          "arabic": "دي واحدة من الكلمتين اللي لسه معلّمهم لميريت."
+        },
+        "carved": {
+          "english": "It takes the place of the sign that you invented.",
+          "arabic": "هتاخد مكان العلامة اللي اخترعتها."
+        },
+        "empty": {
+          "english": "You can still learn the real one from Amennakht.",
+          "arabic": "لسه تقدر تتعلم الحقيقية من أمون نخت."
         }
       }
     },
@@ -270,14 +347,30 @@
           "english": "Read the label above that villager again. You can also close the journal.",
           "arabic": "اقرا تاني المكتوب فوق الشخص ده. وممكن كمان تقفل الدفتر."
         }
-      }
+      },
+      "cards": [
+        {
+          "english": "The hunger was here before you came.\nYour signs only carry it from hand to hand. Everybody decides alone what to do.",
+          "arabic": "الجوع كان موجود من قبل ما تيجي.\nعلاماتك بس بتنقله من إيد لإيد، وكل واحد بيقرر لوحده هيعمل إيه."
+        }
+      ]
     },
     {
       "id": "Stone",
       "title": {
         "english": "The stone",
         "arabic": "الحجر"
-      }
+      },
+      "cards": [
+        {
+          "english": "Amennakht brings you a smooth stone.\nOne sign is on it already: water, the first word of all.",
+          "arabic": "أمون نخت جابلك حجر أملس.\nعليه علامة واحدة بس: المية، أول كلمة خالص."
+        },
+        {
+          "english": "You know this stone.",
+          "arabic": "إنت عارف الحجر ده."
+        }
+      ]
     }
   ],
   "texts": {
@@ -286,8 +379,8 @@
       "arabic": "قرويين متدربين"
     },
     "barLearnedTip": {
-      "english": "RL villagers, trained on 40,000 simulated games, decide instead of ours.",
-      "arabic": "قرويين اتدربوا على 40 ألف لعبة محاكاة بيقرروا بدل بتوعنا."
+      "english": "RL villagers decide instead of ours. They trained on 40,000 simulated games and learned from each other.",
+      "arabic": "قرويين اتدربوا على 40 ألف لعبة محاكاة واتعلموا من بعض، وهم اللي بيقرروا بدل بتوعنا."
     },
     "yes": {
       "english": "Yes",
@@ -597,6 +690,14 @@
       "english": "The real hieroglyphs",
       "arabic": "الهيروغليفي الحقيقي"
     },
+    "hieroglyphsRead": {
+      "english": "The real hieroglyphs you read",
+      "arabic": "الهيروغليفي الحقيقي اللي عرفت تقراه"
+    },
+    "notLearnedYet": {
+      "english": "In blue: your own sign. You have not learned the real one yet.",
+      "arabic": "بالأزرق: علامتك إنت. لسه ما اتعلمتش الحقيقية."
+    },
     "ownSigns": {
       "english": "The signs you invented",
       "arabic": "العلامات اللي اخترعتها"
@@ -753,8 +854,8 @@
       "arabic": "اقفل"
     },
     "scribeTitle": {
-      "english": "Ma'at checks the scribe",
-      "arabic": "ماعت بتراجع ورا الكاتب"
+      "english": "Ma'at checks Amennakht's own papyrus",
+      "arabic": "ماعت بتراجع بردية أمون نخت"
     },
     "scribeRecord": {
       "english": "Imagined record of a simulated game",
@@ -853,20 +954,20 @@
       "arabic": "مسؤول وصل"
     },
     "officialAsks": {
-      "english": "\"You wrote everything down. What happened here?\"",
-      "arabic": "«إنت كتبت كل حاجة. إيه اللي حصل هنا؟»"
+      "english": "\"This mark is on every wall, and nobody in the king's offices can read it. Who began this? Give me the names, and the grain comes tomorrow.\"",
+      "arabic": "«العلامة دي على كل حيطة، ومحدش في مكاتب الملك عارف يقراها. مين اللي بدأ؟ هات الأسماء، والقمح ييجي بكرة.»"
     },
     "officialTruth": {
-      "english": "Tell the truth: \"They are hungry. Their wages are late.\"",
-      "arabic": "قول الحقيقة: «هما جعانين. مرتبهم متأخر.»"
+      "english": "\"It means: hungry. Their wages are late. I will give you no names.\"",
+      "arabic": "«معناها: جعان. مرتبهم متأخر. ومش هقولك أسماء.»"
     },
     "officialSilence": {
-      "english": "Stay silent.",
-      "arabic": "اسكت."
+      "english": "Say nothing.",
+      "arabic": "ماتقولش حاجة."
     },
     "officialLie": {
-      "english": "Lie to the villagers: \"The grain comes tomorrow.\"",
-      "arabic": "اكدب على أهل القرية: «القمح جاي بكرة.»"
+      "english": "\"A child drew it. They sit at the temple to pray. Nobody stopped work.\"",
+      "arabic": "«ده رسم عيال. وهما قاعدين عند المعبد بيصلّوا. محدش وقف الشغل.»"
     },
     "officialReal": {
       "english": "The strike papyrus records that officials tried to bring the men back, that grain was paid, and that the men stopped work again later.",
@@ -877,16 +978,16 @@
       "arabic": "أهل القرية بيثقوا فيك قد إيه"
     },
     "outcomeTruth": {
-      "english": "You said what you saw. The villagers heard it.",
-      "arabic": "قلت اللي شفته، وأهل القرية سمعوه."
+      "english": "He is not pleased. Without names he has to ask the vizier first.",
+      "arabic": "مش راضي. من غير أسماء لازم يسأل الوزير الأول."
     },
     "outcomeSilence": {
-      "english": "You said nothing. The official turned away.",
-      "arabic": "ماقلتش حاجة، والمسؤول مشي."
+      "english": "He waits. Then he leaves without an answer.",
+      "arabic": "استنى شوية، وبعدين مشي من غير رد."
     },
     "outcomeLie": {
-      "english": "The next day there is no grain.",
-      "arabic": "تاني يوم مفيش قمح."
+      "english": "He laughs and leaves. For him, nothing ever happened here.",
+      "arabic": "ضحك ومشي. بالنسبة له، مفيش حاجة حصلت هنا."
     },
     "endingTruth": {
       "english": "Ma'at Restored",
@@ -897,32 +998,32 @@
       "arabic": "الجوع الساكت"
     },
     "endingLie": {
-      "english": "Broken Trust",
-      "arabic": "الثقة المكسورة"
+      "english": "The Kind Lie",
+      "arabic": "الكذبة الطيبة"
     },
     "endingTextTruth": {
-      "english": "Your words were true, and the villagers trust you more.\nMa'at means truth and balance.",
-      "arabic": "كلامك كان صادق، وأهل القرية بقوا يثقوا فيك أكتر.\nماعت معناها الحقيقة والتوازن."
+      "english": "The days were long, and they shared their bread. Then the grain came.\nMa'at means truth and balance.",
+      "arabic": "الأيام كانت طويلة، وقسموا عيشهم مع بعض. وبعدين القمح جه.\nماعت معناها الحقيقة والتوازن."
     },
     "endingTextSilence": {
-      "english": "Nobody told the official why the work had stopped.\nThe villagers are still hungry, and they remember your silence.",
-      "arabic": "محدش قال للمسؤول الشغل وقف ليه.\nأهل القرية لسه جعانين، وفاكرين إنك سكت."
+      "english": "Nobody told the official why the work had stopped.\nThe villagers had to walk out once more before anybody listened.",
+      "arabic": "محدش قال للمسؤول الشغل وقف ليه.\nأهل القرية اضطروا يخرجوا مرة تانية لحد ما حد سمعهم."
     },
     "endingTextLie": {
-      "english": "They believed you, and they waited for nothing.\nNow your true words are harder to believe, too.",
-      "arabic": "صدقوك واستنوا على الفاضي.\nودلوقتي بقى صعب يصدقوا حتى كلامك الصادق."
+      "english": "You lied to protect them. They were safe, and still hungry.\nSo they walked out once more, and this time they said it aloud.",
+      "arabic": "كذبت عشان تحميهم. بقوا في أمان، بس لسه جعانين.\nفخرجوا مرة تانية، والمرة دي قالوها بصوت عالي."
     },
     "stoneEndingTruth": {
-      "english": "I told the official the truth.",
-      "arabic": "قلت للمسؤول الحقيقة."
+      "english": "They were hungry. I gave no names.",
+      "arabic": "كانوا جعانين. وماقلتش أسامي."
     },
     "stoneEndingSilence": {
-      "english": "The official asked me, and I stayed silent.",
-      "arabic": "المسؤول سألني، وأنا سكت."
+      "english": "The official asked me, and I said nothing.",
+      "arabic": "المسؤول سألني، وأنا ماقلتش حاجة."
     },
     "stoneEndingLie": {
-      "english": "I promised grain, and no grain came.",
-      "arabic": "وعدت بالقمح، ومفيش قمح جه."
+      "english": "Nobody was hungry. Nobody stopped work.",
+      "arabic": "محدش كان جعان. ومحدش وقف الشغل."
     },
     "chapters": {
       "english": "Chapters",
@@ -1051,6 +1152,198 @@
     "barDifficultyTip": {
       "english": "Changes how hard the game is. Nothing starts again.",
       "arabic": "بيغيّر صعوبة اللعبة، ومفيش حاجة بتبدأ من الأول."
+    },
+    "officialHow": {
+      "english": "Amennakht turns his words into signs for you.",
+      "arabic": "أمون نخت بيحوّل كلامه لعلامات عشان تفهم."
+    },
+    "officialNames": {
+      "english": "\"It means: hungry. These are the names of those who stopped work.\"",
+      "arabic": "«معناها: جعان. ودي أسماء اللي وقفوا الشغل.»"
+    },
+    "gain": {
+      "english": "What it gives",
+      "arabic": "كسبت إيه"
+    },
+    "cost": {
+      "english": "What it costs",
+      "arabic": "خسرت إيه"
+    },
+    "outcomeNames": {
+      "english": "He writes every name down. The grain comes tomorrow.",
+      "arabic": "كتب كل الأسماء. والقمح جاي بكرة."
+    },
+    "gainNames": {
+      "english": "Everybody eats tomorrow, and the record is complete.",
+      "arabic": "الكل هياكل بكرة، والسجل كامل."
+    },
+    "costNames": {
+      "english": "The people who trusted you are on his list now.",
+      "arabic": "الناس اللي وثقوا فيك بقوا في ورقته."
+    },
+    "gainTruth": {
+      "english": "Nobody is in danger, and everything you said is true.",
+      "arabic": "محدش في خطر، وكل اللي قلته حقيقي."
+    },
+    "costTruth": {
+      "english": "The grain comes days later. Until then they are hungry.",
+      "arabic": "القمح هييجي بعد أيام. ولحد ساعتها هما جعانين."
+    },
+    "gainLie": {
+      "english": "Today nobody is in danger.",
+      "arabic": "النهارده محدش في خطر."
+    },
+    "costLie": {
+      "english": "If nobody is hungry, nobody sends grain. And your record is false now.",
+      "arabic": "لو محدش جعان، محدش هيبعت قمح. وسجلك بقى مزوّر."
+    },
+    "gainSilence": {
+      "english": "You gave nobody away, and you told no lie.",
+      "arabic": "ماسلّمتش حد، وماكدبتش."
+    },
+    "costSilence": {
+      "english": "Nobody learns why the work stopped. The story has a hole in it.",
+      "arabic": "محدش هيعرف الشغل وقف ليه. والحكاية بقى فيها حتة ناقصة."
+    },
+    "endingNames": {
+      "english": "The Price of Names",
+      "arabic": "تمن الأسماء"
+    },
+    "endingTextNames": {
+      "english": "The village ate the next day. But when you walk past, people stop talking.\nThe truth can hurt those who trusted you with it.",
+      "arabic": "القرية أكلت تاني يوم. بس لما بتعدّي، الناس بتسكت.\nالحقيقة ممكن تأذي اللي أمّنك عليها."
+    },
+    "stoneEndingNames": {
+      "english": "I gave the official their names.",
+      "arabic": "قلت للمسؤول أساميهم."
+    },
+    "filmTouch": {
+      "english": "You laid your hand on the first sign.",
+      "arabic": "حطيت إيدك على أول علامة."
+    },
+    "filmShine": {
+      "english": "It shone, as it had the first time.",
+      "arabic": "ونوّرت، زي أول مرة."
+    },
+    "filmDark": {
+      "english": "And the world went dark.",
+      "arabic": "والدنيا ضلمت تاني."
+    },
+    "filmHall": {
+      "english": "You were back in the museum. The same hall, the same stone.",
+      "arabic": "رجعت المتحف. نفس القاعة، ونفس الحجر."
+    },
+    "filmWatch": {
+      "english": "Your watch said one minute. You had lived there for days.",
+      "arabic": "ساعتك بتقول دقيقة. وإنت عشت هناك أيام."
+    },
+    "filmStone": {
+      "english": "But the stone was not empty any more.",
+      "arabic": "بس الحجر مابقاش فاضي."
+    },
+    "filmStoneEmpty": {
+      "english": "The stone was still nearly empty.",
+      "arabic": "الحجر كان لسه شبه فاضي."
+    },
+    "filmStoneReadPeople": {
+      "english": "Its signs were real, so people could read them.",
+      "arabic": "علاماته حقيقية، والناس بتقراها."
+    },
+    "filmStonePeople": {
+      "english": "Nobody can read every sign on it. You can.",
+      "arabic": "محدش عارف يقرا كل العلامات. إنت عارف."
+    },
+    "filmStoneEmptyPeople": {
+      "english": "A story that nobody writes down is lost.",
+      "arabic": "الحكاية اللي محدش بيكتبها بتضيع."
+    },
+    "filmNames1": {
+      "english": "The visitors knew their names, and said them aloud.",
+      "arabic": "الزوار عارفين أساميهم، وبيقولوها بصوت عالي."
+    },
+    "filmNames2": {
+      "english": "They had trusted you.",
+      "arabic": "دول الناس اللي وثقوا فيك."
+    },
+    "filmNames3": {
+      "english": "And only you knew who had given their names away.",
+      "arabic": "وإنت بس اللي عارف مين قال الأسامي."
+    },
+    "filmTruth1": {
+      "english": "You had told their story, and kept their names.",
+      "arabic": "حكيت حكايتهم، وحفظت أساميهم."
+    },
+    "filmTruth2": {
+      "english": "People came, and learned that they had been hungry.",
+      "arabic": "الناس جت، وعرفت إنهم كانوا جعانين."
+    },
+    "filmTruth3": {
+      "english": "Nobody knew who they were. You knew every one of them.",
+      "arabic": "محدش عارف هما مين. وإنت عارفهم واحد واحد."
+    },
+    "filmLie1": {
+      "english": "You had said that nobody stopped work.",
+      "arabic": "إنت قلت: محدش وقف الشغل."
+    },
+    "filmLie2": {
+      "english": "But an old papyrus remembered that they did.",
+      "arabic": "بس فيه بردية قديمة فاكرة إنهم وقفوا."
+    },
+    "filmLie3": {
+      "english": "You lied to protect them, and your stone lost their story.",
+      "arabic": "كذبت عشان تحميهم، وحجرك ضيّع حكايتهم."
+    },
+    "filmSilence1": {
+      "english": "A child asked: why is the rest of the stone empty?",
+      "arabic": "طفل سأل: ليه باقي الحجر فاضي؟"
+    },
+    "filmSilence2": {
+      "english": "The guide did not know.",
+      "arabic": "والمرشد ماعرفش يرد."
+    },
+    "filmSilence3": {
+      "english": "You knew. And once more, you said nothing.",
+      "arabic": "إنت كنت عارف. وسكت تاني."
+    },
+    "filmAlone": {
+      "english": "You were the only one who knew the whole story.",
+      "arabic": "إنت الوحيد اللي عارف الحكاية كلها."
+    },
+    "homeDark": {
+      "english": "You lay your hand on the first sign. The world goes dark.",
+      "arabic": "حطيت إيدك على أول علامة، والدنيا ضلمت."
+    },
+    "homeHall": {
+      "english": "The museum. The same hall, and the same stone.\nYour watch says that one minute has passed.",
+      "arabic": "المتحف. نفس القاعة، ونفس الحجر.\nوساعتك بتقول إن عدّت دقيقة واحدة."
+    },
+    "homeStone": {
+      "english": "The stone is not empty any more, but nobody can read every sign on it.\nYou can.",
+      "arabic": "الحجر مابقاش فاضي، بس محدش عارف يقرا كل العلامات اللي عليه.\nإنت عارف."
+    },
+    "homeStoneEmpty": {
+      "english": "The stone is still nearly empty.\nA story that nobody writes down is lost.",
+      "arabic": "الحجر لسه شبه فاضي.\nالحكاية اللي محدش بيكتبها بتضيع."
+    },
+    "homeNames": {
+      "english": "Under them stand the names. Visitors read them aloud, one after the other.",
+      "arabic": "وتحتهم الأسماء. والزوار بيقروها بصوت عالي، واحد ورا التاني."
+    },
+    "homeTruth": {
+      "english": "Under them it says: \"They were hungry.\" There are no names. You know every one of them.",
+      "arabic": "وتحتهم مكتوب: «كانوا جعانين». من غير أسماء. وإنت عارفهم واحد واحد."
+    },
+    "homeLie": {
+      "english": "Under them it says: \"Nobody stopped work.\" But a papyrus in Turin says that they did.",
+      "arabic": "وتحتهم مكتوب: «محدش وقف الشغل». بس فيه بردية في تورينو بتقول إنهم وقفوا."
+    },
+    "homeSilence": {
+      "english": "Under them the stone is smooth. A child asks why. The guide does not know.",
+      "arabic": "وتحتهم الحجر فاضي. طفل سأل ليه، والمرشد ماعرفش يرد."
+    },
+    "homeStoneRead": {
+      "english": "The stone is not empty any more, and people can read it, because its signs are real.\nNobody knows who carved them. You do.",
+      "arabic": "الحجر مابقاش فاضي، والناس بتقراه عشان علاماته حقيقية.\nمحدش عارف مين اللي نقشها. إنت عارف."
     }
   },
   "people": {
@@ -1074,6 +1367,14 @@
     "gardener": {
       "english": "the gardener",
       "arabic": "الجنايني"
+    },
+    "somebody": {
+      "english": "one of them",
+      "arabic": "واحد منهم"
+    },
+    "somebody_else": {
+      "english": "another one",
+      "arabic": "واحد تاني منهم"
     }
   },
   "record": {
@@ -1333,6 +1634,13 @@
         "arabic": "المية",
         "x": -12,
         "z": 5
+      },
+      {
+        "id": "field",
+        "english": "The field",
+        "arabic": "الغيط",
+        "x": -13.5,
+        "z": -16.2
       }
     ],
     "stops": [
@@ -1382,8 +1690,8 @@
         "x": -4.4,
         "z": -0.6,
         "about": {
-          "english": "The grain is late. Teach two new words.",
-          "arabic": "القمح اتأخر. علّم كلمتين جداد."
+          "english": "The grain is late. Teach two words that no official can read.",
+          "arabic": "القمح اتأخر. علّم كلمتين مفيش مسؤول يعرف يقراهم."
         }
       },
       {
@@ -1402,8 +1710,8 @@
         "x": 0.4,
         "z": 11.4,
         "about": {
-          "english": "Your story is carved in stone.",
-          "arabic": "قصتك بتتنقش على الحجر."
+          "english": "Your story is carved in stone, and you go home.",
+          "arabic": "قصتك بتتنقش على الحجر، وبترجع بيتك."
         }
       }
     ]

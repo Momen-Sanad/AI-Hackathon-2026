@@ -167,6 +167,22 @@ namespace Thoth.AI.Tests
         }
 
         [Test]
+        public void OnlyWhatThePlayerReadCountsAsRead()
+        {
+            var log = new StoryLog();
+            foreach (string word in new[] { "water", "hungry", "many" })
+                log.Taught("meryt", word);
+            Assert.That(StoryWriter.ReadWords(log), Is.Empty);
+            log.Read("amennakht", "water");
+            log.Read("amennakht", "water");
+            log.Read("amennakht", "many");
+            log.IsSkipping = true;
+            log.Read("amennakht", "hungry");
+            Assert.That(StoryWriter.ReadWords(log), Is.EqualTo(new[] { "water", "many" }));
+            Assert.That(TestData.Tuning.Features.RealSigns, Is.True);
+        }
+
+        [Test]
         public void TheEndingKeepsToTheHistory()
         {
             string all = TestData.Read("story.json");

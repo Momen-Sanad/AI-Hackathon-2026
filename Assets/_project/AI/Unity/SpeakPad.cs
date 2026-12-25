@@ -173,6 +173,16 @@ namespace Thoth.AI.Game
             Teach();
         }
 
+        /// <summary>The villager shows the real hieroglyph of this word without being asked. Does nothing while they are busy.</summary>
+        internal void TeachHieroglyph(string word)
+        {
+            if (!villager || (InLesson ? villager.Teacher.Now.State is not (LessonState.Correct or LessonState.Revealed) : source.Locked))
+                return;
+            source.Clear();
+            pointer.Show(null, UIKit.Teal);
+            villager.Teach(LookAround(), player.transform, word);
+        }
+
         private SceneContext LookAround() =>
             world.LookAround(player.transform.position, villager.transform.position, pointer.Target);
 
@@ -260,9 +270,10 @@ namespace Thoth.AI.Game
                 case LessonState.Correct or LessonState.Revealed:
                     // Even after a lesson with the player's own sign, this is the one to remember.
                     card.ShowWord(now.Concept, world.OwnSignFor(now.Concept.Id), style.SignSize);
+                    bool isForStone = world.Story.IsReadingSigns;
                     status.text = now.State == LessonState.Correct
                         ? $"Right, it means {word}!\nThe hieroglyph is in your dictionary."
-                        : $"It means {word}.\n{who} will ask you again another time.";
+                        : $"It means {word}.\n" + (isForStone ? "Your own sign goes on your stone instead." : $"{who} will ask you again another time.");
                     break;
             }
             source.Locked = true;
