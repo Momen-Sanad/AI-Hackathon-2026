@@ -28,6 +28,13 @@ namespace EgyptianVillage
         [SerializeField, Range(0, 1)] private float birdVolume = 0.12f;
         [SerializeField] private AudioClip[] marketSounds;
         private readonly List<LineRenderer> birds = new();
+        private readonly Vector3[] wing = new Vector3[5];
+        private static readonly Vector3[] FlightCenters =
+        {
+            new(0, 3.4f, 5), new(-14, 3.1f, 2), new(-32, 3.8f, 11),
+            new(49, 3.3f, -18), new(76, 3.6f, 3), new(96, 3.7f, 11),
+            new(101, 3.2f, 34), new(92, 3.1f, -24), new(63, 3.5f, 29)
+        };
         private AudioSource desertLoop, breezeLoop, birdLoop, market;
         private const float MarketVolume = 0.2f;
 
@@ -60,12 +67,14 @@ namespace EgyptianVillage
                 foreach (var brazier in braziers)
                     if (brazier && brazier.TryGetComponent<Renderer>(out var bowl))
                     {
-                        var origin = new Vector3(brazier.position.x, bowl.bounds.max.y - 0.25f, brazier.position.z);
-                        Fire(origin);
-                        Steam(origin + Vector3.up * 0.33f);
+                        float scale = bowl.bounds.size.y * 0.5f;
+                        var origin = bowl.bounds.center + Vector3.up * (scale * 0.64f);
+                        Fire(brazier, origin, scale);
+                        if (scale > 0.64f)
+                            Steam(origin + Vector3.up * 0.33f);
                     }
             if (well && ripplesPrefab)
-                Ripple(well.position + Vector3.up * 0.77f);
+                Ripple(well.position + Vector3.up * 0.65f);
             CreateBirds();
             CreateSunShaft();
         }
@@ -198,15 +207,21 @@ namespace EgyptianVillage
             particles.Play();
         }
 
-        private void Fire(Vector3 origin)
+        private void Fire(Transform bowl, Vector3 origin, float scale)
         {
             var particles = Spawn(firePrefab, "Brazier flame", origin, glowMaterial, 7, 10,
-                new Vector2(0.25f, 0.65f), new Vector2(0.12f, 0.24f), new Vector2(0.3f, 0.46f), new Color(1f, 0.54f, 0.12f, 0.65f));
+                new Vector2(0.25f, 0.65f), new Vector2(0.14f, 0.29f) * scale,
+                new Vector2(0.3f, 0.46f) * scale, new Color(1f, 0.54f, 0.12f, 0.65f));
             if (!particles) return;
+            particles.transform.SetParent(bowl, true);
+            foreach (var light in particles.GetComponentsInChildren<Light>())
+                light.enabled = false;
+            var lights = particles.lights;
+            lights.enabled = false;
             var shape = particles.shape;
             shape.shapeType = ParticleSystemShapeType.Cone;
             shape.angle = 14;
-            shape.radius = 0.09f;
+            shape.radius = 0.09f * scale;
             shape.rotation = new Vector3(-90, 0, 0);
             particles.Play();
         }
@@ -238,7 +253,7 @@ namespace EgyptianVillage
         private void CreateBirds()
         {
             if (!dustMaterial) return;
-            for (int i = 0; i < 2; i++)
+            for (int i = 0; i < FlightCenters.Length; i++)
                 birds.Add(Line("Distant bird silhouette", dustMaterial, 5, 0.036f, new Color(0.23f, 0.17f, 0.12f, 0.65f)));
         }
 
@@ -246,11 +261,18 @@ namespace EgyptianVillage
         {
             for (int i = 0; i < birds.Count; i++)
             {
-                float travel = (Time.time * 0.45f + i * 1.7f) % 18f - 9f;
-                var center = new Vector3(travel, 5.6f + i * 0.3f, 8 + i * 0.8f);
-                float flap = 0.12f * Mathf.Sin(Time.time * 8 + i);
-                birds[i].SetPositions(new[] {center + new Vector3(-0.22f, flap, 0), center + new Vector3(-0.11f, 0.06f, 0), center,
-                    center + new Vector3(0.11f, 0.06f, 0), center + new Vector3(0.22f, flap, 0)});
+                float phase = Time.time * (0.16f + 0.024f * (i % 4)) + i * 2.4f;
+                float radius = 7 + i % 3;
+                var center = FlightCenters[i] + new Vector3(radius * Mathf.Cos(phase),
+                    0.65f * Mathf.Sin(phase * 2), 5 * Mathf.Sin(phase));
+                float flap = 0.12f * Mathf.Sin(Time.time * (7 + i % 3) + i);
+                Vector3 span = new Vector3(Mathf.Cos(phase), 0, Mathf.Sin(phase)) * 0.24f;
+                wing[0] = center - span + Vector3.up * flap;
+                wing[1] = center - span * 0.5f + Vector3.up * 0.06f;
+                wing[2] = center;
+                wing[3] = center + span * 0.5f + Vector3.up * 0.06f;
+                wing[4] = center + span + Vector3.up * flap;
+                birds[i].SetPositions(wing);
             }
         }
 
