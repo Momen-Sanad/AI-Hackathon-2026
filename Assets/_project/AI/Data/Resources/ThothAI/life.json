@@ -120,8 +120,8 @@
       "company": 0.6,
       "day": [
         {
-          "x": -28.2,
-          "z": 4.2,
+          "x": -32.9,
+          "z": 5.9,
           "share": 1,
           "mime": "book",
           "english": "Copying a papyrus in the library",
@@ -136,16 +136,16 @@
           "arabic": "بيكتب مين جه الشغل ومين غاب"
         },
         {
-          "x": -28.2,
-          "z": 4.2,
+          "x": -32.9,
+          "z": 5.9,
           "share": 0.8,
           "mime": "book",
           "english": "Writing letters for people",
           "arabic": "بيكتب جوابات للناس"
         },
         {
-          "x": -28.2,
-          "z": 4.2,
+          "x": -32.9,
+          "z": 5.9,
           "share": 0.6,
           "mime": "see",
           "english": "Putting the papyri away",
@@ -1121,16 +1121,16 @@
   ],
   "library": [
     {
-      "x": -27.6,
-      "z": 2.6
+      "x": -32.0,
+      "z": 3.8
     },
     {
-      "x": -29.6,
-      "z": 3.0
+      "x": -34.0,
+      "z": 6.5
     },
     {
-      "x": -26.8,
-      "z": 4.8
+      "x": -30.9,
+      "z": 6.9
     }
   ],
   "field": [

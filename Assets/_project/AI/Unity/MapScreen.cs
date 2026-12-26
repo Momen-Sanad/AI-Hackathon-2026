@@ -16,7 +16,7 @@ namespace Thoth.AI.Game
     /// </summary>
     internal sealed class MapScreen : MonoBehaviour
     {
-        private const float PixelsPerMetre = 17, Left = 40, Low = 40;
+        private const float MapWidth = 918, Left = 40, Low = 40;
         private const float PassSeconds = 2.2f;
         private const string ReachedKey = "ThothMaat.ReachedChapter";
         private static readonly Color Done = UIKit.Gold, Locked = new(0.42f, 0.37f, 0.31f);
@@ -82,11 +82,13 @@ namespace Thoth.AI.Game
             CloseButton = UIKit.Button(UIKit.Box("Close", tabs, 1490, 800, 64, 64), "X", UIKit.Ink);
             CloseButton.onClick.AddListener(() => { world.PlayClick(); Close(); });
 
-            var frame = UIKit.Box("Frame", page, Left - 6, Low - 6, (float)script.Map.Width * PixelsPerMetre + 12, (float)script.Map.Height * PixelsPerMetre + 12);
+            // The legend stands beside it, so a wider map is drawn smaller.
+            float pixelsPerMetre = MapWidth / (float)script.Map.Width;
+            var frame = UIKit.Box("Frame", page, Left - 6, Low - 6, MapWidth + 12, (float)script.Map.Height * pixelsPerMetre + 12);
             UIKit.Fill(frame, UIKit.Gold);
             var window = UIKit.Stretch(UIKit.Rect("Window", frame), 6);
             window.gameObject.AddComponent<RectMask2D>();
-            sheet = MapSheet.Create(world, window, PixelsPerMetre, 17, true);
+            sheet = MapSheet.Create(world, window, pixelsPerMetre, 17, true);
             sheet.Picture.raycastTarget = true;
             Clicked(sheet.Picture.rectTransform, ClickMap);
 

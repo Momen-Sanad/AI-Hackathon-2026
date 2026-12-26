@@ -1588,7 +1588,7 @@
     }
   ],
   "map": {
-    "west": -34,
+    "west": -46,
     "east": 20,
     "south": -22,
     "north": 20,
@@ -1618,8 +1618,8 @@
         "id": "house_of_life",
         "english": "House of Life",
         "arabic": "بيت الحياة",
-        "x": -28.6,
-        "z": 8.6
+        "x": -34,
+        "z": 13.4
       },
       {
         "id": "temple",
