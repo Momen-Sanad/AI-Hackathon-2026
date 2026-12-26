@@ -10,6 +10,7 @@ namespace EgyptianVillage
     {
         [SerializeField] private Transform player;
         [SerializeField] private LayerMask world = 1;
+        [SerializeField] private Transform[] permanentSurfaces = System.Array.Empty<Transform>();
         [SerializeField, Range(0, 1)] private float obstructionOpacity = 0.2f;
         // At the village camera's pitch, this gives a sprinting player about half a second of lead.
         [SerializeField, Min(0f)] private float nearFadeDistance = 2.2f;
@@ -80,7 +81,7 @@ namespace EgyptianVillage
         private readonly List<Renderer> cleared = new();
         private readonly RaycastHit[] hits = new RaycastHit[64];
         private readonly Collider[] overlaps = new Collider[64];
-        private MeshRenderer[] worldRenderers;
+        private readonly HashSet<Renderer> worldRenderers = new();
         private Camera view;
         private Shader fadeShader;
 
@@ -99,11 +100,13 @@ namespace EgyptianVillage
 
         private void RefreshRenderers()
         {
-            worldRenderers = FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None);
             indoorMembers.Clear();
             indoorGroups.Clear();
             indoorKeepVisible.Clear();
             indoorHideWhenObstructing.Clear();
+            foreach (var surface in permanentSurfaces)
+                if (surface)
+                    indoorKeepVisible.UnionWith(surface.GetComponentsInChildren<Renderer>(true));
             foreach (var room in FindObjectsByType<IndoorCutaway>(FindObjectsSortMode.None))
             {
                 if (!room.Shell || !room.CutawayMesh)
@@ -122,6 +125,15 @@ namespace EgyptianVillage
                 foreach (var renderer in room.HideWhenObstructing)
                     indoorHideWhenObstructing.Add(renderer);
             }
+
+            worldRenderers.Clear();
+            foreach (var renderer in FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (indoorKeepVisible.Contains(renderer) || renderer.GetComponentInParent<ParticleSystem>())
+                    continue;
+                if (indoorMembers.ContainsKey(renderer) || renderer.bounds.size.y > 0.65f)
+                    worldRenderers.Add(renderer);
+            }
         }
 
         private void LateUpdate()
@@ -139,6 +151,10 @@ namespace EgyptianVillage
             obstructing.Clear();
             if (!player)
                 return;
+
+            foreach (var room in indoorGroups.Keys)
+                if (room && room.isActiveAndEnabled && room.Contains(player.position))
+                    Mark(room.Shell, obstructing);
 
             Vector3 line = player.position + Vector3.up - transform.position;
             int count = Physics.SphereCastNonAlloc(transform.position, 0.24f, line.normalized, hits,
@@ -215,6 +231,7 @@ namespace EgyptianVillage
             renderer && renderer.enabled && renderer.gameObject.activeInHierarchy
             && (world.value & (1 << renderer.gameObject.layer)) != 0
             && !indoorKeepVisible.Contains(renderer)
+            && worldRenderers.Contains(renderer)
             && (!player || !renderer.transform.IsChildOf(player))
             && (!renderer.forceRenderingOff || fades.ContainsKey(renderer));
 
@@ -287,7 +304,9 @@ namespace EgyptianVillage
         private void ApplyOpacity(Renderer renderer, Fade fade)
         {
             float obstruction = Mathf.Sin(fade.Obstruction * Mathf.PI * 0.5f);
-            float target = indoorHideWhenObstructing.Contains(renderer) ? 0f : obstructionOpacity;
+            float target = indoorHideWhenObstructing.Contains(renderer)
+                || (player && TryGetIndoorGroup(renderer, out var room) && room.Contains(player.position))
+                ? 0f : obstructionOpacity;
             float opacity = Mathf.Lerp(1f, target, obstruction) * (1f - fade.Near);
             renderer.forceRenderingOff = fade.WasRenderingOff || (!fade.KeepsFloor && opacity <= 0f);
             for (int i = 0; i < fade.Materials.Length; i++)
