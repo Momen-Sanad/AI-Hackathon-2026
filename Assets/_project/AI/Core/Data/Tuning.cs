@@ -24,6 +24,7 @@ namespace Thoth.AI
         public SharedLanguageTuning SharedLanguage { get; }
         public SoundTuning Sound { get; }
         public FeatureTuning Features { get; }
+        public DifficultyTuning Difficulty { get; }
 
         private Tuning(JsonValue json)
         {
@@ -45,9 +46,22 @@ namespace Thoth.AI
             SharedLanguage = new SharedLanguageTuning(json["sharedLanguage"]);
             Sound = new SoundTuning(json["sound"]);
             Features = new FeatureTuning(json["features"]);
+            Difficulty = new DifficultyTuning(json.Find("difficulty"), this);
         }
 
         public static Tuning Parse(string json) => new Tuning(JsonValue.Parse(json, "tuning"));
+
+        /// <summary>
+        /// Puts the numbers of a difficulty in place. Everybody who holds this tuning follows from their next decision on;
+        /// what already happened stays as it is. Normal and Adaptive are the numbers of the file.
+        /// </summary>
+        public void Apply(Difficulty difficulty)
+        {
+            var preset = Difficulty[difficulty];
+            Brain.ActThreshold = preset.ActThreshold;
+            Transmission.MutationProbability = preset.MutationProbability;
+            Society.HungerPerDay = preset.HungerPerDay;
+        }
     }
 
     public sealed class RecognizerTuning
@@ -139,7 +153,7 @@ namespace Thoth.AI
 
     public sealed class BrainTuning
     {
-        public double ActThreshold { get; }
+        public double ActThreshold { get; internal set; }
         public int MaxTries { get; }
 
         internal BrainTuning(JsonValue json)
@@ -156,7 +170,7 @@ namespace Thoth.AI
     {
         /// <summary>How sure a villager must be of a word before passing it on.</summary>
         public double KnowThreshold { get; }
-        public double MutationProbability { get; }
+        public double MutationProbability { get; internal set; }
         public int Seed { get; }
         public VariationTuning Variation { get; }
 
@@ -332,7 +346,7 @@ namespace Thoth.AI
         public double FullStore { get; }
         /// <summary>Somebody with this many days of grain can give one away.</summary>
         public double CanSpare { get; }
-        public double HungerPerDay { get; }
+        public double HungerPerDay { get; internal set; }
         public double RecoveryPerDay { get; }
         /// <summary>How much of the need is hunger. The rest is an empty store.</summary>
         public double HungerWeight { get; }

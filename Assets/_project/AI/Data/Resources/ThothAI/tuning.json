@@ -108,7 +108,26 @@
     "official": true,
     "scribe": true,
     "film": true,
-    "learnedVillagers": true
+    "learnedVillagers": true,
+    "waypoint": true,
+    "minimap": true,
+    "difficulty": true,
+    "chapterMap": true,
+    "chapterPlaces": true,
+    "dailyLife": true,
+    "learnedLife": true,
+    "liveLearning": true,
+    "realSigns": true,
+    "homecoming": true,
+    "allChapters": false
+  },
+  "difficulty": {
+    "mistakesForMore": 2,
+    "successesForLess": 3,
+    "adaptive": { "help": 2 },
+    "easy": { "help": 3, "actThreshold": 0.5, "mutationProbability": 0.0, "hungerPerDay": 0.15 },
+    "normal": { "help": 2 },
+    "hard": { "help": 0, "actThreshold": 0.75, "mutationProbability": 0.15, "hungerPerDay": 0.24 }
   },
   "sound": {
     "enabled": true,

@@ -29,20 +29,37 @@ namespace Thoth.AI
     /// <summary>
     /// Independent tabular Q-learning (Watkins, 1989): every villager has a table of their own and learns while the others
     /// learn too. Q(s, a) moves towards reward + discount * max Q(s', a').
+    /// With <see cref="FromNeighbours"/> they also learn from each other: everybody keeps a table and a will of their own, but
+    /// what happened to a neighbour they talk to teaches them, too, the more they trust that neighbour (after the shared
+    /// episodes of Tan, 1993; the trust is our addition).
     /// </summary>
     public sealed class VillageTrainer : IVillagePolicy
     {
         public const int GameDays = 30;
 
+        /// <summary>
+        /// The feeling for the village: how much of what happens to everybody counts in what somebody learns. 0: only their own
+        /// life. The rest of it, the larger part, stays their own.
+        /// </summary>
+        public double VillageSense = 0;
+
         private readonly TrainingVillage village;
         private readonly VillageReward reward = new VillageReward();
         private readonly double[][][] tables;
-        private readonly int[][][] visits;
+        // How often they did something themselves, and how often a neighbour did it and they heard of it.
+        private readonly int[][][] visits, heard;
         private readonly Random random;
         private readonly bool[][] possible;
         private double exploration;
 
         public double Discount = 0.95;
+        /// <summary>How much of a fully trusted neighbour's experience counts beside one's own. 0: everybody learns alone.</summary>
+        public double FromNeighbours = 0;
+        /// <summary>
+        /// After so many tries of their own at something, what the neighbours tell about it counts half. The neighbours are
+        /// other people with other fears, so their experience is a good start and a bad end.
+        /// </summary>
+        public double OwnTries = 5;
 
         public VillageTrainer(TrainingVillage village, int seed)
         {
@@ -50,6 +67,7 @@ namespace Thoth.AI
             random = new Random(seed);
             tables = village.Ids.Select(_ => new double[VillageState.Count][]).ToArray();
             visits = village.Ids.Select(_ => new int[VillageState.Count][]).ToArray();
+            heard = village.Ids.Select(_ => new int[VillageState.Count][]).ToArray();
             possible = village.Ids.Select(_ => new bool[LearnedPolicy.Actions]).ToArray();
         }
 
@@ -70,16 +88,49 @@ namespace Thoth.AI
                 else
                     learnFrom = null;
                 village.NextDay(this);
+                if (day > 1)
+                    LearnFromNeighbours(states, actions, rewards, true);
                 for (int i = 0; i < count; i++)
                 {
                     states[i] = deciding[i];
                     actions[i] = (int)village.Chosen[i].Action;
                     rewards[i] = reward.Of(village, i);
                 }
+                double all = rewards.Sum() / count;
+                for (int i = 0; i < count; i++)
+                    rewards[i] = (1 - VillageSense) * rewards[i] + VillageSense * all;
             }
             // The last day has no tomorrow.
             for (int i = 0; i < count; i++)
                 Learn(i, states[i], actions[i], rewards[i]);
+            LearnFromNeighbours(states, actions, rewards, false);
+        }
+
+        /// <summary>
+        /// Everybody hears what the neighbours they trust did yesterday, how it went for them and where it led, and judges
+        /// it with their own table.
+        /// </summary>
+        private void LearnFromNeighbours(int[] states, int[] actions, double[] rewards, bool hasTomorrow)
+        {
+            if (FromNeighbours <= 0)
+                return;
+            for (int i = 0; i < village.Count; i++)
+                for (int other = 0; other < village.Count; other++)
+                {
+                    if (other == i || !village.Talks(i, other))
+                        continue;
+                    double worth = rewards[other];
+                    if (hasTomorrow)
+                    {
+                        var row = tables[i][deciding[other]] ??= new double[LearnedPolicy.Actions];
+                        double best = double.NegativeInfinity;
+                        for (int action = 0; action < row.Length; action++)
+                            if (possible[other][action])
+                                best = Math.Max(best, row[action]);
+                        worth += Discount * best;
+                    }
+                    Hear(i, states[other], actions[other], worth, FromNeighbours * village.Trust(i, other));
+                }
         }
 
         private (int[] states, int[] actions, double[] rewards)? learnFrom;
@@ -117,11 +168,23 @@ namespace Thoth.AI
             row[action] += rate * (target - row[action]);
         }
 
+        private void Hear(int villager, int state, int action, double target, double weight)
+        {
+            var row = tables[villager][state] ??= new double[LearnedPolicy.Actions];
+            var seen = visits[villager][state] ??= new int[LearnedPolicy.Actions];
+            var told = heard[villager][state] ??= new int[LearnedPolicy.Actions];
+            double rate = Math.Max(0.02, 1.0 / (1 + 0.1 * (seen[action] + told[action]++)));
+            row[action] += weight * OwnTries / (OwnTries + seen[action]) * rate * (target - row[action]);
+        }
+
+        private bool Knows(int villager, int state, int action) =>
+            visits[villager][state]?[action] > 0 || heard[villager][state]?[action] > 0;
+
         /// <summary>What they know so far. Later training does not change it.</summary>
         public LearnedPolicy Policy() => new LearnedPolicy(village.Ids.Select((id, i) => (id, i)).ToDictionary(item => item.id,
             item => tables[item.i].Select((row, state) => row == null ? null : row.Select((value, action) =>
                 // Something nobody ever tried is not good just because its number is still 0.
-                visits[item.i][state] == null || visits[item.i][state][action] == 0 ? -1000 : value).ToArray()).ToArray()), village.KeepsThresholds);
+                Knows(item.i, state, action) ? value : -1000).ToArray()).ToArray()), village.KeepsThresholds);
     }
 
     /// <summary>How one policy did in many games.</summary>

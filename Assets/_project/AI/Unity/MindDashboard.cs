@@ -128,6 +128,7 @@ namespace Thoth.AI.Game
             if (villager)
             {
                 Label(page, 30, 806, 900, 34, 24, $"THOTH, the language: {villager.Brain.Profile.Name}", UIKit.Paper);
+                DrawHelp();
                 if (drawing != null)
                     DrawMatch();
                 if (villager.Brain.Lexicon.KnownGlyphs.Count > 0)
@@ -146,6 +147,17 @@ namespace Thoth.AI.Game
         }
 
         // ---------------------------------------------------------------- Thoth
+
+        /// <summary>The difficulty, and why the help is as it is. It is a rule that uses the villagers' models of the player.</summary>
+        private void DrawHelp()
+        {
+            if (!world.Tuning.Features.Difficulty)
+                return;
+            var help = world.Help;
+            string reason = help.Difficulty != Difficulty.Adaptive ? "" : help.LastChange > 0 ? $"  (more after {world.Tuning.Difficulty.MistakesForMore} mistakes in a row)"
+                : help.LastChange < 0 ? "  (less after right first answers)" : "  (follows your answers)";
+            Label(page, 440, 806, 490, 34, 17, $"Difficulty: <b>{help.Difficulty}</b>, help {help.Level} of {PlayerHelp.Most}{reason}", UIKit.Blue, TextAlignmentOptions.MidlineRight);
+        }
 
         /// <summary>The drawing, and the known signs that look most like it.</summary>
         private void DrawMatch()
@@ -321,7 +333,7 @@ namespace Thoth.AI.Game
             var why = Section("What we did with it", 30, 60, 560, 320);
             var story = UIKit.Text(UIKit.Box("Story", why, 16, 14, 528, 262), 22, UIKit.Paper, TextAlignmentOptions.TopLeft);
             story.textWrappingMode = TextWrappingModes.Normal;
-            story.text = "The learned villagers stopped sharing food, so our own villagers play the story.\n\n"
+            story.text = "They learned from their own days, trusted neighbours and the village. They stopped sharing food, so our own villagers play the story.\n\n"
                 + "In the story, this page only shows what the learned ones would do. In free play, <b>RL villagers</b> lets them decide.\n\n"
                 + "All of this is a simulation. That the wages come after three evenings of strike is our own assumption.";
             if (!learningCurve)

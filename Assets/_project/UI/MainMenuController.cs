@@ -21,6 +21,8 @@ public sealed class MainMenuController : MonoBehaviour, IPointerEnterHandler, IP
     [SerializeField] private Sprite normalSprite, pressedSprite;
     [SerializeField] private TMP_Text hieroglyphText, arabicText, arabicTitle;
     [SerializeField] private RectTransform safeArea;
+    [Tooltip("The stone with the logo and the title. It stands on the lower edge and shrinks on a very wide screen.")]
+    [SerializeField] private RectTransform stela;
     [SerializeField] private string gameplayScene = "EgyptianVillage";
     [SerializeField, Min(0.3f)] private float translationDuration = 1.5f;
     [Tooltip("Temporary visual placeholder; linguistically unverified.")]
@@ -179,6 +181,13 @@ public sealed class MainMenuController : MonoBehaviour, IPointerEnterHandler, IP
         safeArea.anchorMin = new Vector2(area.xMin / size.x, area.yMin / size.y);
         safeArea.anchorMax = new Vector2(area.xMax / size.x, area.yMax / size.y);
         safeArea.offsetMin = safeArea.offsetMax = Vector2.zero;
+    }
+
+    // After the canvas has taken over a new window size, which is later than UpdateSafeArea.
+    private void LateUpdate()
+    {
+        if (stela)
+            stela.localScale = Vector3.one * Mathf.Min(1, safeArea.rect.height / stela.rect.height);
     }
 
     private static bool IsTouch(PointerEventData eventData) =>

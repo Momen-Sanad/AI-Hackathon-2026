@@ -1,0 +1,16 @@
+little scribe: 288672 weights, 1128 KB
+
+made-up games: 1000 games, 4721 lines, 4721 accepted by Ma'at (100.0%), 0 replaced
+   notes that were never in the training: 894, accepted 894 (100.0%)
+   23% are word for word the template; 3601 different lines
+   seconds for one record: median 0.045, slowest 0.127
+
+games of the village in our game: 200 games, 984 lines, 984 accepted by Ma'at (100.0%), 0 replaced
+   notes that were never in the training: 92, accepted 92 (100.0%)
+   14% are word for word the template; 48 different lines
+   seconds for one record: median 0.045, slowest 0.083
+   Day 6. The word "hungry" passed from Meryt to Amennakht.
+   Day 6. No grain came.
+   Day 7. Meryt shared her food with the tomb worker.
+   Day 11. The tomb worker was the first to leave his work. The grain was six days late.
+   Day 12. Meryt and the water carrier laid down their tools. Three of the five had stopped work.

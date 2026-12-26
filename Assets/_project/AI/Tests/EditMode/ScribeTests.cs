@@ -47,7 +47,7 @@ namespace Thoth.AI.Tests
             new MaatVerifier(Game).CheckArabic(line, events.Select(id => "e" + id));
 
         /// <summary>Whole games from the real village, with the same bookkeeping as Play/Program.cs.</summary>
-        private static IEnumerable<ScribeRequest> RealGames(int games)
+        internal static IEnumerable<ScribeRequest> RealGames(int games)
         {
             string tuningText = TestData.Read("tuning.json");
             int society = tuningText.IndexOf("\"society\"", StringComparison.Ordinal);

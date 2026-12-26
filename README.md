@@ -12,6 +12,8 @@ Developed by the team for **AI Hackathon 2026**, organized by the Arab Open Univ
 **Language:** C#  
 **Status:** Playable prototype
 
+**For the team (Arabic):** [where the work stands and what is left](Docs/HANDOFF.md), and [the story and the daily life](Docs/STORY.md)
+
 ---
 
 ## Overview

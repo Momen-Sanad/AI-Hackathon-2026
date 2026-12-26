@@ -1,4 +1,7 @@
-# The scribe's language model on the game laptop
+# The large language model, only for the comparison
+
+**The game does not need this any more.** Since 24 December our own small model writes the record (`Tools/ScribeTraining`).
+These steps are only for `Tools/ScribeBench`, which lets a large model write the same record.
 
 Windows, NVIDIA RTX 4060 (8 GB). Everything big goes on **D:**. Do this once, with internet. After that the game never needs it.
 Without any of this the game still works: the record then comes from the templates.

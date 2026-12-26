@@ -289,6 +289,11 @@ ones above into seven chapters, from the arrival in Deir el-Medina to a stone th
   villager's choice with its reason, and who joined the strike.
 - **The journal** asks "What did you see today?" on at most three days. One line comes from the log. The other two are
   actions that this villager did not take that day.
+- **The real hieroglyphs of chapter 5.** After Meryt has learned "hungry" and "many" from the player, Amennakht draws the
+  real hieroglyph of each and asks what it means. The stone has one sign for each word. A right answer carves the real
+  hieroglyph. After three wrong ones he tells the meaning, and the player's own sign is carved in blue in its place, with
+  a note that the real one is not learned yet. A lesson with "Teach me" later in the game still changes that.
+  `features.realSigns` in `tuning.json` switches this off, and then the stone shows both signs of every word.
 - **The stone** shows at most 6 lines from the log, and one more with the answer to the official. Whatever a presenter skipped is left out.
 - **Nobody is told to strike.** The story only lets days pass. Over 20 seeds, with "hungry" and "many" taught to Meryt,
   the first villager stops 4 days after the wages stop, and all five have stopped on day 7.
@@ -306,6 +311,9 @@ The other keys belong to free play. **Menu** in the bar leaves either one.
 `IntroFilm` gets it ready behind the title. The village, its music and the player rest until it is over, and then only
 the last card of the arrival is shown.
 
+- The project of the film is not in this repository. Its first 20 seconds (474 frames) were edited on the video itself: the
+  stone had a sign for water, and now has the same carving as the stone of the ending (`stone_lines.png`, `stone_signs.png`).
+  The version before that is in commit `8fe4671`. Whoever changes the carving has to change it in both.
 - A click asks for a second one, which skips the film. **Esc** and **Ctrl + Right Arrow** skip it at once. **M** turns
   its sound off, too.
 - The film can never stop the story. When it is missing, broken, not ready after 3 seconds or stands still for 3
@@ -343,12 +351,25 @@ sounds are our own, made by program: see `Audio/README.md`.
 
 ### The official, and trust
 
-After the strike an official asks what happened. The player tells the truth, stays silent or makes a false promise.
+After the strike an official shows the player's own sign for "hungry", which nobody in his office can read, and offers grain
+for names. The player gives the names, tells the truth without names, lies to protect them, or says nothing. The page after
+it says what the answer gives and what it costs: none of the four is free. `Docs/STORY.md` has the whole story and its reasons.
 
 - `TrustModel` keeps a Beta(2, 2) for each villager: trust = α / (α + β). Every word the player taught this villager and
-  every true journal line about them adds 1 to α. The truth adds 1 to α for all, silence 1 to β, and the broken promise
-  3 to β. A wrong answer in the journal costs nothing.
-- Each answer has its own ending, and one more line on the stone.
+  every true journal line about them adds 1 to α. The truth without names adds 1 to α for all and silence 1 to β. The lie
+  adds 1 to α and 2 to β. Names add 3 to β for everybody on the list and 1 for the others. A wrong answer in the journal costs nothing.
+- Each answer has its own ending and changes the stone: with names, "one of them" in their place, a false line instead of the
+  strike, or nothing about it.
+- **The way home** ends the intro film (two pages, about 15 seconds each; Continue jumps to the end of each). The hand touches the feather of Ma'at on the
+  carved top of the stone, only that feather and the ibis of Thoth turn gold, the world goes dark, and the student stands in the same hall. The stone carries the signs of this game (real ones
+  where the player learned them) and no other writing. After a lie the words of the strike are missing, and after silence
+  only that top is carved, as in the beginning. The story goes on in captions as in the film (`film...` in `story.json`),
+  with another scene for each of the four answers.
+  `features.homecoming` switches it off.
+- It is no video file. `MuseumHall` builds the hall of the film from simple shapes far below the village and gives it its own
+  light, floor, and camera; the sun and the picture of the village rest meanwhile. `MuseumFilm` moves everybody by the time alone.
+  The visitors are `museum_visitor.fbx`: the player's own model without the bag and the sash, in other colours. If the hall cannot
+  be built, three pictures from the film are shown instead. `MuseumCheck` (report `museum`) plays all endings.
 - **Trust drives this scene and the ending only.** It doesn't change how anybody learns or when anybody strikes.
 - The scene is imagined. What the papyrus says about officials and grain is on the same screen, with its own label.
 
@@ -375,8 +396,20 @@ reads each one while the player watches, and shows its three likeliest answers.
 
 ## The scribe and Ma'at
 
-A small language model, `qwen3.5:4b`, runs on this computer through [Ollama](https://ollama.com). It writes a record of
-the strike in at most six lines, and Ma'at checks every line before anybody reads it.
+Our own very small language model writes a record of the strike in at most six lines, and Ma'at checks every line before
+anybody reads it. The model, `LittleScribe`, is a transformer with about 290,000 weights (1.1 MB). We trained it from
+nothing for this one job. It runs inside the game, on the processor: no Ollama, no server, no internet.
+
+Until 24 December `qwen3.5:4b` did this through Ollama. The same Ma'at judged both, but not the same games:
+
+| | `qwen3.5:4b` | Our little scribe |
+|---|---|---|
+| Lines that Ma'at accepted | 111 of 120 (92.5%) | 984 of 984 in 200 games of our village, and 4,721 of 4,721 in 1,000 made-up games |
+| Time for one record | 3.2 s, on a graphics card | 0.6 s in the Unity editor (0.05 s outside), on the processor |
+| Size | 3.3 GB and Ollama | 1.1 MB |
+
+It can do nothing else. It learned from made-up games and lines put together from our own phrases, each of them read by
+Ma'at first (`Tools/ScribeTraining`). A tenth of all possible notes was kept back for the test.
 
 - `StoryScribe` turns the story's log into the notes for the scribe. It sends only what has a day, so the lessons before
   the strike are left out. If the presenter skipped a part of the strike, the scribe isn't asked.
@@ -385,14 +418,31 @@ the strike in at most six lines, and Ma'at checks every line before anybody read
   many) and lets it pass only if the events of this game prove every claim. A word it doesn't know is refused, too.
 - **The page after the player's stone** shows the lines, who wrote each one, and what Ma'at refused, with her reason.
   Nothing on it is prepared. The Arabic lines always come from the templates.
-- The model is loaded while the title is on the screen, and it writes when the strike is complete. No frame waits for it.
-  After 10 seconds, or without Ollama, the templates write everything, and the page says so.
-- `features.scribe` in `tuning.json` switches it off. Setting up Ollama: `Tools/SETUP_LLM.md`.
+- It writes when the strike is complete, on another thread. No frame waits for it.
+- `features.scribe` in `tuning.json` switches it off. `Tools/SETUP_LLM.md` is only needed to compare it with a large model.
 
 ## The villagers who learned by themselves
 
 `Core/Learning` holds five villagers whose choices come from reinforcement learning (tabular Q-learning) over 40,000
 simulated games, made by `Tools/VillageTraining`. **In the story they never decide.**
+
+Everybody has a table and a choice of their own, and learns from three things (`VillageTrainer`):
+
+1. **Their own days**, the most.
+2. **The days of neighbours they trust.** It counts more the more they trust that neighbour (`FromNeighbours`), and less the
+   more often they tried the same thing themselves.
+3. **The village.** 40% of what they call good is what happens to all five (`VillageSense`), and 60% is their own.
+
+Hunger in 200 new games, mean of 5 runs:
+
+| How they learn | The game's rules | Without thresholds |
+|---|---|---|
+| Everybody alone | 0.237 | 0.035 |
+| **The three together (in the game)** | **0.236** | **0.007** |
+| As a team with one shared reward (VDN, only compared) | 0.212 | 0.008 |
+
+With the game's rules nobody may strike before their own threshold, so there is little left to learn. When what the
+neighbours tell never fades, it is worse (0.349, 10 runs): they are different people.
 
 - **AI Mind (F9)** shows two lines for each villager every day: "Our villager" with the reason, and "RL villager would",
   marked when they differ. `LearnedNeighbours` asks the learned table with the same numbers and the same possible actions,
@@ -406,6 +456,75 @@ simulated games, made by `Tools/VillageTraining`. **In the story they never deci
 - `features.learnedVillagers` in `tuning.json` switches it off. `learned_villagers.json` and `learning_curve.png` are
   copies of the files in `Tools/VillageTraining`.
 
+## The daily life: nine more people
+
+`LifeSimulation` runs a foreman, a young scribe, a priest, a healer, a trader, a baker, a farmer, a washerman and a potter.
+`Docs/STORY.md` says what is known about each of these jobs at Deir el-Medina, and what we made simpler.
+
+- **Work comes first.** A day has four parts, and in each of them a job has its place and its hours (`day` in `life.json`).
+  Until those are done, people leave it only for something urgent, or to talk to somebody beside them. Then they choose:
+  market, water, temple, library, home or a talk.
+- **Nobody falls for no reason.** They bump into somebody, trip over a thing that lies there, or are stung. After a bump they
+  say sorry, or one falls, and then comes a hand or a quarrel. It is rare: about two falls in three days, for all of them
+  together (`rules` in `life.json`).
+- **What they say to each other** stands above the head of whoever speaks (`LifeTalk` chooses the words, `LifeBubbles` shows
+  them), for the three nearest talks. The same two have nothing new to say for 50 seconds after a talk. They ask about the
+  other one's job, and talk about the water, the heat and the children. At the temple they pray, in the House of Life
+  they read a line of a book, and whoever works there welcomes the player. No line comes back among the last 30.
+- **The night** is the last 18% of a day of 400 seconds. They go home one after the other and sleep. Only the priest, who
+  counts the hours by the stars, and the baker with the dough stay up for a while. `VillageNight` turns the light to the
+  moon and lights the oil lamps. In the story, where a button passes the days, the night goes by in a moment.
+- The clock on the screen is theirs. In free play a new day of the village begins when their night is over.
+- The five of the story stay at their places, so that the player finds them.
+
+### They learned to choose
+
+They choose with reinforcement learning (`LearnedLife`, trained by
+`Tools/LifeTraining`). Their situations are too many for a table, so the value of a choice is a weighted sum of 33 things
+they notice, 10 of them about other people. Everybody has weights of their own, and learned from the same three things as
+the five: most from their own days, less from friends (the more they like them), and 40% of what they call good is what
+happens to all nine. Mean of 4 runs, in 100 new games of three days:
+
+| Who decides | Wellbeing | Worst off | Hunger | Trades a day |
+|---|---|---|---|---|
+| Random | 0.340 | 0.254 | 0.765 | 5.1 |
+| Our own rules | 0.417 | 0.301 | 0.660 | 8.5 |
+| Learned alone | 0.492 | 0.395 | 0.520 | 13.3 |
+| Learned from their own days and friends | 0.491 | 0.393 | 0.521 | 13.0 |
+| **Their own days, friends and the village (in the game)** | **0.492** | **0.399** | **0.523** | **13.0** |
+
+All three ways to learn do clearly better than our own rules, mostly because people eat in time. Between the three there is
+nearly no difference: only the one who is worst off does a little better with the feeling for the village. Before the jobs
+had fixed hours, people who learned alone nearly stopped working. Now the hours keep the market going for everybody.
+
+- The food at home and in the market has to be earned: work makes grain or goods, and late wages mean little of both.
+- The card beside somebody says in orange what spoke most for their choice.
+- What is good for them was chosen by us.
+- `features.learnedLife` in `tuning.json` switches back to our own rules. The story and the strike use none of this.
+
+### They go on learning in the game, and nobody knows anything by magic
+
+The training is only where they start. In the game, `VillageMemory` lets them learn from stories. When somebody begins
+something new, what they did before becomes a story: the situation, what they did, and whether it went better or worse than
+they expected (a TD error). It moves their own weights a small step.
+
+| How somebody knows it | How much it counts |
+|---|---|
+| They lived it | 1 |
+| They saw it, within 6 metres | 0.6 |
+| Somebody told them in a talk | 0.5 × trust (0.3 for a stranger, up to 1 for the best friend) |
+| It went through more mouths | half again for each |
+| The teller is somebody they are angry with | 0 |
+
+- In a talk, each tells the most surprising thing that is new to the other, at most 480 seconds old.
+- The feeling for the village is made only of people they saw or were told about.
+- The five of the story remember and pass on, but their own choices never change by it.
+- The news box shows a story now and then, and the card says who somebody heard about it from.
+- In 200 games of three days: about 20 stories a day, and on the third day 12% of the choices are different from what they
+  would have been without learning in the game (10% when they learn only from themselves). The village does about as well
+  (0.487, and 0.490 without). So this makes them different and believable, not better.
+- What they learn stays in one game. `features.liveLearning` switches it off.
+
 ## Every model at a glance
 
 | Model | Formula | Its data |
@@ -418,7 +537,7 @@ simulated games, made by `Tools/VillageTraining`. **In the story they never deci
 | Word spreading | + 0.4 × η, 5% mutation | Meetings between villagers |
 | Village | Utilities, and Granovetter's threshold | `villagers.json`, chosen by us |
 | Trust | Beta(2, 2) for each villager | Lessons, true journal lines and the answer to the official |
-| Scribe | A language model with 4 billion parameters, on this computer | The events of this game |
+| Scribe | Our own transformer with 290,000 weights | The events of this game |
 | Ma'at | Rules that need proof for every claim | The events of this game |
 | Papyrus reader | A small convolutional network, 27 signs | Hieratic signs from AKU-PAL, before the game |
 

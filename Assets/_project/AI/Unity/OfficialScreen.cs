@@ -10,8 +10,9 @@ using UnityEngine.UI;
 namespace Thoth.AI.Game
 {
     /// <summary>
-    /// An official asks what happened. The player tells the truth, says nothing or makes a false promise, and the villagers
-    /// trust them more or less for it. He is not one of the five villagers, so the simulation stays as it is.
+    /// An official has found the player's sign on the walls and wants to know who began. He offers grain for names. The player
+    /// gives the names, tells the truth without them, lies or says nothing. Each answer gives something and costs something,
+    /// and the villagers trust the player more or less for it. He is not one of the five villagers, so the simulation stays as it is.
     /// </summary>
     internal sealed class OfficialScreen : MonoBehaviour
     {
@@ -101,16 +102,22 @@ namespace Thoth.AI.Game
             TwoLanguages.Create(UIKit.Box("Title", page, 540, 786, 700, 90), 40, UIKit.Gold, TextAlignmentOptions.MidlineLeft).Show(script.Text("officialTitle"));
             TruthTag.Create(page, 1310, 815, Truth.Imagined);
             OpenPortrait();
-            TwoLanguages.Create(UIKit.Box("Question", page, 540, 664, 970, 110), 34, UIKit.Paper, TextAlignmentOptions.MidlineLeft).Show(script.Text("officialAsks"));
+            // The sign on the wall is the player's own. After a skipped lesson it is the one that the shortcut taught.
+            var wall = UIKit.Box("Wall", page, 540, 652, 126, 126);
+            UIKit.Fill(wall, UIKit.Paper);
+            StoryUI.Sign(wall, 14, 14, 98, UIKit.Ink, world.OwnSignFor("hungry") is { } own ? GlyphTemplateFile.FitToBox(own)
+                : GlyphTemplateFile.FitToBox(AIData.LoadTemplates().First(item => item.Id == SeedGlyphs.Figure).Drawings[0]), 6);
+            TwoLanguages.Create(UIKit.Box("Question", page, 684, 690, 836, 96), 26, UIKit.Paper, TextAlignmentOptions.MidlineLeft).Show(script.Text("officialAsks"));
+            TwoLanguages.Create(UIKit.Box("How", page, 684, 640, 836, 46), 17, UIKit.Amber, TextAlignmentOptions.MidlineLeft).Show(script.Text("officialHow"));
             foreach (Answer answer in Enum.GetValues(typeof(Answer)))
-                choices.Add(StoryUI.Button(answer.ToString(), page, 90, BottomBar.Height + 206 - 96 * (int)answer, 1420, 86, script.Text("official" + answer),
-                    UIKit.Teal, () => Chosen ??= answer, 26));
+                choices.Add(StoryUI.Button(answer.ToString(), page, 90 + 715 * ((int)answer % 2), BottomBar.Height + 128 - 112 * ((int)answer / 2), 700, 100,
+                    script.Text("official" + answer), UIKit.Teal, () => Chosen ??= answer, 24));
 
-            TwoLanguages.Create(UIKit.Box("Trust", page, 540, 590, 560, 56), 22, UIKit.Gold, TextAlignmentOptions.MidlineLeft).Show(script.Text("trustTitle"));
+            TwoLanguages.Create(UIKit.Box("Trust", page, 540, 570, 560, 56), 22, UIKit.Gold, TextAlignmentOptions.MidlineLeft).Show(script.Text("trustTitle"));
             for (int i = 0; i < Trust.Villagers.Count; i++)
             {
                 string id = Trust.Villagers[i];
-                float y = 546 - 40 * i;
+                float y = 526 - 40 * i;
                 var name = UIKit.Text(UIKit.Box("Name", page, 540, y, 160, 36), 21, UIKit.Paper, TextAlignmentOptions.MidlineLeft);
                 name.text = world.Village.Society.Find(id).Name;
                 UIKit.Fill(UIKit.Box("Track", page, 706, y + 8, BarWidth, 20), new Color(1, 1, 1, 0.10f));
@@ -135,13 +142,22 @@ namespace Thoth.AI.Game
         private IEnumerator Outcome(Answer answer)
         {
             var before = Trust.Villagers.ToDictionary(id => id, Trust.Trust);
-            Trust.Hear(answer);
+            Trust.Hear(answer, world.Village.Society.Agents.Where(agent => agent.OnStrike).Select(agent => agent.Id));
             foreach (var button in choices)
                 Destroy(button.gameObject);
             choices.Clear();
-            world.Sound.Cue(answer == Answer.Truth ? "truth_feather" : answer == Answer.Lie ? "empty_bowl" : "not_understood");
-            TwoLanguages.Create(UIKit.Box("Outcome", page, 90, BottomBar.Height + 60, 1160, 220), 34, UIKit.Gold, TextAlignmentOptions.MidlineLeft)
+            world.Sound.Cue(answer == Answer.Truth ? "truth_feather" : answer == Answer.Silence ? "not_understood" : "empty_bowl");
+            TwoLanguages.Create(UIKit.Box("Outcome", page, 90, BottomBar.Height + 194, 1180, 96), 30, UIKit.Gold, TextAlignmentOptions.MidlineLeft)
                 .Show(script.Text("outcome" + answer));
+            foreach (var (key, y, colour) in new[] { ("gain", 104, UIKit.Teal), ("cost", 14, UIKit.Red) })
+            {
+                var box = UIKit.Box(key, page, 90, BottomBar.Height + y, 1180, 82);
+                UIKit.Fill(box, new Color(1, 1, 1, 0.05f));
+                var label = UIKit.Box("Label", box, 0, 0, 190, 82);
+                UIKit.Fill(label, colour);
+                TwoLanguages.Create(UIKit.Box("Text", label, 6, 4, 178, 74), 21, UIKit.Paper).Show(script.Text(key));
+                TwoLanguages.Create(UIKit.Box("Text", box, 206, 4, 966, 74), 24, UIKit.Paper, TextAlignmentOptions.MidlineLeft).Show(script.Text(key + answer));
+            }
             for (float t = 0; t < 1; t += Time.unscaledDeltaTime / 1.2f)
             {
                 ShowTrust(id => Mathf.Lerp((float)before[id], (float)Trust.Trust(id), t));

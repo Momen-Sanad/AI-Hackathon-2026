@@ -20,13 +20,17 @@ namespace Thoth.AI.Game
         internal enum Opening { Title, Story, FreePlay }
 
         private const string Water = "water", Hungry = "hungry", Many = "many";
-        private const float CardSeconds = 2.8f, TextSeconds = 7, HintSeconds = 40;
-        private const float MeetDistance = 2.4f, GreetDistance = 5.5f;
+        private const float CardSeconds = 2.8f, TextSeconds = 7, HintSeconds = 40, SignSeconds = 4.5f;
+        /// <summary>The museum, and the sign that the student touches.</summary>
+        private const int FilmCards = 2;
+        private const float MeetDistance = 2.4f, GreetDistance = 5.5f, HouseDistance = 5;
         /// <summary>The first villager on the way from the gate.</summary>
         private const string FirstVoice = "West Lane Resident";
 
         /// <summary>What the scene opens with. A new start keeps the choice, and the checks of the free game set it.</summary>
         internal static Opening Next = Opening.Title;
+        /// <summary>The chapter that the next game starts with. The ones before it are prepared, as the shortcut does.</summary>
+        private static Chapter nextChapter = Chapter.Title;
 
         private AIWorld world;
         private StoryScript script;
@@ -46,8 +50,13 @@ namespace Thoth.AI.Game
         private Coroutine passing;
         private Light sun;
         private Color daylight;
+        /// <summary>The colour of the day as far as the story changes it. The night comes on top of that.</summary>
+        internal Color Sunlight { get; private set; }
         private float lessonOverAt;
         private PapyrusReader reader;
+        private Chapter first;
+        private Transform house;
+        private bool wasAsked;
 
         internal StoryLog Log { get; private set; }
         internal StoryScreen Screen { get; private set; }
@@ -78,13 +87,26 @@ namespace Thoth.AI.Game
         /// it back.
         /// </summary>
         internal bool HidesMinds => IsInTheWay && !mindsAsked && !world.Dashboard.IsOpen;
-        private bool IsInTheWay => progress != null && !freePlay && (CoversGame || AsksForThing || world.Village.ShowsSigns);
+        private bool IsInTheWay => progress != null && !freePlay && (CoversGame || AsksForThing || world.Village.ShowsSigns || !world.Help.ShowsMinds);
+        /// <summary>The word that this chapter is about, for the maps. In free play it is the last one the player taught.</summary>
+        internal string Word => !IsRunning ? world.LastWord ?? Water : Now switch
+        {
+            Chapter.EmptyBowl => world.Village.Society.Knows(world.Village.Society.Find("meryt"), Hungry) ? Many : Hungry,
+            Chapter.WeAreHungry => Hungry,
+            _ => Water
+        };
+        /// <summary>True while the player walks to the House of Life.</summary>
+        internal bool IsOnTheWay { get; private set; }
+        /// <summary>Where that walk ends. Null when the papyrus is read without one.</summary>
+        internal Vector3? HousePlace => house ? house.position : (Vector3?)null;
+        /// <summary>True while Amennakht asks for the real hieroglyphs, after chapter 5.</summary>
+        internal bool IsReadingSigns { get; private set; }
         private bool AsksForThing => Now switch
         {
             // After her first lesson the player sees for a moment how sure she is now.
             Chapter.FirstWord => goalKey == "draw" || goalKey == "again" && Time.time - goalSince > 3,
             Chapter.Scribe => goalKey == "answer",
-            Chapter.EmptyBowl => goalKey is Hungry or Many or "again",
+            Chapter.EmptyBowl => goalKey is Hungry or Many or "again" or "sign",
             _ => false
         };
 
@@ -115,6 +137,8 @@ namespace Thoth.AI.Game
                 freePlay = true;
                 return;
             }
+            first = Next == Opening.Story ? nextChapter : Chapter.Title;
+            nextChapter = Chapter.Title;
             script = AIData.LoadStory();
             var writer = new StoryWriter(script, world.Concepts);
             progress = new StoryProgress(world.Tuning.Transmission.KnowThreshold);
@@ -123,11 +147,13 @@ namespace Thoth.AI.Game
             sun = RenderSettings.sun ? RenderSettings.sun
                 : FindObjectsByType<Light>(FindObjectsSortMode.None).FirstOrDefault(light => light.type == LightType.Directional);
             if (sun)
-                daylight = sun.color;
+                Sunlight = daylight = sun.color;
             Screen = StoryScreen.Create(transform, script, writer);
             Stone = StoneScreen.Create(world, transform, script, writer);
             if (world.Tuning.Papyrus.Enabled && (reader = PapyrusReader.Open(world.Tuning.Papyrus.Sure)) != null)
                 Papyrus = PapyrusScreen.Create(world, transform, script);
+            if (Papyrus && world.Tuning.Features.ChapterPlaces)
+                FindHouse();
             Sources = SourceScreen.Create(world, transform, script);
             if (world.Tuning.Features.Official)
                 Official = OfficialScreen.Create(world, transform, script);
@@ -139,6 +165,7 @@ namespace Thoth.AI.Game
             Stone.SourcesAsked += ShowSources;
             Screen.Begun += Begin;
             Screen.FreePlay += PlayFreely;
+            Screen.ChaptersAsked += world.Maps.OpenChapters;
             Screen.Chosen += Record;
             Stone.Again += () => Open(Opening.Story);
             world.Village.Society.Changed += Restless;
@@ -153,9 +180,11 @@ namespace Thoth.AI.Game
             StartCoroutine(Tell());
         }
 
-        internal static void Open(Opening opening)
+        /// <param name="from">For the story: the chapter that it starts with.</param>
+        internal static void Open(Opening opening, Chapter from = Chapter.Title)
         {
             Next = opening;
+            nextChapter = from;
             SceneManager.LoadScene(SceneManager.GetActiveScene().name);
         }
 
@@ -264,11 +293,17 @@ namespace Thoth.AI.Game
             while (!progress.Advance(Facts()))
                 yield return null;
             HideTitle();
+            // Everybody has to stand in the village before chapters can be prepared.
+            if (first > Chapter.Arrival)
+                yield return null;
             while (Now != Chapter.Stone)
             {
-                yield return Introduce();
+                bool isPrepared = Now < first;
+                if (!isPrepared)
+                    yield return Introduce();
                 var chapter = Now;
-                Enter(chapter);
+                Enter(chapter, isPrepared);
+                skip |= isPrepared;
                 while (!progress.IsDone(Facts()))
                 {
                     if (skip)
@@ -286,7 +321,13 @@ namespace Thoth.AI.Game
                 yield return Linger(chapter);
                 Leave(chapter);
                 if (chapter == Chapter.Scribe && !skip && Papyrus)
-                    yield return ReadPapyrus();
+                {
+                    yield return WalkToHouse();
+                    if (!skip)
+                        yield return ReadPapyrus();
+                }
+                if (chapter == Chapter.EmptyBowl && !skip && world.Tuning.Features.RealSigns)
+                    yield return ReadRealSigns();
                 if (chapter == Chapter.WeAreHungry && Official)
                     yield return MeetOfficial();
                 progress.Advance(Facts());
@@ -296,6 +337,103 @@ namespace Thoth.AI.Game
             Screen.ShowGoal(null, null, false, false);
             yield return Introduce();
             yield return Stone.Play(Log, Official && !Official.IsSkipped ? Official.Chosen : null, Scribe);
+        }
+
+        /// <summary>The papyrus lies in the House of Life. Without an open way there, it is read where the player stands.</summary>
+        private void FindHouse()
+        {
+            var place = world.Places.FirstOrDefault(item => item.Id == "house_of_life");
+            if (place == null || !NavMesh.SamplePosition(new Vector3((float)place.X, 0, (float)place.Z), out var ground, 3, NavMesh.AllAreas)
+                || !NavMesh.SamplePosition(meryt.Home, out var start, 2, NavMesh.AllAreas))
+                return;
+            var path = new NavMeshPath();
+            if (!NavMesh.CalculatePath(start.position, ground.position, NavMesh.AllAreas, path) || path.status != NavMeshPathStatus.PathComplete)
+                return;
+            house = new GameObject("House of Life").transform;
+            house.SetParent(transform, false);
+            house.position = ground.position;
+        }
+
+        private IEnumerator WalkToHouse()
+        {
+            if (!house)
+                yield break;
+            IsOnTheWay = true;
+            Goal("house");
+            var text = script[Chapter.Scribe];
+            while (Away(house) > HouseDistance && !skip)
+            {
+                Aim(house, null);
+                stuck |= Time.time - goalSince > HintSeconds;
+                bool reading = world.Guide.IsReading;
+                Screen.ShowGoal(reading ? null : text.Goals[goalKey], stuck || world.Help.ShowsHints ? text.Hints[goalKey] : null, world.Pad.IsOpen, false);
+                Screen.ShowWork(!reading && !world.Pad.IsOpen);
+                Screen.ShowJournal(Log, true);
+                yield return null;
+            }
+            Aim(null, null);
+            world.Pad.Close();
+            IsOnTheWay = false;
+        }
+
+        /// <summary>
+        /// The scene between chapters 5 and 6. Amennakht draws the real hieroglyphs of the two words that the player has just
+        /// taught to Meryt. What the player reads goes on the stone. After too many mistakes their own sign goes there instead.
+        /// </summary>
+        private IEnumerator ReadRealSigns()
+        {
+            var words = new[] { Hungry, Many }.Where(word => !StoryWriter.ReadWords(Log).Contains(word)).ToList();
+            var text = script[Chapter.EmptyBowl];
+            bool isAnswered = false;
+            goalKey = null;
+            IsReadingSigns = true;
+            lessonOverAt = Time.time;
+            while (words.Count > 0 && !skip)
+            {
+                bool withHim = world.Pad.Villager == amennakht;
+                var lesson = amennakht.Teacher.Now;
+                bool isOver = lesson.State is LessonState.Correct or LessonState.Revealed;
+                bool isOurs = lesson.Concept?.Id == words[0];
+                if (withHim && !isOver)
+                    lessonOverAt = Time.time;
+                bool hasRested = Time.time - lessonOverAt > SignSeconds;
+                isAnswered |= isOver && isOurs;
+                if (isAnswered && (!withHim || hasRested))
+                {
+                    words.RemoveAt(0);
+                    isAnswered = false;
+                    continue;
+                }
+                Aim(withHim ? null : amennakht.transform, null);
+                Goal(!withHim ? "signs" : lesson.State switch
+                {
+                    LessonState.AwaitingAnswer => "sign",
+                    LessonState.Correct => "carved",
+                    LessonState.Revealed => "empty",
+                    _ => "look"
+                });
+                // "Next word" may have brought another word in between.
+                if (withHim && !isOurs && (isOver ? hasRested : lesson.State == LessonState.Idle && Time.time - goalSince > 1.2f))
+                    world.Pad.TeachHieroglyph(words[0]);
+                stuck |= Time.time - goalSince > HintSeconds || goalKey == "sign" && IsWrong();
+                // After an answer his bubble says enough, and the hint would lie on top of it.
+                bool showsHint = goalKey is not ("carved" or "empty") && (stuck || world.Help.ShowsHints);
+                bool reading = world.Guide.IsReading;
+                Screen.ShowGoal(reading ? null : text.Goals[goalKey], showsHint ? text.Hints[goalKey] : null, world.Pad.IsOpen, false);
+                Screen.ShowWork(!reading && !world.Pad.IsOpen);
+                Screen.ShowJournal(Log, true);
+                yield return null;
+            }
+            Aim(null, null);
+            world.Pad.Close();
+            IsReadingSigns = false;
+        }
+
+        /// <summary>Puts the player somewhere else while a card covers the village.</summary>
+        private void MovePlayer(Vector3 place)
+        {
+            if (world.Player.TryGetComponent<NavMeshAgent>(out var agent) && NavMesh.SamplePosition(place, out var ground, 2, NavMesh.AllAreas))
+                agent.Warp(ground.position);
         }
 
         /// <summary>The scene between chapters 4 and 5. The story is complete without it.</summary>
@@ -308,6 +446,9 @@ namespace Thoth.AI.Game
             yield return Screen.ShowCard(0, script.Text("papyrusCard"), TextSeconds, () => skip);
             if (!skip)
                 yield return Papyrus.Play(reader, Log, () => skip);
+            // Chapter 5 is at the well again, and nobody has to walk the whole way back.
+            if (house)
+                MovePlayer(meryt.Home + Vector3.back * 4);
             inCard = IsReadingPapyrus = false;
         }
 
@@ -333,15 +474,19 @@ namespace Thoth.AI.Game
             Screen.ShowGoal(null, null, false, false);
             Screen.ShowWork(false);
             world.Sound.Cue("chapter");
+            MapScreen.Reached = Now;
+            if (world.Tuning.Features.ChapterMap && Now > Chapter.Arrival && !skip)
+                yield return world.Maps.Pass(Now, () => skip);
             yield return Screen.ShowCard((int)Now, text.Title, CardSeconds, () => skip);
-            // The film told the beginning already, so only the last card is left.
-            foreach (var card in Now == Chapter.Arrival && IntroFilm.WasShown ? text.Cards.Skip(text.Cards.Count - 1) : text.Cards)
+            // The film told the first cards already.
+            foreach (var card in Now == Chapter.Arrival && IntroFilm.WasShown ? text.Cards.Skip(FilmCards) : text.Cards)
                 if (!skip)
                     yield return Screen.ShowCard(0, card, TextSeconds, () => skip);
             inCard = false;
         }
 
-        private void Enter(Chapter chapter)
+        /// <param name="quietly">True for a chapter before the one that the player chose.</param>
+        private void Enter(Chapter chapter, bool quietly)
         {
             goalKey = null;
             Restless();
@@ -349,7 +494,8 @@ namespace Thoth.AI.Game
             {
                 case Chapter.EmptyBowl:
                     world.Village.RationsLate = true;
-                    world.Sound.Cue("empty_bowl");
+                    if (!quietly)
+                        world.Sound.Cue("empty_bowl");
                     break;
                 case Chapter.WeAreHungry:
                     world.Village.RationsLate = true;
@@ -430,7 +576,7 @@ namespace Thoth.AI.Game
                 stuck = true;
             var text = script[chapter];
             bool strip = world.Village.StripText.Length > 0;
-            Screen.ShowGoal(reading ? null : text.Goals[goalKey], stuck ? text.Hints[goalKey] : null, world.Pad.IsOpen, strip);
+            Screen.ShowGoal(reading ? null : text.Goals[goalKey], stuck || world.Help.ShowsHints ? text.Hints[goalKey] : null, world.Pad.IsOpen, strip);
             Screen.ShowWork(!reading && !world.Pad.IsOpen);
             Screen.ShowJournal(Log, chapter > Chapter.Arrival);
             world.Bar.ShowSources(Sources.Opened.Count, Sources.Count, Sources.Opened.Count <= seenSources);
@@ -509,7 +655,10 @@ namespace Thoth.AI.Game
             // Time to see who moves before the journal asks.
             yield return new WaitForSeconds(1.2f);
             if (days.ShouldAsk && days.Ask(random) is { } question)
+            {
+                wasAsked = false;
                 Screen.Ask(question);
+            }
             if (days.IsOver)
             {
                 yield return world.Village.ShowGathering();
@@ -523,6 +672,7 @@ namespace Thoth.AI.Game
             if (line == Screen.Asked?.True)
             {
                 Log.Confirm(line);
+                world.Help.Success(0, !wasAsked);
                 if (!world.Sound.Cue("truth_feather"))
                     world.PlayInscriptionSound();
                 Restless();
@@ -530,7 +680,8 @@ namespace Thoth.AI.Game
             else
             {
                 world.PlayFailure();
-                stuck = true;
+                world.Help.Mistake();
+                wasAsked = stuck = true;
             }
         }
 
@@ -542,7 +693,8 @@ namespace Thoth.AI.Game
                 return;
             Screen.ShowTeamPanels(!CoversGame);
             Darken();
-            if (keys.ctrlKey.isPressed && keys.rightArrowKey.wasPressedThisFrame)
+            // On the page of the chapters the same keys open all of them.
+            if (keys.ctrlKey.isPressed && keys.rightArrowKey.wasPressedThisFrame && (!world.Maps.ShowsChapters || world.Maps.IsPassing))
                 Skip();
         }
 
@@ -554,7 +706,9 @@ namespace Thoth.AI.Game
         {
             if (!sun || !IsRunning)
                 return;
-            sun.color = Color.Lerp(sun.color, Color.Lerp(daylight, daylight * new Color(1, 0.74f, 0.50f), Trouble), Time.deltaTime);
+            Sunlight = Color.Lerp(Sunlight, Color.Lerp(daylight, daylight * new Color(1, 0.74f, 0.50f), Trouble), Time.deltaTime);
+            if (!world.Residents || !world.Residents.Night)
+                sun.color = Sunlight;
         }
 
         /// <summary>For the presenter: on to the next chapter, with everything in place that it needs.</summary>
@@ -584,9 +738,7 @@ namespace Thoth.AI.Game
             switch (Now)
             {
                 case Chapter.Arrival:
-                    if (world.Player.TryGetComponent<NavMeshAgent>(out var agent)
-                        && NavMesh.SamplePosition(meryt.transform.position + Vector3.back * 1.6f, out var ground, 2, NavMesh.AllAreas))
-                        agent.Warp(ground.position);
+                    MovePlayer(meryt.transform.position + Vector3.back * 1.6f);
                     break;
                 case Chapter.FirstWord:
                     TeachMeryt(Water, SeedGlyphs.Wave);

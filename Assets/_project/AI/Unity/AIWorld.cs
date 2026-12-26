@@ -81,11 +81,22 @@ namespace Thoth.AI.Game
         internal StoryMusic Sound { get; private set; }
         /// <summary>Every choice, along the bottom of the screen.</summary>
         internal BottomBar Bar { get; private set; }
+        /// <summary>How much the screen helps the player.</summary>
+        internal PlayerHelp Help { get; private set; }
+        internal Waypoint Waypoint { get; private set; }
+        /// <summary>The big map and the page of the chapters.</summary>
+        internal MapScreen Maps { get; private set; }
+        internal MiniMap SmallMap { get; private set; }
+        /// <summary>The people around the story. Null without the feature.</summary>
+        internal VillageResidents Residents { get; private set; }
+        /// <summary>It stays when the village loads again, and a new start of the game begins with Adaptive.</summary>
+        private static Difficulty chosenDifficulty = Difficulty.Adaptive;
         private StoryScript storyTexts;
         internal StoryScript StoryTexts => storyTexts ??= AIData.LoadStory();
         /// <summary>F9: everything the models know right now.</summary>
         internal MindDashboard Dashboard { get; private set; }
         internal VillagerMind LastTaught => lastTaught;
+        internal string LastWord => lastWord;
         internal IReadOnlyList<VillagerProfile> Profiles => profiles;
 
         /// <summary>The player may be able to read more now.</summary>
@@ -102,6 +113,10 @@ namespace Thoth.AI.Game
             if (FindFirstObjectByType<EgyptianVillage.VillageInteractionUI>() is { } player)
                 Player = player.transform;
             Tuning = AIData.LoadTuning();
+            // Without the choice everything is as it was before there was one.
+            var difficulty = Tuning.Features.Difficulty ? chosenDifficulty : Difficulty.Normal;
+            Tuning.Apply(difficulty);
+            Help = new PlayerHelp(Tuning.Difficulty, Tuning.SharedLanguage.Belief, difficulty);
             Concepts = AIData.LoadConcepts();
             Places = AIData.LoadPlaces();
             profiles = AIData.LoadVillagers();
@@ -131,6 +146,13 @@ namespace Thoth.AI.Game
             Story = StoryMode.Create(this);
             Sound = StoryMusic.Create(this);
             Bar = BottomBar.Create(this);
+            Waypoint = Waypoint.Create(this);
+            Maps = MapScreen.Create(this);
+            if (Tuning.Features.Minimap)
+                SmallMap = MiniMap.Create(this);
+            HelpNotice.Create(this);
+            if (Tuning.Features.DailyLife)
+                Residents = VillageResidents.Create(this);
             ReadDictionary();
         }
 
@@ -138,6 +160,14 @@ namespace Thoth.AI.Game
         {
             if (Instance == this)
                 Instance = null;
+        }
+
+        /// <summary>From the next decision on. What villagers know already and the days that passed stay as they are.</summary>
+        internal void SetDifficulty(Difficulty difficulty)
+        {
+            chosenDifficulty = difficulty;
+            Tuning.Apply(difficulty);
+            Help.Choose(difficulty);
         }
 
         internal VillagerBrain CreateBrain(VillagerMind mind, string villagerId)
@@ -213,6 +243,7 @@ namespace Thoth.AI.Game
             Sound.Cue("understood");
             Guide.Understood(by, conceptId);
             Story.Taught(by, conceptId);
+            Residents?.Taught(by);
             Effects.Transfer(Player, by.transform, drawing);
         }
 

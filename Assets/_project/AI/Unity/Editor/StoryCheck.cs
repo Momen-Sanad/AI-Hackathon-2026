@@ -53,9 +53,10 @@ namespace Thoth.AI.Game.Editor
             yield return WordTravels();
             yield return Scribe(false);
             yield return EmptyBowl();
+            yield return RealSigns(false);
             yield return Hungry(false);
             yield return Official(Answer.Truth);
-            yield return Stone();
+            yield return Stone("water", "hungry", "many");
             Log($"ok: from the title to the last line in {Time.time - start:0} seconds of play");
 
             var before = World;
@@ -75,9 +76,10 @@ namespace Thoth.AI.Game.Editor
             yield return WordTravels();
             yield return Scribe(true);
             yield return EmptyBowl();
+            yield return RealSigns(true);
             yield return Hungry(true);
-            yield return Official(Answer.Lie);
-            yield return Stone();
+            yield return Official(Answer.Names);
+            yield return Stone("water", "many");
         }
 
         /// <summary>Goes to the strike with the shortcut, plays it, stays silent and goes on to the last line. It takes a minute.</summary>
@@ -99,12 +101,20 @@ namespace Thoth.AI.Game.Editor
             yield return Hungry(false);
             yield return Official(Answer.Silence);
             yield return Until(() => Story.Stone.Page == 1 && Story.Stone.IsCarved, 60, "the stone is carved");
+            Require(Story.Stone.Record.All(line => line.Day == 0), "after silence the strike is missing on the stone");
             Require(World.Sound.Loop == StoryScore.Lament, "the lament goes on: " + World.Sound.Loop);
             yield return Capture("7-stone");
             yield return Click(Centre(Story.Stone.NextButton));
+            for (int page = Story.Stone.HomePage; page > 0 && page < Story.Stone.HomePage + 2; page++)
+            {
+                yield return Until(() => Story.Stone.Page == page && Story.Stone.IsCarved, 30, "the way home");
+                Require(Story.Stone.Film && Story.Stone.Film.IsOver, "the end of the film was played");
+                yield return Capture("7-home" + page);
+                yield return Click(Centre(Story.Stone.NextButton));
+            }
             if (Story.Stone.ScribePage > 0)
             {
-                yield return Until(() => Story.Stone.Page == Story.Stone.ScribePage && Story.Stone.IsCarved, 15, "the scribe's page");
+                yield return Until(() => Story.Stone.Page == Story.Stone.ScribePage && Story.Stone.IsCarved, 30, "the scribe's page");
                 CheckScribe();
                 yield return Capture("7-scribe");
                 yield return Click(Centre(Story.Stone.NextButton));
@@ -143,7 +153,8 @@ namespace Thoth.AI.Game.Editor
                 Require(Story.Screen.Card.StartsWith(first), "the next card: " + Story.Screen.Card);
                 yield return Until(() => World.Sound.Calm >= 1, 3, "the village can be heard again");
                 Require(World.Sound.Loop == "1_arrival", "the music of the chapter");
-                yield return Until(() => !Story.CoversGame, 30, "the village");
+                // Without the film there are five cards, of 7 s each.
+                yield return Until(() => !Story.CoversGame, 45, "the village");
                 Require(Story.Screen.Goal.StartsWith("Walk to"), "the goal: " + Story.Screen.Goal);
             }
             IntroFilm.Try = IntroFilm.Trial.None;
@@ -364,6 +375,16 @@ namespace Thoth.AI.Game.Editor
         private static IEnumerator Papyrus(bool mistakes)
         {
             var screen = Story.Papyrus;
+            if (Story.HousePlace is { } house)
+            {
+                yield return Until(() => Story.IsOnTheWay, 15, "the way to the House of Life");
+                yield return Wait(1);
+                Require(Story.Screen.Goal.StartsWith("Go to the House of Life") && World.Waypoint.IsMarkVisible && World.Waypoint.IsAtEdge,
+                    "an arrow at the edge shows where it is");
+                yield return Capture("4-way");
+                Player.GetComponent<UnityEngine.AI.NavMeshAgent>().SetDestination(house);
+                yield return Until(() => !Story.IsOnTheWay, 30, "the player gets there");
+            }
             yield return Until(() => Story.IsReadingPapyrus && Story.Screen.IsCardVisible, 20, "the card of the House of Life");
             yield return Wait(0.6f);
             yield return Capture("4b-card");
@@ -431,6 +452,52 @@ namespace Thoth.AI.Game.Editor
                     yield return Teach(meryt, word, sign, lesson == 0 ? "5-" + word : null);
                 Require(village.Knows(village.Find("meryt"), word), $"Meryt knows {word}");
             }
+        }
+
+        /// <summary>Amennakht asks for the real hieroglyphs of the two words. With mistakes the first one is never read.</summary>
+        private static IEnumerator RealSigns(bool mistakes)
+        {
+            if (!World.Tuning.Features.RealSigns)
+            {
+                Log("the real hieroglyphs of chapter 5 are left out");
+                yield break;
+            }
+            yield return Until(() => Story.IsReadingSigns, 15, "the lesson about the real hieroglyphs");
+            yield return Wait(0.5f);
+            Require(Story.Screen.Goal.StartsWith("Go to Amennakht"), "the goal: " + Story.Screen.Goal);
+            yield return Capture("5b-way");
+            var amennakht = Mind("amennakht");
+            if (World.Pad.IsOpen)
+                World.Pad.Close();
+            yield return WalkTo(World, Player, BesideAmennakht);
+            yield return OpenPad(World, Player, "Amennakht");
+            foreach (string word in new[] { "hungry", "many" })
+            {
+                yield return Until(() => amennakht.Teacher.Now.State == LessonState.Showing && amennakht.Teacher.Now.Concept.Id == word, 12, $"he draws {word} by himself");
+                Require(amennakht.Teacher.Now.Sign.Sign == World.Concept(word).HieroglyphId, "and it is the real hieroglyph, not the player's sign");
+                yield return PlayerLessonCheck.Ready(amennakht);
+                Require(Story.Screen.Goal.StartsWith("What does this"), "the goal: " + Story.Screen.Goal);
+                Require(World.Minds.All(mind => !mind.Overlay.IsVisible), "no percentages cover the things to click");
+                yield return Capture("5b-" + word);
+                bool misses = mistakes && word == "hungry";
+                for (int wrong = 0; misses && wrong < World.Tuning.Teaching.MaxTries; wrong++)
+                {
+                    yield return PlayerLessonCheck.Answer(World, amennakht, "sun");
+                    yield return Wait(0.4f);
+                    if (amennakht.Teacher.Now.State == LessonState.Revealed)
+                        break;
+                    yield return Until(() => amennakht.Teacher.Now.State == LessonState.AwaitingAnswer, 20, "another try");
+                }
+                if (!misses)
+                    yield return PlayerLessonCheck.Answer(World, amennakht, word);
+                yield return Wait(0.5f);
+                Require(amennakht.Teacher.Now.State == (misses ? LessonState.Revealed : LessonState.Correct), $"{word}: {amennakht.Teacher.Now.State}");
+                Require(StoryWriter.ReadWords(Story.Log).Contains(word) != misses, "only a right answer is recorded");
+                Require(Story.Screen.Goal.Contains(misses ? "Your own sign" : "This hieroglyph goes on your stone"), "the goal: " + Story.Screen.Goal);
+                yield return Capture("5b-" + word + (misses ? "-missed" : "-read"));
+            }
+            yield return Until(() => !Story.IsReadingSigns, 12, "the lesson is over");
+            Require(!World.Pad.IsOpen, "and the pad closes");
         }
 
         private static IEnumerator Hungry(bool mistakes)
@@ -539,7 +606,7 @@ namespace Thoth.AI.Game.Editor
                 Log("the scene with the official is left out");
                 yield break;
             }
-            yield return Until(() => Story.IsWithOfficial && Story.Official.Choices.Count == 3, 40, "an official asks");
+            yield return Until(() => Story.IsWithOfficial && Story.Official.Choices.Count == 4, 40, "an official asks");
             var official = Story.Official;
             yield return Wait(0.8f);
             string id = answer == Answer.Truth ? "" : "-" + answer;
@@ -551,7 +618,11 @@ namespace Thoth.AI.Game.Editor
                 / (4 + Story.Log.Events.Count(item => item.Who == "meryt" && !item.IsSkipped && (item.Kind == StoryEventKind.Taught || item.IsConfirmed)))) < 1e-9, "every true word to Meryt counts, and what was skipped does not");
             yield return Click(Centre(official.Choices[(int)answer]));
             yield return Until(() => official.NextButton && official.NextButton.isActiveAndEnabled, 5, "the villagers have heard it");
-            Require(official.Chosen == answer && before.All(item => answer == Answer.Truth == official.Trust.Trust(item.Key) > item.Value), $"{answer} changes how far they trust the player");
+            // After silence and a kind lie, somebody who trusted the player little may stay where they were.
+            Require(official.Chosen == answer && before.All(item => answer == Answer.Truth ? official.Trust.Trust(item.Key) > item.Value : official.Trust.Trust(item.Key) <= item.Value + 1e-9),
+                $"{answer} changes how far they trust the player");
+            string page = string.Join(" ", official.GetComponentsInChildren<TMP_Text>().Select(text => text.text));
+            Require(page.Contains("What it gives") && page.Contains("What it costs"), "every answer gives something and costs something");
             Log("   trust: " + string.Join(", ", before.Keys.Select(who => $"{who} {official.Trust.Trust(who):P0}")));
             yield return Capture("6b-trust" + id);
             yield return Click(Centre(official.NextButton));
@@ -586,7 +657,8 @@ namespace Thoth.AI.Game.Editor
             Require(written.Accepted > 0 || shown.Contains("The template wrote every line") == written.Lines.All(line => line.RejectedEnglish == null), "it says who wrote");
         }
 
-        private static IEnumerator Stone()
+        /// <param name="read">The words whose real hieroglyph has to be carved.</param>
+        private static IEnumerator Stone(params string[] read)
         {
             yield return Until(() => Story.Now == Chapter.Stone && Story.Stone.Page == 1, 60, "the stone");
             var stone = Story.Stone;
@@ -594,19 +666,35 @@ namespace Thoth.AI.Game.Editor
             yield return Capture("7-carving");
             yield return Until(() => stone.IsCarved, 30, "it is carved");
             var writer = new StoryWriter(AIData.LoadStory(), World.Concepts);
+            string carved = string.Join(" ", stone.GetComponentsInChildren<TMP_Text>().Select(text => text.text));
             foreach (var line in stone.Record)
             {
-                Log("   " + writer.Entry(line).English);
+                bool isNameless = Story.Official && Story.Official.Chosen == Answer.Truth;
+                Log("   " + (isNameless ? writer.Nameless(line) : writer.Entry(line)).English);
+                Require(carved.Contains((isNameless ? writer.Nameless(line) : writer.Entry(line)).English), "the line is on the stone, with names only when the player gave them");
                 Require(Story.Log.Events.Contains(line) && !line.IsSkipped, "that happened in this game");
             }
             Require(stone.Record.Count is > 3 and <= 6, $"{stone.Record.Count} lines on the stone");
-            Require(stone.Words.SequenceEqual(new[] { "water", "hungry", "many" }) && stone.OwnSigns == 3, "three hieroglyphs and three signs of the player");
+            Require(stone.Words.SequenceEqual(new[] { "water", "hungry", "many" }), "three words");
+            if (World.Tuning.Features.RealSigns)
+            {
+                Require(stone.RealSigns.SequenceEqual(read), $"the hieroglyphs of {string.Join(", ", read)}: {string.Join(", ", stone.RealSigns)}");
+                Require(stone.OwnSigns == 3 - read.Length, $"{stone.OwnSigns} of the player's own signs, only where the real one was not read");
+                bool hasNote = stone.GetComponentsInChildren<TMP_Text>().Any(text => text.text.StartsWith("In blue: your own sign"));
+                Require(hasNote == read.Length < 3, "a note about the player's own sign only when there is one");
+            }
+            else
+                Require(stone.RealSigns.Count == 3 && stone.OwnSigns == 3, "each with its hieroglyph and the player's sign");
             yield return Capture("7-stone");
-            Require(stone.LastPage == 4 + (stone.MirrorPage > 0 ? 1 : 0) + (stone.ScribePage > 0 ? 1 : 0), $"{stone.LastPage} pages");
+            Require(stone.LastPage == 4 + (stone.HomePage > 0 ? 2 : 0) + (stone.MirrorPage > 0 ? 1 : 0) + (stone.ScribePage > 0 ? 1 : 0), $"{stone.LastPage} pages");
             for (int page = 2; page <= stone.LastPage; page++)
             {
                 yield return Click(Centre(stone.NextButton));
-                yield return Until(() => stone.Page == page && stone.IsCarved, 15, $"page {page}");
+                yield return Until(() => stone.Page == page && stone.IsCarved, 30, $"page {page}");
+                if (stone.HomePage > 0 && (page == stone.HomePage || page == stone.HomePage + 1))
+                    Require(stone.Film && stone.Film.IsOver, "the end of the film was played");
+                else if (page == stone.HomePage + 2)
+                    Require(!stone.Film && World.View.cullingMask != 0, "the museum is gone again");
                 if (page == stone.ScribePage)
                     CheckScribe();
                 if (page == stone.MirrorPage)
@@ -617,6 +705,10 @@ namespace Thoth.AI.Game.Editor
                     Require(stone.Mirror[1].Yours.English.Contains($"day {Story.Log.Events.First(item => item.Kind == StoryEventKind.Joined).Day}."),
                         "the day on which the first villager stopped");
                 }
+                if (stone.HomePage > 0 && page == stone.HomePage + 1)
+                    Require(stone.Found == 3, $"{stone.Found} signs are on the stone in the museum");
+                if (stone.HomePage > 0 && page == stone.HomePage + 1 && World.Tuning.Features.RealSigns)
+                    Require(stone.GetComponentsInChildren<TMP_Text>().Any(text => text.text.Contains("Nobody can read every sign")) == read.Length < 3, "a sign that nobody can read only when the player did not learn the real one");
                 yield return Capture("7-page" + page);
             }
             string all = string.Join(" ", stone.GetComponentsInChildren<TMP_Text>().Select(text => text.text));
@@ -672,13 +764,13 @@ namespace Thoth.AI.Game.Editor
                 }
             }
             Require(World.Village.Society.IsStrike && World.Village.Society.Joined == 5, "the villagers chose the strike themselves");
-            yield return Until(() => Story.Stone.Page == 1, 10, "the stone");
+            yield return Until(() => Story.Stone.Page == 1, 25, "the stone, after two cards");
             Require(Story.Stone.ScribePage == 0, "the scribe wasn't asked, because the strike was skipped");
             yield return Wait(0.5f);
             Require(Story.Stone.Record.Count == 0 && Story.Stone.Words.Count == 0, "what was skipped is not on the stone");
             yield return Capture("8-stone");
             // One press finishes a page and the next one turns it.
-            for (int press = 0; press < 10 && !(Story.Stone.Page == Story.Stone.LastPage && Story.Stone.IsCarved); press++)
+            for (int press = 0; press < 16 && !(Story.Stone.Page == Story.Stone.LastPage && Story.Stone.IsCarved); press++)
             {
                 yield return PressCtrl(Key.RightArrow);
                 yield return Wait(0.2f);

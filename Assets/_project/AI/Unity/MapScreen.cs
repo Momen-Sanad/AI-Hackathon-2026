@@ -1,0 +1,296 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+using UnityEngine.AI;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.UI;
+
+namespace Thoth.AI.Game
+{
+    /// <summary>
+    /// The big map with two pages. One shows the village and who knows the word of this chapter. The other one shows the
+    /// seven chapters as a way through the village, and starts one that the player has reached.
+    /// </summary>
+    internal sealed class MapScreen : MonoBehaviour
+    {
+        private const float PixelsPerMetre = 17, Left = 40, Low = 40;
+        private const float PassSeconds = 2.2f;
+        private const string ReachedKey = "ThothMaat.ReachedChapter";
+        private static readonly Color Done = UIKit.Gold, Locked = new(0.42f, 0.37f, 0.31f);
+        /// <summary>For a presenter, until the game is closed. Ctrl + Right Arrow on the page of the chapters.</summary>
+        private static bool opensAll;
+
+        private AIWorld world;
+        private Canvas canvas;
+        private RectTransform page, mapSide, chapterSide, way, tabs, details;
+        private MapSheet sheet;
+        private TwoLanguages title;
+        private readonly List<(ChapterStop stop, Button button, Image face)> stops = new();
+        private bool isPassing, passClicked;
+
+        /// <summary>True for the short look between two chapters.</summary>
+        internal bool IsPassing => isPassing;
+
+        internal bool IsOpen => canvas && canvas.gameObject.activeSelf;
+        internal bool ShowsChapters => IsOpen && way.gameObject.activeSelf;
+        internal Chapter Selected { get; private set; } = Chapter.Arrival;
+        internal Button StartButton { get; private set; }
+        internal Button CloseButton { get; private set; }
+        internal Button StopButton(Chapter chapter) => stops.First(item => item.stop.Chapter == chapter).button;
+
+        /// <summary>The furthest chapter of any game on this computer. It is not the player's words, so it can be kept.</summary>
+        internal static Chapter Reached
+        {
+            get => (Chapter)Mathf.Clamp(PlayerPrefs.GetInt(ReachedKey, (int)Chapter.Arrival), (int)Chapter.Arrival, (int)Chapter.Stone);
+            set
+            {
+                if (value <= Reached)
+                    return;
+                PlayerPrefs.SetInt(ReachedKey, (int)value);
+                PlayerPrefs.Save();
+            }
+        }
+
+        internal bool CanStart(Chapter chapter) => opensAll || world.Tuning.Features.AllChapters || chapter <= Reached;
+
+        public static MapScreen Create(AIWorld world)
+        {
+            var screen = new GameObject("Maps").AddComponent<MapScreen>();
+            screen.transform.SetParent(world.transform, false);
+            screen.world = world;
+            return screen;
+        }
+
+        private void Build()
+        {
+            if (canvas)
+                return;
+            var script = world.StoryTexts;
+            canvas = UIKit.Canvas("Big map", transform, 76, true);
+            var back = UIKit.Stretch(UIKit.Rect("Night", canvas.transform));
+            UIKit.Fill(back, new Color(0.07f, 0.045f, 0.03f, 0.97f), true);
+            Clicked(back, _ => passClicked = true);
+            page = StoryUI.Middle("Page", canvas.transform, 0, 0, 1600, 900);
+            title = TwoLanguages.Create(UIKit.Box("Title", page, Left, 772, 620, 104), 42, UIKit.Gold, TMPro.TextAlignmentOptions.MidlineLeft);
+            tabs = UIKit.Box("Tabs", page, 0, 0, 1600, 900);
+            StoryUI.Button("Map", tabs, 1000, 800, 230, 64, script.Text("map"), UIKit.TeachBlue, OpenMap, 22);
+            if (world.Tuning.Features.ChapterMap)
+                StoryUI.Button("Chapters", tabs, 1240, 800, 230, 64, script.Text("chapters"), UIKit.TeachBlue, OpenChapters, 22);
+            CloseButton = UIKit.Button(UIKit.Box("Close", tabs, 1490, 800, 64, 64), "X", UIKit.Ink);
+            CloseButton.onClick.AddListener(() => { world.PlayClick(); Close(); });
+
+            var frame = UIKit.Box("Frame", page, Left - 6, Low - 6, (float)script.Map.Width * PixelsPerMetre + 12, (float)script.Map.Height * PixelsPerMetre + 12);
+            UIKit.Fill(frame, UIKit.Gold);
+            var window = UIKit.Stretch(UIKit.Rect("Window", frame), 6);
+            window.gameObject.AddComponent<RectMask2D>();
+            sheet = MapSheet.Create(world, window, PixelsPerMetre, 17, true);
+            sheet.Picture.raycastTarget = true;
+            Clicked(sheet.Picture.rectTransform, ClickMap);
+
+            mapSide = UIKit.Box("Legend", page, 1000, Low, 560, 730);
+            BuildLegend();
+            chapterSide = UIKit.Box("Chapter", page, 1000, Low, 560, 730);
+            BuildWay();
+            canvas.gameObject.SetActive(false);
+        }
+
+        private static void Clicked(RectTransform box, Action<PointerEventData> what)
+        {
+            var click = new EventTrigger.Entry { eventID = EventTriggerType.PointerClick };
+            click.callback.AddListener(data => what((PointerEventData)data));
+            box.gameObject.AddComponent<EventTrigger>().triggers.Add(click);
+        }
+
+        // ---------------------------------------------------------------- The village
+
+        private TwoLanguages wordLine, clickLine;
+
+        private void BuildLegend()
+        {
+            var script = world.StoryTexts;
+            wordLine = TwoLanguages.Create(UIKit.Box("Word", mapSide, 0, 620, 560, 90), 28, UIKit.Gold, TMPro.TextAlignmentOptions.MidlineLeft);
+            MapSheet.Legend(mapSide, 0, 550, 560, 0, UIKit.Gold, script.Text("mapNot"));
+            MapSheet.Legend(mapSide, 0, 494, 560, 0.5f, UIKit.Gold, script.Text("mapIdea"));
+            MapSheet.Legend(mapSide, 0, 438, 560, 1, UIKit.Gold, script.Text("mapKnows"));
+            MapSheet.Legend(mapSide, 0, 382, 560, 1, new Color(0.80f, 0.16f, 0.10f), script.Text("mapStrike"));
+            MapSheet.Legend(mapSide, 0, 326, 560, 1, UIKit.TeachBlue, script.Text("mapYou"));
+            clickLine = TwoLanguages.Create(UIKit.Box("Click", mapSide, 0, 220, 560, 70), 20, UIKit.Paper, TMPro.TextAlignmentOptions.MidlineLeft);
+        }
+
+        /// <summary>In free play a click sets the waypoint, and a click on it takes it away.</summary>
+        private void ClickMap(PointerEventData click)
+        {
+            passClicked = true;
+            if (isPassing || ShowsChapters || world.Story.IsRunning || world.Story.CoversGame
+                || !RectTransformUtility.ScreenPointToLocalPointInRectangle(sheet.Sheet, click.position, null, out var at))
+                return;
+            var place = sheet.PlaceAt(at);
+            if (!NavMesh.SamplePosition(place, out var ground, 3, NavMesh.AllAreas))
+                return;
+            world.PlayClick();
+            world.Waypoint.Chosen = world.Waypoint.Chosen is { } old && Vector3.Distance(old, ground.position) < 2 ? null : ground.position;
+        }
+
+        internal void Toggle()
+        {
+            if (IsOpen)
+                Close();
+            // Not over a lesson, a card or the dictionary.
+            else if (world.Tuning.Features.Minimap && world.Bar.Now is BottomBar.Mode.Story or BottomBar.Mode.Free)
+                OpenMap();
+        }
+
+        private void OpenMap()
+        {
+            Show(false);
+            var script = world.StoryTexts;
+            title.Show(script.Text("mapTitle"));
+            var word = world.Concept(world.Story.Word);
+            var line = script.Text("mapWord");
+            wordLine.Show(new StoryText(line.English.Replace("{word}", word.English), line.Arabic.Replace("{word}", word.Arabic)));
+            clickLine.Show(world.Story.IsRunning ? null : script.Text("mapClick"));
+        }
+
+        internal void Close()
+        {
+            if (!isPassing && IsOpen)
+                canvas.gameObject.SetActive(false);
+        }
+
+        private void Show(bool chapters)
+        {
+            Build();
+            var room = ((RectTransform)canvas.transform).rect.size;
+            canvas.gameObject.SetActive(true);
+            page.localScale = Vector3.one * Mathf.Min(1, room.x / 1600, room.y / 900);
+            tabs.gameObject.SetActive(!isPassing);
+            // On the title there is no game yet, so there is nobody to show.
+            tabs.Find("Map").gameObject.SetActive(world.Tuning.Features.Minimap && !world.Story.CoversGame);
+            sheet.People.gameObject.SetActive(!chapters);
+            mapSide.gameObject.SetActive(!chapters);
+            chapterSide.gameObject.SetActive(chapters);
+            way.gameObject.SetActive(chapters);
+        }
+
+        // ---------------------------------------------------------------- The chapters
+
+        private void BuildWay()
+        {
+            var map = world.StoryTexts.Map;
+            way = UIKit.Stretch(UIKit.Rect("Way", sheet.Sheet));
+            for (int i = 0; i + 1 < map.Stops.Count; i++)
+            {
+                Vector2 from = sheet.At(map.Stops[i].X, map.Stops[i].Z), to = sheet.At(map.Stops[i + 1].X, map.Stops[i + 1].Z);
+                int steps = Mathf.Max(2, Mathf.RoundToInt((to - from).magnitude / 16));
+                for (int step = 1; step < steps; step++)
+                {
+                    var dot = UIKit.Box("Step", way, 0, 0, 7, 7);
+                    dot.pivot = Vector2.one / 2;
+                    // A little bent, as a path between houses is.
+                    float t = (float)step / steps;
+                    dot.anchoredPosition = Vector2.Lerp(from, to, t) + Vector2.Perpendicular(to - from) * (0.10f * Mathf.Sin(Mathf.PI * t));
+                    UIKit.Fill(dot, UIKit.Ink).sprite = MapPicture.Disc;
+                }
+            }
+            foreach (var stop in map.Stops)
+            {
+                var at = sheet.At(stop.X, stop.Z);
+                var button = UIKit.Button(UIKit.Box(stop.Chapter.ToString(), way, at.x - 30, at.y - 30, 60, 60), "", UIKit.Ink);
+                ((Image)button.targetGraphic).sprite = MapPicture.Disc;
+                var face = UIKit.Fill(UIKit.Stretch(UIKit.Rect("Face", button.transform), 5), Done);
+                face.sprite = MapPicture.Disc;
+                var number = UIKit.Text(UIKit.Stretch(UIKit.Rect("Number", button.transform)), 30, UIKit.Ink, TMPro.TextAlignmentOptions.Center);
+                number.text = $"<b>{(int)stop.Chapter}</b>";
+                button.onClick.AddListener(() =>
+                {
+                    if (isPassing)
+                    {
+                        passClicked = true;
+                        return;
+                    }
+                    world.PlayClick();
+                    Select(stop.Chapter);
+                });
+                stops.Add((stop, button, face));
+            }
+        }
+
+        internal void OpenChapters()
+        {
+            Show(true);
+            title.Show(world.StoryTexts.Text("chaptersTitle"));
+            Select(world.Story.Now is Chapter.Title ? Reached : world.Story.Now);
+        }
+
+        private void Select(Chapter chapter)
+        {
+            Selected = chapter;
+            var script = world.StoryTexts;
+            var stop = script.Map.Stop(chapter);
+            if (details)
+                Destroy(details.gameObject);
+            details = UIKit.Box("Details", chapterSide, 0, 0, 560, 730);
+            var number = UIKit.Text(UIKit.Box("Number", details, 0, 664, 560, 40), 24, UIKit.Grey, TMPro.TextAlignmentOptions.MidlineLeft);
+            number.text = $"{script.Text("chapter").English} {(int)chapter}";
+            TwoLanguages.Create(UIKit.Box("Name", details, 0, 540, 560, 120), 40, UIKit.Gold, TMPro.TextAlignmentOptions.MidlineLeft).Show(script[chapter].Title);
+            TwoLanguages.Create(UIKit.Box("Place", details, 0, 470, 560, 60), 23, new Color(0.55f, 0.80f, 0.76f), TMPro.TextAlignmentOptions.MidlineLeft).Show(stop.Place.Name);
+            TwoLanguages.Create(UIKit.Box("About", details, 0, 350, 560, 110), 25, UIKit.Paper, TMPro.TextAlignmentOptions.MidlineLeft).Show(stop.About);
+            StartButton = null;
+            if (isPassing)
+                return;
+            bool open = CanStart(chapter);
+            if (open)
+                StartButton = StoryUI.Button("Start", details, 0, 220, 360, 88, script.Text("chapterStart"), UIKit.Teal,
+                    () => StoryMode.Open(StoryMode.Opening.Story, chapter), 28);
+            // Nothing is lost on the title.
+            if (!open || world.Story.IsRunning)
+                TwoLanguages.Create(UIKit.Box("Note", details, 0, 130, 560, 70), 19, UIKit.Amber, TMPro.TextAlignmentOptions.MidlineLeft)
+                    .Show(script.Text(open ? "chapterAgain" : "chapterLocked"));
+        }
+
+        /// <summary>Between two chapters: where the story goes now.</summary>
+        internal IEnumerator Pass(Chapter chapter, Func<bool> skip)
+        {
+            if (IsOpen)
+                Close();
+            isPassing = true;
+            passClicked = false;
+            Show(true);
+            title.Show(world.StoryTexts.Text("chaptersTitle"));
+            Select(chapter);
+            for (float end = Time.unscaledTime + PassSeconds; Time.unscaledTime < end && !passClicked && !skip();)
+                yield return null;
+            isPassing = false;
+            Close();
+        }
+
+        private void Update()
+        {
+            if (Keyboard.current is not { } keys)
+                return;
+            if (keys.tabKey.wasPressedThisFrame && !isPassing)
+                Toggle();
+            else if (keys.escapeKey.wasPressedThisFrame)
+                Close();
+            if (!ShowsChapters)
+                return;
+            if (!isPassing && keys.ctrlKey.isPressed && keys.rightArrowKey.wasPressedThisFrame)
+            {
+                opensAll = true;
+                Select(Selected);
+            }
+            var now = world.Story.Now;
+            foreach (var (stop, button, face) in stops)
+            {
+                bool isNow = stop.Chapter == now, isOpen = isPassing ? stop.Chapter < now : CanStart(stop.Chapter);
+                float pulse = 0.5f + 0.5f * Mathf.Sin(4 * Time.unscaledTime);
+                face.color = isNow ? Color.Lerp(UIKit.Teal, new Color(0.55f, 0.95f, 0.85f), pulse) : isOpen ? Done : Locked;
+                button.targetGraphic.color = stop.Chapter == Selected ? Color.white : UIKit.Ink;
+                button.transform.localScale = Vector3.one * (isNow ? 1.15f + 0.08f * pulse : stop.Chapter == Selected ? 1.12f : 1);
+            }
+        }
+    }
+}

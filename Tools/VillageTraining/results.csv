@@ -1,23 +1,43 @@
 rules,policy,run,hunger,hunger_sd,days_until_paid,days_sd,never_paid,reward,reward_sd
 game,random,0,0.4035,0.1214,12.80,3.74,0,-18.443,5.582
 game,hand-written,0,0.2582,0.0874,9.03,2.04,0,-11.819,4.059
-game,learned,1,0.2356,0.0815,8.56,1.83,0,-10.804,3.821
-game,learned,2,0.2433,0.0780,8.68,1.82,0,-11.152,3.662
-game,learned,3,0.2359,0.0810,8.59,1.83,0,-10.828,3.801
-game,learned,4,0.2356,0.0815,8.56,1.83,0,-10.804,3.821
-game,learned,5,0.2356,0.0815,8.56,1.83,0,-10.804,3.821
+game,learned alone,1,0.2356,0.0815,8.56,1.83,0,-10.804,3.821
+game,learned alone,2,0.2433,0.0780,8.68,1.82,0,-11.152,3.662
+game,learned alone,3,0.2359,0.0810,8.59,1.83,0,-10.828,3.801
+game,learned alone,4,0.2356,0.0815,8.56,1.83,0,-10.804,3.821
+game,learned alone,5,0.2356,0.0815,8.56,1.83,0,-10.804,3.821
+game,learned as a team (VDN),1,0.2040,0.0851,8.03,1.74,0,-9.383,3.991
+game,learned as a team (VDN),2,0.2136,0.0862,8.21,1.81,0,-9.817,4.035
+game,learned as a team (VDN),3,0.2136,0.0862,8.21,1.81,0,-9.817,4.035
+game,learned as a team (VDN),4,0.2136,0.0862,8.21,1.81,0,-9.817,4.035
+game,learned as a team (VDN),5,0.2136,0.0862,8.21,1.81,0,-9.817,4.035
+game,own days + neighbours + village,1,0.2356,0.0815,8.56,1.83,0,-10.804,3.821
+game,own days + neighbours + village,2,0.2356,0.0815,8.56,1.83,0,-10.804,3.821
+game,own days + neighbours + village,3,0.2356,0.0815,8.56,1.83,0,-10.804,3.821
+game,own days + neighbours + village,4,0.2356,0.0815,8.56,1.83,0,-10.804,3.821
+game,own days + neighbours + village,5,0.2356,0.0815,8.56,1.83,0,-10.804,3.821
 free,random,0,0.0400,0.0396,4.60,1.09,0,-1.854,1.823
 free,hand-written,0,0.0882,0.0203,6.00,0.30,0,-4.047,0.905
-free,learned,1,0.0071,0.0057,3.05,0.22,0,-0.324,0.258
-free,learned,2,0.0417,0.0126,5.00,0.00,0,-1.876,0.559
-free,learned,3,0.0417,0.0126,5.00,0.00,0,-1.876,0.559
-free,learned,4,0.0417,0.0126,5.00,0.00,0,-1.876,0.559
-free,learned,5,0.0434,0.0132,5.05,0.21,0,-1.954,0.592
+free,learned alone,1,0.0071,0.0057,3.05,0.22,0,-0.324,0.258
+free,learned alone,2,0.0417,0.0126,5.00,0.00,0,-1.876,0.559
+free,learned alone,3,0.0417,0.0126,5.00,0.00,0,-1.876,0.559
+free,learned alone,4,0.0417,0.0126,5.00,0.00,0,-1.876,0.559
+free,learned alone,5,0.0434,0.0132,5.05,0.21,0,-1.954,0.592
+free,learned as a team (VDN),1,0.0062,0.0026,3.00,0.00,0,-0.284,0.118
+free,learned as a team (VDN),2,0.0085,0.0070,3.18,0.39,0,-0.386,0.319
+free,learned as a team (VDN),3,0.0097,0.0063,3.31,0.46,0,-0.444,0.289
+free,learned as a team (VDN),4,0.0071,0.0037,3.07,0.26,0,-0.324,0.167
+free,learned as a team (VDN),5,0.0082,0.0031,3.00,0.00,0,-0.374,0.138
+free,own days + neighbours + village,1,0.0061,0.0020,3.00,0.00,0,-0.280,0.092
+free,own days + neighbours + village,2,0.0076,0.0060,3.09,0.29,0,-0.343,0.270
+free,own days + neighbours + village,3,0.0066,0.0023,3.00,0.00,0,-0.301,0.102
+free,own days + neighbours + village,4,0.0062,0.0020,3.00,0.00,0,-0.284,0.091
+free,own days + neighbours + village,5,0.0065,0.0025,3.02,0.14,0,-0.295,0.114
 paid after 1,hand-written,0,0.1508,0.1117,7.03,2.04,0,-6.986,5.164
-paid after 1,learned,0,0.1008,0.1029,6.00,1.78,0,-4.759,4.797
+paid after 1,own days + neighbours + village,0,0.1008,0.1029,6.00,1.78,0,-4.759,4.797
 paid after 2,hand-written,0,0.2012,0.1030,8.03,2.04,0,-9.254,4.767
-paid after 2,learned,0,0.1757,0.0957,7.56,1.83,0,-8.105,4.465
+paid after 2,own days + neighbours + village,0,0.1757,0.0957,7.56,1.83,0,-8.105,4.465
 paid after 5,hand-written,0,0.3483,0.0665,11.03,2.04,0,-15.879,3.125
-paid after 5,learned,0,0.3368,0.0597,10.68,1.82,0,-15.359,2.851
+paid after 5,own days + neighbours + village,0,0.3368,0.0597,10.68,1.82,0,-15.359,2.851
 paid after 8,hand-written,0,0.4483,0.0660,14.03,2.04,0,-20.376,3.103
-paid after 8,learned,0,0.4431,0.0558,13.87,1.68,0,-20.144,2.674
+paid after 8,own days + neighbours + village,0,0.4368,0.0597,13.68,1.82,0,-19.859,2.851

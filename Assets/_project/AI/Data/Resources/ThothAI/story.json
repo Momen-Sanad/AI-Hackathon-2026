@@ -9,12 +9,12 @@
       },
       "cards": [
         {
-          "english": "You were a student, visiting a museum.",
-          "arabic": "كنت طالب بتزور المتحف."
+          "english": "You were a student, visiting a museum.\nOne old stone was nearly empty: Thoth and Ma'at at the top, and no story below.",
+          "arabic": "كنت طالب بتزور المتحف.\nفيه حجر قديم شبه فاضي: فوق تحوت وماعت، وتحتهم مفيش حكاية."
         },
         {
-          "english": "You touched an old sign. The world went dark.",
-          "arabic": "لمست علامة قديمة، والدنيا ضلمت."
+          "english": "You touched the sign. The world went dark.",
+          "arabic": "لمست العلامة، والدنيا ضلمت."
         },
         {
           "english": "You woke up in Deir el-Medina, around 1157 BCE.\nNobody here speaks your language.",
@@ -31,6 +31,14 @@
               "truth": "imagined"
             }
           ]
+        },
+        {
+          "english": "The stone in the museum had Thoth, Ma'at, and no story.\nMaybe its story is here.",
+          "arabic": "الحجر اللي في المتحف كان عليه تحوت وماعت ومن غير حكاية.\nيمكن حكايته هنا."
+        },
+        {
+          "english": "You don't understand what people say here.\nThe words above their heads are only for you, the player.",
+          "arabic": "إنت مش فاهم كلام الناس هنا.\nالكلام المكتوب فوق راسهم للاعب بس."
         }
       ],
       "goals": {
@@ -42,7 +50,7 @@
       "hints": {
         "walk": {
           "english": "Click the ground to walk. Double-click to run. Follow the golden light.",
-          "arabic": "اضغط على الأرض عشان تمشي، ومرتين عشان تجري. امشي ورا النور الدهبي."
+          "arabic": "دوس على الأرض عشان تمشي، ومرتين عشان تجري. امشي ورا النور الدهبي."
         }
       }
     },
@@ -55,19 +63,19 @@
       "goals": {
         "open": {
           "english": "Click Meryt's name to speak with her",
-          "arabic": "اضغط على اسم ميريت عشان تكلمها"
+          "arabic": "دوس على اسم ميريت عشان تكلمها"
         },
         "draw": {
           "english": "Teach Meryt your sign for water: click the well, then draw",
-          "arabic": "علّم ميريت علامتك للمية: اضغط على البير وبعدين ارسم"
+          "arabic": "علّم ميريت علامتك للمية: دوس على البير وبعدين ارسم"
         },
         "answer": {
           "english": "Did she understand? Press the green or the red button",
-          "arabic": "فهمت ولا لأ؟ اضغط الزرار الأخضر أو الأحمر"
+          "arabic": "فهمت ولا لأ؟ دوس الزرار الأخضر أو الأحمر"
         },
         "again": {
           "english": "She has an idea now. Draw the same sign once more",
-          "arabic": "بقى عندها فكرة. ارسم نفس العلامة كمان مرة"
+          "arabic": "بقى عندها فكرة. ارسم نفس العلامة مرة كمان"
         }
       },
       "hints": {
@@ -77,7 +85,7 @@
         },
         "draw": {
           "english": "Any sign works, for example a wave. Then press Speak.",
-          "arabic": "أي علامة تنفع، زي موجة. وبعدين اضغط Speak."
+          "arabic": "أي علامة تنفع، زي موجة. وبعدين دوس Speak."
         },
         "answer": {
           "english": "Green when she guessed water. Red when she guessed something else.",
@@ -85,7 +93,7 @@
         },
         "again": {
           "english": "Click the well again and draw the same sign, so that she is sure.",
-          "arabic": "اضغط على البير تاني وارسم نفس العلامة عشان تتأكد."
+          "arabic": "دوس على البير تاني وارسم نفس العلامة عشان تتأكد."
         }
       }
     },
@@ -106,7 +114,7 @@
         },
         "again": {
           "english": "He has an idea now. Meryt shows him once more",
-          "arabic": "بقى عنده فكرة. ميريت بتوريه العلامة كمان مرة"
+          "arabic": "بقى عنده فكرة. ميريت بتوريه العلامة مرة كمان"
         }
       },
       "hints": {
@@ -116,13 +124,31 @@
         },
         "close": {
           "english": "Press the X at the top of the pad.",
-          "arabic": "اضغط X اللي فوق اللوحة."
+          "arabic": "دوس X اللي فوق اللوحة."
         },
         "again": {
           "english": "Like Meryt, he needs two examples to be sure.",
           "arabic": "زي ميريت، محتاج مثالين عشان يتأكد."
         }
-      }
+      },
+      "cards": [
+        {
+          "english": "Meryt wants her neighbour to be able to speak with you, too.\nThe workmen here already used marks of their own, beside the real writing.",
+          "arabic": "ميريت عايزة جارها كمان يعرف يكلمك.\nوعمال القرية أصلًا كان ليهم علامات خاصة بيهم، جنب الكتابة الحقيقية.",
+          "labels": [
+            {
+              "english": "the workmen's own marks",
+              "arabic": "علامات العمال",
+              "truth": "attested"
+            },
+            {
+              "english": "your signs",
+              "arabic": "علاماتك إنت",
+              "truth": "imagined"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "Scribe",
@@ -133,7 +159,7 @@
       "goals": {
         "walk": {
           "english": "Go to Amennakht, the scribe, and click his name",
-          "arabic": "روح لأمون نخت الكاتب واضغط على اسمه"
+          "arabic": "روح لأمون نخت الكاتب ودوس على اسمه"
         },
         "look": {
           "english": "Look: Amennakht draws a sign for you",
@@ -141,11 +167,15 @@
         },
         "answer": {
           "english": "What does his sign mean? Click the thing",
-          "arabic": "علامته معناها إيه؟ اضغط على الحاجة"
+          "arabic": "علامته معناها إيه؟ دوس على الحاجة"
         },
         "teach": {
           "english": "Press \"Teach me\"",
-          "arabic": "اضغط Teach me"
+          "arabic": "دوس Teach me"
+        },
+        "house": {
+          "english": "Go to the House of Life. Amennakht has an old papyrus there",
+          "arabic": "روح بيت الحياة. أمون نخت عنده بردية قديمة هناك"
         }
       },
       "hints": {
@@ -164,6 +194,10 @@
         "teach": {
           "english": "The blue button on the pad asks him for a lesson.",
           "arabic": "الزرار الأزرق في اللوحة بيطلب منه درس."
+        },
+        "house": {
+          "english": "It is in the west, past the water. Follow the arrow, or click twice to run.",
+          "arabic": "هو ناحية الغرب، بعد المية. امشي ورا السهم، ودوس مرتين عشان تجري."
         }
       }
     },
@@ -176,10 +210,21 @@
       "cards": [
         {
           "english": "The workers of this village are paid in grain.\nThis month the grain, their wages, is late.",
-          "arabic": "عمال القرية دي بياخدوا أجرتهم قمح.\nالشهر ده القمح، اللي هو أجرتهم، اتأخر.",
+          "arabic": "عمال القرية دي بياخدوا مرتبهم قمح.\nالشهر ده القمح، يعني مرتبهم، اتأخر.",
           "labels": [
             {
               "truth": "attested"
+            }
+          ]
+        },
+        {
+          "english": "Nobody dares to say it aloud: the officials would hear.\nBut no official can read your signs.",
+          "arabic": "محدش بيتجرأ يقولها بصوت عالي: المسؤولين هيسمعوا.\nبس مفيش مسؤول يعرف يقرا علاماتك.",
+          "labels": [
+            {
+              "english": "the secret signs",
+              "arabic": "العلامات السرية",
+              "truth": "imagined"
             }
           ]
         }
@@ -191,19 +236,39 @@
         },
         "hungry": {
           "english": "Teach Meryt \"hungry\": click the empty bowl, then draw",
-          "arabic": "علّم ميريت كلمة «جعان»: اضغط على الطبق الفاضي وبعدين ارسم"
+          "arabic": "علّم ميريت كلمة «جعان»: دوس على الطبق الفاضي وبعدين ارسم"
         },
         "many": {
           "english": "Teach Meryt \"many\": click the row of jars, then draw",
-          "arabic": "علّم ميريت كلمة «كتير»: اضغط على صف الجرار وبعدين ارسم"
+          "arabic": "علّم ميريت كلمة «كتير»: دوس على صف الجرار وبعدين ارسم"
         },
         "answer": {
           "english": "Did she understand? Press the green or the red button",
-          "arabic": "فهمت ولا لأ؟ اضغط الزرار الأخضر أو الأحمر"
+          "arabic": "فهمت ولا لأ؟ دوس الزرار الأخضر أو الأحمر"
         },
         "again": {
           "english": "Once more: click the same thing and draw the same sign",
-          "arabic": "كمان مرة: اضغط على نفس الحاجة وارسم نفس العلامة"
+          "arabic": "مرة كمان: دوس على نفس الحاجة وارسم نفس العلامة"
+        },
+        "signs": {
+          "english": "Go to Amennakht. He wants to show you the real signs",
+          "arabic": "روح لأمون نخت. عايز يوريك العلامات الحقيقية"
+        },
+        "look": {
+          "english": "Look: Amennakht draws a real hieroglyph",
+          "arabic": "بص: أمون نخت بيرسم علامة هيروغليفي حقيقية"
+        },
+        "sign": {
+          "english": "What does this hieroglyph mean? Click the thing",
+          "arabic": "العلامة دي معناها إيه؟ دوس على الحاجة"
+        },
+        "carved": {
+          "english": "Right! This hieroglyph goes on your stone",
+          "arabic": "صح! العلامة دي هتتنقش على حجرك"
+        },
+        "empty": {
+          "english": "Not this time. Your own sign goes on your stone instead",
+          "arabic": "مش المرة دي. علامتك إنت هتتنقش مكانها على حجرك"
         }
       },
       "hints": {
@@ -226,6 +291,26 @@
         "again": {
           "english": "She learns from every example. Two are enough.",
           "arabic": "هي بتتعلم من كل مثال. مثالين كفاية."
+        },
+        "signs": {
+          "english": "Your signs are a secret between friends. What has to last needs signs that everybody can read. He is in the market.",
+          "arabic": "علاماتك سر بين أصحاب. واللي لازم يعيش محتاج علامات الكل يقراها. هو في السوق."
+        },
+        "look": {
+          "english": "The Egyptians wrote it like this, long before you came.",
+          "arabic": "المصريين كانوا بيكتبوها كده من قبل ما تيجي بكتير."
+        },
+        "sign": {
+          "english": "It is one of the two words that you have just taught to Meryt.",
+          "arabic": "دي واحدة من الكلمتين اللي لسه معلّمهم لميريت."
+        },
+        "carved": {
+          "english": "It takes the place of the sign that you invented.",
+          "arabic": "هتاخد مكان العلامة اللي اخترعتها."
+        },
+        "empty": {
+          "english": "You can still learn the real one from Amennakht.",
+          "arabic": "لسه تقدر تتعلم الحقيقية من أمون نخت."
         }
       }
     },
@@ -252,7 +337,7 @@
       "hints": {
         "day": {
           "english": "Press the button \"Let a day pass\". F9 shows why each of them acts.",
-          "arabic": "اضغط زرار «سيب يوم يعدي». مفتاح F9 بيوريك كل واحد عمل كده ليه."
+          "arabic": "دوس زرار «سيب يوم يعدي». مفتاح F9 بيوريك كل واحد عمل كده ليه."
         },
         "watch": {
           "english": "Your words \"hungry\" and \"many\" are passing from one to another.",
@@ -262,14 +347,30 @@
           "english": "Read the label above that villager again. You can also close the journal.",
           "arabic": "اقرا تاني المكتوب فوق الشخص ده. وممكن كمان تقفل الدفتر."
         }
-      }
+      },
+      "cards": [
+        {
+          "english": "The hunger was here before you came.\nYour signs only carry it from hand to hand. Everybody decides alone what to do.",
+          "arabic": "الجوع كان موجود من قبل ما تيجي.\nعلاماتك بس بتنقله من إيد لإيد، وكل واحد بيقرر لوحده هيعمل إيه."
+        }
+      ]
     },
     {
       "id": "Stone",
       "title": {
         "english": "The stone",
         "arabic": "الحجر"
-      }
+      },
+      "cards": [
+        {
+          "english": "Amennakht brings you a smooth stone.\nOnly its top is carved: Thoth, who writes, and Ma'at, the truth.",
+          "arabic": "أمون نخت جابلك حجر أملس.\nمنقوش من فوق بس: تحوت اللي بيكتب، وماعت اللي هي الحقيقة."
+        },
+        {
+          "english": "You know this stone.",
+          "arabic": "إنت عارف الحجر ده."
+        }
+      ]
     }
   ],
   "texts": {
@@ -278,8 +379,8 @@
       "arabic": "قرويين متدربين"
     },
     "barLearnedTip": {
-      "english": "RL villagers, trained on 40,000 simulated games, decide instead of ours.",
-      "arabic": "قرويين اتدربوا على 40 ألف لعبة محاكاة بيقرروا بدل بتوعنا."
+      "english": "RL villagers decide instead of ours. They trained on 40,000 simulated games and learned from each other.",
+      "arabic": "قرويين اتدربوا على 40 ألف لعبة محاكاة واتعلموا من بعض، وهم اللي بيقرروا بدل بتوعنا."
     },
     "yes": {
       "english": "Yes",
@@ -311,7 +412,7 @@
     },
     "barMindTip": {
       "english": "Shows what the AI models know and decide right now.",
-      "arabic": "بيوريك نماذج الذكاء الاصطناعي عارفة إيه وبتقرر إيه دلوقتي."
+      "arabic": "بيوريك موديلات الـ AI عارفة إيه وبتقرر إيه دلوقتي."
     },
     "barDay": {
       "english": "Let a day pass",
@@ -319,7 +420,7 @@
     },
     "barDayTip": {
       "english": "One more day goes by. The villagers decide for themselves what to do.",
-      "arabic": "يوم كمان بيعدي، وأهل القرية بيقرروا بنفسهم هيعملوا إيه."
+      "arabic": "يوم كمان بيعدي، وأهل القرية بيقرروا لوحدهم هيعملوا إيه."
     },
     "barSound": {
       "english": "Sound",
@@ -371,11 +472,11 @@
     },
     "barLate": {
       "english": "Late wages",
-      "arabic": "أخّر الأجرة"
+      "arabic": "أخّر المرتب"
     },
     "barLateTip": {
       "english": "The grain rations, their wages, come late or on time.",
-      "arabic": "القمح، اللي هو أجرتهم، بيتأخر أو بييجي في معاده."
+      "arabic": "القمح، يعني مرتبهم، بيتأخر أو بييجي في ميعاده."
     },
     "barStrike": {
       "english": "Strike",
@@ -511,7 +612,7 @@
     },
     "filmSkip": {
       "english": "Click again to skip",
-      "arabic": "اضغط تاني عشان تعدّي"
+      "arabic": "دوس تاني عشان تعدّي"
     },
     "soundOff": {
       "english": "Sound off (M)",
@@ -551,7 +652,7 @@
     },
     "click": {
       "english": "Click to continue",
-      "arabic": "اضغط عشان تكمّل"
+      "arabic": "دوس عشان تكمّل"
     },
     "day": {
       "english": "Let a day pass",
@@ -589,6 +690,14 @@
       "english": "The real hieroglyphs",
       "arabic": "الهيروغليفي الحقيقي"
     },
+    "hieroglyphsRead": {
+      "english": "The real hieroglyphs you read",
+      "arabic": "الهيروغليفي الحقيقي اللي عرفت تقراه"
+    },
+    "notLearnedYet": {
+      "english": "In blue: your own sign. You have not learned the real one yet.",
+      "arabic": "بالأزرق: علامتك إنت. لسه ما اتعلمتش الحقيقية."
+    },
     "ownSigns": {
       "english": "The signs you invented",
       "arabic": "العلامات اللي اخترعتها"
@@ -611,7 +720,7 @@
     },
     "realRecord": {
       "english": "Amennakht was a real scribe, and he really wrote about this strike.\nHis papyrus is in the Museo Egizio in Turin: Cat. 1880.",
-      "arabic": "أمون نخت كان كاتب حقيقي، وكتب فعلًا عن الإضراب ده.\nبرديته محفوظة في المتحف المصري في تورينو: Cat. 1880.",
+      "arabic": "أمون نخت كان كاتب حقيقي، وكتب بجد عن الإضراب ده.\nبرديته موجودة في المتحف المصري في تورينو: Cat. 1880.",
       "labels": [
         {
           "truth": "attested"
@@ -620,7 +729,7 @@
     },
     "imagined": {
       "english": "The strike is history. These conversations are imagined.",
-      "arabic": "الإضراب تاريخ حقيقي. لكن الكلام اللي دار هنا متخيل.",
+      "arabic": "الإضراب تاريخ حقيقي. لكن الكلام اللي اتقال هنا من خيالنا.",
       "labels": [
         {
           "truth": "imagined"
@@ -641,8 +750,8 @@
       ]
     },
     "lastLine": {
-      "english": "You needed only a wave, a well and a friend.",
-      "arabic": "كل اللي احتجته موجة وبير وصاحب."
+      "english": "You needed only a sign, a well and a friend.",
+      "arabic": "كل اللي احتجته علامة وبير وصاحب."
     },
     "team": {
       "english": "Made by the THOTH & MA'AT team, AI Hackathon 2026",
@@ -745,8 +854,8 @@
       "arabic": "اقفل"
     },
     "scribeTitle": {
-      "english": "Ma'at checks the scribe",
-      "arabic": "ماعت بتراجع ورا الكاتب"
+      "english": "Ma'at checks Amennakht's own papyrus",
+      "arabic": "ماعت بتراجع بردية أمون نخت"
     },
     "scribeRecord": {
       "english": "Imagined record of a simulated game",
@@ -754,11 +863,11 @@
     },
     "scribeHow": {
       "english": "A small language model on this computer writes.\nMa'at lets a line pass only if the game's events prove it.",
-      "arabic": "نموذج لغوي صغير على الجهاز ده بيكتب.\nماعت مابتعدّيش سطر غير لو أحداث اللعبة أثبتته."
+      "arabic": "موديل لغة صغير على الجهاز ده بيكتب.\nماعت مش بتعدّي سطر غير لو أحداث اللعبة أثبتته."
     },
     "byModel": {
       "english": "Written by the model",
-      "arabic": "كتبه النموذج"
+      "arabic": "كتبه الموديل"
     },
     "byTemplate": {
       "english": "Written by the template",
@@ -770,19 +879,19 @@
     },
     "scribeMissing": {
       "english": "The model did not write this line",
-      "arabic": "النموذج ماكتبش السطر ده"
+      "arabic": "الموديل ماكتبش السطر ده"
     },
     "scribeCount": {
       "english": "The model wrote {model} of {all} lines. Ma'at refused {refused}.\nThe Arabic lines are all from the template.",
-      "arabic": "النموذج كتب {model} من {all} سطور. ماعت رفضت {refused}.\nكل السطور العربي من القالب."
+      "arabic": "الموديل كتب {model} من {all} سطور. ماعت رفضت {refused}.\nكل السطور العربي من القالب."
     },
     "scribeLate": {
       "english": "The language model was not ready in time.\nThe template wrote every line.",
-      "arabic": "النموذج اللغوي مالحقش يجهز.\nالقالب كتب كل السطور."
+      "arabic": "موديل اللغة مالحقش يجهز.\nالقالب كتب كل السطور."
     },
     "scribeTemplates": {
       "english": "No language model answered.\nThe template wrote every line.",
-      "arabic": "مفيش نموذج لغوي رد.\nالقالب كتب كل السطور."
+      "arabic": "مفيش موديل لغة رد.\nالقالب كتب كل السطور."
     },
     "mirrorTitle": {
       "english": "The History Mirror",
@@ -806,15 +915,15 @@
     },
     "mirrorWordReal": {
       "english": "The crew came out saying \"We are hungry\".",
-      "arabic": "العمال خرجوا وهم بيقولوا «إحنا جعانين»."
+      "arabic": "العمال خرجوا وهما بيقولوا «إحنا جعانين»."
     },
     "mirrorBegan": {
       "english": "The strike began on day {day}. The wages were {late} days late.",
-      "arabic": "الإضراب بدأ يوم {day}. الأجرة اتأخرت {late} أيام."
+      "arabic": "الإضراب بدأ يوم {day}. المرتب اتأخر {late} أيام."
     },
     "mirrorBeganReal": {
       "english": "The papyrus: the men stopped because their wages were late.",
-      "arabic": "البردية بتقول: الرجالة وقفوا عشان أجرتهم اتأخرت."
+      "arabic": "البردية بتقول: الرجالة وقفوا عشان مرتبهم اتأخر."
     },
     "mirrorJoined": {
       "english": "{count} of 5 villagers joined.",
@@ -845,20 +954,20 @@
       "arabic": "مسؤول وصل"
     },
     "officialAsks": {
-      "english": "\"You wrote everything down. What happened here?\"",
-      "arabic": "«إنت كتبت كل حاجة. إيه اللي حصل هنا؟»"
+      "english": "\"This mark is on every wall, and nobody in the king's offices can read it. Who began this? Give me the names, and the grain comes tomorrow.\"",
+      "arabic": "«العلامة دي على كل حيطة، ومحدش في مكاتب الملك عارف يقراها. مين اللي بدأ؟ هات الأسماء، والقمح ييجي بكرة.»"
     },
     "officialTruth": {
-      "english": "Tell the truth: \"They are hungry. Their wages are late.\"",
-      "arabic": "قول الحقيقة: «هم جعانين. أجرتهم متأخرة.»"
+      "english": "\"It means: hungry. Their wages are late. I will give you no names.\"",
+      "arabic": "«معناها: جعان. مرتبهم متأخر. ومش هقولك أسماء.»"
     },
     "officialSilence": {
-      "english": "Stay silent.",
-      "arabic": "اسكت."
+      "english": "Say nothing.",
+      "arabic": "ماتقولش حاجة."
     },
     "officialLie": {
-      "english": "Lie to the villagers: \"The grain comes tomorrow.\"",
-      "arabic": "اكدب على أهل القرية: «القمح جاي بكرة.»"
+      "english": "\"A child drew it. They sit at the temple to pray. Nobody stopped work.\"",
+      "arabic": "«ده رسم عيال. وهما قاعدين عند المعبد بيصلّوا. محدش وقف الشغل.»"
     },
     "officialReal": {
       "english": "The strike papyrus records that officials tried to bring the men back, that grain was paid, and that the men stopped work again later.",
@@ -869,16 +978,16 @@
       "arabic": "أهل القرية بيثقوا فيك قد إيه"
     },
     "outcomeTruth": {
-      "english": "You said what you saw. The villagers heard it.",
-      "arabic": "قلت اللي شفته، وأهل القرية سمعوه."
+      "english": "He is not pleased. Without names he has to ask the vizier first.",
+      "arabic": "مش راضي. من غير أسماء لازم يسأل الوزير الأول."
     },
     "outcomeSilence": {
-      "english": "You said nothing. The official turned away.",
-      "arabic": "ماقلتش حاجة، والمسؤول مشي."
+      "english": "He waits. Then he leaves without an answer.",
+      "arabic": "استنى شوية، وبعدين مشي من غير رد."
     },
     "outcomeLie": {
-      "english": "The next day there is no grain.",
-      "arabic": "تاني يوم مفيش قمح."
+      "english": "He laughs and leaves. For him, nothing ever happened here.",
+      "arabic": "ضحك ومشي. بالنسبة له، مفيش حاجة حصلت هنا."
     },
     "endingTruth": {
       "english": "Ma'at Restored",
@@ -889,32 +998,352 @@
       "arabic": "الجوع الساكت"
     },
     "endingLie": {
-      "english": "Broken Trust",
-      "arabic": "الثقة المكسورة"
+      "english": "The Kind Lie",
+      "arabic": "الكذبة الطيبة"
     },
     "endingTextTruth": {
-      "english": "Your words were true, and the villagers trust you more.\nMa'at means truth and balance.",
-      "arabic": "كلامك كان صادق، وأهل القرية بقوا يثقوا فيك أكتر.\nماعت معناها الحقيقة والتوازن."
+      "english": "The days were long, and they shared their bread. Then the grain came.\nMa'at means truth and balance.",
+      "arabic": "الأيام كانت طويلة، وقسموا عيشهم مع بعض. وبعدين القمح جه.\nماعت معناها الحقيقة والتوازن."
     },
     "endingTextSilence": {
-      "english": "Nobody told the official why the work had stopped.\nThe villagers are still hungry, and they remember your silence.",
-      "arabic": "محدش قال للمسؤول الشغل وقف ليه.\nأهل القرية لسه جعانين، وفاكرين إنك سكت."
+      "english": "Nobody told the official why the work had stopped.\nThe villagers had to walk out once more before anybody listened.",
+      "arabic": "محدش قال للمسؤول الشغل وقف ليه.\nأهل القرية اضطروا يخرجوا مرة تانية لحد ما حد سمعهم."
     },
     "endingTextLie": {
-      "english": "They believed you, and they waited for nothing.\nNow your true words are harder to believe, too.",
-      "arabic": "صدقوك واستنوا على الفاضي.\nودلوقتي بقى صعب يصدقوا حتى كلامك الصادق."
+      "english": "You lied to protect them. They were safe, and still hungry.\nSo they walked out once more, and this time they said it aloud.",
+      "arabic": "كذبت عشان تحميهم. بقوا في أمان، بس لسه جعانين.\nفخرجوا مرة تانية، والمرة دي قالوها بصوت عالي."
     },
     "stoneEndingTruth": {
-      "english": "I told the official the truth.",
-      "arabic": "قلت للمسؤول الحقيقة."
+      "english": "They were hungry. I gave no names.",
+      "arabic": "كانوا جعانين. وماقلتش أسامي."
     },
     "stoneEndingSilence": {
-      "english": "The official asked me, and I stayed silent.",
-      "arabic": "المسؤول سألني، وأنا سكت."
+      "english": "The official asked me, and I said nothing.",
+      "arabic": "المسؤول سألني، وأنا ماقلتش حاجة."
     },
     "stoneEndingLie": {
-      "english": "I promised grain, and no grain came.",
-      "arabic": "وعدت بالقمح، ومفيش قمح جه."
+      "english": "Nobody was hungry. Nobody stopped work.",
+      "arabic": "محدش كان جعان. ومحدش وقف الشغل."
+    },
+    "chapters": {
+      "english": "Chapters",
+      "arabic": "الفصول"
+    },
+    "chaptersTitle": {
+      "english": "The way through the story",
+      "arabic": "طريق القصة"
+    },
+    "chapterStart": {
+      "english": "Start here",
+      "arabic": "ابدأ من هنا"
+    },
+    "chapterLocked": {
+      "english": "Finish the chapters before this one first.",
+      "arabic": "خلّص الفصول اللي قبله الأول."
+    },
+    "chapterAgain": {
+      "english": "The game starts again from here. Your words and your journal are cleared.",
+      "arabic": "اللعبة هتبدأ من هنا، وكلماتك ودفترك هيتمسحوا."
+    },
+    "map": {
+      "english": "Map",
+      "arabic": "الخريطة"
+    },
+    "mapTitle": {
+      "english": "The village",
+      "arabic": "القرية"
+    },
+    "mapWord": {
+      "english": "Who knows the word \"{word}\"?",
+      "arabic": "مين عارف كلمة «{word}»؟"
+    },
+    "mapNot": {
+      "english": "Doesn't know it",
+      "arabic": "مش عارفها"
+    },
+    "mapIdea": {
+      "english": "Has an idea",
+      "arabic": "عنده فكرة"
+    },
+    "mapKnows": {
+      "english": "Knows it",
+      "arabic": "عارفها"
+    },
+    "mapStrike": {
+      "english": "On strike",
+      "arabic": "مضرب"
+    },
+    "mapYou": {
+      "english": "You",
+      "arabic": "إنت"
+    },
+    "mapClick": {
+      "english": "Click the map to set a waypoint. Click again to remove it.",
+      "arabic": "دوس على الخريطة عشان تحط علامة، ودوس تاني عشان تشيلها."
+    },
+    "waypointHere": {
+      "english": "Your waypoint",
+      "arabic": "علامتك"
+    },
+    "metres": {
+      "english": "{n} m",
+      "arabic": "{n} متر"
+    },
+    "difficulty": {
+      "english": "Difficulty",
+      "arabic": "الصعوبة"
+    },
+    "adaptive": {
+      "english": "Adaptive",
+      "arabic": "متغير"
+    },
+    "easy": {
+      "english": "Easy",
+      "arabic": "سهل"
+    },
+    "normal": {
+      "english": "Normal",
+      "arabic": "عادي"
+    },
+    "hard": {
+      "english": "Hard",
+      "arabic": "صعب"
+    },
+    "adaptiveAbout": {
+      "english": "The game watches your answers and gives more or less help.",
+      "arabic": "اللعبة بتشوف إجاباتك وبتزود المساعدة أو بتقللها."
+    },
+    "easyAbout": {
+      "english": "Footprints show the way, and villagers understand faster.",
+      "arabic": "آثار رجلين بتوريك الطريق، وأهل القرية بيفهموا أسرع."
+    },
+    "normalAbout": {
+      "english": "An arrow shows the way. You see what villagers think.",
+      "arabic": "سهم بيوريك الطريق، وبتشوف أهل القرية بيفكروا في إيه."
+    },
+    "hardAbout": {
+      "english": "Only the map helps. Villagers must be surer, and hunger grows faster.",
+      "arabic": "الخريطة بس هي اللي بتساعدك. أهل القرية لازم يتأكدوا أكتر، والجوع بيزيد أسرع."
+    },
+    "moreHelp": {
+      "english": "More help",
+      "arabic": "مساعدة أكتر"
+    },
+    "lessHelp": {
+      "english": "You are doing well. Less help",
+      "arabic": "إنت شاطر. مساعدة أقل"
+    },
+    "playedOn": {
+      "english": "Played on: {level}",
+      "arabic": "مستوى الصعوبة: {level}"
+    },
+    "barMap": {
+      "english": "Map",
+      "arabic": "الخريطة"
+    },
+    "barMapTip": {
+      "english": "Opens the map: your way, the places, and who knows your words.",
+      "arabic": "بيفتح الخريطة: طريقك والأماكن ومين عارف كلماتك."
+    },
+    "barDifficulty": {
+      "english": "Difficulty",
+      "arabic": "الصعوبة"
+    },
+    "barDifficultyTip": {
+      "english": "Changes how hard the game is. Nothing starts again.",
+      "arabic": "بيغيّر صعوبة اللعبة، ومفيش حاجة بتبدأ من الأول."
+    },
+    "officialHow": {
+      "english": "Amennakht turns his words into signs for you.",
+      "arabic": "أمون نخت بيحوّل كلامه لعلامات عشان تفهم."
+    },
+    "officialNames": {
+      "english": "\"It means: hungry. These are the names of those who stopped work.\"",
+      "arabic": "«معناها: جعان. ودي أسماء اللي وقفوا الشغل.»"
+    },
+    "gain": {
+      "english": "What it gives",
+      "arabic": "كسبت إيه"
+    },
+    "cost": {
+      "english": "What it costs",
+      "arabic": "خسرت إيه"
+    },
+    "outcomeNames": {
+      "english": "He writes every name down. The grain comes tomorrow.",
+      "arabic": "كتب كل الأسماء. والقمح جاي بكرة."
+    },
+    "gainNames": {
+      "english": "Everybody eats tomorrow, and the record is complete.",
+      "arabic": "الكل هياكل بكرة، والسجل كامل."
+    },
+    "costNames": {
+      "english": "The people who trusted you are on his list now.",
+      "arabic": "الناس اللي وثقوا فيك بقوا في ورقته."
+    },
+    "gainTruth": {
+      "english": "Nobody is in danger, and everything you said is true.",
+      "arabic": "محدش في خطر، وكل اللي قلته حقيقي."
+    },
+    "costTruth": {
+      "english": "The grain comes days later. Until then they are hungry.",
+      "arabic": "القمح هييجي بعد أيام. ولحد ساعتها هما جعانين."
+    },
+    "gainLie": {
+      "english": "Today nobody is in danger.",
+      "arabic": "النهارده محدش في خطر."
+    },
+    "costLie": {
+      "english": "If nobody is hungry, nobody sends grain. And your record is false now.",
+      "arabic": "لو محدش جعان، محدش هيبعت قمح. وسجلك بقى مزوّر."
+    },
+    "gainSilence": {
+      "english": "You gave nobody away, and you told no lie.",
+      "arabic": "ماسلّمتش حد، وماكدبتش."
+    },
+    "costSilence": {
+      "english": "Nobody learns why the work stopped. The story has a hole in it.",
+      "arabic": "محدش هيعرف الشغل وقف ليه. والحكاية بقى فيها حتة ناقصة."
+    },
+    "endingNames": {
+      "english": "The Price of Names",
+      "arabic": "تمن الأسماء"
+    },
+    "endingTextNames": {
+      "english": "The village ate the next day. But when you walk past, people stop talking.\nThe truth can hurt those who trusted you with it.",
+      "arabic": "القرية أكلت تاني يوم. بس لما بتعدّي، الناس بتسكت.\nالحقيقة ممكن تأذي اللي أمّنك عليها."
+    },
+    "stoneEndingNames": {
+      "english": "I gave the official their names.",
+      "arabic": "قلت للمسؤول أساميهم."
+    },
+    "filmTouch": {
+      "english": "You laid your hand on the feather of Ma'at.",
+      "arabic": "حطيت إيدك على ريشة ماعت."
+    },
+    "filmShine": {
+      "english": "It shone, and the ibis of Thoth with it, as they had the first time.",
+      "arabic": "ونوّرت هي وطائر تحوت، زي أول مرة."
+    },
+    "filmDark": {
+      "english": "And the world went dark.",
+      "arabic": "والدنيا ضلمت تاني."
+    },
+    "filmHall": {
+      "english": "You were back in the museum. The same hall, the same stone.",
+      "arabic": "رجعت المتحف. نفس القاعة، ونفس الحجر."
+    },
+    "filmWatch": {
+      "english": "Your watch said one minute. You had lived there for days.",
+      "arabic": "ساعتك بتقول دقيقة. وإنت عشت هناك أيام."
+    },
+    "filmStone": {
+      "english": "But the stone was not empty any more.",
+      "arabic": "بس الحجر مابقاش فاضي."
+    },
+    "filmStoneEmpty": {
+      "english": "The stone was still nearly empty.",
+      "arabic": "الحجر كان لسه شبه فاضي."
+    },
+    "filmStoneReadPeople": {
+      "english": "Its signs were real, so people could read them.",
+      "arabic": "علاماته حقيقية، والناس بتقراها."
+    },
+    "filmStonePeople": {
+      "english": "Nobody can read every sign on it. You can.",
+      "arabic": "محدش عارف يقرا كل العلامات. إنت عارف."
+    },
+    "filmStoneEmptyPeople": {
+      "english": "A story that nobody writes down is lost.",
+      "arabic": "الحكاية اللي محدش بيكتبها بتضيع."
+    },
+    "filmNames1": {
+      "english": "The visitors knew their names, and said them aloud.",
+      "arabic": "الزوار عارفين أساميهم، وبيقولوها بصوت عالي."
+    },
+    "filmNames2": {
+      "english": "They had trusted you.",
+      "arabic": "دول الناس اللي وثقوا فيك."
+    },
+    "filmNames3": {
+      "english": "And only you knew who had given their names away.",
+      "arabic": "وإنت بس اللي عارف مين قال الأسامي."
+    },
+    "filmTruth1": {
+      "english": "You had told their story, and kept their names.",
+      "arabic": "حكيت حكايتهم، وحفظت أساميهم."
+    },
+    "filmTruth2": {
+      "english": "People came, and learned that they had been hungry.",
+      "arabic": "الناس جت، وعرفت إنهم كانوا جعانين."
+    },
+    "filmTruth3": {
+      "english": "Nobody knew who they were. You knew every one of them.",
+      "arabic": "محدش عارف هما مين. وإنت عارفهم واحد واحد."
+    },
+    "filmLie1": {
+      "english": "You had said that nobody stopped work.",
+      "arabic": "إنت قلت: محدش وقف الشغل."
+    },
+    "filmLie2": {
+      "english": "But an old papyrus remembered that they did.",
+      "arabic": "بس فيه بردية قديمة فاكرة إنهم وقفوا."
+    },
+    "filmLie3": {
+      "english": "You lied to protect them, and your stone lost their story.",
+      "arabic": "كذبت عشان تحميهم، وحجرك ضيّع حكايتهم."
+    },
+    "filmSilence1": {
+      "english": "A child asked: why is the rest of the stone empty?",
+      "arabic": "طفل سأل: ليه باقي الحجر فاضي؟"
+    },
+    "filmSilence2": {
+      "english": "The guide did not know.",
+      "arabic": "والمرشد ماعرفش يرد."
+    },
+    "filmSilence3": {
+      "english": "You knew. And once more, you said nothing.",
+      "arabic": "إنت كنت عارف. وسكت تاني."
+    },
+    "filmAlone": {
+      "english": "You were the only one who knew the whole story.",
+      "arabic": "إنت الوحيد اللي عارف الحكاية كلها."
+    },
+    "homeDark": {
+      "english": "You lay your hand on the feather of Ma'at. The world goes dark.",
+      "arabic": "حطيت إيدك على ريشة ماعت، والدنيا ضلمت."
+    },
+    "homeHall": {
+      "english": "The museum. The same hall, and the same stone.\nYour watch says that one minute has passed.",
+      "arabic": "المتحف. نفس القاعة، ونفس الحجر.\nوساعتك بتقول إن عدّت دقيقة واحدة."
+    },
+    "homeStone": {
+      "english": "The stone is not empty any more, but nobody can read every sign on it.\nYou can.",
+      "arabic": "الحجر مابقاش فاضي، بس محدش عارف يقرا كل العلامات اللي عليه.\nإنت عارف."
+    },
+    "homeStoneEmpty": {
+      "english": "The stone is still nearly empty.\nA story that nobody writes down is lost.",
+      "arabic": "الحجر لسه شبه فاضي.\nالحكاية اللي محدش بيكتبها بتضيع."
+    },
+    "homeNames": {
+      "english": "Under them stand the names. Visitors read them aloud, one after the other.",
+      "arabic": "وتحتهم الأسماء. والزوار بيقروها بصوت عالي، واحد ورا التاني."
+    },
+    "homeTruth": {
+      "english": "Under them it says: \"They were hungry.\" There are no names. You know every one of them.",
+      "arabic": "وتحتهم مكتوب: «كانوا جعانين». من غير أسماء. وإنت عارفهم واحد واحد."
+    },
+    "homeLie": {
+      "english": "Under them it says: \"Nobody stopped work.\" But a papyrus in Turin says that they did.",
+      "arabic": "وتحتهم مكتوب: «محدش وقف الشغل». بس فيه بردية في تورينو بتقول إنهم وقفوا."
+    },
+    "homeSilence": {
+      "english": "Under Thoth and Ma'at the stone is smooth. A child asks why. The guide does not know.",
+      "arabic": "وتحت تحوت وماعت الحجر فاضي. طفل سأل ليه، والمرشد ماعرفش يرد."
+    },
+    "homeStoneRead": {
+      "english": "The stone is not empty any more, and people can read it, because its signs are real.\nNobody knows who carved them. You do.",
+      "arabic": "الحجر مابقاش فاضي، والناس بتقراه عشان علاماته حقيقية.\nمحدش عارف مين اللي نقشها. إنت عارف."
     }
   },
   "people": {
@@ -938,6 +1367,14 @@
     "gardener": {
       "english": "the gardener",
       "arabic": "الجنايني"
+    },
+    "somebody": {
+      "english": "one of them",
+      "arabic": "واحد منهم"
+    },
+    "somebody_else": {
+      "english": "another one",
+      "arabic": "واحد تاني منهم"
     }
   },
   "record": {
@@ -987,11 +1424,11 @@
     },
     "Complain": {
       "english": "{who} complained about the late wages.",
-      "arabic": "{who} اشتكى من تأخير الأجرة."
+      "arabic": "{who} اشتكى من تأخير المرتب."
     },
     "ComplainFeminine": {
       "english": "{who} complained about the late wages.",
-      "arabic": "{who} اشتكت من تأخير الأجرة."
+      "arabic": "{who} اشتكت من تأخير المرتب."
     },
     "Strike": {
       "english": "{who} stopped working.",
@@ -1011,7 +1448,7 @@
     },
     "All": {
       "english": "Day {day}: {count} of 5 villagers were on strike. Their wages were {late} days late.",
-      "arabic": "يوم {day}: أضرب {count} من 5 من أهل القرية. أجرتهم اتأخرت {late} أيام."
+      "arabic": "يوم {day}: أضرب {count} من 5 من أهل القرية. مرتبهم اتأخر {late} أيام."
     },
     "Day": {
       "english": "Day {day}: {line}",
@@ -1061,17 +1498,17 @@
     {
       "reason": "rations are a day late",
       "english": "wages a day late",
-      "arabic": "الأجرة اتأخرت يوم"
+      "arabic": "المرتب اتأخر يوم"
     },
     {
       "reason": "rations are 2 days late",
       "english": "wages 2 days late",
-      "arabic": "الأجرة اتأخرت يومين"
+      "arabic": "المرتب اتأخر يومين"
     },
     {
       "reason": "rations are {n} days late",
       "english": "wages {n} days late",
-      "arabic": "الأجرة اتأخرت {n} أيام"
+      "arabic": "المرتب اتأخر {n} أيام"
     },
     {
       "reason": "others are hungry too",
@@ -1149,5 +1586,134 @@
         "arabic": "ست من القرية دي قررت بنفسها مين يورثها،\nبعد قصتنا بكام سنة."
       }
     }
-  ]
+  ],
+  "map": {
+    "west": -34,
+    "east": 20,
+    "south": -22,
+    "north": 20,
+    "landmarks": [
+      {
+        "id": "gate",
+        "english": "The gate",
+        "arabic": "البوابة",
+        "x": 5.6,
+        "z": -12.6
+      },
+      {
+        "id": "well",
+        "english": "The well",
+        "arabic": "البير",
+        "x": 8.6,
+        "z": -2.6
+      },
+      {
+        "id": "market",
+        "english": "The market",
+        "arabic": "السوق",
+        "x": 11.2,
+        "z": 1.6
+      },
+      {
+        "id": "house_of_life",
+        "english": "House of Life",
+        "arabic": "بيت الحياة",
+        "x": -28.6,
+        "z": 8.6
+      },
+      {
+        "id": "temple",
+        "english": "The temple",
+        "arabic": "المعبد",
+        "x": 0,
+        "z": 15.2
+      },
+      {
+        "id": "water",
+        "english": "The water",
+        "arabic": "المية",
+        "x": -12,
+        "z": 5
+      },
+      {
+        "id": "field",
+        "english": "The field",
+        "arabic": "الغيط",
+        "x": -13.5,
+        "z": -16.2
+      }
+    ],
+    "stops": [
+      {
+        "chapter": "Arrival",
+        "place": "gate",
+        "x": 0,
+        "z": -16,
+        "about": {
+          "english": "You come to a village where nobody speaks your language.",
+          "arabic": "بتوصل لقرية محدش فيها بيتكلم لغتك."
+        }
+      },
+      {
+        "chapter": "FirstWord",
+        "place": "well",
+        "x": 1.4,
+        "z": -4.2,
+        "about": {
+          "english": "Invent a sign for water and teach it to Meryt.",
+          "arabic": "اخترع علامة للمية وعلّمها لميريت."
+        }
+      },
+      {
+        "chapter": "WordTravels",
+        "place": "market",
+        "x": 6,
+        "z": 3.4,
+        "about": {
+          "english": "Meryt teaches your sign to Amennakht.",
+          "arabic": "ميريت بتعلّم علامتك لأمون نخت."
+        }
+      },
+      {
+        "chapter": "Scribe",
+        "place": "house_of_life",
+        "x": -26,
+        "z": 3.4,
+        "about": {
+          "english": "Read the scribe's sign, and then a real old papyrus.",
+          "arabic": "اقرا علامة الكاتب، وبعدها بردية قديمة حقيقية."
+        }
+      },
+      {
+        "chapter": "EmptyBowl",
+        "place": "well",
+        "x": -4.4,
+        "z": -0.6,
+        "about": {
+          "english": "The grain is late. Teach two words that no official can read.",
+          "arabic": "القمح اتأخر. علّم كلمتين مفيش مسؤول يعرف يقراهم."
+        }
+      },
+      {
+        "chapter": "WeAreHungry",
+        "place": "temple",
+        "x": -2.4,
+        "z": 6.6,
+        "about": {
+          "english": "The villagers decide. The strike gathers at the temple.",
+          "arabic": "أهل القرية بيقرروا. الإضراب بيتجمع عند المعبد."
+        }
+      },
+      {
+        "chapter": "Stone",
+        "place": "temple",
+        "x": 0.4,
+        "z": 11.4,
+        "about": {
+          "english": "Your story is carved in stone, and you go home.",
+          "arabic": "قصتك بتتنقش على الحجر، وبترجع بيتك."
+        }
+      }
+    ]
+  }
 }

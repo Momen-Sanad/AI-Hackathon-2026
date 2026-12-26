@@ -15,6 +15,7 @@ namespace Thoth.AI.Game
         private readonly Arm left;
         private readonly Arm right;
         private Vector3? target;
+        private Vector3? leftPlace, rightPlace;
         private string word;
         private float startedAt;
 
@@ -28,7 +29,7 @@ namespace Thoth.AI.Game
 
         /// <summary>How far the head bows for what the arms do, in degrees. Up is negative.</summary>
         public float Nod { get; private set; }
-        public bool IsBusy => target.HasValue || word != null;
+        public bool IsBusy => target.HasValue || word != null || leftPlace.HasValue || rightPlace.HasValue;
         /// <summary>Which way the pointing arm goes.</summary>
         public Vector3 PointingWay => (right.Hand - right.Shoulder).normalized;
 
@@ -41,6 +42,13 @@ namespace Thoth.AI.Game
             target = place;
         }
 
+        /// <summary>Holds each hand at a place in the world. A hand without a place hangs down.</summary>
+        public void Hold(Vector3? leftHand, Vector3? rightHand)
+        {
+            Rest();
+            (leftPlace, rightPlace) = (leftHand, rightHand);
+        }
+
         /// <summary>Acts out a word, again and again.</summary>
         public void Mime(string conceptId)
         {
@@ -51,7 +59,7 @@ namespace Thoth.AI.Game
 
         public void Rest()
         {
-            target = null;
+            target = leftPlace = rightPlace = null;
             word = null;
             Nod = 0;
         }
@@ -59,7 +67,7 @@ namespace Thoth.AI.Game
         /// <summary>Call this every frame after the Animator.</summary>
         public void Apply()
         {
-            Vector3? leftHand = null, rightHand = null;
+            Vector3? leftHand = leftPlace, rightHand = rightPlace;
             var leftElbow = (-body.up - 0.6f * body.right).normalized;
             var rightElbow = (-body.up + 0.6f * body.right).normalized;
             if (target is { } place)
@@ -153,6 +161,43 @@ namespace Thoth.AI.Game
                     leftHand = At(chest, -0.05f, -0.35f, 0.55f);
                     rightHand = At(chest, 0.02f + 0.16f * Swing(time, 0.7f), -0.27f, 0.52f);
                     Nod = 14;
+                    break;
+                case "pray":
+                    // Both hands are raised, palms to the god, and the head bows now and then.
+                    float bow = Hold(time, 4f);
+                    leftHand = At(head.position, -0.34f, Mathf.Lerp(0.02f, -0.18f, bow), 0.5f);
+                    rightHand = At(head.position, 0.34f, Mathf.Lerp(0.02f, -0.18f, bow), 0.5f);
+                    Nod = Mathf.Lerp(0, 24, bow);
+                    break;
+                case "wash":
+                    // Rubs cloth between two hands.
+                    float rub = 0.12f * Mathf.Sin(2 * Mathf.PI * time / 0.7f);
+                    leftHand = At(chest, -0.10f, -0.62f, 0.55f + rub);
+                    rightHand = At(chest, 0.10f, -0.62f, 0.55f - rub);
+                    Nod = 20;
+                    break;
+                case "lift":
+                    // Reaches down with both hands and pulls up.
+                    float pull = Swing(time, 1.6f);
+                    leftHand = At(chest, -0.2f, Mathf.Lerp(-0.9f, -0.45f, pull), 0.6f);
+                    rightHand = At(chest, 0.2f, Mathf.Lerp(-0.9f, -0.45f, pull), 0.6f);
+                    Nod = 22;
+                    break;
+                case "shout":
+                    // One arm goes up and down in front of the other one's face.
+                    float shake = Swing(time, 0.55f);
+                    rightHand = At(chest, 0.18f, Mathf.Lerp(0.05f, 0.42f, shake), 0.72f);
+                    leftHand = At(chest, -0.5f, -0.55f, 0.15f);
+                    break;
+                case "talk":
+                    // The hands move while speaking, a little differently every time.
+                    float word1 = Mathf.PerlinNoise(0.9f * time, 0.3f), word2 = Mathf.PerlinNoise(0.8f * time, 7.7f);
+                    leftHand = At(chest, -0.32f - 0.2f * word1, -0.55f + 0.3f * word1, 0.45f);
+                    rightHand = At(chest, 0.32f + 0.2f * word2, -0.55f + 0.35f * word2, 0.5f);
+                    Nod = 5 * word2;
+                    break;
+                case "wave":
+                    rightHand = At(head.position, 0.5f + 0.12f * Mathf.Sin(2 * Mathf.PI * time / 0.6f), 0.35f, 0.15f);
                     break;
                 case "walk":
                     // The arms swing with the steps.

@@ -91,6 +91,31 @@ namespace Thoth.AI.Tests
         }
 
         [Test]
+        public void NeighboursTeachWhatSomebodyNeverTried()
+        {
+            int Known(double fromNeighbours)
+            {
+                var trainer = new VillageTrainer(Village(), 5) { FromNeighbours = fromNeighbours };
+                for (int game = 0; game < 20; game++)
+                    trainer.Play(VillageStart.From(game), 0.3);
+                var villagers = JsonValue.Parse(trainer.Policy().ToJson("test"), "test")["villagers"];
+                return villagers.Members.Sum(villager => villager.Value.Members.Sum(row => row.Value.Items.Count(value => value.AsDouble() > -1000)));
+            }
+            int alone = Known(0), together = Known(1);
+            TestContext.WriteLine($"known after 20 games: alone {alone}, from each other {together}");
+            Assert.That(together, Is.GreaterThan(alone));
+        }
+
+        [Test]
+        public void SomebodyListensOnlyToNeighboursTheyTrust()
+        {
+            var village = Village();
+            int scribe = village.Ids.ToList().IndexOf("amennakht");
+            Assert.That(village.Talks(scribe, village.Ids.ToList().IndexOf("meryt")), Is.True);
+            Assert.That(village.Talks(scribe, village.Ids.ToList().IndexOf("water_carrier")), Is.False);
+        }
+
+        [Test]
         public void EverySituationHasItsOwnState()
         {
             var states = new HashSet<int>();

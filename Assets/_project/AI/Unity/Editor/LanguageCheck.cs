@@ -45,8 +45,9 @@ namespace Thoth.AI.Game.Editor
 
         private static bool IsInterface(TMP_Text text)
         {
-            if (text.GetComponentInParent<MindOverlay>() || text.GetComponentInParent<SpeechBubble>()
-                || text.GetComponentInParent<VillageLife>())
+            if (text.GetComponentInParent<MindOverlay>() || text.GetComponentInParent<SpeechBubble>() || text.GetComponentInParent<LifeBubbles>()
+                // The museum is in our time, where people read English and Arabic.
+                || text.GetComponentInParent<VillageLife>() || text.GetComponentInParent<MuseumHall>())
                 return true;
             if (text.GetComponentInParent<Button>() is { } button
                 && button == AIWorld.Instance.Scroll.CloseButton)
