@@ -23,10 +23,10 @@ namespace Thoth.AI.Game.Editor
         {
             var root = new GameObject("Things for the newer words").transform;
             House(root, new Vector3(-4.6f, 0, 4.4f));
-            Jar(root, new Vector3(-2.2f, 0, 0.9f));
-            Road(root, new Vector3(-1.9f, 0, -4.4f));
-            Field(root, new Vector3(-4.7f, 0, -0.8f));
-            Book(root, new Vector3(-1.9f, 0, -1.7f));
+            Jar(root, new Vector3(-3.1f, 0, 4.65f));
+            Road(root, new Vector3(-3.35f, 0, 8.15f));
+            Field(root, new Vector3(-5.25f, 0, -3.95f));
+            Book(root, new Vector3(-3.65f, 0, 1.65f));
             PrefabUtility.SaveAsPrefabAsset(root.gameObject, Prefab);
             Object.DestroyImmediate(root.gameObject);
             AssetDatabase.SaveAssets();
@@ -77,6 +77,7 @@ namespace Thoth.AI.Game.Editor
         private static void Road(Transform parent, Vector3 position)
         {
             var road = Thing("Caravan road mark", parent, position);
+            road.transform.localRotation = Quaternion.Euler(0, 90, 0);
             var stone = Colour("Thing Limestone", new Color(0.86f, 0.77f, 0.60f));
             var paving = Colour("Thing Path", new Color(0.93f, 0.80f, 0.58f));
             Shape(PrimitiveType.Cube, road, new Vector3(0, 0.005f, 0), new Vector3(2.6f, 0.03f, 0.75f), paving);
