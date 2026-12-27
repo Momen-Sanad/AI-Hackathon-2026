@@ -2788,6 +2788,66 @@
             "arabic": "معلش. اللفايف دي كلها خطفتني!"
           }
         ]
+      },
+      {
+        "when": "late",
+        "lines": [
+          {
+            "who": "a",
+            "english": "Did the grain come while I was away?",
+            "arabic": "القمح جه وأنا مش هنا؟"
+          },
+          {
+            "who": "b",
+            "english": "No. I looked at the road all day.",
+            "arabic": "لأ. فضلت باصص على الطريق طول اليوم."
+          }
+        ]
+      },
+      {
+        "when": "late",
+        "lines": [
+          {
+            "who": "a",
+            "english": "I gave my children the last bread.",
+            "arabic": "إديت العيال آخر عيش."
+          },
+          {
+            "who": "b",
+            "english": "Take some of mine. Tomorrow we will see.",
+            "arabic": "{a:خد|خدي} من عندي. وبكرة نشوف."
+          }
+        ]
+      },
+      {
+        "when": "late",
+        "lines": [
+          {
+            "who": "a",
+            "english": "They only say: wait.",
+            "arabic": "كل اللي بيقولوه: استنوا."
+          },
+          {
+            "who": "b",
+            "english": "My stomach cannot wait.",
+            "arabic": "بطني مش قادرة تستنى."
+          }
+        ]
+      },
+      {
+        "when": "late",
+        "lines": [
+          {
+            "who": "a",
+            "english": "Who can we ask about the grain?",
+            "arabic": "نسأل مين عن القمح؟"
+          },
+          {
+            "who": "b",
+            "english": "Not so loud.",
+            "arabic": "وطّي صوتك."
+          }
+        ]
       }
     ],
     "buy": [
@@ -3458,6 +3518,38 @@
             "who": "a",
             "english": "Peace be on you here, stranger.",
             "arabic": "السلام ليك هنا يا غريب."
+          }
+        ]
+      }
+    ],
+    "rising": [
+      {
+        "when": "soon",
+        "lines": [
+          {
+            "who": "a",
+            "english": "The grain should be here by now.",
+            "arabic": "القمح كان المفروض يوصل."
+          },
+          {
+            "who": "b",
+            "english": "It will come. It always comes.",
+            "arabic": "هييجي. ده دايماً بييجي."
+          }
+        ]
+      },
+      {
+        "when": "hush",
+        "lines": [
+          {
+            "who": "a",
+            "english": "Shh. Not now.",
+            "arabic": "هس. مش دلوقتي."
+          },
+          {
+            "who": "b",
+            "english": "...Hot today, isn't it?",
+            "arabic": "...الجو حر النهارده، صح؟"
           }
         ]
       }

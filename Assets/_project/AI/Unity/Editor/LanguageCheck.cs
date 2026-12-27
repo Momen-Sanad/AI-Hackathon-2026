@@ -30,6 +30,9 @@ namespace Thoth.AI.Game.Editor
         {
             foreach (var text in Object.FindObjectsByType<TMP_Text>(FindObjectsSortMode.None))
             {
+                // A text on a canvas that is switched off cannot be seen.
+                if (text is TextMeshProUGUI && !text.canvas)
+                    continue;
                 if (!text.isActiveAndEnabled || string.IsNullOrWhiteSpace(text.text) || IsInterface(text))
                     continue;
                 texts++;

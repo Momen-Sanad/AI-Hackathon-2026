@@ -213,7 +213,8 @@ namespace Thoth.AI.Game
             KeepPlaces();
             KeepClock();
             var society = world.Village.Society;
-            Life.DaysLate = society.DaysLate;
+            // In chapter 5 the wages are late, before the first day of the strike's calendar.
+            Life.DaysLate = world.Story.Rising && world.Village.RationsLate ? Mathf.Max(1, society.DaysLate) : society.DaysLate;
             // The strike, a lesson and a meeting have the village for themselves.
             Life.IsQuiet = society.Joined > 0 || world.Pad.IsOpen || world.Spreading.IsRunning || world.Village.IsFraming
                 || world.Story.IsRunning && world.Story.Now >= Chapter.WeAreHungry;

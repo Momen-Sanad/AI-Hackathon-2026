@@ -114,6 +114,7 @@ namespace Thoth.AI.Game
                 Write(talk.Bubble, talk.Lines[talk.Now]);
                 UIKit.FaceCamera(talk.Bubble.Canvas, world.View, BodyOf(talk).position
                     + Vector3.up * (talk.Lines[talk.Now].Speaker.Doing == Doing.Down ? LyingHeight : HeadHeight));
+                KeepBelowTheGoal((RectTransform)talk.Bubble.Canvas.transform, BodyOf(talk).position);
             }
             foreach (var bubble in bubbles)
             {
@@ -121,6 +122,16 @@ namespace Thoth.AI.Game
                 if (bubble.Canvas.gameObject.activeSelf != on)
                     bubble.Canvas.gameObject.SetActive(on);
             }
+        }
+
+        /// <summary>In the story the goal is at the top of the screen, and a line behind it could not be read.</summary>
+        private void KeepBelowTheGoal(RectTransform box, Vector3 speaker)
+        {
+            if (!world.Story.IsRunning || !world.Story.Rising)
+                return;
+            float limit = world.Story.Now == Chapter.WeAreHungry ? 0.795f : 0.845f, over = world.View.WorldToViewportPoint(box.TransformPoint(0, box.rect.yMax, 0)).y - limit;
+            if (over > 0 && world.View.WorldToViewportPoint(speaker).y < limit)
+                box.position -= world.View.transform.up * (over * 2 * world.View.orthographicSize);
         }
 
         private static Transform BodyOf(Talk talk) => talk.Lines[talk.Now].Speaker == talk.B && talk.BodyB ? talk.BodyB : talk.BodyA;

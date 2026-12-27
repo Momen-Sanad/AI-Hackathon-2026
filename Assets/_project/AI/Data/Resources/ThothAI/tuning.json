@@ -121,6 +121,7 @@
     "homecoming": true,
     "quests": true,
     "chapterEndings": true,
+    "risingStory": true,
     "allChapters": false
   },
   "difficulty": {

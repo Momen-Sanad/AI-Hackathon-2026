@@ -81,13 +81,18 @@ namespace Thoth.AI.Game
             while (!isContinued && !isSkipped && !skip())
                 yield return null;
             ClearPage();
-            if (!isSkipped && !skip() && trailer != null && Prepare(trailer))
+            if (!isSkipped && !skip() && trailer != null && Prepare(trailer.Shots, trailer.Chapter))
             {
                 Now = Phase.Trailer;
                 ahead();
-                yield return ShowTrailer(trailer, skip);
+                yield return ShowTrailer(trailer.Shots, skip);
             }
-            // Behind the dark sheet everything goes back to its place.
+            yield return PutBack();
+        }
+
+        /// <summary>Behind the dark sheet everything goes back to its place.</summary>
+        private IEnumerator PutBack()
+        {
             Now = Phase.Dark;
             ClearPage();
             sheet.color = Color.black;
@@ -103,6 +108,28 @@ namespace Thoth.AI.Game
             Now = Phase.None;
             // The next card comes up under the sheet.
             StartCoroutine(Open());
+        }
+
+        /// <summary>Only a look at the village, without a page before it. It ends in the dark, and the next picture comes up under it.</summary>
+        public IEnumerator Look(IReadOnlyList<TrailerShot> shots, Func<bool> skip)
+        {
+            StopAllCoroutines();
+            isSkipped = false;
+            ShotsShown = 0;
+            TrailerSeconds = 0;
+            Problem = null;
+            Now = Phase.Dark;
+            Rest();
+            canvas.gameObject.SetActive(true);
+            sheet.raycastTarget = true;
+            yield return Fade(0, 1, FadeSeconds, skip);
+            Hush();
+            if (!skip() && Prepare(shots, null))
+            {
+                Now = Phase.Trailer;
+                yield return ShowTrailer(shots, skip);
+            }
+            yield return PutBack();
         }
 
         private IEnumerator Open()
@@ -259,7 +286,7 @@ namespace Thoth.AI.Game
         // ---------------------------------------------------------------- What comes next
 
         /// <summary>False when the trailer cannot be shown. Then the story goes on without it.</summary>
-        private bool Prepare(Trailer trailer)
+        private bool Prepare(IReadOnlyList<TrailerShot> shots, Chapter? next)
         {
             try
             {
@@ -275,20 +302,20 @@ namespace Thoth.AI.Game
                 shot.Priority = 210;
                 blend = brain.DefaultBlend;
                 brain.DefaultBlend = new CinemachineBlendDefinition(CinemachineBlendDefinition.Styles.Cut, 0);
-                Frame(trailer.Shots[0], 0);
+                Frame(shots[0], 0);
                 holder.SetActive(true);
-                BuildTrailer(trailer);
+                BuildTrailer(next);
                 return true;
             }
             catch (Exception problem)
             {
                 Problem = problem.Message;
-                Debug.Log($"[Thoth AI] The trailer for {trailer.Chapter} is left out: {problem.Message}");
+                Debug.Log($"[Thoth AI] The look at {next?.ToString() ?? "the official"} is left out: {problem.Message}");
                 return false;
             }
         }
 
-        private void BuildTrailer(Trailer trailer)
+        private void BuildTrailer(Chapter? chapter)
         {
             var whole = UIKit.Stretch(UIKit.Rect("Trailer", canvas.transform));
             page = whole;
@@ -304,9 +331,11 @@ namespace Thoth.AI.Game
             var line = UIKit.Box("Caption", whole, 0, 20, 1000, 110);
             line.anchorMin = line.anchorMax = line.pivot = new Vector2(0.5f, 0);
             caption = TwoLanguages.Create(line, 34, UIKit.Paper);
-            var next = StoryUI.FromTop("Next", whole, 12, 700, 62);
-            string number = ((int)trailer.Chapter).ToString();
-            TwoLanguages.Create(next, 22, UIKit.Gold).Show(script.Text("endNext").With(("n", new StoryText(number, number))));
+            if (chapter is { } next)
+            {
+                string number = ((int)next).ToString();
+                TwoLanguages.Create(StoryUI.FromTop("Next", whole, 12, 700, 62), 22, UIKit.Gold).Show(script.Text("endNext").With(("n", new StoryText(number, number))));
+            }
             SkipButton = StoryUI.Button("Skip", whole, 0, 0, 170, 62, script.Text("endSkip"), UIKit.Ink, () => isSkipped = true, 19);
             var corner = (RectTransform)SkipButton.transform;
             corner.anchorMin = corner.anchorMax = corner.pivot = new Vector2(1, 0);
@@ -323,10 +352,10 @@ namespace Thoth.AI.Game
             shot.Lens = lens;
         }
 
-        private IEnumerator ShowTrailer(Trailer trailer, Func<bool> skip)
+        private IEnumerator ShowTrailer(IReadOnlyList<TrailerShot> shots, Func<bool> skip)
         {
             float begun = Time.unscaledTime;
-            foreach (var moment in trailer.Shots)
+            foreach (var moment in shots)
             {
                 caption.Show(moment.Line);
                 ShotsShown++;

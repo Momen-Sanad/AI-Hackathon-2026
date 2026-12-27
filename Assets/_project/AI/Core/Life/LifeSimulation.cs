@@ -167,6 +167,10 @@ namespace Thoth.AI
         public bool IsOnDuty(Person person) => person.Shift != null && (!IsNight || person.Shift.AtNight) && person.Worked < person.Shift.Share * rules.DaySeconds / 4;
         /// <summary>How many days the grain is late. Hungry people quarrel sooner.</summary>
         public int DaysLate { get; set; }
+        /// <summary>How long a trade takes. It gets short when there is little to sell.</summary>
+        public double TradeSeconds { get; set; } = 6;
+        /// <summary>In a worried village the need for a prayer grows faster. 0: as always.</summary>
+        public double Worry { get; set; }
         /// <summary>While the story needs the village, everybody only works, rests or prays.</summary>
         public bool IsQuiet { get; set; }
 
@@ -224,7 +228,7 @@ namespace Thoth.AI
                 // Without wages the food at home gets less.
                 person.Hunger = Math.Min(1, person.Hunger + part * (1.7 + 0.25 * Math.Min(DaysLate, 8)));
                 person.Tired = Math.Min(1, person.Tired + part * 1.3);
-                person.Devotion = Math.Min(1, person.Devotion + part * 1.6 * person.Profile.Piety);
+                person.Devotion = Math.Min(1, person.Devotion + part * 1.6 * person.Profile.Piety * (1 + Worry));
                 person.Lonely = Math.Min(1, person.Lonely + part * 3.5 * person.Profile.Company);
                 person.Thirst = Math.Min(1, person.Thirst + part * 1.6);
                 person.Wonder = Math.Min(1, person.Wonder + part * person.Profile.Learning);
@@ -266,7 +270,7 @@ namespace Thoth.AI
                 case Doing.Read: person.Left = 12 + 8 * random.NextDouble(); break;
                 case Doing.Buy:
                     // The seller may have left.
-                    person.Left = other.Place.To(person.Place) < 3.5 && !other.IsWalking ? 6 : 0;
+                    person.Left = other.Place.To(person.Place) < 3.5 && !other.IsWalking ? TradeSeconds : 0;
                     break;
                 case Doing.Talk:
                     if (!CanJoin(other) || other.Place.To(person.Place) > 3.5)

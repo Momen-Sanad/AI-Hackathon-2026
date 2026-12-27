@@ -151,6 +151,9 @@ namespace Thoth.AI
             _ => null
         };
 
+        /// <summary>What the story puts into people's mouths: "soon" for the first sign, "hush" when somebody of the officials comes near.</summary>
+        public List<TalkLine> Rising(string when, Person a, Person b, Random random) => Pick("rising", a, b, random, when);
+
         /// <summary>At the stall.</summary>
         public List<TalkLine> Trade(Person buyer, Person seller, Random random) => Pick("buy", buyer, seller, random, null, seller.Profile.Sells);
     }

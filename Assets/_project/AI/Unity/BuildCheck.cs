@@ -205,7 +205,7 @@ namespace Thoth.AI.Game
                 Measure();
             }
             var chapter = Chapter.Title;
-            int clicks = 0, pictures = 0;
+            int clicks = 0, pictures = 0, gate = 0;
             // The required quests made the story longer.
             while (Time.time - start < 1200 && !(story.Stone.Page == story.Stone.LastPage && story.Stone.IsCarved))
             {
@@ -221,9 +221,16 @@ namespace Thoth.AI.Game
                 }
                 if (story.Screen.IsCardVisible)
                     continue;
-                if (story.Endings && story.Endings.Now != ChapterEndScreen.Phase.None)
+                if (story.Shots && story.Shots.Now != ChapterEndScreen.Phase.None)
                 {
-                    if (story.Endings.Now == ChapterEndScreen.Phase.Summary)
+                    // The look at the gate, before the official asks, is watched to its end.
+                    if (story.IsWithOfficial && story.Shots.ShotsShown > gate)
+                    {
+                        gate = story.Shots.ShotsShown;
+                        yield return new WaitForSeconds(1);
+                        yield return Picture("6a-gate" + gate);
+                    }
+                    if (story.Shots.Now == ChapterEndScreen.Phase.Summary)
                     {
                         yield return Picture($"{(int)chapter}-end");
                         story.Endings.ContinueButton.onClick.Invoke();

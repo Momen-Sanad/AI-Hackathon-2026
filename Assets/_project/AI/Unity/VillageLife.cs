@@ -185,7 +185,8 @@ namespace Thoth.AI.Game
         internal IEnumerator ShowGathering()
         {
             if (IsFraming)
-                yield return world.Pad.CloseIn(gatheringPoint, CloseSize, 2);
+                // With room for their signs above them.
+                yield return world.Pad.CloseIn(gatheringPoint + (world.Story.Rising ? 1.3f : 0) * Vector3.up, CloseSize, 2);
             for (float end = Time.time + 16; !Arrived && Time.time < end;)
                 yield return null;
         }
@@ -331,6 +332,15 @@ namespace Thoth.AI.Game
         }
 
         internal bool IsFraming { get; private set; }
+        /// <summary>Where the strike gathers.</summary>
+        internal Vector3 GatheringPoint => gatheringPoint;
+
+        /// <summary>After a close look: the whole village again, as on every day.</summary>
+        internal void Reframe()
+        {
+            ReleaseFrame();
+            FrameVillage();
+        }
 
         internal void ReleaseFrame()
         {
@@ -522,6 +532,37 @@ namespace Thoth.AI.Game
                         member.Mind ? member.Mind.Overlay.VisibleHeight : 0);
                 if (visible)
                     KeepBelowTheStrip(member);
+            }
+            if (world.Story.IsRunning && world.Story.Rising)
+                StandInARow();
+        }
+
+        /// <summary>Those who stand together hold their signs side by side, so that nobody covers a name or a face.</summary>
+        private void StandInARow()
+        {
+            Vector3 right = world.View.transform.right, up = world.View.transform.up;
+            var row = members.Where(member => member.IsShort && member.Label.gameObject.activeSelf)
+                .OrderBy(member => Vector3.Dot(member.Place.position, right)).Select(member => (RectTransform)member.Label.transform).ToList();
+            if (row.Count < 2)
+                return;
+            float step = row.Max(label => label.rect.width * label.localScale.x) * 1.05f;
+            float middleOfRow = row.Average(label => Vector3.Dot(label.position, right)), height = row.Max(label => Vector3.Dot(label.position, up));
+            for (int i = 0; i < row.Count; i++)
+                row[i].position += right * (middleOfRow + (i - (row.Count - 1) / 2f) * step - Vector3.Dot(row[i].position, right)) + up * (height - Vector3.Dot(row[i].position, up));
+        }
+
+        /// <summary>For the check: true when no label of those who stand together covers another one.</summary>
+        internal bool LabelsAreApart
+        {
+            get
+            {
+                var boxes = members.Where(member => member.IsShort && member.Label.gameObject.activeSelf).Select(member =>
+                {
+                    var label = (RectTransform)member.Label.transform;
+                    Vector2 low = world.View.WorldToViewportPoint(label.TransformPoint(label.rect.min)), high = world.View.WorldToViewportPoint(label.TransformPoint(label.rect.max));
+                    return Rect.MinMaxRect(low.x, low.y, high.x, high.y);
+                }).ToList();
+                return boxes.All(box => boxes.Count(other => other.Overlaps(box)) == 1);
             }
         }
 

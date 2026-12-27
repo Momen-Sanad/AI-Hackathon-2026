@@ -28,6 +28,8 @@ namespace Thoth.AI.Game.Editor
         private static VillageInteractionUI Player => Object.FindFirstObjectByType<VillageInteractionUI>();
 
         private static StoryQuests Quests => Story.Quests;
+        private static RisingVillage Rising => Story.Rising;
+        private static int fullMarket;
         private static bool IsDone(string quest) => Quests.Book.StateOf(quest) == QuestState.Done;
 
         private static float silent, silentNow, openest;
@@ -404,6 +406,9 @@ namespace Thoth.AI.Game.Editor
         /// <summary>The market and one more place. Meryt waits until then.</summary>
         private static IEnumerator Sights()
         {
+            fullMarket = Rising ? Rising.PiecesShown : 0;
+            if (Rising && World.Residents)
+                Require(Rising.BasketCount >= 4 && fullMarket == 7 * Rising.BasketCount && Rising.HighestBasket < 0.3f, $"{Rising.BasketCount} full baskets on the ground of the market, at most {Rising.HighestBasket:0.00} m high");
             Require(Quests.IsListVisible && Quests.Pieces.StartsWith("Memory pieces: 0"), "the list of the quests: " + Quests.Pieces);
             RequireApart();
             yield return Travel(World, Player, Quests.PlaceOf("market"), () => IsDone("market"));
@@ -612,6 +617,12 @@ namespace Thoth.AI.Game.Editor
         private static IEnumerator Scribe(bool mistakes)
         {
             yield return Opens(Chapter.Scribe);
+            if (Rising && World.Residents)
+            {
+                yield return Until(() => Rising.WasTold || World.Residents.Life.IsNight, 60, "somebody says that the grain should be here");
+                yield return Wait(0.6f);
+                yield return Capture("4-first-sign");
+            }
             yield return Beside(BesideAmennakht);
             yield return OpenPad(World, Player, "Amennakht");
             var amennakht = Mind("amennakht");
@@ -712,6 +723,11 @@ namespace Thoth.AI.Game.Editor
         {
             yield return Opens(Chapter.EmptyBowl);
             Require(World.Village.RationsLate, "the grain, the wages, is late");
+            if (Rising && World.Residents)
+            {
+                Require(World.Residents.Life.DaysLate >= 1 && World.Residents.Life.TradeSeconds < 6 && World.Residents.Life.Worry > 0, "the nine feel it, too");
+                Require(Rising.PiecesShown > 0 && Rising.PiecesShown <= Rising.BasketCount * 3, $"{Rising.PiecesShown} pieces are left in the baskets");
+            }
             yield return Capture("5-late");
             if (Quests && asksFirst)
                 yield return AskAboutGrain();
@@ -808,6 +824,7 @@ namespace Thoth.AI.Game.Editor
             Require(World.Sound.Cutoff < 19000, $"the music is duller: {World.Sound.Cutoff:0} Hz");
             yield return Capture("6-first");
             int clicks = 0, questions = 0;
+            var suns = new HashSet<string>();
             bool Over() => Story.Now != Chapter.WeAreHungry || Story.IsWithOfficial;
             while (!Over() && clicks < 12)
             {
@@ -854,6 +871,8 @@ namespace Thoth.AI.Game.Editor
                     continue;
                 }
                 clicks++;
+                if (Rising)
+                    suns.Add(Rising.Mood.Light.ToString());
                 yield return Click(Centre(screen.DayButton));
                 yield return Wait(0.5f);
                 Log($"   click {clicks}: " + World.Village.StripText);
@@ -863,6 +882,12 @@ namespace Thoth.AI.Game.Editor
             }
             Require(village.IsStrike && village.Joined == 5, $"all five are on strike after {clicks} clicks and {questions} questions, on day {village.Day + 1}");
             Require(clicks <= 6, "at most six clicks");
+            if (Rising)
+            {
+                Require(suns.Count == clicks, $"{suns.Count} different kinds of light");
+                Require(Rising.Moments.Count > 0 && Rising.Moments[0] == village.Agents.Count(agent => agent.JoinedOn == village.Agents.Min(other => other.JoinedOn)),
+                    "a short look at whoever stopped working: " + string.Join(", ", Rising.Moments));
+            }
             Require(World.Sound.Loops.Contains("6_we_are_hungry"), "with the strike the music changed");
             Require(openest > 21000, $"and opened again: {openest:0} Hz");
             foreach (var agent in village.Agents)
@@ -894,6 +919,8 @@ namespace Thoth.AI.Game.Editor
             yield return Until(() => World.Village.Arrived, 20, "the last one arrives");
             yield return Wait(0.5f);
             yield return Capture("6-strike");
+            if (Rising)
+                Require(World.Village.LabelsAreApart, "every striker's sign and name can be read");
         }
 
         /// <summary>True when a good part of a picture isn't its plain background.</summary>
@@ -918,6 +945,22 @@ namespace Thoth.AI.Game.Editor
             {
                 Log("the scene with the official is left out");
                 yield break;
+            }
+            if (Rising && Story.Log.Events.Any(item => item.Kind == StoryEventKind.Joined && !item.IsSkipped))
+            {
+                yield return Until(() => Story.Shots.Now == ChapterEndScreen.Phase.Trailer, 40, "the village looks at the gate");
+                for (int i = 0; i < 3 && answer == Answer.Truth; i++)
+                {
+                    yield return Until(() => Story.Shots.ShotsShown == i + 1, 8, $"picture {i + 1}: {Story.Shots.Caption}");
+                    yield return Wait(1.4f);
+                    yield return Capture("6a-gate" + (i + 1));
+                }
+                // The presenter's key goes past it, and gives no answer for the player.
+                if (answer == Answer.Silence)
+                    yield return PressCtrl(Key.RightArrow);
+                else if (answer != Answer.Truth)
+                    yield return Click(Centre(Story.Shots.SkipButton));
+                Require(Story.Official.Chosen == null, "and nobody has answered yet");
             }
             yield return Until(() => Story.IsWithOfficial && Story.Official.Choices.Count == 4, 40, "an official asks");
             var official = Story.Official;
@@ -1076,6 +1119,7 @@ namespace Thoth.AI.Game.Editor
                     yield return PressCtrl(Key.RightArrow);
                     yield return Until(() => Story.IsWithOfficial, 6, "the official comes after a skipped strike, too");
                     yield return Wait(0.3f);
+                    Require(!Story.Shots || Story.Shots.Now == ChapterEndScreen.Phase.None, "without a look at a strike that nobody saw");
                     yield return PressCtrl(Key.RightArrow);
                     yield return Until(() => Story.Official.Chosen != null, 3, "the shortcut tells the truth");
                     Require(Story.Official.IsSkipped && Story.Official.Chosen == Answer.Truth && Story.Screen.IsSkippedVisible, "and says \"skipped\"");

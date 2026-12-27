@@ -855,6 +855,50 @@
       }
     ]
   },
+  "officialComes": [
+    {
+      "english": "The talk stops.",
+      "arabic": "الكلام وقف.",
+      "from": [
+        -1,
+        7
+      ],
+      "to": [
+        -0.6,
+        6.4
+      ],
+      "size": 4.6,
+      "seconds": 3
+    },
+    {
+      "english": "Somebody comes through the gate.",
+      "arabic": "حد داخل من البوابة.",
+      "from": [
+        3.5,
+        -15
+      ],
+      "to": [
+        1.5,
+        -11.5
+      ],
+      "size": 5.5,
+      "seconds": 3.4
+    },
+    {
+      "english": "He looks at the signs, and he has a question.",
+      "arabic": "بيبص على العلامات، وعنده سؤال.",
+      "from": [
+        0,
+        -6
+      ],
+      "to": [
+        -0.6,
+        3
+      ],
+      "size": 7,
+      "seconds": 3.8
+    }
+  ],
   "texts": {
     "barLearned": {
       "english": "RL villagers",

@@ -151,7 +151,7 @@ namespace Thoth.AI.Game
             {
                 if (!isHeard)
                     world.PlayInscriptionSound();
-                for (float t = 0; t < 1; t += Time.unscaledDeltaTime / (isHome ? 1.1f : 0.45f))
+                for (float t = 0; t < 1; t += Time.unscaledDeltaTime / (isHome ? 1.1f : world.Story.Rising ? 0.7f : 0.45f))
                 {
                     part.alpha = t;
                     yield return null;

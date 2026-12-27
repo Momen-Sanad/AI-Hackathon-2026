@@ -91,6 +91,9 @@ namespace Thoth.AI.Game.Editor
                 });
                 Steps.Push(UseVirtualInput());
                 Log($"ok: the game runs at {Screen.width} by {Screen.height}");
+                // A check goes on when its window is not in front, but Unity would stop the sound. The check of a build does the same.
+                Application.runInBackground = true;
+                Application.focusChanged += isInFront => Log($"   the window is {(isInFront ? "" : "not ")}in front");
             }
 
             if (Name.StartsWith("story"))

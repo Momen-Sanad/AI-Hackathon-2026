@@ -74,6 +74,11 @@ namespace Thoth.AI.Game
         internal StoryQuests Quests { get; private set; }
         /// <summary>The page and the look ahead between two chapters, or null when they are switched off.</summary>
         internal ChapterEndScreen Endings { get; private set; }
+        /// <summary>The way from a warm village to a hungry one, or null when it is switched off.</summary>
+        internal RisingVillage Rising { get; private set; }
+        private ChapterEndScreen shots;
+        /// <summary>The look at the village before the official asks, for the check.</summary>
+        internal ChapterEndScreen Shots => shots;
         internal VillagerMind Meryt => meryt;
         internal VillagerMind Amennakht => amennakht;
         internal bool IsPassing => isPassing;
@@ -174,8 +179,11 @@ namespace Thoth.AI.Game
                 Scribe = new ScribeDesk();
                 Scribe.WarmUp();
             }
-            if (world.Tuning.Features.ChapterEndings)
-                Endings = ChapterEndScreen.Create(world, transform, script);
+            if (world.Tuning.Features.ChapterEndings || world.Tuning.Features.RisingStory)
+                shots = ChapterEndScreen.Create(world, transform, script);
+            Endings = world.Tuning.Features.ChapterEndings ? shots : null;
+            if (world.Tuning.Features.RisingStory)
+                Rising = RisingVillage.Create(world, this);
             if (Quests)
             {
                 Screen.Notes = Quests.Book.Notes;
@@ -532,6 +540,16 @@ namespace Thoth.AI.Game
             Screen.ShowGoal(null, null, false, false);
             Screen.ShowWork(false);
             Sources.Close();
+            // Whoever skipped the strike has not seen the talk that stops now.
+            if (Rising && !skippedDays)
+            {
+                // The strongest moment: the music sinks, and for a few seconds there is only the village and the wind.
+                world.Sound.Hush = 0.12f;
+                yield return shots.Look(script.OfficialComes, () => skip);
+                world.Sound.Hush = 1;
+                world.Sound.Cue("empty_bowl");
+                skip = false;
+            }
             yield return Official.Play(Log);
             if (Official.Chosen != Answer.Truth)
                 world.Sound.Instead = StoryScore.Lament;
@@ -742,9 +760,12 @@ namespace Thoth.AI.Game
             do
             {
                 bool wasStrike = world.Village.Society.IsStrike;
+                var working = world.Village.Society.Agents.Where(agent => !agent.OnStrike).Select(agent => agent.Id).ToList();
                 days.NextDay();
                 world.Sound.Cue("a_day_passes");
                 world.Village.ShowDay();
+                if (Rising && world.Village.Society.Joined < world.Village.Society.Agents.Count)
+                    yield return Rising.ShowJoined(working.Where(id => world.Village.Society.Find(id).OnStrike).ToList());
                 if (!days.ShouldStop)
                     yield return new WaitForSeconds(wasStrike ? 2.5f : 1.1f);
             } while (!days.ShouldStop);
@@ -802,7 +823,13 @@ namespace Thoth.AI.Game
         {
             if (!sun || !IsRunning)
                 return;
-            Sunlight = Color.Lerp(Sunlight, Color.Lerp(daylight, daylight * new Color(1, 0.74f, 0.50f), Trouble), Time.deltaTime);
+            var light = Color.Lerp(daylight, daylight * new Color(1, 0.74f, 0.50f), Trouble);
+            if (Rising)
+            {
+                var (r, g, b) = Rising.Mood.Light;
+                light *= new Color((float)r, (float)g, (float)b);
+            }
+            Sunlight = Color.Lerp(Sunlight, light, Time.deltaTime);
             if (!world.Residents || !world.Residents.Night)
                 sun.color = Sunlight;
         }
@@ -816,6 +843,8 @@ namespace Thoth.AI.Game
                 Begin();
             else if (Stone.Page > 0)
                 Stone.Continue();
+            else if (IsWithOfficial && shots && shots.Now != ChapterEndScreen.Phase.None)
+                skip = true;
             else if (IsWithOfficial)
             {
                 if (Official.Chosen == null)

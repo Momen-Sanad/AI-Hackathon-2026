@@ -146,6 +146,8 @@ namespace Thoth.AI
         public bool Quests { get; }
         /// <summary>A page at the end of every chapter, a look ahead to the next one, and the journey at the very end.</summary>
         public bool ChapterEndings { get; }
+        /// <summary>Light, sounds, market and talk follow the story from warm to hungry, with short looks at the strike.</summary>
+        public bool RisingStory { get; }
         /// <summary>For a presenter: every chapter can be started.</summary>
         public bool AllChapters { get; }
 
@@ -170,6 +172,7 @@ namespace Thoth.AI
             Homecoming = json["homecoming"].AsBool();
             Quests = json["quests"].AsBool();
             ChapterEndings = json["chapterEndings"].AsBool();
+            RisingStory = json["risingStory"].AsBool();
             AllChapters = json["allChapters"].AsBool();
         }
     }
