@@ -86,6 +86,7 @@ namespace Thoth.AI.Game.Editor
                     "storyend" => StoryCheck.CheckEnding(),
                     "storyfilm" => StoryCheck.CheckFilm(),
                     "storywrong" => StoryCheck.CheckMistakes(),
+                    "storyfrom" => StoryCheck.CheckStarts(),
                     _ => AITestSmoke.Check()
                 });
                 Steps.Push(UseVirtualInput());
@@ -96,7 +97,8 @@ namespace Thoth.AI.Game.Editor
                 StoryCheck.Listen();
             try
             {
-                if (Time.realtimeSinceStartup - startedAt > 900)
+                // The whole story takes longer since it has quests, endings and trailers.
+                if (Time.realtimeSinceStartup - startedAt > (Name.StartsWith("story") ? 1800 : 900))
                     throw new TimeoutException("The check took too long.");
                 if (Name != "aitest" && AIWorld.Instance && Time.frameCount % 5 == 0)
                     LanguageCheck.Scan();
@@ -415,7 +417,8 @@ namespace Thoth.AI.Game.Editor
             {
                 canvas.renderMode = RenderMode.ScreenSpaceCamera;
                 canvas.worldCamera = camera;
-                canvas.planeDistance = 1 - canvas.sortingOrder * 0.01f;
+                // The highest layer must stay behind the near plane of the camera, or it is missing in the picture.
+                canvas.planeDistance = 1 - canvas.sortingOrder * 0.008f;
             }
             Canvas.ForceUpdateCanvases();
             if (width != 1600)

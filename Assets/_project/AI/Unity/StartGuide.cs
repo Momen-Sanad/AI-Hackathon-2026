@@ -280,6 +280,8 @@ namespace Thoth.AI.Game
             public Transform Target { get; set; }
             private readonly Color tint;
             private readonly Image light;
+            // A light that is hidden behind a page has no canvas for a while, so its place is kept here.
+            private readonly Transform place;
             private readonly ParticleSystem motes;
 
             public float Strength { get; private set; }
@@ -290,7 +292,8 @@ namespace Thoth.AI.Game
                 tint = color ?? UIKit.Gold;
                 var canvas = UIKit.WorldCanvas($"Light around {target.name}", parent, Vector2.one * 2, radius);
                 ((RectTransform)canvas.transform).pivot = Vector2.one / 2;
-                canvas.transform.rotation = Quaternion.Euler(90, 0, 0);
+                place = canvas.transform;
+                place.rotation = Quaternion.Euler(90, 0, 0);
                 light = UIKit.Fill(UIKit.Stretch(UIKit.Rect("Ring", canvas.transform)), tint);
                 light.sprite = ring;
                 if (particlesMaterial && !color.HasValue)
@@ -324,7 +327,7 @@ namespace Thoth.AI.Game
                 if (!light.enabled || !Target)
                     return;
                 light.color = new Color(tint.r, tint.g, tint.b, Strength * pulse);
-                light.canvas.transform.position = new Vector3(Target.position.x, Target.position.y + AboveGround, Target.position.z);
+                place.position = new Vector3(Target.position.x, Target.position.y + AboveGround, Target.position.z);
             }
         }
     }

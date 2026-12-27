@@ -575,6 +575,286 @@
       ]
     }
   ],
+  "trailers": {
+    "FirstWord": [
+      {
+        "english": "A woman waits at the well.",
+        "arabic": "ست واقفة مستنية عند البير.",
+        "from": [
+          7,
+          3
+        ],
+        "to": [
+          4.2,
+          -0.6
+        ],
+        "size": 6,
+        "seconds": 3.6
+      },
+      {
+        "english": "She doesn't know one word of your language.",
+        "arabic": "ماتعرفش ولا كلمة من لغتك.",
+        "from": [
+          2.6,
+          -1.6
+        ],
+        "to": [
+          3.2,
+          -1.2
+        ],
+        "size": 3.4,
+        "seconds": 3.8
+      },
+      {
+        "english": "But everybody here needs water.",
+        "arabic": "بس كل الناس هنا محتاجة مية.",
+        "from": [
+          -9,
+          3
+        ],
+        "to": [
+          -6.5,
+          1.5
+        ],
+        "size": 5.5,
+        "seconds": 3.8
+      }
+    ],
+    "WordTravels": [
+      {
+        "english": "One person knows your sign now.",
+        "arabic": "شخص واحد عارف علامتك دلوقتي.",
+        "from": [
+          -8,
+          -5
+        ],
+        "to": [
+          -3,
+          -3
+        ],
+        "size": 6,
+        "seconds": 3.6
+      },
+      {
+        "english": "But a village has many ears.",
+        "arabic": "بس القرية كلها ودان.",
+        "from": [
+          10,
+          3.5
+        ],
+        "to": [
+          6.5,
+          2.5
+        ],
+        "size": 5,
+        "seconds": 3.8
+      },
+      {
+        "english": "Can a word walk without you?",
+        "arabic": "ممكن كلمة تمشي من غيرك؟",
+        "from": [
+          0,
+          3
+        ],
+        "to": [
+          0,
+          8.5
+        ],
+        "size": 6.5,
+        "seconds": 3.8
+      }
+    ],
+    "Scribe": [
+      {
+        "english": "Somebody has watched you draw.",
+        "arabic": "حد كان بيتفرج عليك وإنت بترسم.",
+        "from": [
+          7.5,
+          2.6
+        ],
+        "to": [
+          5.6,
+          1.8
+        ],
+        "size": 3.6,
+        "seconds": 3.8
+      },
+      {
+        "english": "He has old signs of his own.",
+        "arabic": "عنده هو كمان علامات قديمة.",
+        "from": [
+          0,
+          9.5
+        ],
+        "to": [
+          -2,
+          12
+        ],
+        "size": 6,
+        "seconds": 3.8
+      },
+      {
+        "english": "Now you are the pupil.",
+        "arabic": "دلوقتي إنت التلميذ.",
+        "from": [
+          -24,
+          1
+        ],
+        "to": [
+          -27,
+          4
+        ],
+        "size": 11,
+        "seconds": 3.6
+      }
+    ],
+    "EmptyBowl": [
+      {
+        "english": "The grain is their wages.",
+        "arabic": "القمح هو أجرهم.",
+        "from": [
+          -13,
+          -15
+        ],
+        "to": [
+          -9,
+          -12
+        ],
+        "size": 6.5,
+        "seconds": 3.6
+      },
+      {
+        "english": "This month, nobody brings it.",
+        "arabic": "الشهر ده، مفيش حد جابه.",
+        "from": [
+          10,
+          3.5
+        ],
+        "to": [
+          7,
+          2.5
+        ],
+        "size": 5,
+        "seconds": 3.8
+      },
+      {
+        "english": "How do you say that a bowl is empty?",
+        "arabic": "تقول إزاي إن الطبق فاضي؟",
+        "from": [
+          1.5,
+          -2.5
+        ],
+        "to": [
+          3.2,
+          -1.6
+        ],
+        "size": 3.6,
+        "seconds": 4
+      }
+    ],
+    "WeAreHungry": [
+      {
+        "english": "The days pass. No grain comes.",
+        "arabic": "الأيام بتعدي. ومفيش قمح.",
+        "from": [
+          -9,
+          -6
+        ],
+        "to": [
+          -5,
+          -4.5
+        ],
+        "size": 6,
+        "seconds": 3.4
+      },
+      {
+        "english": "People stop and talk, very quietly.",
+        "arabic": "الناس بتقف تتكلم، بصوت واطي قوي.",
+        "from": [
+          5.5,
+          2
+        ],
+        "to": [
+          7.5,
+          2.8
+        ],
+        "size": 4,
+        "seconds": 3.4
+      },
+      {
+        "english": "They have two new words now.",
+        "arabic": "بقى عندهم كلمتين جداد.",
+        "from": [
+          1.5,
+          -2.5
+        ],
+        "to": [
+          3.2,
+          -1.6
+        ],
+        "size": 3.6,
+        "seconds": 3.2
+      },
+      {
+        "english": "What will they do with them?",
+        "arabic": "هيعملوا بيهم إيه؟",
+        "from": [
+          0,
+          -6
+        ],
+        "to": [
+          0,
+          2
+        ],
+        "size": 8.5,
+        "seconds": 3.8
+      }
+    ],
+    "Stone": [
+      {
+        "english": "The village grows quiet.",
+        "arabic": "القرية بتهدى.",
+        "from": [
+          -3,
+          -3
+        ],
+        "to": [
+          0,
+          1
+        ],
+        "size": 8.5,
+        "seconds": 3.8
+      },
+      {
+        "english": "One smooth stone is still empty.",
+        "arabic": "فيه حجر واحد أملس لسه فاضي.",
+        "from": [
+          0,
+          6
+        ],
+        "to": [
+          0,
+          9.5
+        ],
+        "size": 5,
+        "seconds": 3.8
+      },
+      {
+        "english": "What will you leave on it?",
+        "arabic": "هتسيب عليه إيه؟",
+        "from": [
+          0,
+          -14
+        ],
+        "to": [
+          0,
+          -9
+        ],
+        "size": 6,
+        "seconds": 3.8
+      }
+    ]
+  },
   "texts": {
     "barLearned": {
       "english": "RL villagers",
@@ -1666,6 +1946,94 @@
     "questMind": {
       "english": "You compared our villagers with the RL ones. Both only decide for themselves.",
       "arabic": "قارنت القرويين بتوعنا بقرويين الـ RL. كل واحد فيهم بيقرر لنفسه."
+    },
+    "endFinished": {
+      "english": "Chapter {n} finished",
+      "arabic": "الفصل {n} خلص"
+    },
+    "endNext": {
+      "english": "Next: chapter {n}",
+      "arabic": "اللي جاي: الفصل {n}"
+    },
+    "endSkip": {
+      "english": "Skip",
+      "arabic": "عدّي"
+    },
+    "endSaw": {
+      "english": "You saw {places}.",
+      "arabic": "شفت {places}."
+    },
+    "endMet": {
+      "english": "You met Meryt at the well.",
+      "arabic": "قابلت ميريت عند البير."
+    },
+    "endTaught": {
+      "english": "You drew it yourself, and Meryt learned: {words}.",
+      "arabic": "إنت رسمت، وميريت اتعلمت: {words}."
+    },
+    "endPassed": {
+      "english": "Meryt taught Amennakht the sign for \"water\". She did it by herself.",
+      "arabic": "ميريت علّمت أمون نخت علامة «مية». عملتها لوحدها."
+    },
+    "endRead": {
+      "english": "You read what Amennakht drew: {words}.",
+      "arabic": "قريت اللي أمون نخت رسمه: {words}."
+    },
+    "endPapyrus": {
+      "english": "You and the machine read an old papyrus together.",
+      "arabic": "إنت والآلة قريتوا بردية قديمة سوا."
+    },
+    "endAsked": {
+      "english": "You asked {people} about the late grain.",
+      "arabic": "سألت {people} عن القمح المتأخر."
+    },
+    "endStrike": {
+      "english": "On day {first} the first of them stopped working. By day {last} there were {n}.",
+      "arabic": "يوم {first} أول واحد فيهم وقّف شغل. ولحد يوم {last} بقوا {n}."
+    },
+    "endWrote": {
+      "english": "True lines in your journal: {n}.",
+      "arabic": "السطور الحقيقية في دفترك: {n}."
+    },
+    "endAnswer": {
+      "english": "Your answer to the official: {answer}",
+      "arabic": "ردك على المسؤول: {answer}"
+    },
+    "endSigns": {
+      "english": "Signs you taught",
+      "arabic": "العلامات اللي علّمتها"
+    },
+    "endTrust": {
+      "english": "How far they trust you",
+      "arabic": "بيثقوا فيك قد إيه"
+    },
+    "endPiece": {
+      "english": "A new memory piece!",
+      "arabic": "قطعة ذاكرة جديدة!"
+    },
+    "journeyTitle": {
+      "english": "Your journey",
+      "arabic": "رحلتك"
+    },
+    "journeyFriends": {
+      "english": "Your friends in the village",
+      "arabic": "أصحابك في القرية"
+    },
+    "journeyChoices": {
+      "english": "What you chose",
+      "arabic": "اختياراتك"
+    },
+    "journeyQuests": {
+      "english": "Quests done: {n} of {all}",
+      "arabic": "المهام اللي خلصت: {n} من {all}"
+    },
+    "journeyHelped": {
+      "english": "You carried grain for {who}.",
+      "arabic": "شلت القمح عشان {who}."
+    },
+    "journeyNoSigns": {
+      "english": "In this game you taught no sign yourself.",
+      "arabic": "في اللعبة دي ماعلّمتش علامة بنفسك."
     }
   },
   "people": {

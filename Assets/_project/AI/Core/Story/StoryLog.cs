@@ -205,6 +205,9 @@ namespace Thoth.AI
         }
 
         /// <summary>A short sentence without the reason, as in the journal's question.</summary>
+        /// <summary>A word of the shared language.</summary>
+        public StoryText Word(string concept) => concepts.First(item => item.Id == concept) is var found ? new StoryText(found.English, found.Arabic) : null;
+
         public StoryText Line(StoryEvent item)
         {
             string key = item.Kind == StoryEventKind.Choice ? item.Action.ToString()

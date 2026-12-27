@@ -120,6 +120,7 @@
     "realSigns": true,
     "homecoming": true,
     "quests": true,
+    "chapterEndings": true,
     "allChapters": false
   },
   "difficulty": {

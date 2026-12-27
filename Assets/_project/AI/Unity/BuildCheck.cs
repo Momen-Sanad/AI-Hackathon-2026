@@ -221,6 +221,17 @@ namespace Thoth.AI.Game
                 }
                 if (story.Screen.IsCardVisible)
                     continue;
+                if (story.Endings && story.Endings.Now != ChapterEndScreen.Phase.None)
+                {
+                    if (story.Endings.Now == ChapterEndScreen.Phase.Summary)
+                    {
+                        yield return Picture($"{(int)chapter}-end");
+                        story.Endings.ContinueButton.onClick.Invoke();
+                        yield return new WaitForSeconds(5);
+                        yield return Picture($"{(int)chapter}-next");
+                    }
+                    continue;
+                }
                 if (story.IsWithOfficial)
                 {
                     yield return MeetOfficial(story.Official);

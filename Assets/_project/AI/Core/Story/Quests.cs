@@ -86,7 +86,7 @@ namespace Thoth.AI
         {
             public QuestText Text;
             public QuestState State;
-            public readonly HashSet<string> Steps = new HashSet<string>(StringComparer.Ordinal);
+            public readonly List<string> Steps = new List<string>();
         }
 
         private readonly List<Entry> entries;
@@ -110,6 +110,8 @@ namespace Thoth.AI
 
         public QuestState StateOf(string id) => Find(id).State;
         public int StepsOf(string id) => Find(id).Steps.Count;
+        /// <summary>What was done for it, in order.</summary>
+        public IReadOnlyList<string> StepsDone(string id) => Find(id).Steps;
         public bool HasStep(string id, string step) => Find(id).Steps.Contains(step);
 
         /// <summary>The quests of a chapter in their order, without those that this game does not have.</summary>
@@ -131,8 +133,9 @@ namespace Thoth.AI
         public bool Step(string id, string step)
         {
             var entry = Find(id);
-            if (!IsReady(id) || !entry.Steps.Add(step))
+            if (!IsReady(id) || entry.Steps.Contains(step))
                 return false;
+            entry.Steps.Add(step);
             if (entry.Steps.Count >= entry.Text.Steps)
                 entry.State = QuestState.Done;
             Changed?.Invoke(entry.Text);

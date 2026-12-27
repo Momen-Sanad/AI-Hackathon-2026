@@ -52,13 +52,19 @@ namespace Thoth.AI.Game.Editor
             yield return Title();
             yield return PassFilm("clicks");
             yield return Arrival();
+            yield return Ends(Chapter.Arrival, "watch");
             yield return FirstWord(false);
+            yield return Ends(Chapter.FirstWord, "watch");
             yield return WordTravels();
+            yield return Ends(Chapter.WordTravels, "watch");
             yield return Scribe(false);
+            yield return Ends(Chapter.Scribe, "watch");
             yield return EmptyBowl(true);
             yield return RealSigns(false);
+            yield return Ends(Chapter.EmptyBowl, "watch");
             yield return Hungry(false);
             yield return Official(Answer.Truth);
+            yield return Ends(Chapter.WeAreHungry, "watch");
             yield return Stone("water", "hungry", "many");
             Log($"ok: from the title to the last line in {Time.time - start:0} seconds of play");
 
@@ -75,13 +81,19 @@ namespace Thoth.AI.Game.Editor
             yield return Title();
             yield return PassFilm("escape");
             yield return Arrival();
+            yield return Ends(Chapter.Arrival, "skip");
             yield return FirstWord(true);
+            yield return Ends(Chapter.FirstWord, "leave");
             yield return WordTravels();
+            yield return Ends(Chapter.WordTravels, "shortcut");
             yield return Scribe(true);
+            yield return Ends(Chapter.Scribe, "skip");
             yield return EmptyBowl(false);
             yield return RealSigns(true);
+            yield return Ends(Chapter.EmptyBowl, "leave");
             yield return Hungry(true);
             yield return Official(Answer.Names);
+            yield return Ends(Chapter.WeAreHungry, "skip");
             yield return Stone("water", "many");
         }
 
@@ -103,6 +115,7 @@ namespace Thoth.AI.Game.Editor
             }
             yield return Hungry(false, true);
             yield return Official(Answer.Silence);
+            yield return Ends(Chapter.WeAreHungry, "fail");
             yield return Until(() => Story.Stone.Page == 1 && Story.Stone.IsCarved, 60, "the stone is carved");
             Require(Story.Stone.Record.All(line => line.Day == 0), "after silence the strike is missing on the stone");
             Require(World.Sound.Loop == StoryScore.Lament, "the lament goes on: " + World.Sound.Loop);
@@ -127,6 +140,113 @@ namespace Thoth.AI.Game.Editor
             Require(Story.Stone.Mirror[0].IsSkipped && Story.Stone.Mirror.Skip(1).All(row => !row.IsSkipped), "only the first line was skipped");
             Require(World.Sound.Loop == "7_the_stone", "from the mirror on the music is the same after every ending: " + World.Sound.Loop);
             Require(silent < 0.2f && World.Sound.Restarts == 0, $"the music never stopped, at most {silent:0.00} s");
+        }
+
+        /// <summary>
+        /// The end of a chapter. "watch" sees all of it, "skip" leaves on the page, "leave" in the trailer, "shortcut" with
+        /// the presenter's key, and "fail" has a trailer that cannot be shown. Afterwards everything is where it was.
+        /// </summary>
+        private static IEnumerator Ends(Chapter chapter, string way)
+        {
+            var ends = Story.Endings;
+            if (!ends)
+                yield break;
+            int number = (int)chapter;
+            yield return Until(() => ends.Now == ChapterEndScreen.Phase.Summary, 40, $"the end of chapter {number}");
+            // A lesson may just be over. Its camera still moves back behind the page.
+            var brain = World.View.GetComponent<Unity.Cinemachine.CinemachineBrain>();
+            yield return null;
+            yield return Until(() => !brain.IsBlending, 5, "the camera rests");
+            var clock = Object.FindFirstObjectByType<DayTimeHudController>();
+            var agent = Player.GetComponent<UnityEngine.AI.NavMeshAgent>();
+            var before = (place: Player.transform.position, time: clock.NormalizedDayProgress, day: World.Village.Society.Day, life: World.Residents ? World.Residents.Life.Time : 0,
+                events: Story.Log.Events.Count, size: World.View.orthographicSize);
+            Require(Story.CoversGame && Story.Now == chapter && ends.Shown.Chapter == chapter, "the village rests, and the page is about this chapter");
+            string page = string.Join(" | ", ends.GetComponentsInChildren<TMP_Text>().Select(text => text.text));
+            Require(page.Contains($"Chapter {number} finished") && !page.Contains("{"), "it says that the chapter is finished");
+            Require(ends.Shown.Lines.Count is >= 1 and <= 3 && ends.Shown.Lines.All(line => page.Contains(line.English)), "and what happened: " + string.Join(" / ", ends.Shown.Lines.Select(line => line.English)));
+            Require(ends.Shown.Signs.SequenceEqual(chapter == Chapter.FirstWord ? new[] { "water" } : chapter == Chapter.EmptyBowl ? new[] { "hungry", "many" } : new string[0]), "the signs taught in it");
+            if (Quests)
+                Require(ends.Shown.HasPiece, "a new memory piece");
+            if (chapter == Chapter.WeAreHungry && Story.Official)
+                Require(ends.Shown.Choice != null, "the answer to the official: " + ends.Shown.Choice?.English);
+            yield return Wait(0.4f);
+            yield return Capture($"{number}-end-{way}");
+            ChapterEndScreen.FailsOnPurpose = way == "fail";
+            if (way == "shortcut")
+                yield return PressCtrl(Key.RightArrow);
+            else
+                yield return Click(Centre(way == "skip" ? ends.SkipButton : ends.ContinueButton));
+            if (way is "watch" or "leave")
+            {
+                yield return Until(() => ends.Now == ChapterEndScreen.Phase.Trailer, 3, "a look ahead begins");
+                var shots = AIData.LoadStory().Trailers[chapter + 1].Shots;
+                for (int i = 0; i < (way == "watch" ? shots.Count : 1); i++)
+                {
+                    yield return Until(() => ends.ShotsShown == i + 1, 8, $"picture {i + 1}: {shots[i].Line.English}");
+                    yield return Wait(1.6f);
+                    Require(ends.Caption == shots[i].Line.English, "with its line");
+                    if (way == "watch")
+                        yield return Capture($"{number}-next{i + 1}");
+                }
+                Require(World.Sound.Loop == (World.Sound.Instead ?? StoryScore.LoopFor(chapter + 1, true)) || World.Sound.Loop == StoryScore.LoopFor(chapter + 1, false), "with the music of the next chapter: " + World.Sound.Loop);
+                if (way == "leave")
+                    yield return Click(Centre(ends.SkipButton));
+            }
+            yield return Until(() => ends.Now == ChapterEndScreen.Phase.None, 8, "it is over");
+            if (way == "watch")
+                Require(ends.TrailerSeconds is > 9.5f and < 16, $"the look ahead took {ends.TrailerSeconds:0.0} s");
+            if (way == "fail")
+                Require(ends.Problem != null && ends.ShotsShown == 0, "a trailer that fails is left out: " + ends.Problem);
+            ChapterEndScreen.FailsOnPurpose = false;
+            Require(Vector3.Distance(before.place, Player.transform.position) < 0.05f && !agent.isStopped, "the player stands where they stood");
+            Require(Mathf.Abs(clock.NormalizedDayProgress - before.time) < 0.004f && World.Village.Society.Day == before.day, "no time went by");
+            Require((World.Residents ? World.Residents.Life.Time : 0) - before.life < 0.1 && Story.Log.Events.Count == before.events, "and nobody did anything");
+            Require(Mathf.Abs(World.View.orthographicSize - before.size) < 0.3f, $"the camera is back, {before.size:0.0} and {World.View.orthographicSize:0.0}");
+            Require(Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None).Where(item => item.isRootCanvas && item.name is "Quests" or "Story goal" or "Bar").All(item => item.enabled), "every panel can be seen again");
+            yield return Until(() => Story.Now == chapter + 1, 5, "the next chapter comes");
+        }
+
+        /// <summary>Starts from every chapter, each time on another difficulty, and plays it to its end.</summary>
+        public static IEnumerator CheckStarts()
+        {
+            foreach (var (chapter, level) in new[] { (Chapter.FirstWord, Difficulty.Easy), (Chapter.WordTravels, Difficulty.Hard), (Chapter.Scribe, Difficulty.Adaptive),
+                (Chapter.EmptyBowl, Difficulty.Normal), (Chapter.WeAreHungry, Difficulty.Easy), (Chapter.Stone, Difficulty.Hard) })
+            {
+                Log($"== from {chapter} on {level}");
+                var before = World;
+                World.SetDifficulty(level);
+                StoryMode.Open(StoryMode.Opening.Story, chapter);
+                // Whoever starts at the stone meets the official first: his question belongs to its story.
+                bool official = chapter == Chapter.Stone && Story.Official;
+                yield return Until(() => World && World != before && Story.Screen && (official ? Story.IsWithOfficial : Story.Now == chapter), 25, "the story starts there");
+                Require(World.Help.Difficulty == level, "on this difficulty");
+                Require(!Story.Endings || Story.Endings.Shown == null, "without an ending for what was not played");
+                Require(!Quests || Quests.Book.Pieces == (Story.Now == Chapter.Stone ? 1 : 0), "and without its memory pieces");
+                switch (chapter)
+                {
+                    case Chapter.FirstWord: yield return FirstWord(false); break;
+                    case Chapter.WordTravels: yield return WordTravels(); break;
+                    case Chapter.Scribe: yield return Scribe(false); break;
+                    case Chapter.EmptyBowl:
+                        yield return EmptyBowl(true);
+                        yield return RealSigns(false);
+                        break;
+                    case Chapter.WeAreHungry:
+                        yield return Hungry(false);
+                        yield return Official(Answer.Lie);
+                        break;
+                    default:
+                        yield return Official(Answer.Truth);
+                        yield return Until(() => Story.Stone.Page == 1 && Story.Stone.IsCarved, 60, "the stone is carved");
+                        Require(!Quests || Quests.Book.Pieces == 1 && Quests.Book.HasPiece(Chapter.Stone), "with the piece of the stone and no other");
+                        Require(!Story.Endings || Story.Endings.Shown == null, "and still without an ending for what was not played");
+                        break;
+                }
+                if (chapter != Chapter.Stone)
+                    yield return Ends(chapter, chapter == Chapter.Scribe ? "watch" : "leave");
+            }
+            World.SetDifficulty(Difficulty.Adaptive);
         }
 
         /// <summary>The film: played to its end, skipped in each way, switched off, missing and broken.</summary>
@@ -422,7 +542,7 @@ namespace Thoth.AI.Game.Editor
             yield return Capture("3-learned");
             if (Quests)
                 yield return CarryGrain();
-            yield return Until(() => Story.Now != Chapter.WordTravels, 40, "she shows him once more, until he is sure");
+            yield return Until(() => Story.Now != Chapter.WordTravels || Story.Endings && Story.Endings.Now != ChapterEndScreen.Phase.None, 40, "she shows him once more, until he is sure");
             Require(World.Guide.CountSharedWords().Contains("1 of 13"), "water is the first shared word");
         }
 
@@ -495,7 +615,10 @@ namespace Thoth.AI.Game.Editor
             yield return Beside(BesideAmennakht);
             yield return OpenPad(World, Player, "Amennakht");
             var amennakht = Mind("amennakht");
-            yield return Until(() => amennakht.Teacher.Now.State == LessonState.Showing, 5, "his lesson begins by itself");
+            // The last click of the way may have opened the pad. Then he may have finished drawing and waits for the answer.
+            float opened = Time.time;
+            yield return Until(() => amennakht.Teacher.Now.State is LessonState.Showing or LessonState.AwaitingAnswer || Time.time - opened > 5, 8, "a moment for his lesson");
+            Require(amennakht.Teacher.Now.State is LessonState.Showing or LessonState.AwaitingAnswer && amennakht.Teacher.Now.Try == 1, $"his lesson begins by itself: {amennakht.Teacher.Now.State}");
             Require(amennakht.Teacher.Now.Concept.Id == "water", "with the player's word");
             yield return PlayerLessonCheck.Ready(amennakht);
             yield return Capture("4-question");
@@ -516,7 +639,10 @@ namespace Thoth.AI.Game.Editor
             }
             yield return PlayerLessonCheck.Answer(World, amennakht, "water");
             Require(amennakht.Teacher.Now.State == LessonState.Correct, "the player reads the sign");
-            Require(World.Pad.Card.IsPair, "the real hieroglyph stands beside the player's sign");
+            // Who starts from this chapter has never drawn it, and then nothing may look as if they had.
+            bool drew = Story.Log.Events.Any(item => item.Kind == StoryEventKind.Taught && item.Concept == "water" && !item.IsSkipped);
+            Require(World.OwnSignFor("water") != null == drew && World.Pad.Card.IsPair == drew,
+                drew ? "the real hieroglyph stands beside the player's sign" : "no sign of the player, who never drew one");
             yield return Wait(1.2f);
             yield return Capture("4-pair");
             if (Story.Papyrus)
@@ -875,7 +1001,7 @@ namespace Thoth.AI.Game.Editor
             else
                 Require(stone.RealSigns.Count == 3 && stone.OwnSigns == 3, "each with its hieroglyph and the player's sign");
             yield return Capture("7-stone");
-            Require(stone.LastPage == 4 + (stone.HomePage > 0 ? 2 : 0) + (stone.MirrorPage > 0 ? 1 : 0) + (stone.ScribePage > 0 ? 1 : 0), $"{stone.LastPage} pages");
+            Require(stone.LastPage == 4 + (stone.HomePage > 0 ? 2 : 0) + (stone.MirrorPage > 0 ? 1 : 0) + (stone.ScribePage > 0 ? 1 : 0) + (stone.JourneyPage > 0 ? 1 : 0), $"{stone.LastPage} pages");
             for (int page = 2; page <= stone.LastPage; page++)
             {
                 yield return Click(Centre(stone.NextButton));
@@ -886,6 +1012,16 @@ namespace Thoth.AI.Game.Editor
                     Require(!stone.Film && World.View.cullingMask != 0, "the museum is gone again");
                 if (page == stone.ScribePage)
                     CheckScribe();
+                if (page == stone.JourneyPage)
+                {
+                    string journey = string.Join(" ", stone.GetComponentsInChildren<TMP_Text>().Select(text => text.text));
+                    Require(journey.Contains("Your journey") && !journey.Contains("{"), "the whole journey on one page");
+                    if (Quests)
+                    {
+                        int whole = Quests.Book.All.Count(quest => Quests.Book.StateOf(quest.Id) != QuestState.LeftOut);
+                        Require(journey.Contains($"Quests done: {whole} of {whole}"), "with every quest");
+                    }
+                }
                 if (page == stone.MirrorPage)
                 {
                     foreach (var row in stone.Mirror)
@@ -956,6 +1092,7 @@ namespace Thoth.AI.Game.Editor
                 }
             }
             Require(World.Village.Society.IsStrike && World.Village.Society.Joined == 5, "the villagers chose the strike themselves");
+            Require(!Story.Endings || Story.Endings.Shown == null, "a skipped chapter has no ending that says what happened");
             yield return Until(() => Story.Stone.Page == 1, 25, "the stone, after two cards");
             Require(Story.Stone.ScribePage == 0, "the scribe wasn't asked, because the strike was skipped");
             yield return Wait(0.5f);
@@ -965,7 +1102,7 @@ namespace Thoth.AI.Game.Editor
                     "no quest counts as done, and only the stone is a memory piece");
             yield return Capture("8-stone");
             // One press finishes a page and the next one turns it.
-            for (int press = 0; press < 16 && !(Story.Stone.Page == Story.Stone.LastPage && Story.Stone.IsCarved); press++)
+            for (int press = 0; press < 20 && !(Story.Stone.Page == Story.Stone.LastPage && Story.Stone.IsCarved); press++)
             {
                 yield return PressCtrl(Key.RightArrow);
                 yield return Wait(0.2f);
@@ -979,6 +1116,12 @@ namespace Thoth.AI.Game.Editor
     internal static class StoryEnding
     {
         public static void Run() => Begin("storyend", VillageMenu.ScenePath);
+    }
+
+    /// <summary>The story from every chapter, on every difficulty: Unity -batchmode -executeMethod Thoth.AI.Game.Editor.StoryStarts.Run</summary>
+    internal static class StoryStarts
+    {
+        public static void Run() => Begin("storyfrom", VillageMenu.ScenePath);
     }
 
     /// <summary>The intro film and everything that can go wrong with it: Unity -batchmode -executeMethod Thoth.AI.Game.Editor.StoryFilm.Run</summary>

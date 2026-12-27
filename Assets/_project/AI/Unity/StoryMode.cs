@@ -72,6 +72,8 @@ namespace Thoth.AI.Game
         internal ScribeDesk Scribe { get; private set; }
         /// <summary>The required quests, or null when they are switched off.</summary>
         internal StoryQuests Quests { get; private set; }
+        /// <summary>The page and the look ahead between two chapters, or null when they are switched off.</summary>
+        internal ChapterEndScreen Endings { get; private set; }
         internal VillagerMind Meryt => meryt;
         internal VillagerMind Amennakht => amennakht;
         internal bool IsPassing => isPassing;
@@ -172,6 +174,8 @@ namespace Thoth.AI.Game
                 Scribe = new ScribeDesk();
                 Scribe.WarmUp();
             }
+            if (world.Tuning.Features.ChapterEndings)
+                Endings = ChapterEndScreen.Create(world, transform, script);
             if (Quests)
             {
                 Screen.Notes = Quests.Book.Notes;
@@ -331,11 +335,15 @@ namespace Thoth.AI.Game
                 var chapter = Now;
                 Enter(chapter, isPrepared);
                 skip |= isPrepared;
-                while (!progress.IsMainDone(Look()))
+                bool wasSkipped = isPrepared;
+                var start = new ChapterStart(chapter, Log, Quests ? Quests.Book : null, Trust);
+                StoryFacts facts;
+                while (!progress.IsMainDone(facts = Look()))
                 {
                     if (skip)
                     {
                         skip = false;
+                        wasSkipped = true;
                         SkipChapter();
                         checkAt = 0;
                         continue;
@@ -367,7 +375,18 @@ namespace Thoth.AI.Game
                 // Whatever could not be played does not hold the story up.
                 if (Quests)
                     Quests.Book.Finish(chapter, skip);
-                progress.Advance(Facts());
+                if (Endings && !wasSkipped && !skip)
+                {
+                    inCard = true;
+                    Screen.ShowGoal(null, null, false, false);
+                    Screen.ShowWork(false);
+                    Sources.Close();
+                    yield return Endings.Play(Summary(start), script.Trailers.TryGetValue(chapter + 1, out var trailer) ? trailer : null,
+                        () => skip, () => world.Sound.Ahead = chapter + 1);
+                }
+                // What was reached stays reached, wherever the player stands now.
+                progress.Advance(facts);
+                world.Sound.Ahead = null;
                 skip = false;
             }
             if (Quests)
@@ -377,6 +396,10 @@ namespace Thoth.AI.Game
             yield return Introduce();
             yield return Stone.Play(Log, Official && !Official.IsSkipped ? Official.Chosen : null, Scribe);
         }
+
+        private ChapterSummary Summary(ChapterStart start) => ChapterSummary.Of(start, Log, Quests ? Quests.Book : null, Trust,
+            Official && !Official.IsSkipped ? Official.Chosen : null, script, new StoryWriter(script, world.Concepts),
+            id => AIData.LoadLife().People.First(person => person.Id == id).Name);
 
         private void Finished(string quest, bool skipped)
         {

@@ -363,7 +363,7 @@ namespace Thoth.AI.Game
             if (Society == null)
                 return;
             ShowMeters();
-            string rations = Society.DaysLate == 0 ? late ? "late from tomorrow" : "on time"
+            string rations = Society.DaysLate == 0 ? late ? "not here yet" : "on time"
                 : late ? $"{Society.DaysLate} {(Society.DaysLate == 1 ? "day" : "days")} late" : "arrive tomorrow";
             stripText.text = $"Day {Society.Day + 1}   |   Grain rations (wages): <b>{rations}</b>   |   "
                 + $"On strike: <b>{Society.Joined} of {Society.Agents.Count}</b>" + (prepared ? "   |   prepared with F12" : "")

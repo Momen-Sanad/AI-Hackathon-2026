@@ -65,6 +65,8 @@ namespace Thoth.AI.Game
 
         /// <summary>The endings may ask for another loop than their chapter has.</summary>
         internal string Instead { get; set; }
+        /// <summary>The chapter that a trailer looks ahead to. Its music comes in already.</summary>
+        internal Chapter? Ahead { get; set; }
         /// <summary>While the film plays, neither the music nor the village is heard. The loops go on without a sound.</summary>
         internal bool Rests { get; set; }
         /// <summary>1 when everything is heard, 0 when all of it rests.</summary>
@@ -246,7 +248,7 @@ namespace Thoth.AI.Game
             if (society == null)
                 return;
             bool free = !story.IsRunning && !story.CoversGame, strike = society.IsStrike;
-            Play(free ? StoryScore.FreePlay : Instead ?? StoryScore.LoopFor(story.Now, strike));
+            Play(free ? StoryScore.FreePlay : Instead ?? StoryScore.LoopFor(Ahead ?? story.Now, strike));
 
             KeepPlaying();
             fade.Step(passed / tuning.FadeSeconds);

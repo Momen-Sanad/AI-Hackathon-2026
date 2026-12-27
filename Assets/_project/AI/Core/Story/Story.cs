@@ -77,6 +77,8 @@ namespace Thoth.AI
         public VillageMap Map { get; }
         /// <summary>What every chapter asks for, in order.</summary>
         public IReadOnlyList<QuestText> Quests { get; }
+        /// <summary>The look ahead before a chapter.</summary>
+        public IReadOnlyDictionary<Chapter, Trailer> Trailers { get; }
 
         private StoryScript(JsonValue json)
         {
@@ -88,6 +90,7 @@ namespace Thoth.AI
             Sources = json["sources"].Items.Select(item => new SourceCard(item)).ToList();
             Map = new VillageMap(json["map"]);
             Quests = QuestText.ParseAll(json["quests"]);
+            Trailers = Trailer.ParseAll(json["trailers"]);
             foreach (Chapter chapter in Enum.GetValues(typeof(Chapter)))
                 if (chapter != Chapter.Title && Chapters.All(item => item.Id != chapter))
                     throw new AIDataException($"story has no chapter {chapter}.");
