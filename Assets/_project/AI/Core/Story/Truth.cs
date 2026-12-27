@@ -142,6 +142,8 @@ namespace Thoth.AI
         public bool RealSigns { get; }
         /// <summary>After the stone the student is back in the museum, in front of the same stone.</summary>
         public bool Homecoming { get; }
+        /// <summary>Every chapter has quests of its own, a list of them, and a piece of the memory.</summary>
+        public bool Quests { get; }
         /// <summary>For a presenter: every chapter can be started.</summary>
         public bool AllChapters { get; }
 
@@ -164,6 +166,7 @@ namespace Thoth.AI
             LiveLearning = json["liveLearning"].AsBool();
             RealSigns = json["realSigns"].AsBool();
             Homecoming = json["homecoming"].AsBool();
+            Quests = json["quests"].AsBool();
             AllChapters = json["allChapters"].AsBool();
         }
     }

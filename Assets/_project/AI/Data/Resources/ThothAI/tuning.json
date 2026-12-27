@@ -119,6 +119,7 @@
     "liveLearning": true,
     "realSigns": true,
     "homecoming": true,
+    "quests": true,
     "allChapters": false
   },
   "difficulty": {

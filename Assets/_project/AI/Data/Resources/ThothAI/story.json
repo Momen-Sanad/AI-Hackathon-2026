@@ -45,12 +45,28 @@
         "walk": {
           "english": "Walk to the woman at the well",
           "arabic": "روح للست اللي عند البير"
+        },
+        "market": {
+          "english": "First, visit the market",
+          "arabic": "الأول، زور السوق"
+        },
+        "place": {
+          "english": "See one more place: the temple, the water or the houses",
+          "arabic": "شوف مكان كمان: المعبد أو المية أو البيوت"
         }
       },
       "hints": {
         "walk": {
           "english": "Click the ground to walk. Double-click to run. Follow the golden light.",
           "arabic": "دوس على الأرض عشان تمشي، ومرتين عشان تجري. امشي ورا النور الدهبي."
+        },
+        "market": {
+          "english": "Follow the golden light. Tab opens the map.",
+          "arabic": "امشي ورا النور الدهبي. زرار Tab بيفتح الخريطة."
+        },
+        "place": {
+          "english": "Any of the three is enough. The arrow points at the nearest one.",
+          "arabic": "أي واحد من التلاتة كفاية. السهم بيشاور على الأقرب."
         }
       }
     },
@@ -76,6 +92,10 @@
         "again": {
           "english": "She has an idea now. Draw the same sign once more",
           "arabic": "بقى عندها فكرة. ارسم نفس العلامة مرة كمان"
+        },
+        "ask": {
+          "english": "Use your sign: ask Meryt for water. Draw it again",
+          "arabic": "استعمل علامتك: اطلب مية من ميريت. ارسمها تاني"
         }
       },
       "hints": {
@@ -94,6 +114,10 @@
         "again": {
           "english": "Click the well again and draw the same sign, so that she is sure.",
           "arabic": "دوس على البير تاني وارسم نفس العلامة عشان تتأكد."
+        },
+        "ask": {
+          "english": "This time you don't have to click the well. She knows your sign now.",
+          "arabic": "المرة دي مش لازم تدوس على البير. هي عارفة علامتك دلوقتي."
         }
       }
     },
@@ -115,6 +139,14 @@
         "again": {
           "english": "He has an idea now. Meryt shows him once more",
           "arabic": "بقى عنده فكرة. ميريت بتوريه العلامة مرة كمان"
+        },
+        "sack": {
+          "english": "Help {who}: pick up the grain sack",
+          "arabic": "ساعد {who}: شيل شوال القمح"
+        },
+        "store": {
+          "english": "Carry the sack to the grain store",
+          "arabic": "ودّي الشوال لمخزن القمح"
         }
       },
       "hints": {
@@ -129,6 +161,14 @@
         "again": {
           "english": "Like Meryt, he needs two examples to be sure.",
           "arabic": "زي ميريت، محتاج مثالين عشان يتأكد."
+        },
+        "sack": {
+          "english": "Walk to the sack under the golden light. You pick it up by yourself.",
+          "arabic": "روح للشوال اللي تحت النور الدهبي، وهتشيله لوحدك."
+        },
+        "store": {
+          "english": "Follow the footprints to the clay bins, west of the well.",
+          "arabic": "امشي ورا آثار الرجلين لحد صوامع الطين، غرب البير."
         }
       },
       "cards": [
@@ -269,6 +309,10 @@
         "empty": {
           "english": "Not this time. Your own sign goes on your stone instead",
           "arabic": "مش المرة دي. علامتك إنت هتتنقش مكانها على حجرك"
+        },
+        "grain": {
+          "english": "Ask two villagers about the late grain",
+          "arabic": "اسأل اتنين من أهل القرية عن القمح المتأخر"
         }
       },
       "hints": {
@@ -311,6 +355,10 @@
         "empty": {
           "english": "You can still learn the real one from Amennakht.",
           "arabic": "لسه تقدر تتعلم الحقيقية من أمون نخت."
+        },
+        "grain": {
+          "english": "Walk close to somebody and press the button beside them.",
+          "arabic": "قرّب من أي حد ودوس على الزرار اللي جنبه."
         }
       }
     },
@@ -332,6 +380,10 @@
         "question": {
           "english": "Write only what is true in your journal",
           "arabic": "اكتب في دفترك الحقيقة بس"
+        },
+        "mind": {
+          "english": "Open AI Mind: our villager and the RL villager, side by side",
+          "arabic": "افتح عقل الآلة: القروي بتاعنا وقروي الـ RL جنب بعض"
         }
       },
       "hints": {
@@ -346,6 +398,10 @@
         "question": {
           "english": "Read the label above that villager again. You can also close the journal.",
           "arabic": "اقرا تاني المكتوب فوق الشخص ده. وممكن كمان تقفل الدفتر."
+        },
+        "mind": {
+          "english": "It is the button AI Mind below, or the key F9.",
+          "arabic": "هو زرار «عقل الآلة» تحت، أو مفتاح F9."
         }
       },
       "cards": [
@@ -370,6 +426,152 @@
           "english": "You know this stone.",
           "arabic": "إنت عارف الحجر ده."
         }
+      ]
+    }
+  ],
+  "quests": [
+    {
+      "chapter": "Arrival",
+      "id": "market",
+      "english": "Visit the market",
+      "arabic": "زور السوق"
+    },
+    {
+      "chapter": "Arrival",
+      "id": "place",
+      "english": "Visit one other place",
+      "arabic": "زور مكان تاني"
+    },
+    {
+      "chapter": "Arrival",
+      "id": "meryt",
+      "english": "Reach Meryt at the well",
+      "arabic": "وصل لميريت عند البير",
+      "after": [
+        "market",
+        "place"
+      ]
+    },
+    {
+      "chapter": "FirstWord",
+      "id": "teachWater",
+      "english": "Teach Meryt \"water\"",
+      "arabic": "علّم ميريت كلمة «مية»"
+    },
+    {
+      "chapter": "FirstWord",
+      "id": "askWater",
+      "english": "Ask her for water with your sign",
+      "arabic": "اطلب منها مية بعلامتك",
+      "after": [
+        "teachWater"
+      ]
+    },
+    {
+      "chapter": "WordTravels",
+      "id": "passWater",
+      "english": "Amennakht learns \"water\" from Meryt",
+      "arabic": "أمون نخت يتعلم «مية» من ميريت"
+    },
+    {
+      "chapter": "WordTravels",
+      "id": "carryGrain",
+      "english": "Carry a grain sack to the store",
+      "arabic": "ودّي شوال قمح للمخزن",
+      "after": [
+        "passWater"
+      ],
+      "steps": 2
+    },
+    {
+      "chapter": "Scribe",
+      "id": "lesson",
+      "english": "Answer Amennakht's lesson",
+      "arabic": "جاوب على درس أمون نخت"
+    },
+    {
+      "chapter": "Scribe",
+      "id": "papyrus",
+      "english": "Read the old papyrus",
+      "arabic": "اقرا البردية القديمة",
+      "after": [
+        "lesson"
+      ],
+      "scene": true
+    },
+    {
+      "chapter": "EmptyBowl",
+      "id": "askGrain",
+      "english": "Ask two villagers about the late grain",
+      "arabic": "اسأل اتنين عن القمح المتأخر",
+      "steps": 2
+    },
+    {
+      "chapter": "EmptyBowl",
+      "id": "teachHungry",
+      "english": "Teach Meryt \"hungry\"",
+      "arabic": "علّم ميريت كلمة «جعان»"
+    },
+    {
+      "chapter": "EmptyBowl",
+      "id": "teachMany",
+      "english": "Teach Meryt \"many\"",
+      "arabic": "علّم ميريت كلمة «كتير»"
+    },
+    {
+      "chapter": "EmptyBowl",
+      "id": "realSigns",
+      "english": "The lesson of the real signs",
+      "arabic": "درس العلامات الحقيقية",
+      "scene": true
+    },
+    {
+      "chapter": "WeAreHungry",
+      "id": "days",
+      "english": "Let the days pass until all have decided",
+      "arabic": "سيب الأيام تعدي لحد ما الكل يقرر"
+    },
+    {
+      "chapter": "WeAreHungry",
+      "id": "mind",
+      "english": "Compare our villager with the RL villager",
+      "arabic": "قارن القروي بتاعنا بقروي الـ RL"
+    },
+    {
+      "chapter": "WeAreHungry",
+      "id": "journal",
+      "english": "Write one true line in your journal",
+      "arabic": "اكتب سطر حقيقي في دفترك"
+    },
+    {
+      "chapter": "WeAreHungry",
+      "id": "official",
+      "english": "Answer the official",
+      "arabic": "رد على المسؤول",
+      "scene": true
+    },
+    {
+      "chapter": "Stone",
+      "id": "pieces",
+      "english": "All seven memory pieces",
+      "arabic": "قطع الذاكرة السبعة كلها"
+    },
+    {
+      "chapter": "Stone",
+      "id": "carving",
+      "english": "Carve your stone",
+      "arabic": "انقش حجرك",
+      "after": [
+        "pieces"
+      ]
+    },
+    {
+      "chapter": "Stone",
+      "id": "museum",
+      "english": "Return to the museum",
+      "arabic": "ارجع للمتحف",
+      "after": [
+        "carving"
       ]
     }
   ],
@@ -1344,6 +1546,126 @@
     "homeStoneRead": {
       "english": "The stone is not empty any more, and people can read it, because its signs are real.\nNobody knows who carved them. You do.",
       "arabic": "الحجر مابقاش فاضي، والناس بتقراه عشان علاماته حقيقية.\nمحدش عارف مين اللي نقشها. إنت عارف."
+    },
+    "questTitle": {
+      "english": "Quests",
+      "arabic": "المهام"
+    },
+    "questPieces": {
+      "english": "Memory pieces: {n} of 7",
+      "arabic": "قطع الذاكرة: {n} من 7"
+    },
+    "questSaw": {
+      "english": "You saw {place}.",
+      "arabic": "شفت {place}."
+    },
+    "questPlaceMarket": {
+      "english": "the market",
+      "arabic": "السوق"
+    },
+    "questPlaceTemple": {
+      "english": "the temple",
+      "arabic": "المعبد"
+    },
+    "questPlaceWater": {
+      "english": "the water",
+      "arabic": "المية"
+    },
+    "questPlaceHouses": {
+      "english": "the houses",
+      "arabic": "البيوت"
+    },
+    "questWater": {
+      "english": "You asked with your sign, and Meryt gave you water.",
+      "arabic": "طلبت بعلامتك، وميريت ادتك مية."
+    },
+    "questHandRest": {
+      "english": "{who} would rather rest now. That is what he learned (RL).",
+      "arabic": "{who} نفسه يرتاح دلوقتي. ده اللي اتعلمه (RL)."
+    },
+    "questHandFetch": {
+      "english": "{who} would rather go for water now. That is what he learned (RL).",
+      "arabic": "{who} نفسه يروح يجيب مية. ده اللي اتعلمه (RL)."
+    },
+    "questHandPray": {
+      "english": "{who} would rather go and pray now. That is what he learned (RL).",
+      "arabic": "{who} نفسه يروح يصلي. ده اللي اتعلمه (RL)."
+    },
+    "questHand": {
+      "english": "{who} is tired and could use a hand.",
+      "arabic": "{who} تعبان ومحتاج مساعدة."
+    },
+    "questHandRestHer": {
+      "english": "{who} would rather rest now. That is what she learned (RL).",
+      "arabic": "{who} نفسها ترتاح دلوقتي. ده اللي اتعلمته (RL)."
+    },
+    "questHandFetchHer": {
+      "english": "{who} would rather go for water now. That is what she learned (RL).",
+      "arabic": "{who} نفسها تروح تجيب مية. ده اللي اتعلمته (RL)."
+    },
+    "questHandPrayHer": {
+      "english": "{who} would rather go and pray now. That is what she learned (RL).",
+      "arabic": "{who} نفسها تروح تصلي. ده اللي اتعلمته (RL)."
+    },
+    "questHandHer": {
+      "english": "{who} is tired and could use a hand.",
+      "arabic": "{who} تعبانة ومحتاجة مساعدة."
+    },
+    "questSack": {
+      "english": "You lifted the sack.",
+      "arabic": "شلت الشوال."
+    },
+    "questThanks": {
+      "english": "You carried the grain. {who} gave you {gift} to say thank you.",
+      "arabic": "وصّلت القمح. {who} اداك {gift} شكر ليك."
+    },
+    "questThanksHer": {
+      "english": "You carried the grain. {who} gave you {gift} to say thank you.",
+      "arabic": "وصّلت القمح. {who} ادتك {gift} شكر ليك."
+    },
+    "questGift": {
+      "english": "a piece of bread",
+      "arabic": "حتة عيش"
+    },
+    "questStore": {
+      "english": "The grain store",
+      "arabic": "مخزن القمح"
+    },
+    "questAskGrain": {
+      "english": "Ask about the grain",
+      "arabic": "اسأل عن القمح"
+    },
+    "questAsked": {
+      "english": "You asked {who} about the grain.",
+      "arabic": "سألت {who} عن القمح."
+    },
+    "questGrainNone": {
+      "english": "My basket is empty. No grain has come.",
+      "arabic": "قفتي فاضية. مفيش قمح جه."
+    },
+    "questGrainLittle": {
+      "english": "I have a little grain left. After that, nothing.",
+      "arabic": "فاضلي شوية قمح. وبعد كده مفيش."
+    },
+    "questGrainEnough": {
+      "english": "I still have some grain at home. Many others don't.",
+      "arabic": "لسه عندي شوية قمح في البيت. غيري كتير ماعندهمش."
+    },
+    "questGrainHungry": {
+      "english": "The grain is late, and I am hungry.",
+      "arabic": "القمح اتأخر، وأنا جعان."
+    },
+    "questGrainHungryHer": {
+      "english": "The grain is late, and I am hungry.",
+      "arabic": "القمح اتأخر، وأنا جعانة."
+    },
+    "questGrainWaits": {
+      "english": "The grain is late. I can still wait a little.",
+      "arabic": "القمح اتأخر. لسه أقدر أستنى شوية."
+    },
+    "questMind": {
+      "english": "You compared our villagers with the RL ones. Both only decide for themselves.",
+      "arabic": "قارنت القرويين بتوعنا بقرويين الـ RL. كل واحد فيهم بيقرر لنفسه."
     }
   },
   "people": {

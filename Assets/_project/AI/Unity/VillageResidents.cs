@@ -616,6 +616,8 @@ namespace Thoth.AI.Game
             // The story has its own journal, so there it only shows what people say about the player.
             var lines = news.Where(item => isFree || item.isAboutPlayer).TakeLast(NewsLines).ToList();
             bool on = lines.Count > 0 && IsVillageInView;
+            // Under the list of the quests.
+            newsBox.anchoredPosition = new Vector2(14, -116 - (world.Story.Quests ? world.Story.Quests.Height : 0));
             if (newsCanvas.gameObject.activeSelf != on)
             {
                 newsCanvas.gameObject.SetActive(on);

@@ -70,6 +70,14 @@ namespace Thoth.AI.Game
         internal bool IsWithOfficial { get; private set; }
         /// <summary>The scribe who writes the record of this game, or null when it is switched off.</summary>
         internal ScribeDesk Scribe { get; private set; }
+        /// <summary>The required quests, or null when they are switched off.</summary>
+        internal StoryQuests Quests { get; private set; }
+        internal VillagerMind Meryt => meryt;
+        internal VillagerMind Amennakht => amennakht;
+        internal bool IsPassing => isPassing;
+        /// <summary>The last one has decided, and everybody stands together.</summary>
+        internal bool IsStrikeOver => days is { IsOver: true } && !isPassing;
+        internal bool IsGoal(string key) => goalKey == key;
         /// <summary>The film after the title. Null when it is switched off, and after Play again.</summary>
         internal IntroFilm Film { get; private set; }
         private bool skippedDays;
@@ -87,7 +95,7 @@ namespace Thoth.AI.Game
         /// it back.
         /// </summary>
         internal bool HidesMinds => IsInTheWay && !mindsAsked && !world.Dashboard.IsOpen;
-        private bool IsInTheWay => progress != null && !freePlay && (CoversGame || AsksForThing || world.Village.ShowsSigns || !world.Help.ShowsMinds);
+        private bool IsInTheWay => progress != null && !freePlay && (CoversGame || AsksForThing || Quests && Quests.Destination != null || world.Village.ShowsSigns || !world.Help.ShowsMinds);
         /// <summary>The word that this chapter is about, for the maps. In free play it is the last one the player taught.</summary>
         internal string Word => !IsRunning ? world.LastWord ?? Water : Now switch
         {
@@ -141,8 +149,10 @@ namespace Thoth.AI.Game
             nextChapter = Chapter.Title;
             script = AIData.LoadStory();
             var writer = new StoryWriter(script, world.Concepts);
-            progress = new StoryProgress(world.Tuning.Transmission.KnowThreshold);
             Log = new StoryLog();
+            if (world.Tuning.Features.Quests)
+                Quests = StoryQuests.Create(world, this, script);
+            progress = new StoryProgress(world.Tuning.Transmission.KnowThreshold, Quests ? Quests.Book : null);
             random = new System.Random(world.Tuning.Society.Seed);
             sun = RenderSettings.sun ? RenderSettings.sun
                 : FindObjectsByType<Light>(FindObjectsSortMode.None).FirstOrDefault(light => light.type == LightType.Directional);
@@ -161,6 +171,12 @@ namespace Thoth.AI.Game
             {
                 Scribe = new ScribeDesk();
                 Scribe.WarmUp();
+            }
+            if (Quests)
+            {
+                Screen.Notes = Quests.Book.Notes;
+                Quests.LeaveOut(("papyrus", Papyrus), ("realSigns", world.Tuning.Features.RealSigns), ("mind", world.Tuning.Features.LearnedVillagers),
+                    ("official", Official), ("museum", Stone.HomePage > 0));
             }
             Stone.SourcesAsked += ShowSources;
             Screen.Begun += Begin;
@@ -221,6 +237,8 @@ namespace Thoth.AI.Game
             if (!IsRunning)
                 return;
             Log.Taught(villager.Brain.Profile.Id, concept);
+            if (Quests)
+                Quests.Understood(villager, concept);
             Restless();
         }
 
@@ -273,6 +291,15 @@ namespace Thoth.AI.Game
             };
         }
 
+        /// <summary>The same facts, after the quests have seen them.</summary>
+        private StoryFacts Look()
+        {
+            var facts = Facts();
+            if (Quests)
+                Quests.Observe(facts);
+            return facts;
+        }
+
         private bool HeardWater => Log.Events.Any(item =>
             item.Kind == StoryEventKind.Passed && item.Target == "amennakht" && item.Concept == Water);
 
@@ -304,7 +331,7 @@ namespace Thoth.AI.Game
                 var chapter = Now;
                 Enter(chapter, isPrepared);
                 skip |= isPrepared;
-                while (!progress.IsDone(Facts()))
+                while (!progress.IsMainDone(Look()))
                 {
                     if (skip)
                     {
@@ -325,18 +352,40 @@ namespace Thoth.AI.Game
                     yield return WalkToHouse();
                     if (!skip)
                         yield return ReadPapyrus();
+                    Finished("papyrus", skip);
                 }
                 if (chapter == Chapter.EmptyBowl && !skip && world.Tuning.Features.RealSigns)
+                {
                     yield return ReadRealSigns();
+                    Finished("realSigns", skip);
+                }
                 if (chapter == Chapter.WeAreHungry && Official)
+                {
                     yield return MeetOfficial();
+                    Finished("official", Official.IsSkipped);
+                }
+                // Whatever could not be played does not hold the story up.
+                if (Quests)
+                    Quests.Book.Finish(chapter, skip);
                 progress.Advance(Facts());
                 skip = false;
             }
+            if (Quests)
+                Quests.TakeStone();
             Screen.ShowWork(false);
             Screen.ShowGoal(null, null, false, false);
             yield return Introduce();
             yield return Stone.Play(Log, Official && !Official.IsSkipped ? Official.Chosen : null, Scribe);
+        }
+
+        private void Finished(string quest, bool skipped)
+        {
+            if (!Quests)
+                return;
+            if (skipped)
+                Quests.Book.Skip(quest);
+            else
+                Quests.Book.Complete(quest);
         }
 
         /// <summary>The papyrus lies in the House of Life. Without an open way there, it is read where the player stands.</summary>
@@ -513,6 +562,8 @@ namespace Thoth.AI.Game
                 Chapter.FirstWord or Chapter.EmptyBowl => 2.5f,
                 Chapter.Scribe => 5,
                 Chapter.WeAreHungry => 4,
+                // Time to read the thanks for the sack.
+                Chapter.WordTravels when Quests => 3.5f,
                 _ => 0.6f
             };
             world.Bar.ShowDay(false, false);
@@ -538,10 +589,13 @@ namespace Thoth.AI.Game
         private void Follow(Chapter chapter)
         {
             bool withMeryt = world.Pad.Villager == meryt, withAmennakht = world.Pad.Villager == amennakht;
+            if (chapter == Chapter.Arrival)
+                Greet();
+            // A quest that is next has its own goal. Everything else is as it was before there were quests.
+            if (!Quests || !Quests.Lead(chapter))
             switch (chapter)
             {
                 case Chapter.Arrival:
-                    Greet();
                     Aim(meryt.transform, null);
                     Goal("walk");
                     break;
@@ -576,9 +630,9 @@ namespace Thoth.AI.Game
                 stuck = true;
             var text = script[chapter];
             bool strip = world.Village.StripText.Length > 0;
-            Screen.ShowGoal(reading ? null : text.Goals[goalKey], stuck || world.Help.ShowsHints ? text.Hints[goalKey] : null, world.Pad.IsOpen, strip);
+            Screen.ShowGoal(reading ? null : text.Goals[goalKey].With(goalValues), stuck || world.Help.ShowsHints ? text.Hints[goalKey].With(goalValues) : null, world.Pad.IsOpen, strip);
             Screen.ShowWork(!reading && !world.Pad.IsOpen);
-            Screen.ShowJournal(Log, chapter > Chapter.Arrival);
+            Screen.ShowJournal(Log, chapter > Chapter.Arrival || Screen.Notes.Count > 0);
             world.Bar.ShowSources(Sources.Opened.Count, Sources.Count, Sources.Opened.Count <= seenSources);
             world.Bar.ShowDay(chapter == Chapter.WeAreHungry && !days.IsOver, !isPassing);
         }
@@ -607,8 +661,11 @@ namespace Thoth.AI.Game
             }
         }
 
-        private void Goal(string key)
+        private (string, StoryText)[] goalValues = Array.Empty<(string, StoryText)>();
+
+        internal void Goal(string key, params (string, StoryText)[] values)
         {
+            goalValues = values;
             if (key == goalKey)
                 return;
             goalKey = key;
@@ -623,7 +680,23 @@ namespace Thoth.AI.Game
         private bool IsWrong() => world.Pad.Villager is { } villager
             && (villager.Brain.Now.State == MindState.Confused || villager.Teacher.Now.Try > 1);
 
-        private void Aim(Transform person, ConceptObject thing) => world.Guide.Aim(person, thing ? thing.transform : null);
+        /// <summary>The hint comes at once, without waiting for the player to be stuck.</summary>
+        internal void Help() => stuck = true;
+
+        /// <summary>The journal asks about the last day once more. A moment passes after each question that was closed.</summary>
+        internal void AskAgain()
+        {
+            if (Time.time - goalSince < 2.5f || Screen.Asked != null)
+                return;
+            goalSince = Time.time;
+            wasAsked = false;
+            if (JournalQuestion.Ask(Log, random) is { } question)
+                Screen.Ask(question);
+            else
+                Quests.Book.LeaveOut("journal");
+        }
+
+        internal void Aim(Transform person, ConceptObject thing) => world.Guide.Aim(person, thing ? thing.transform : null);
 
         /// <summary>The first voice in the village: only hieroglyphs, and nothing in them can be read.</summary>
         private void Greet()
@@ -735,6 +808,9 @@ namespace Thoth.AI.Game
             int before = Log.Events.Count(item => item.IsSkipped);
             Log.IsSkipping = true;
             world.Pad.Close();
+            bool hasOpen = Quests && !Quests.Book.IsMainDone(Now);
+            if (Quests)
+                Quests.Skip(Now);
             switch (Now)
             {
                 case Chapter.Arrival:
@@ -745,10 +821,13 @@ namespace Thoth.AI.Game
                     break;
                 case Chapter.WordTravels:
                     world.Spreading.Cancel();
+                    bool isLearned = Facts().AmennakhtLearnedWater;
                     string sign = world.Spreading.Transmission.SignFor(meryt.Brain, Water);
                     for (int lesson = 0; lesson < 5 && SharedLanguage.Belief(amennakht.Brain, Water) < world.Tuning.Transmission.KnowThreshold; lesson++)
                         amennakht.Brain.Lexicon.Hear(sign, Water);
-                    Log.Passed("meryt", "amennakht", Water);
+                    // Only the sack may be left.
+                    if (!isLearned)
+                        Log.Passed("meryt", "amennakht", Water);
                     break;
                 case Chapter.Scribe:
                     Log.Read("amennakht", Water);
@@ -758,7 +837,8 @@ namespace Thoth.AI.Game
                     TeachMeryt(Many, SeedGlyphs.ThreeBars);
                     break;
                 case Chapter.WeAreHungry:
-                    skippedDays = true;
+                    // After the last day only the quests can be left, and the strike was really played.
+                    skippedDays |= !days.IsOver;
                     if (passing != null)
                         StopCoroutine(passing);
                     isPassing = false;
@@ -771,7 +851,7 @@ namespace Thoth.AI.Game
                     break;
             }
             Log.IsSkipping = false;
-            if (Log.Events.Count(item => item.IsSkipped) > before)
+            if (Log.Events.Count(item => item.IsSkipped) > before || hasOpen)
                 Screen.ShowSkipped();
             // The next card comes at once.
             skip = true;

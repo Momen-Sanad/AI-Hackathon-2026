@@ -5,7 +5,12 @@ using System.Linq;
 namespace Thoth.AI
 {
     /// <summary>What the player did that people talk about.</summary>
-    public enum DeedKind { Helped, Taught, PassedBy }
+    public enum DeedKind
+    {
+        Helped, Taught, PassedBy,
+        /// <summary>Carried something for somebody.</summary>
+        Carried
+    }
 
     public enum Doing
     {
@@ -713,6 +718,15 @@ namespace Thoth.AI
         {
             int deed = Remember(DeedKind.PassedBy);
             Learn(person, deed, 1);
+        }
+
+        /// <summary>The player carried something heavy for somebody, who can tell others about it. Nothing else changes for them.</summary>
+        public void CarriedByPlayer(Person person)
+        {
+            int deed = Remember(DeedKind.Carried);
+            Learn(person, deed, 2);
+            foreach (var witness in Near(person, 9))
+                Learn(witness, deed, 1);
         }
 
         /// <summary>A villager of the story learned a sign. From now on they can tell others about it.</summary>

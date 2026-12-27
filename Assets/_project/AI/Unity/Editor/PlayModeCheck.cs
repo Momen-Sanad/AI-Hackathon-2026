@@ -167,14 +167,62 @@ namespace Thoth.AI.Game.Editor
             yield return Click(At());
             for (float end = Time.time + 15; Vector3.Distance(player.transform.position, place) >= 0.5f && Time.time < end;)
                 yield return null;
-            Require(Vector3.Distance(player.transform.position, place) < 0.5f,
-                $"the player walks to {place} and is at {player.transform.position}" + (world.Pad.IsOpen ? " with the pad open" : ""));
+            // Somebody may stand in the way of the click. Then it is a click on them: the player walks up to them, and the pad opens.
+            bool isWithSomebody = world.Pad.IsOpen && world.Pad.Villager && Vector3.Distance(world.Pad.Villager.transform.position, place) < 2
+                && Vector3.Distance(world.Pad.Villager.transform.position, player.transform.position) < 2.5f;
+            Require(isWithSomebody || Vector3.Distance(player.transform.position, place) < 0.5f,
+                $"the player walks to {place} and is at {player.transform.position}" + (world.Pad.IsOpen ? $" with the pad open for {world.Pad.Villager.name}" : ""));
             RequireOnGround(player.transform);
             yield return Wait(1);
         }
 
+        /// <summary>A longer way, in as many clicks as it takes: always the furthest free place of the way that can be seen.</summary>
+        public static IEnumerator Travel(AIWorld world, VillageInteractionUI player, Vector3 place, Func<bool> isThere)
+        {
+            var path = new UnityEngine.AI.NavMeshPath();
+            int clicks = 0;
+            for (float end = Time.time + 60; !isThere() && Time.time < end;)
+            {
+                UnityEngine.AI.NavMesh.SamplePosition(player.transform.position, out var from, 2, UnityEngine.AI.NavMesh.AllAreas);
+                UnityEngine.AI.NavMesh.SamplePosition(place, out var to, 2, UnityEngine.AI.NavMesh.AllAreas);
+                Require(from.hit && to.hit && UnityEngine.AI.NavMesh.CalculatePath(from.position, to.position, UnityEngine.AI.NavMesh.AllAreas, path)
+                    && path.status == UnityEngine.AI.NavMeshPathStatus.PathComplete, $"there is a way to {place}");
+                var points = new List<Vector3>();
+                for (int i = 1; i < path.corners.Length; i++)
+                    for (float t = 0; t < 1; t += 0.5f / Mathf.Max(0.5f, Vector3.Distance(path.corners[i - 1], path.corners[i])))
+                        points.Add(Vector3.Lerp(path.corners[i - 1], path.corners[i], t));
+                points.Add(to.position);
+                bool IsFree(Vector3 point) => world.View.WorldToViewportPoint(point) is { x: > 0.04f and < 0.96f, y: > 0.12f and < 0.92f }
+                    && !VillageInteractionUI.PointerOverUI(world.View.WorldToScreenPoint(point));
+                int next = points.FindLastIndex(IsFree);
+                if (next < 0)
+                {
+                    yield return Wait(0.5f);
+                    continue;
+                }
+                clicks++;
+                yield return Click(world.View.WorldToScreenPoint(points[next]));
+                var last = player.transform.position;
+                for (float still = 0; still < 0.6f && !isThere() && Vector3.Distance(player.transform.position, points[next]) > 0.4f;)
+                {
+                    yield return null;
+                    still = Vector3.Distance(last, player.transform.position) < 0.01f ? still + Time.deltaTime : 0;
+                    last = player.transform.position;
+                }
+            }
+            Require(isThere(), $"the player goes to {place} with {clicks} clicks and is at {player.transform.position}");
+            RequireOnGround(player.transform);
+            yield return Wait(0.5f);
+        }
+
         public static IEnumerator OpenPad(AIWorld world, VillageInteractionUI player, string name)
         {
+            // The last click of the way may have hit the villager. Then the pad is open already.
+            if (world.Pad.IsOpen && world.Pad.Villager.Brain.Profile.Name == name)
+            {
+                Log($"   the pad is already open for {name}");
+                yield break;
+            }
             Button Label() => player.GetComponentsInChildren<Button>().FirstOrDefault(button => button.name == name);
             yield return Until(() => Label(), 10, $"{name}'s name label appears");
             yield return Click(Centre(Label()));

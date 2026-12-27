@@ -202,6 +202,11 @@ namespace Thoth.AI.Game
             TwoLanguages.Create(UIKit.Box("Carving", page, 1320, 560, 250, 170), 22, UIKit.Paper).Show(script.Text("carving"));
             StoryUI.Sign(page, 1385, 740, 120, UIKit.Gold, StoryUI.Feather, 5);
 
+            if (world.Story.Quests)
+            {
+                string number = world.Story.Quests.Book.Pieces.ToString();
+                TwoLanguages.Create(UIKit.Box("Memory pieces", page, 20, 380, 260, 80), 21, UIKit.Amber).Show(script.Text("questPieces").With(("n", new StoryText(number, number))));
+            }
             Words = StoryWriter.StoneWords(log, ending).Take(MaxWords).ToList();
             OwnSigns = 0;
             if (world.Tuning.Features.RealSigns)

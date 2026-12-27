@@ -152,21 +152,30 @@ namespace Thoth.AI.Game
 
         public void ShowSkipped() => skippedUntil = Time.unscaledTime + 4;
 
+        /// <summary>What the player did in quests. The journal shows it between the other lines.</summary>
+        internal IReadOnlyList<QuestNote> Notes { get; set; } = Array.Empty<QuestNote>();
+
         public void ShowJournal(StoryLog log, bool on)
         {
             journal.gameObject.SetActive(on && IsJournalOpen && !question.gameObject.activeSelf);
             if (!journal.gameObject.activeSelf)
                 return;
             // Every choice of every day would be too much. What the player recorded is always here.
-            var told = log.Events.Where(item => !item.IsSkipped && item.Kind switch
+            var told = log.Events.Select((item, i) => (item, at: (double)i)).Where(line => !line.item.IsSkipped && IsTold(line.item))
+                .Select(line => (line.at, text: (Func<StoryText>)(() => writer.Short(line.item))))
+                // What was noted after three events comes before the fourth.
+                .Concat(Notes.Select(note => (at: note.Events - 0.5, text: (Func<StoryText>)(() => note.Text)))).OrderBy(line => line.at).ToList();
+            told = told.Skip(told.Count - EntriesShown).ToList();
+            for (int i = 0; i < EntriesShown; i++)
+                entries[i].Show(i < told.Count ? told[i].text() : i == 0 && told.Count == 0 ? script.Text("journalEmpty") : null);
+
+            bool IsTold(StoryEvent item) => item.Kind switch
             {
                 StoryEventKind.Choice => item.IsConfirmed,
                 StoryEventKind.Passed => item.Day == 0,
                 StoryEventKind.Joined => !log.Events.Any(old => old.IsConfirmed && old.Who == item.Who && old.Day == item.Day),
                 _ => true
-            }).Reverse().Take(EntriesShown).Reverse().ToList();
-            for (int i = 0; i < EntriesShown; i++)
-                entries[i].Show(i < told.Count ? writer.Short(told[i]) : i == 0 && told.Count == 0 ? script.Text("journalEmpty") : null);
+            };
         }
 
         public void ShowWork(bool on) => workCanvas.gameObject.SetActive(on);

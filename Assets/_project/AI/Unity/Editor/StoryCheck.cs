@@ -27,6 +27,9 @@ namespace Thoth.AI.Game.Editor
         private static VillagerMind Mind(string id) => World.Minds.First(mind => mind.Brain.Profile.Id == id);
         private static VillageInteractionUI Player => Object.FindFirstObjectByType<VillageInteractionUI>();
 
+        private static StoryQuests Quests => Story.Quests;
+        private static bool IsDone(string quest) => Quests.Book.StateOf(quest) == QuestState.Done;
+
         private static float silent, silentNow, openest;
 
         /// <summary>Listens in every frame: both layers must never be silent together.</summary>
@@ -52,7 +55,7 @@ namespace Thoth.AI.Game.Editor
             yield return FirstWord(false);
             yield return WordTravels();
             yield return Scribe(false);
-            yield return EmptyBowl();
+            yield return EmptyBowl(true);
             yield return RealSigns(false);
             yield return Hungry(false);
             yield return Official(Answer.Truth);
@@ -75,7 +78,7 @@ namespace Thoth.AI.Game.Editor
             yield return FirstWord(true);
             yield return WordTravels();
             yield return Scribe(true);
-            yield return EmptyBowl();
+            yield return EmptyBowl(false);
             yield return RealSigns(true);
             yield return Hungry(true);
             yield return Official(Answer.Names);
@@ -98,7 +101,7 @@ namespace Thoth.AI.Game.Editor
                 yield return PressCtrl(Key.RightArrow);
                 yield return Until(() => Story.Now == chapter, 6, $"Ctrl + Right goes to {chapter}");
             }
-            yield return Hungry(false);
+            yield return Hungry(false, true);
             yield return Official(Answer.Silence);
             yield return Until(() => Story.Stone.Page == 1 && Story.Stone.IsCarved, 60, "the stone is carved");
             Require(Story.Stone.Record.All(line => line.Day == 0), "after silence the strike is missing on the stone");
@@ -243,6 +246,14 @@ namespace Thoth.AI.Game.Editor
             yield return Wait(1);
         }
 
+        /// <summary>A quest may have led far away. The last piece of the way is one click, as it always was.</summary>
+        private static IEnumerator Beside(Vector3 place)
+        {
+            if (Quests && Vector3.Distance(Player.transform.position, place) > 6)
+                yield return Travel(World, Player, place, () => Vector3.Distance(Player.transform.position, place) < 3);
+            yield return WalkTo(World, Player, place);
+        }
+
         private static IEnumerator Arrival()
         {
             yield return Until(() => Story.Now == Chapter.Arrival && Story.Screen.IsCardVisible, 5, "the first chapter begins");
@@ -253,15 +264,60 @@ namespace Thoth.AI.Game.Editor
             yield return Wait(0.8f);
             yield return Capture("1-card");
             yield return Opens(Chapter.Arrival);
-            Require(Story.Screen.Goal.StartsWith("Walk to"), "the goal: " + Story.Screen.Goal);
-            Require(World.Vocabulary != null && World.Guide.ShowsVillager, "Meryt is lit up");
+            Require(Story.Screen.Goal.StartsWith(Quests ? "First, visit" : "Walk to"), "the goal: " + Story.Screen.Goal);
+            Require(World.Vocabulary != null && World.Guide.ShowsVillager, "a light shows where to go");
             yield return WalkTo(World, Player, new Vector3(-0.3f, 0, -13));
             yield return WalkTo(World, Player, new Vector3(0, 0, -6.4f));
             var voice = Object.FindObjectsByType<GlyphSpeechVillager>(FindObjectsSortMode.None).First(item => item.DisplayName == "West Lane Resident");
             Require(voice.Bubble.IsVisible && voice.Bubble.Reading.Lines[0].All(sign => !sign.IsKnown),
                 "a villager speaks, and the player cannot read one sign");
             yield return Capture("1-hieroglyphs");
-            yield return WalkTo(World, Player, BesideMeryt);
+            if (Quests)
+            {
+                yield return Sights();
+                yield return Travel(World, Player, BesideMeryt, () => Story.Now != Chapter.Arrival || IsDone("meryt"));
+            }
+            else
+                yield return WalkTo(World, Player, BesideMeryt);
+        }
+
+        /// <summary>The market and one more place. Meryt waits until then.</summary>
+        private static IEnumerator Sights()
+        {
+            Require(Quests.IsListVisible && Quests.Pieces.StartsWith("Memory pieces: 0"), "the list of the quests: " + Quests.Pieces);
+            RequireApart();
+            yield return Travel(World, Player, Quests.PlaceOf("market"), () => IsDone("market"));
+            Require(IsDone("market") && Story.Now == Chapter.Arrival, "the market was visited");
+            yield return Wait(0.3f);
+            Require(Story.Screen.Goal.StartsWith("See one more place"), "the goal: " + Story.Screen.Goal);
+            yield return Capture("1-market");
+            yield return Travel(World, Player, Quests.PlaceOf("temple"), () => IsDone("place"));
+            Require(IsDone("place"), "the temple, too");
+            yield return Wait(0.3f);
+            Require(Story.Screen.Goal.StartsWith("Walk to"), "now Meryt: " + Story.Screen.Goal);
+            yield return Capture("1-temple");
+        }
+
+        /// <summary>The list covers no other panel.</summary>
+        private static void RequireApart()
+        {
+            Rect Of(RectTransform box)
+            {
+                var corners = new Vector3[4];
+                box.GetWorldCorners(corners);
+                return Rect.MinMaxRect(corners[0].x, corners[0].y, corners[2].x, corners[2].y);
+            }
+            var list = Of(Quests.ListBox);
+            foreach (var canvas in Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None).Where(canvas => canvas.isRootCanvas
+                && canvas.renderMode != RenderMode.WorldSpace && canvas.transform != Quests.ListBox.parent))
+                foreach (var image in canvas.GetComponentsInChildren<UnityEngine.UI.Image>().Where(image => image.color.a > 0.3f && image.enabled))
+                {
+                    var other = Of(image.rectTransform);
+                    // The names of the villagers walk about, and a dark sheet covers everything.
+                    if (other.width < Screen.width * 0.9f && !canvas.GetComponentInParent<VillageInteractionUI>() && list.Overlaps(other))
+                        throw new InvalidOperationException($"The list of the quests covers {canvas.name}/{image.name}.");
+                }
+            Log("ok: the list covers no other panel");
         }
 
         private static IEnumerator FirstWord(bool mistakes)
@@ -301,6 +357,39 @@ namespace Thoth.AI.Game.Editor
                 yield return Teach(meryt, "water", new Func<float, Vector2>[] { Wave }, lesson == 0 ? "2-guess" : null);
             Require(Belief("water") >= 0.6, $"Meryt knows water: {Belief("water"):P0}");
             yield return Capture("2-learned");
+            if (Quests)
+                yield return AskForWater(mistakes);
+        }
+
+        /// <summary>The sign is used now, and not taught: nothing is pointed at.</summary>
+        private static IEnumerator AskForWater(bool mistakes)
+        {
+            var meryt = Mind("meryt");
+            yield return Until(() => Story.Screen.Goal.StartsWith("Use your sign"), 5, "the goal: ask for water");
+            Require(Story.Now == Chapter.FirstWord && IsDone("teachWater"), "the chapter waits for the question");
+            for (int time = 0; time < 5 && !IsDone("askWater"); time++)
+            {
+                bool wrong = mistakes && time == 0;
+                foreach (var stroke in wrong ? ThreeBars : new Func<float, Vector2>[] { Wave })
+                    yield return Draw(stroke);
+                yield return Click(Centre(World.Pad.SpeakButton));
+                yield return Until(() => meryt.Brain.Now.State is MindState.AwaitingConfirm or MindState.Confused, 12, "she answers");
+                yield return Wait(0.3f);
+                yield return Capture(wrong ? "2-ask-wrong" : "2-ask");
+                for (int guess = 0; guess < 4 && meryt.Brain.Now.State == MindState.AwaitingConfirm; guess++)
+                {
+                    bool right = !wrong && meryt.Brain.Now.Guess == "water";
+                    yield return Click(Centre(right ? World.Pad.YesButton : World.Pad.NoButton));
+                    yield return Wait(0.8f);
+                    if (right)
+                        break;
+                    yield return Until(() => meryt.Brain.Now.State != MindState.Thinking, 12, "she thinks again");
+                }
+                if (wrong)
+                    Require(!IsDone("askWater"), "a wrong sign gets no water");
+            }
+            Require(IsDone("askWater") && Quests.Book.Notes.Any(note => note.Text.English.Contains("gave you water")), "she gives water, and the journal says so");
+            yield return Capture("2-water");
         }
 
         private static double Belief(string word) => SharedLanguage.Belief(Mind("meryt").Brain, word);
@@ -331,14 +420,79 @@ namespace Thoth.AI.Game.Editor
             yield return Until(() => Story.Log.Events.Any(item => item.Kind == StoryEventKind.Passed), 15, "he has learned the sign");
             yield return Wait(0.6f);
             yield return Capture("3-learned");
+            if (Quests)
+                yield return CarryGrain();
             yield return Until(() => Story.Now != Chapter.WordTravels, 40, "she shows him once more, until he is sure");
             Require(World.Guide.CountSharedWords().Contains("1 of 13"), "water is the first shared word");
+        }
+
+        /// <summary>The sack of somebody who would rather leave the job, by their own learned weights.</summary>
+        private static IEnumerator CarryGrain()
+        {
+            yield return Until(() => Quests.SackPlace != null || !World.Residents, 60, "a sack stands ready");
+            if (Quests.SackPlace is not { } place)
+                yield break;
+            yield return Wait(0.5f);
+            Require(IsDone("passWater") && Story.Screen.Goal.Contains(Quests.Owner.Name.English), $"the goal: {Story.Screen.Goal}");
+            Log("   " + Quests.Book.Notes.Last().Text.English);
+            var before = World.Village.Society.Agents.Select(agent => agent.Hunger).ToList();
+            yield return Capture("3-sack");
+            yield return Travel(World, Player, place, () => Quests.Carries);
+            Require(Quests.Carries && Quests.Book.StepsOf("carryGrain") == 1, "the player carries it");
+            yield return Wait(0.5f);
+            Require(Story.Screen.Goal.StartsWith("Carry the sack"), "the goal: " + Story.Screen.Goal);
+            yield return Capture("3-carry");
+            yield return Travel(World, Player, Quests.StorePlace, () => !Quests.Carries);
+            Require(IsDone("carryGrain") && !Quests.Carries, "and puts it into the store");
+            Log("   " + Quests.Book.Notes.Last().Text.English);
+            Require(World.Village.Society.Agents.Select(agent => agent.Hunger).SequenceEqual(before) && World.Village.Society.Day == 0, "the five of the story are as before");
+            yield return Capture("3-store");
+        }
+
+        /// <summary>Two people, and both answer with what the simulation knows about them.</summary>
+        private static IEnumerator AskAboutGrain()
+        {
+            for (int i = 0; i < 2; i++)
+            {
+                yield return Until(() => Story.Screen.Goal.StartsWith("Ask two") && Quests.AskTarget, 10, "the goal: ask about the grain");
+                // Whoever the arrow points at may walk on meanwhile.
+                for (int time = 0; time < 6 && !Quests.AskButton.isActiveAndEnabled; time++)
+                {
+                    var who = Quests.AskTarget;
+                    var from = who.position;
+                    yield return Travel(World, Player, from, () => Quests.AskButton.isActiveAndEnabled || !who || Vector3.Distance(who.position, from) > 3
+                        || Vector3.Distance(Player.transform.position, from) < 1);
+                    yield return Wait(0.3f);
+                }
+                Require(Quests.AskButton.isActiveAndEnabled, "a button beside somebody");
+                yield return Capture("5-ask" + (i + 1));
+                yield return Click(Centre(Quests.AskButton));
+                yield return Wait(0.3f);
+                Require(Quests.Book.StepsOf("askGrain") == i + 1 && Quests.AnswerShown.Length > 0, "the answer: " + Quests.AnswerShown);
+                yield return Capture("5-answer" + (i + 1));
+            }
+            Require(IsDone("askGrain"), "two different people were asked");
+        }
+
+        /// <summary>The page of AI Mind with our villagers and the RL villagers side by side.</summary>
+        private static IEnumerator Compare()
+        {
+            yield return Until(() => Story.Screen.Goal.StartsWith("Open AI Mind"), 20, "the goal: open AI Mind");
+            yield return Capture("6-goal-mind");
+            yield return Click(Centre(World.Bar["mind"].Button));
+            yield return Wait(0.5f);
+            Require(World.Dashboard.IsOpen && IsDone("mind"), "AI Mind is open, and that counts");
+            Require(World.Dashboard.GetComponentsInChildren<TMP_Text>().Count(text => text.text.StartsWith("Our villager:")) == 5
+                && World.Dashboard.GetComponentsInChildren<TMP_Text>().Count(text => text.text.StartsWith("RL villager ")) == 5, "both are shown for all five");
+            yield return Capture("6-mind");
+            yield return Press(Key.F9);
+            Require(!World.Dashboard.IsOpen, "F9 closes it");
         }
 
         private static IEnumerator Scribe(bool mistakes)
         {
             yield return Opens(Chapter.Scribe);
-            yield return WalkTo(World, Player, BesideAmennakht);
+            yield return Beside(BesideAmennakht);
             yield return OpenPad(World, Player, "Amennakht");
             var amennakht = Mind("amennakht");
             yield return Until(() => amennakht.Teacher.Now.State == LessonState.Showing, 5, "his lesson begins by itself");
@@ -427,12 +581,15 @@ namespace Thoth.AI.Game.Editor
             yield return Click(Centre(screen.NextButton));
         }
 
-        private static IEnumerator EmptyBowl()
+        /// <param name="asksFirst">Whether the two are asked before Meryt learns her words or after that.</param>
+        private static IEnumerator EmptyBowl(bool asksFirst)
         {
             yield return Opens(Chapter.EmptyBowl);
             Require(World.Village.RationsLate, "the grain, the wages, is late");
             yield return Capture("5-late");
-            yield return WalkTo(World, Player, BesideMeryt);
+            if (Quests && asksFirst)
+                yield return AskAboutGrain();
+            yield return Beside(BesideMeryt);
             yield return OpenPad(World, Player, "Meryt");
             yield return Wait(1.2f);
             var meryt = Mind("meryt");
@@ -452,6 +609,11 @@ namespace Thoth.AI.Game.Editor
                     yield return Teach(meryt, word, sign, lesson == 0 ? "5-" + word : null);
                 Require(village.Knows(village.Find("meryt"), word), $"Meryt knows {word}");
             }
+            if (Quests && !asksFirst)
+            {
+                yield return Until(() => !World.Pad.IsOpen, 8, "Meryt's pad closes by itself");
+                yield return AskAboutGrain();
+            }
         }
 
         /// <summary>Amennakht asks for the real hieroglyphs of the two words. With mistakes the first one is never read.</summary>
@@ -469,7 +631,7 @@ namespace Thoth.AI.Game.Editor
             var amennakht = Mind("amennakht");
             if (World.Pad.IsOpen)
                 World.Pad.Close();
-            yield return WalkTo(World, Player, BesideAmennakht);
+            yield return Beside(BesideAmennakht);
             yield return OpenPad(World, Player, "Amennakht");
             foreach (string word in new[] { "hungry", "many" })
             {
@@ -500,7 +662,8 @@ namespace Thoth.AI.Game.Editor
             Require(!World.Pad.IsOpen, "and the pad closes");
         }
 
-        private static IEnumerator Hungry(bool mistakes)
+        /// <param name="closes">Every question of the journal is closed without an answer.</param>
+        private static IEnumerator Hungry(bool mistakes, bool closes = false)
         {
             yield return Opens(Chapter.WeAreHungry);
             var screen = Story.Screen;
@@ -523,7 +686,7 @@ namespace Thoth.AI.Game.Editor
             while (!Over() && clicks < 12)
             {
                 yield return Until(() => screen.DayButton.isActiveAndEnabled && screen.DayButton.interactable
-                    || Over() || screen.Asked != null, 40, "the day is over");
+                    || Over() || screen.Asked != null || Quests && Quests.Book.StateOf("days") == QuestState.Done, 40, "the day is over");
                 if (screen.Asked is { } asked)
                 {
                     questions++;
@@ -539,7 +702,7 @@ namespace Thoth.AI.Game.Editor
                         Require(!Story.Log.Events.Any(item => item.IsConfirmed), "a false line is not recorded");
                         yield return Capture("6-wrong");
                     }
-                    if (mistakes && questions == 2)
+                    if (mistakes && questions == 2 || closes && Quests)
                         yield return Click(Centre(screen.CloseQuestion));
                     else
                     {
@@ -556,6 +719,12 @@ namespace Thoth.AI.Game.Editor
                     yield return Wait(0.3f);
                     if (village.Joined == 5)
                         break;
+                    continue;
+                }
+                // With mistakes the player lets all the days pass first.
+                if (Quests && !mistakes && village.Day > 0 && !IsDone("mind"))
+                {
+                    yield return Compare();
                     continue;
                 }
                 clicks++;
@@ -575,6 +744,24 @@ namespace Thoth.AI.Game.Editor
                 var said = World.Village.SaidBy(agent.Id);
                 Log($"   {agent.Name} says: {string.Join(" + ", said)}");
                 Require(!World.Tuning.Features.StrikeSentence || new[] { "many", "hungry" }.Count(word => village.Knows(agent, word)) == said.Count, "exactly the words they know");
+            }
+            if (Quests && closes)
+            {
+                yield return Until(() => Quests.Book.StateOf("days") == QuestState.Done, 60, "the last day is over");
+                for (int time = 0; time < 2; time++)
+                {
+                    yield return Until(() => screen.Asked != null, 20, "the journal asks again until one line is written");
+                    Require(!IsDone("journal") && !Story.IsWithOfficial, "the official waits");
+                    yield return Wait(0.3f);
+                    yield return Click(Centre(time == 0 ? screen.CloseQuestion : screen.Choices[screen.Asked.Choices.ToList().IndexOf(screen.Asked.True)]));
+                    yield return Until(() => screen.Asked == null, 6, "the journal closes");
+                }
+            }
+            if (Quests && !IsDone("mind"))
+            {
+                yield return Until(() => Quests.Book.StateOf("days") == QuestState.Done && screen.Asked == null, 60, "the last day is over");
+                Require(!Story.IsWithOfficial, "the official waits for the comparison");
+                yield return Compare();
             }
             // Before they have all arrived the official may come.
             yield return Capture("6-all");
@@ -675,6 +862,8 @@ namespace Thoth.AI.Game.Editor
                 Require(Story.Log.Events.Contains(line) && !line.IsSkipped, "that happened in this game");
             }
             Require(stone.Record.Count is > 3 and <= 6, $"{stone.Record.Count} lines on the stone");
+            if (Quests)
+                Require(Quests.Book.Pieces == QuestBook.AllPieces && carved.Contains("Memory pieces: 7 of 7"), "all seven memory pieces");
             Require(stone.Words.SequenceEqual(new[] { "water", "hungry", "many" }), "three words");
             if (World.Tuning.Features.RealSigns)
             {
@@ -711,6 +900,9 @@ namespace Thoth.AI.Game.Editor
                     Require(stone.GetComponentsInChildren<TMP_Text>().Any(text => text.text.Contains("Nobody can read every sign")) == read.Length < 3, "a sign that nobody can read only when the player did not learn the real one");
                 yield return Capture("7-page" + page);
             }
+            if (Quests)
+                Require(Quests.Book.All.All(quest => Quests.Book.StateOf(quest.Id) is QuestState.Done or QuestState.LeftOut),
+                    "every quest is done: " + string.Join(", ", Quests.Book.All.Select(quest => $"{quest.Id} {Quests.Book.StateOf(quest.Id)}")));
             string all = string.Join(" ", stone.GetComponentsInChildren<TMP_Text>().Select(text => text.text));
             Require(World.Tuning.Features.TruthLabels || !Resources.FindObjectsOfTypeAll<RectTransform>().Any(part => part.gameObject.scene.IsValid() && part.name.StartsWith("Truth ")), "no label is left anywhere");
             Require(all.Contains("Shared language: 3 of 13 words"), "the last page counts the shared words");
@@ -768,6 +960,9 @@ namespace Thoth.AI.Game.Editor
             Require(Story.Stone.ScribePage == 0, "the scribe wasn't asked, because the strike was skipped");
             yield return Wait(0.5f);
             Require(Story.Stone.Record.Count == 0 && Story.Stone.Words.Count == 0, "what was skipped is not on the stone");
+            if (Quests)
+                Require(Quests.Book.Pieces == 1 && Quests.Book.All.Where(quest => quest.Chapter != Chapter.Stone).All(quest => Quests.Book.StateOf(quest.Id) is QuestState.Skipped or QuestState.LeftOut),
+                    "no quest counts as done, and only the stone is a memory piece");
             yield return Capture("8-stone");
             // One press finishes a page and the next one turns it.
             for (int press = 0; press < 16 && !(Story.Stone.Page == Story.Stone.LastPage && Story.Stone.IsCarved); press++)

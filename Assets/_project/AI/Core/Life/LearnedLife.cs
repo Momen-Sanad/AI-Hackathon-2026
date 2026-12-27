@@ -103,6 +103,30 @@ namespace Thoth.AI
             return best;
         }
 
+        /// <summary>
+        /// Who would most like to leave the job now, by their own learned weights: for a rest, for water or for a prayer. That
+        /// is who can use a hand. It only looks: nobody decides anything because of it. Null when nobody fits.
+        /// </summary>
+        public (Person person, Doing wants)? NeedsAHand(LifeSimulation life, Func<Person, bool> fits)
+        {
+            (Person person, Doing wants)? best = null;
+            double most = double.NegativeInfinity;
+            foreach (var person in life.People.Where(item => item.Profile.Lives && fits(item)))
+            {
+                double Worth(Doing doing) => Value(person, doing, LifeSenses.Of(life, person, doing, null, true, life.GoalOf(person, doing, null)));
+                double work = Worth(Doing.Work);
+                foreach (var doing in new[] { Doing.Rest, Doing.Fetch, Doing.Pray })
+                {
+                    double margin = Worth(doing) - work;
+                    if (margin <= most)
+                        continue;
+                    most = margin;
+                    best = (person, doing);
+                }
+            }
+            return best;
+        }
+
         public bool Joins(LifeSimulation life, Person person, Doing doing, Person with) => Margin(life, person, doing, with) > 0;
 
         /// <summary>How much better it is to go there than to go on.</summary>

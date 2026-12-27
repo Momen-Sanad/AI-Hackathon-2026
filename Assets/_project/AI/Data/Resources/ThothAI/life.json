@@ -839,6 +839,10 @@
     "PassedBy": {
       "english": "you walked past somebody who fell",
       "arabic": "إنك عدّيت على حد واقع وماساعدتوش"
+    },
+    "Carried": {
+      "english": "you carried a heavy sack for somebody",
+      "arabic": "إنك شلت شوال تقيل عن حد"
     }
   },
   "quarrels": [
@@ -1443,6 +1447,21 @@
             "who": "b",
             "english": "I will remember that.",
             "arabic": "هفتكرها له."
+          }
+        ]
+      },
+      {
+        "when": "Carried",
+        "lines": [
+          {
+            "who": "a",
+            "english": "The stranger carried a grain sack all the way to the store.",
+            "arabic": "الغريب شال شوال قمح لحد المخزن."
+          },
+          {
+            "who": "b",
+            "english": "Nobody told them to? That is kind.",
+            "arabic": "ومن غير ما حد يقوله؟ ده طيب."
           }
         ]
       }

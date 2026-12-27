@@ -116,7 +116,10 @@ namespace Thoth.AI.Game
             Vector2 at = Vector2.Scale(seen, screen), feet = Vector2.Scale(foot, screen);
             // Inside of these the goal, the journal, the small map and the bar don't cover it.
             Vector2 low = new(70, world.Bar.Top + 60), high = new(screen.x - (world.Tuning.Features.Minimap ? 310 : 70), screen.y - 215);
-            IsAtEdge = feet.x < low.x || feet.x > high.x || feet.y < low.y || feet.y > high.y;
+            // The list of the quests stands on the left. What is behind it gets its arrow beside it.
+            float list = world.Story.Quests ? world.Story.Quests.Height : 0, beside = StoryQuests.Left + StoryQuests.Width + 50;
+            bool IsBehindList(Vector2 place) => list > 0 && place.x < beside && place.y > screen.y - 116 - list - 60;
+            IsAtEdge = IsBehindList(at) || feet.x < low.x || feet.x > high.x || feet.y < low.y || feet.y > high.y;
             if (IsAtEdge)
             {
                 var middle = (low + high) / 2;
@@ -124,6 +127,12 @@ namespace Thoth.AI.Game
                 float shrink = Mathf.Min((high.x - middle.x) / Mathf.Max(1, Mathf.Abs(way.x)), (high.y - middle.y) / Mathf.Max(1, Mathf.Abs(way.y)));
                 at = middle + way * Mathf.Min(1, shrink);
                 turned.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(way.y, way.x) * Mathf.Rad2Deg + 90);
+                if (IsBehindList(at))
+                {
+                    at.x = beside;
+                    way = feet - at;
+                    turned.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(way.y, way.x) * Mathf.Rad2Deg + 90);
+                }
             }
             else
             {
