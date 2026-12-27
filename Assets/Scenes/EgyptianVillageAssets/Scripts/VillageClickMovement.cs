@@ -17,6 +17,8 @@ namespace EgyptianVillage
         [SerializeField] private AudioClip[] footstepClips = System.Array.Empty<AudioClip>();
         [SerializeField, Range(0, 1)] private float footstepVolume = 0.5f;
 
+        private const float FloatsFrom = 0.25f, Near = 0.8f, Exactly = 0.3f;
+
         private static readonly int Speed = Animator.StringToHash("Speed");
         private static readonly int MotionSpeed = Animator.StringToHash("MotionSpeed");
         private static readonly int Grounded = Animator.StringToHash("Grounded");
@@ -90,7 +92,12 @@ namespace EgyptianVillage
                 point = ray.GetPoint(distance);
             }
 
-            if (!FindWay(point, out var destination) && !FindWayBehind(ray, hit.distance, out destination))
+            // A click on the side of something tall means the ground exactly behind it, if somebody can walk there.
+            bool isAtSide = FindWay(point, false, out var destination) && (point - destination).sqrMagnitude > Exactly * Exactly;
+            bool isFound = isAtSide && FindWayBehind(ray, hit.distance, false, Exactly, out destination);
+            // The baked ground has a few bumps with nothing below them. They are only used when there is no other way.
+            if (!isFound && !FindWay(point, false, out destination) && !FindWayBehind(ray, hit.distance, false, Near, out destination)
+                && !FindWay(point, true, out destination) && !FindWayBehind(ray, hit.distance, true, Near, out destination))
                 return;
 
             float now = Time.unscaledTime;
@@ -105,20 +112,24 @@ namespace EgyptianVillage
         }
 
         /// <summary>Ground near this point that the player can walk to. The way there is in <see cref="path"/>.</summary>
-        private bool FindWay(Vector3 point, out Vector3 destination)
+        private bool FindWay(Vector3 point, bool mayFloat, out Vector3 destination)
         {
-            bool isGround = NavMesh.SamplePosition(point, out var ground, 0.8f, agent.areaMask);
+            bool isGround = NavMesh.SamplePosition(point, out var ground, Near, agent.areaMask);
             destination = ground.position;
-            return isGround && agent.CalculatePath(destination, path) && path.status == NavMeshPathStatus.PathComplete;
+            return isGround && (mayFloat || !Floats(destination)) && agent.CalculatePath(destination, path) && path.status == NavMeshPathStatus.PathComplete;
         }
 
+        /// <summary>True when the player would stand in the air there.</summary>
+        private bool Floats(Vector3 place) =>
+            Physics.Raycast(place + Vector3.up * 0.3f, Vector3.down, out var below, 3, world, QueryTriggerInteraction.Ignore) && place.y - below.point.y > FloatsFrom;
+
         /// <summary>A tall thing like the well can stand in front of the ground that the player means.</summary>
-        private bool FindWayBehind(Ray ray, float from, out Vector3 destination)
+        private bool FindWayBehind(Ray ray, float from, bool mayFloat, float within, out Vector3 destination)
         {
             var behind = Physics.RaycastAll(ray, viewCamera.farClipPlane, world, QueryTriggerInteraction.Ignore);
             System.Array.Sort(behind, (one, other) => one.distance.CompareTo(other.distance));
             foreach (var hit in behind)
-                if (hit.distance > from + 0.01f && FindWay(hit.point, out destination))
+                if (hit.distance > from + 0.01f && FindWay(hit.point, mayFloat, out destination) && (hit.point - destination).sqrMagnitude <= within * within + 0.001f)
                     return true;
             destination = default;
             return false;
