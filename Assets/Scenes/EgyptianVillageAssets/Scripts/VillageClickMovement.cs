@@ -90,9 +90,7 @@ namespace EgyptianVillage
                 point = ray.GetPoint(distance);
             }
 
-            if (!NavMesh.SamplePosition(point, out var destination, 0.8f, agent.areaMask)
-                || !agent.CalculatePath(destination.position, path)
-                || path.status != NavMeshPathStatus.PathComplete)
+            if (!FindWay(point, out var destination) && !FindWayBehind(ray, hit.distance, out destination))
                 return;
 
             float now = Time.unscaledTime;
@@ -101,9 +99,29 @@ namespace EgyptianVillage
 
             agent.speed = sprint ? sprintSpeed : walkSpeed;
             if (agent.SetPath(path))
-                Thoth.AI.Game.AIWorld.Instance?.MarkDestination(destination.position);
+                Thoth.AI.Game.AIWorld.Instance?.MarkDestination(destination);
             lastClickTime = sprint ? float.NegativeInfinity : now;
             lastClickPosition = pointer;
+        }
+
+        /// <summary>Ground near this point that the player can walk to. The way there is in <see cref="path"/>.</summary>
+        private bool FindWay(Vector3 point, out Vector3 destination)
+        {
+            bool isGround = NavMesh.SamplePosition(point, out var ground, 0.8f, agent.areaMask);
+            destination = ground.position;
+            return isGround && agent.CalculatePath(destination, path) && path.status == NavMeshPathStatus.PathComplete;
+        }
+
+        /// <summary>A tall thing like the well can stand in front of the ground that the player means.</summary>
+        private bool FindWayBehind(Ray ray, float from, out Vector3 destination)
+        {
+            var behind = Physics.RaycastAll(ray, viewCamera.farClipPlane, world, QueryTriggerInteraction.Ignore);
+            System.Array.Sort(behind, (one, other) => one.distance.CompareTo(other.distance));
+            foreach (var hit in behind)
+                if (hit.distance > from + 0.01f && FindWay(hit.point, out destination))
+                    return true;
+            destination = default;
+            return false;
         }
     }
 }
