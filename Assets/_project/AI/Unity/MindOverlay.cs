@@ -74,6 +74,18 @@ namespace Thoth.AI.Game
             return overlay;
         }
 
+        /// <summary>For the check: where the panel and the words on it end on the screen, from 0 to 1. 0 for somebody who is out of the picture or silent.</summary>
+        internal float TopOnScreen
+        {
+            get
+            {
+                var view = world.View;
+                var body = view.WorldToViewportPoint(villager.position);
+                float top = Extent().top;
+                return top <= 0 || body.x < 0 || body.x > 1 || body.y < 0 || body.y > 1 ? 0 : view.WorldToViewportPoint(Anchor + view.transform.up * top).y;
+            }
+        }
+
         /// <summary>The bar value on screen right now, for the Play mode check.</summary>
         public double Shown(string concept) => shown.TryGetValue(concept, out double value) ? value : 0;
 
@@ -273,8 +285,8 @@ namespace Thoth.AI.Game
             var (left, right, top) = Extent();
             float beyondX = letGo * Mathf.Max(0, Mathf.Abs(body.x) - size.x);
             float beyondY = letGo * Mathf.Max(0, body.y - size.y);
-            // The counter of the shared words is at the top of the screen.
-            const float counter = 0.14f;
+            // The counter of the shared words is at the top of the screen, and in the story the goal under it.
+            float counter = world.Story.IsRunning && world.Story.Rising ? 2 * (1 - world.Story.RoomBelowTheGoal) : 0.14f;
             float y = Mathf.Min(place.y, size.y * (1 - counter) - top + beyondY);
             float edge = PadEdge(size.x);
 

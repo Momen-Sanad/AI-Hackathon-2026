@@ -534,7 +534,10 @@ namespace Thoth.AI.Game
                     KeepBelowTheStrip(member);
             }
             if (world.Story.IsRunning && world.Story.Rising)
+            {
                 StandInARow();
+                KeepLabelsApart();
+            }
         }
 
         /// <summary>Those who stand together hold their signs side by side, so that nobody covers a name or a face.</summary>
@@ -549,6 +552,52 @@ namespace Thoth.AI.Game
             float middleOfRow = row.Average(label => Vector3.Dot(label.position, right)), height = row.Max(label => Vector3.Dot(label.position, up));
             for (int i = 0; i < row.Count; i++)
                 row[i].position += right * (middleOfRow + (i - (row.Count - 1) / 2f) * step - Vector3.Dot(row[i].position, right)) + up * (height - Vector3.Dot(row[i].position, up));
+        }
+
+        /// <summary>
+        /// People who pass each other would hide each other's words. In the order of the members, a label that covers
+        /// one before it goes on top of it, or under all of them when there is no more room.
+        /// </summary>
+        private void KeepLabelsApart()
+        {
+            var up = world.View.transform.up;
+            float tall = 2 * world.View.orthographicSize, limit = world.Story.RoomBelowTheGoal;
+            var placed = new List<Rect>();
+            foreach (var member in members.Where(member => member.Label.gameObject.activeSelf).OrderBy(member => member.IsShort ? 0 : 1))
+            {
+                var label = (RectTransform)member.Label.transform;
+                var box = OnScreen(label);
+                if (!member.IsShort && placed.Any(other => other.Overlaps(box)))
+                {
+                    var near = placed.Where(other => other.xMin < box.xMax && other.xMax > box.xMin).OrderBy(other => other.yMin).ToList();
+                    const float gap = 0.006f;
+                    float bottom = box.yMin;
+                    foreach (var other in near)
+                        if (bottom < other.yMax && bottom + box.height > other.yMin)
+                            bottom = other.yMax + gap;
+                    if (bottom + box.height > limit)
+                        bottom = near[0].yMin - gap - box.height;
+                    label.position += up * ((bottom - box.yMin) * tall);
+                    box.y = bottom;
+                }
+                placed.Add(box);
+            }
+        }
+
+        private Rect OnScreen(RectTransform label)
+        {
+            Vector2 low = world.View.WorldToViewportPoint(label.TransformPoint(label.rect.min)), high = world.View.WorldToViewportPoint(label.TransformPoint(label.rect.max));
+            return Rect.MinMaxRect(low.x, low.y, high.x, high.y);
+        }
+
+        /// <summary>For the check: true when no label covers another one, also not of those who walk.</summary>
+        internal bool AllLabelsAreApart
+        {
+            get
+            {
+                var boxes = members.Where(member => member.Label.gameObject.activeSelf).Select(member => OnScreen((RectTransform)member.Label.transform)).ToList();
+                return boxes.All(box => boxes.Count(other => other.Overlaps(box)) == 1);
+            }
         }
 
         /// <summary>For the check: true when no label of those who stand together covers another one.</summary>

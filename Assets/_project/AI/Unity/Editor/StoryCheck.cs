@@ -534,6 +534,14 @@ namespace Thoth.AI.Game.Editor
             yield return Wait(0.8f);
         }
 
+        /// <summary>Words behind the goal cannot be read.</summary>
+        private static void BelowTheGoal()
+        {
+            if (Rising)
+                foreach (var mind in World.Minds)
+                    Require(mind.Overlay.TopOnScreen < Story.RoomBelowTheGoal + 0.02f, $"what {mind.Brain.Profile.Name} says and thinks is below the goal: up to {mind.Overlay.TopOnScreen:0.00}");
+        }
+
         private static IEnumerator WordTravels()
         {
             yield return Opens(Chapter.WordTravels);
@@ -542,9 +550,11 @@ namespace Thoth.AI.Game.Editor
             yield return Until(() => Mind("meryt").Brain.Now.State == MindState.Teaching, 25, "she teaches Amennakht");
             yield return Wait(0.8f);
             yield return Capture("3-teaching");
+            BelowTheGoal();
             yield return Until(() => Story.Log.Events.Any(item => item.Kind == StoryEventKind.Passed), 15, "he has learned the sign");
             yield return Wait(0.6f);
             yield return Capture("3-learned");
+            BelowTheGoal();
             if (Quests)
                 yield return CarryGrain();
             yield return Until(() => Story.Now != Chapter.WordTravels || Story.Endings && Story.Endings.Now != ChapterEndScreen.Phase.None, 40, "she shows him once more, until he is sure");
@@ -823,6 +833,8 @@ namespace Thoth.AI.Game.Editor
             }
             Require(World.Sound.Cutoff < 19000, $"the music is duller: {World.Sound.Cutoff:0} Hz");
             yield return Capture("6-first");
+            if (Rising)
+                Require(World.Village.AllLabelsAreApart, "no label covers another one");
             int clicks = 0, questions = 0;
             var suns = new HashSet<string>();
             bool Over() => Story.Now != Chapter.WeAreHungry || Story.IsWithOfficial;
@@ -879,6 +891,8 @@ namespace Thoth.AI.Game.Editor
                 if (clicks == 1)
                     yield return Press(Key.F11);
                 yield return Capture("6-click" + clicks);
+                if (Rising)
+                    Require(World.Village.AllLabelsAreApart, "no label covers another one");
             }
             Require(village.IsStrike && village.Joined == 5, $"all five are on strike after {clicks} clicks and {questions} questions, on day {village.Day + 1}");
             Require(clicks <= 6, "at most six clicks");

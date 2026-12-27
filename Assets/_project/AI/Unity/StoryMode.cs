@@ -97,6 +97,8 @@ namespace Thoth.AI.Game
         internal bool IsRunning => progress != null && !freePlay && Now != Chapter.Title;
         /// <summary>True while a screen covers the village.</summary>
         internal bool CoversGame => progress != null && !freePlay && (Now == Chapter.Title || Now == Chapter.Stone || inCard);
+        /// <summary>How high on the screen words and labels may reach, from 0 to 1. The goal and what is known of the wages stand above it.</summary>
+        internal float RoomBelowTheGoal => Now switch { Chapter.EmptyBowl when !world.Pad.IsOpen => 0.765f, Chapter.EmptyBowl or Chapter.WeAreHungry => 0.795f, _ => 0.845f };
         /// <summary>
         /// True while what villagers think would cover something the player has to click or read. AI Mind and Minds bring
         /// it back.

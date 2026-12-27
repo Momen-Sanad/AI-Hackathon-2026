@@ -129,7 +129,7 @@ namespace Thoth.AI.Game
         {
             if (!world.Story.IsRunning || !world.Story.Rising)
                 return;
-            float limit = world.Story.Now == Chapter.WeAreHungry ? 0.795f : 0.845f, over = world.View.WorldToViewportPoint(box.TransformPoint(0, box.rect.yMax, 0)).y - limit;
+            float limit = world.Story.RoomBelowTheGoal, over = world.View.WorldToViewportPoint(box.TransformPoint(0, box.rect.yMax, 0)).y - limit;
             if (over > 0 && world.View.WorldToViewportPoint(speaker).y < limit)
                 box.position -= world.View.transform.up * (over * 2 * world.View.orthographicSize);
         }

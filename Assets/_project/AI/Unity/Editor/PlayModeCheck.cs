@@ -269,7 +269,11 @@ namespace Thoth.AI.Game.Editor
         }
 
         public static void RequireOnGround(Transform who) =>
-            Require(who.position.y < 0.2f, $"{who.name} stands on the ground, at {who.position.y:0.00} m");
+            Require(who.position.y < (IsOnTheRugs(who.position) ? 0.3f : 0.2f), $"{who.name} stands on the ground, at {who.position.y:0.00} m");
+
+        /// <summary>The pile of rugs beside the well is 0.24 m high, and one can walk over it. Everywhere else 0.2 m is too high.</summary>
+        private static bool IsOnTheRugs(Vector3 place) => GameObject.Find("Rug Display") is { } rugs && rugs.GetComponent<Renderer>() is { } pile
+            && pile.bounds.Contains(new Vector3(place.x, pile.bounds.center.y, place.z));
 
         public static float AngleTo(VillagerMind from, VillagerMind to) =>
             Vector3.Angle(from.Facing, Vector3.ProjectOnPlane(to.transform.position - from.transform.position, Vector3.up));
