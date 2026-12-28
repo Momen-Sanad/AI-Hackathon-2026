@@ -92,6 +92,9 @@ export function createApi({ db, saves, builds, limits }) {
   };
 
   return {
+    /** The signed-in player of a request, or null. */
+    playerOf: (req) => accounts.playerOf(readCookie(req, COOKIE)),
+
     async handle(req, res, pathname, client) {
       const method = req.method === 'HEAD' ? 'GET' : req.method;
       const [, slot] = pathname.match(/^\/api\/saves\/([1-3])$/) ?? [];

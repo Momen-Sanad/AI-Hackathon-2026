@@ -1,5 +1,6 @@
 import http from 'node:http';
 import { createApi } from './api.js';
+import { createCoop } from './coop.js';
 import { backupDaily, openDatabase } from './database.js';
 import { createBuilds, createPages } from './files.js';
 import { HttpError, describeClient, sendJson } from './http.js';
@@ -37,6 +38,8 @@ export function createApp(config) {
   const pages = createPages(config.publicFolder);
   const api = createApi({ db, saves, builds, limits: config.limits });
 
+  const coop = createCoop({ playerOf: api.playerOf, trustProxy: config.trustProxy, log, windowMs: config.limits.windowMs, ...config.coop });
+
   async function handle(req, res) {
     const client = describeClient(req, config.trustProxy);
     setSecurityHeaders(res, client.https);
@@ -69,6 +72,7 @@ export function createApp(config) {
       await sendJson(req, res, known ? error.status : 500, { error: known ? error.code : 'server_error' }, error.headers).catch(() => res.destroy());
     }
   });
+  server.on('upgrade', coop.upgrade);
   server.headersTimeout = 15_000;
   server.requestTimeout = 60_000;    // for the whole request: a big save on a slow phone
   server.keepAliveTimeout = 100_000; // longer than the 90 s of cloudflared, or it could use a connection that we are just closing
@@ -96,6 +100,7 @@ export function createApp(config) {
     async close(patience = 8000) {
       clearInterval(timer);
       const closed = new Promise((resolve) => server.close(resolve));
+      coop.close(); // open WebSockets would keep the server waiting for ever
       server.closeIdleConnections();
       const impatient = setTimeout(() => server.closeAllConnections(), patience);
       await closed;

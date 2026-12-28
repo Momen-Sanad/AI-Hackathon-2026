@@ -101,7 +101,8 @@ namespace Thoth.AI.Game
                 case Chapter.Arrival:
                     if (!world.Maps.IsOpen && Away(places["market"].position) < VisitWithin && Book.Complete("market"))
                     {
-                        Note(script.Text("questSaw").With(("place", script.Text("questPlaceMarket"))));
+                        Tell("market");
+                        NoteMarket();
                         world.Sound.Cue("understood");
                     }
                     if (facts.ReachedMeryt)
@@ -130,7 +131,10 @@ namespace Thoth.AI.Game
                         Book.Complete("days");
                     // Before the first day there is nothing to compare.
                     if (world.Dashboard.IsOpen && world.Village.Society.Day > 0 && Book.Complete("mind"))
+                    {
+                        Tell("mind");
                         Note(script.Text("questMind"));
+                    }
                     if (story.Log.Events.Any(item => item.IsConfirmed && !item.IsSkipped))
                         Book.Complete("journal");
                     break;
@@ -142,6 +146,7 @@ namespace Thoth.AI.Game
         {
             if (story.Now != Chapter.FirstWord || concept != "water" || by.Brain.Profile.Id != "meryt" || !Book.Complete("askWater"))
                 return;
+            Tell("askWater");
             Note(script.Text("questWater"));
         }
 
@@ -167,10 +172,76 @@ namespace Thoth.AI.Game
         private void WatchStone()
         {
             var stone = story.Stone;
-            if (stone.Page > 1 || stone.Page == 1 && stone.IsCarved)
-                Book.Complete("carving");
-            if (stone.HomePage > 0 && (stone.Page > stone.HomePage + 1 || stone.Page == stone.HomePage + 1 && stone.IsCarved))
-                Book.Complete("museum");
+            if ((stone.Page > 1 || stone.Page == 1 && stone.IsCarved) && Book.Complete("carving"))
+                Tell("carving");
+            if (stone.HomePage > 0 && (stone.Page > stone.HomePage + 1 || stone.Page == stone.HomePage + 1 && stone.IsCarved)
+                && Book.Complete("museum"))
+                Tell("museum");
+        }
+
+        // ---------------------------------------------------------------- A game of two
+
+        /// <summary>The guest's step goes to the host, whose list counts.</summary>
+        private static void Tell(string quest, string step = null)
+        {
+            if (Coop.IsGuest)
+                Coop.Instance.Send(new CoopDid { N = CoopNumber.Next(), Kind = CoopDid.Quest, QuestId = quest, Step = step }.Write());
+        }
+
+        /// <summary>A step that the guest did. False when it changed nothing here.</summary>
+        internal bool FromFriend(string quest, string step)
+        {
+            // The sack has to be there, so that the friend can be seen with it.
+            if (quest == "carryGrain" && owner == null && !ChooseOwner())
+                return false;
+            // The guest's "lift" may have been lost on the way, and the sack is in the store all the same.
+            if (quest == "carryGrain" && step == "store")
+                Book.Accept(quest, "lift");
+            if (!Book.Accept(quest, step))
+                return false;
+            switch (quest)
+            {
+                case "market":
+                    NoteMarket();
+                    break;
+                case "askWater":
+                    Note(script.Text("questWater"));
+                    break;
+                case "mind":
+                    Note(script.Text("questMind"));
+                    break;
+                case "place":
+                case "askGrain":
+                case "households":
+                    if (places.ContainsKey(step))
+                        NoteHeard(quest, step);
+                    break;
+                case "carryGrain" when step == "lift":
+                    Note(script.Text("questSack"));
+                    break;
+                case "carryGrain" when step == "store":
+                    if (sack)
+                        SetDown();
+                    carries = false;
+                    Thank();
+                    break;
+            }
+            return true;
+        }
+
+        /// <summary>The one sack: whoever lifted it carries it, and when it is in the store it is gone from the other places.</summary>
+        private void ShareSack()
+        {
+            if (!sack)
+                return;
+            if (Book.StateOf("carryGrain") != QuestState.Open)
+            {
+                Destroy(sack.gameObject);
+                sack = null;
+                carries = false;
+            }
+            else if (!carries && Book.HasStep("carryGrain", "lift") && Coop.Instance.Friend is { } friend)
+                sack.SetPositionAndRotation(friend.position + Vector3.up * 1.42f - friend.forward * 0.20f, friend.rotation * Quaternion.Euler(0, 0, 90));
         }
 
         // ---------------------------------------------------------------- What comes next
@@ -275,7 +346,8 @@ namespace Thoth.AI.Game
                 story.Goal("watch");
                 return true;
             }
-            if (owner == null && !ChooseOwner())
+            // The sack can be gone while the quest is still open: the host did not hear that it was brought home.
+            if ((owner == null || !sack) && !ChooseOwner())
             {
                 Book.LeaveOut("carryGrain");
                 story.Goal("watch");
@@ -283,6 +355,14 @@ namespace Thoth.AI.Game
             }
             ClosePad();
             var name = ("who", owner.Name);
+            if (!carries && Coop.IsOn && Coop.Instance.FriendIsHere && Book.HasStep("carryGrain", "lift"))
+            {
+                // The friend carries it. Either of the two can bring it home.
+                LeadTo(store, "store", name);
+                if (!world.Maps.IsOpen && Away(store.position) < StoreWithin)
+                    PutDown();
+                return true;
+            }
             if (!carries)
             {
                 LeadTo(sack, "sack", name);
@@ -318,22 +398,41 @@ namespace Thoth.AI.Game
             sack.SetPositionAndRotation(player.position + Vector3.up * 1.42f - player.forward * 0.20f, player.rotation * Quaternion.Euler(0, 0, 90));
             sack.SetParent(player, true);
             if (Book.Step("carryGrain", "lift"))
+            {
+                Tell("carryGrain", "lift");
                 Note(script.Text("questSack"));
+            }
             world.PlayOpen();
         }
 
         private void PutDown()
         {
             carries = false;
+            SetDown();
+            Thank();
+            // The host's list may have lost the lifting.
+            if (Book.Step("carryGrain", "lift"))
+                Tell("carryGrain", "lift");
+            if (Book.Step("carryGrain", "store"))
+                Tell("carryGrain", "store");
+        }
+
+        private void SetDown()
+        {
             sack.SetParent(transform, true);
             sack.SetPositionAndRotation(VillagePlaces.Ground(store.position + new Vector3(-0.2f, 0, -0.95f)), Quaternion.Euler(0, 20, 0));
             sack = null;
+        }
+
+        private void Thank()
+        {
             world.Residents.Life.CarriedByPlayer(world.Residents.Life[owner.Id]);
             // Food is a thank you here. The player has no hunger and no health.
             Note(script.Text(owner.IsWoman ? "questThanksHer" : "questThanks").With(("who", Capital(owner.Name)), ("gift", owner.Sells ?? script.Text("questGift"))));
             world.Sound.Cue("understood");
-            Book.Step("carryGrain", "store");
         }
+
+        private void NoteMarket() => Note(script.Text("questSaw").With(("place", script.Text("questPlaceMarket"))));
 
         private static StoryText Capital(StoryText name) => new(char.ToUpperInvariant(name.English[0]) + name.English.Substring(1), name.Arabic);
 
@@ -346,26 +445,34 @@ namespace Thoth.AI.Game
             string quest = story.Now == Chapter.Arrival ? "place" : story.Now == Chapter.EmptyBowl ? "askGrain" : "households";
             if (!Book.Step(quest, stop))
                 return;
+            Tell(quest, stop);
             answers = AskTarget;
             answerSide = askSide;
             answersUntil = Time.time + AnswerSeconds;
-            string speaker = stop == "field" ? "farmer" : stop == "houses" ? "healer" : stop;
+            var (name, line) = NoteHeard(quest, stop);
+            answerName.Show(name);
+            answerText.Show(line);
+            world.Sound.Cue("understood");
+            stop = null;
+        }
+
+        /// <summary>Who answered at this place and what they said, written into the journal.</summary>
+        private (StoryText name, StoryText line) NoteHeard(string quest, string place)
+        {
+            string speaker = place == "field" ? "farmer" : place == "houses" ? "healer" : place;
             var person = people.People.FirstOrDefault(item => item.Id == speaker);
             var name = person == null ? script.Text("fisherman") : Capital(person.Name);
-            var line = stop switch
+            var line = place switch
             {
                 "houses" => script.Text("questWelcome"),
                 "docks" => script.Text("questDock"),
                 "field" => script.Text("questField"),
                 _ => script.Text(AnswerOf(person))
             };
-            answerName.Show(name);
-            answerText.Show(line);
             if (quest == "askGrain")
                 Note(script.Text("questAsked").With(("who", name)));
             Note(line);
-            world.Sound.Cue("understood");
-            stop = null;
+            return (name, line);
         }
 
         /// <summary>What they say is what the simulation knows about them now: the grain they have left, or their hunger.</summary>
@@ -384,6 +491,8 @@ namespace Thoth.AI.Game
         {
             if (story.Now == Chapter.Stone)
                 WatchStone();
+            if (Coop.IsOn)
+                ShareSack();
             bool isInView = story.IsRunning && !story.CoversGame && world.Bar.Now == BottomBar.Mode.Story && !world.Maps.IsOpen && !world.Dashboard.IsOpen
                 && !world.Guide.IsReading;
             if (list.gameObject.activeSelf != isInView)

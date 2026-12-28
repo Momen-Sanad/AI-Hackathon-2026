@@ -138,7 +138,9 @@ function drawStone(save, slot, newest, username) {
   if (!save) {
     const link = make('a', '', make('strong', '', both('Begin here', 'ابدأ هنا')), make('span', '', both('This stone is still blank.', 'الحجر ده لسه فاضي.')));
     link.href = `/play?slot=${slot}&new=1`;
-    return make('li', 'stone blank', link);
+    const pair = make('a', 'together', both('Play together', 'العبوا سوا'));
+    pair.href = `/play?slot=${slot}&new=1&together=1`;
+    return make('li', 'stone blank', link, pair);
   }
   const summary = save.summary || {};
   const { english, arabic } = chapterOf(summary);
@@ -151,6 +153,8 @@ function drawStone(save, slot, newest, username) {
 
   const go = make('a', 'button', summary.finished ? both('See the end again', 'شوف النهاية تاني') : both('Continue', 'كمّل'));
   go.href = `/play?slot=${slot}`;
+  const pair = make('a', 'button secondary', both('Play together', 'العبوا سوا'));
+  pair.href = `/play?slot=${slot}&together=1`;
   const restart = make('button', 'quiet', summary.finished ? both('Play again', 'العب من الأول') : both('Start over', 'ابدأ من الأول'));
   const remove = make('button', 'quiet delete', both('Delete', 'امسح'));
   restart.type = remove.type = 'button';
@@ -177,7 +181,7 @@ function drawStone(save, slot, newest, username) {
       row('Day in the village', 'اليوم في القرية', both(String(summary.day || 1), String(summary.day || 1))),
       row('Play time', 'وقت اللعب', playTime(save.playSeconds)),
       row('Last saved', 'آخر حفظ', when)),
-    make('div', 'stone-actions', go, restart, remove)));
+    make('div', 'stone-actions', go, pair, restart, remove)));
   if (newest) stone.append(make('p', 'badge', both('Played last', 'آخر واحدة لعبتها')));
   return stone;
 }
@@ -229,6 +233,15 @@ if ($('stones')) {
     $('again').removeAttribute('aria-busy');
   };
   addEventListener('online', () => { if (!$('trouble').hidden) load(); });
+  $('join').onsubmit = (event) => {
+    event.preventDefault();
+    const code = $('join-code').value.replace(/\s/g, '').toUpperCase();
+    const wrong = !/^[ABCDEFGHJKMNPQRSTUVWXYZ]{5}$/.test(code);
+    $('join-error').hidden = !wrong;
+    $('join-code').setAttribute('aria-invalid', String(wrong));
+    if (wrong) return $('join-code').focus();
+    location.href = '/play?join=' + code;
+  };
   // Coming back with the browser's Back button must not show old saves.
   addEventListener('pageshow', (event) => { if (event.persisted) load(); });
   setInterval(drawTimes, 30000);

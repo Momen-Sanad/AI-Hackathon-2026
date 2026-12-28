@@ -1,6 +1,7 @@
 // The page with the game: finds the save, loads the Unity build, and keeps every step safe.
 import { api, both, explain } from '/js/site.js';
 import { chapterOf, paint, putSave, reconcile, waiting } from '/js/saves.js';
+import { CODE, openCoop } from '/js/coop.js';
 
 const $ = (id) => document.getElementById(id);
 const say = (element, english, arabic) => element.replaceChildren(both(english, arabic));
@@ -9,6 +10,10 @@ const slot = Number(address.searchParams.get('slot'));
 const touchOnly = matchMedia('(hover: none) and (pointer: coarse)').matches;
 const canvas = $('game');
 let player, unity, saver, entered = false, over = false;
+// Playing together: ?together=1 opens a village for a friend, ?join=ABCDE comes into one.
+const join = (address.searchParams.get('join') || '').trim().toUpperCase();
+const together = !join && address.searchParams.get('together') === '1';
+let coop, friendName = null;
 
 // ---------------------------------------------------------------- sound
 // iPhones start sound only inside a tap, so every AudioContext that Unity makes is remembered and woken by the player's taps.
@@ -58,11 +63,15 @@ const problems = {
   memory: ['Not enough memory', 'الذاكرة مش كفاية', 'Close other tabs and apps, then try again. On an older phone, a computer works better.', 'اقفل الصفحات والتطبيقات التانية وجرّب تاني. لو الموبايل قديم، الكمبيوتر أحسن.'],
   webgl: ['This browser cannot show the game', 'المتصفح ده مش بيعرف يعرض اللعبة', 'The game needs WebGL 2. Update your browser, or open this page in a new Chrome, Edge, Firefox or Safari.', 'اللعبة محتاجة WebGL 2. حدّث المتصفح، أو افتح الصفحة في Chrome أو Edge أو Firefox أو Safari جديد.'],
   download: ['The download stopped', 'التحميل وقف', 'Check your connection and try again.', 'اتأكد من النت وجرّب تاني.'],
-  crash: ['The game stopped', 'اللعبة وقفت', 'Something broke inside the game. Try again to go on from your last save.', 'حاجة اتكسرت جوه اللعبة. جرّب تاني عشان تكمّل من آخر حفظ.']
+  crash: ['The game stopped', 'اللعبة وقفت', 'Something broke inside the game. Try again to go on from your last save.', 'حاجة اتكسرت جوه اللعبة. جرّب تاني عشان تكمّل من آخر حفظ.'],
+  no_room: ['No village with this code', 'مفيش قرية بالكود ده', 'Check the five letters with your friend. Their game has to be open.', 'راجع الخمس حروف مع صاحبك. لازم اللعبة تكون مفتوحة عنده.'],
+  full: ['The village is full', 'القرية مليانة', 'Two players are already in it.', 'فيها اتنين لاعبين خلاص.'],
+  other_site: ['You cannot play together from here', 'ماينفعش تلعبوا سوا من هنا', 'Open the game at its own address and try again.', 'افتح اللعبة من عنوانها وجرّب تاني.']
 };
 function fail(kind, error) {
   if (over) return;
   over = true;
+  coop?.bye();
   if (error) console.warn('The game could not go on:', error);
   let [title, titleArabic, text, textArabic] = problems[kind] || ['Your story did not load', 'حكايتك ماتحمّلتش'];
   if (!problems[kind]) ({ english: text, arabic: textArabic } = explain(error));
@@ -167,8 +176,10 @@ function hidePage() {
   if (!saver) return;
   askGame();
   saver.retry();
+  coop?.flush();
 }
 addEventListener('pagehide', hidePage);
+addEventListener('pagehide', () => coop?.bye());
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return hidePage();
   keepAwake();
@@ -199,6 +210,7 @@ const states = {
   saving: ['Saving', 'بنحفظ'],
   saved: ['Saved', 'اتحفظت'],
   kept: ['Not saved, kept on this device', 'ماتحفظتش، بس موجودة على الجهاز ده'],
+  guest: ["Your friend's game keeps the story", 'الحكاية محفوظة عند صاحبك'],
   lost: ['Not saved. Keep this page open', 'ماتحفظتش. ماتقفلش الصفحة'],
   refused: ['This step is kept on this device only', 'الخطوة دي على الجهاز ده بس'],
   'signed-out': ['You are signed out. Your story is kept on this device', 'خرجت من حسابك. حكايتك موجودة على الجهاز ده']
@@ -217,7 +229,7 @@ function show(state) {
   corner.dataset.state = state;
   say($('save-text'), ...states[state]);
   $('sign-in-again').hidden = state !== 'signed-out';
-  $('save-now').hidden = state === 'signed-out';
+  $('save-now').hidden = state === 'signed-out' || state === 'guest';
   if (state === 'saved') toast(...states[state], 1800);
   else if (state !== 'saving' && state !== 'idle' && state !== before) {
     toast(...states[state], 6000);
@@ -252,8 +264,9 @@ async function leave() {
   leave.going = true;
   document.body.classList.add('leaving');
   askGame();
-  if (saver.item) saver.retry();
-  await saver.done(5000);
+  if (saver?.item) saver.retry();
+  coop?.bye();
+  await saver?.done(5000);
   location.href = '/saves';
 }
 $('leave').onclick = leave;
@@ -303,7 +316,8 @@ $('sign-in-form').onsubmit = async (event) => {
     $('sign-in').close();
     fold(false);
     $('corner').dataset.state = 'idle';
-    if (saver.item) saver.retry(); else show('saved');
+    coop?.again();
+    if (!saver) show('guest'); else if (saver.item) saver.retry(); else show('saved');
   } catch (error) {
     const { english, arabic } = explain(error);
     say($('sign-in-error'), english, arabic);
@@ -410,8 +424,59 @@ async function loadGame(kind, { version, bytes }) {
   } finally { clearInterval(clock); watch.end(); }
 }
 
+// ---------------------------------------------------------------- playing together
+const invitation = () => `${location.origin}/play?join=${coop.code}`;
+const roomKey = () => `thoth.coop.${player}.${slot}`;
+
+/** What the page shows of the room: the code, and whether the friend is there. */
+function drawCoop() {
+  if (!coop) return;
+  const hosting = coop.role === 'host', name = coop.friend, here = name !== null;
+  if (hosting && coop.code) try { sessionStorage.setItem(roomKey(), coop.code); } catch { /* storage is switched off */ }
+  const words = coop.elsewhere ? ['The village is open in another window', 'القرية مفتوحة في شباك تاني']
+    : !coop.connected ? ['Connecting again', 'بنوصل تاني']
+    : !here ? (hosting ? ['Waiting for your friend', 'مستنيين صاحبك'] : ['Your friend is not there. Waiting', 'صاحبك مش موجود. مستنيين'])
+      : coop.away ? [`${name} is looking at something else`, `${name} بيبص على حاجة تانية`]
+        : [`Playing with ${name}`, `بتلعب مع ${name}`];
+  say($('coop-friend'), ...words);
+  $('coop').hidden = false;
+  $('coop-code').textContent = $('invite-code').textContent = coop.code;
+  $('coop-invite').hidden = $('invite').hidden = !hosting || !coop.code;
+  $('coop-badge').hidden = !coop.code;
+  $('coop-badge').textContent = here ? name : coop.code;
+  $('coop-badge').classList.toggle('is-here', here && coop.connected && !coop.away);
+  if (entered && name !== friendName) {
+    if (here) toast(`${name} is in the village`, `${name} في القرية`, 4000);
+    else toast(`${friendName} is gone`, `${friendName} مشي`, 4000);
+  }
+  friendName = name;
+}
+
+function refused(why) {
+  if (why === 'signed_out') {
+    if (entered) return show('signed-out');
+    return location.replace('/login?next=' + encodeURIComponent(location.pathname + location.search));
+  }
+  fail(problems[why] ? why : 'server', { code: why });
+}
+
+async function copyInvitation() {
+  try {
+    await navigator.clipboard.writeText(invitation());
+    if (entered) toast('Link copied', 'اللينك اتنسخ', 2500);
+    else say($('invite-copy'), 'Link copied', 'اللينك اتنسخ');
+  } catch { prompt('', invitation()); }
+}
+$('invite-copy').onclick = copyInvitation;
+$('coop-copy').onclick = () => { copyInvitation(); fold(false); canvas.focus(); };
+
+function openRoom(role, code) {
+  coop = openCoop({ role, code, changed: drawCoop, refused });
+  drawCoop();
+}
+
 async function start() {
-  if (![1, 2, 3].includes(slot)) return location.replace('/saves');
+  if (join ? !CODE.test(join) : ![1, 2, 3].includes(slot)) return location.replace('/saves');
   const device = look();
   if (!device.webgl) return fail('webgl');
   const fresh = address.searchParams.get('new') === '1';
@@ -420,33 +485,55 @@ async function start() {
     const { user } = await api('GET', '/me');
     if (!user) return location.replace('/login?next=' + encodeURIComponent(location.pathname + location.search));
     player = user.username;
-    [save, builds] = await Promise.all([reconcile(player, slot), api('GET', '/build')]);
+    // A guest has no slot: the story is the host's.
+    [save, builds] = await Promise.all([join ? null : reconcile(player, slot), api('GET', '/build')]);
   } catch (error) {
     if (error.code === 'signed_out') return location.replace('/login?next=' + encodeURIComponent(location.pathname + location.search));
     return fail(error.status === 404 ? 'build' : 'server', error);
   }
-  saver = new Saver(save, fresh);
+  if (!join) saver = new Saver(save, fresh);
 
-  const old = save && !fresh ? save.summary : null;
-  paint($('picture'), old);
-  $('picture').classList.add('is-on');
-  if (old?.finished) say($('chapter'), 'The end of your story', 'نهاية حكايتك');
-  else if (old) say($('chapter'), `Chapter ${old.chapter || 1}: ${chapterOf(old).english}`, `الفصل ${old.chapter || 1}: ${chapterOf(old).arabic}`);
-  else say($('chapter'), 'A new story', 'حكاية جديدة');
+  const picture = (old) => {
+    paint($('picture'), old);
+    $('picture').classList.add('is-on');
+    if (old?.finished) say($('chapter'), 'The end of your story', 'نهاية حكايتك');
+    else if (old) say($('chapter'), `Chapter ${old.chapter || 1}: ${chapterOf(old).english}`, `الفصل ${old.chapter || 1}: ${chapterOf(old).arabic}`);
+    else say($('chapter'), 'A new story', 'حكاية جديدة');
+  };
+  picture(save && !fresh ? save.summary : null);
 
   const wanted = address.searchParams.get('build');
   const kind = [wanted, device.kind, 'desktop', 'phone'].find((name) => ['desktop', 'phone'].includes(name) && builds[name]?.ready);
   if (!kind) return fail('build');
+  if (join) {
+    say($('chapter'), `Joining ${join}`, `بتدخل ${join}`);
+    say($('gate-title'), 'Waiting for your friend to begin', 'مستنيين صاحبك يبدأ');
+    $('progress').hidden = true;
+    openRoom('guest', join);
+    const { summary } = await coop.firstState();
+    if (over) return;
+    picture(summary);
+    $('progress').hidden = false;
+  } else if (together) {
+    // A reload keeps the code, so that the friend finds the same village. A new story gets a new one.
+    let code = '';
+    try { if (!fresh) code = sessionStorage.getItem(roomKey()) || ''; } catch { /* storage is switched off */ }
+    openRoom('host', CODE.test(code) ? code : '');
+    coop.offer(saver.state, save?.summary);
+  }
   say($('gate-title'), 'Getting the village ready', 'بنجهّز القرية');
 
   let onScreen;
   const firstScene = new Promise((resolve) => { onScreen = resolve; });
   window.ThothHost = {
-    loadState: () => saver.state,
+    // The guest's game loads the host's last save, also each time it starts a chapter again.
+    loadState: () => (saver ? saver.state : coop.state()),
     save: (state, summaryJson) => {
+      if (!saver) return;
       let summary = {};
       try { summary = JSON.parse(summaryJson); } catch { /* the save itself matters more */ }
       saver.add(String(state), summary);
+      coop?.offer(String(state), summary);
     },
     ready: () => onScreen(),
     leave: () => { setTimeout(leave, 0); }
@@ -472,8 +559,9 @@ async function start() {
     document.body.classList.add('playing');
     $('gate').hidden = true;
     $('corner').hidden = false;
-    show(saver.item ? 'kept' : 'idle');
-    if (saver.item) saver.retry();
+    show(!saver ? 'guest' : saver.item ? 'kept' : 'idle');
+    if (saver?.item) saver.retry();
+    if (coop?.role === 'host' && coop.friend === null && coop.code) toast(`Your friend joins with ${coop.code}`, `صاحبك يدخل بالكود ${coop.code}`, 8000);
     canvas.focus();
   };
 }

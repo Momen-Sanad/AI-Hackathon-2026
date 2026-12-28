@@ -13,7 +13,7 @@ namespace Thoth.AI.Tests
         public void SetUp() => concepts = Concept.ParseFile(TestData.Read("concepts.json"));
 
         /// <summary>The parts that the game has, without Unity.</summary>
-        private sealed class Game
+        internal sealed class Game
         {
             public readonly Tuning Tuning = TestData.Tuning;
             public readonly StoryParts Parts = new StoryParts { Log = new StoryLog() };

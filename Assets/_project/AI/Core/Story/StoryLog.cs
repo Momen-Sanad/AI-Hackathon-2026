@@ -42,6 +42,17 @@ namespace Thoth.AI
         internal bool SaysTheSame(StoryEvent other) => Kind == other.Kind && Day == other.Day && Who == other.Who
             && Target == other.Target && Concept == other.Concept && (Kind != StoryEventKind.Choice || Action == other.Action);
 
+        /// <summary>Takes what <see cref="SaysTheSame"/> does not look at from the same event of another game.</summary>
+        internal void Update(StoryEvent other)
+        {
+            Action = other.Action;
+            Reason = other.Reason;
+            Count = other.Count;
+            DaysLate = other.DaysLate;
+            IsSkipped = other.IsSkipped;
+            IsConfirmed = other.IsConfirmed;
+        }
+
         internal void Write(JsonText json)
         {
             json.Open('{').Name("kind").Value(Kind.ToString()).Name("day").Value(Day);
@@ -158,6 +169,28 @@ namespace Thoth.AI
         {
             events.Clear();
             events.AddRange(json.Items.Select(StoryEvent.Read));
+        }
+
+        /// <summary>
+        /// Takes the other player's log, in its order. An event that was here already stays the same object, so that an
+        /// open question of the journal still points into the log.
+        /// </summary>
+        public void Sync(JsonValue json)
+        {
+            // Read all of it first, so that a damaged message changes nothing.
+            var incoming = json.Items.Select(StoryEvent.Read).ToList();
+            var spare = events.ToList();
+            events.Clear();
+            foreach (var item in incoming)
+            {
+                var old = spare.FirstOrDefault(item.SaysTheSame);
+                if (old != null)
+                {
+                    spare.Remove(old);
+                    old.Update(item);
+                }
+                events.Add(old ?? item);
+            }
         }
 
         /// <summary>True when this really happened in this game.</summary>

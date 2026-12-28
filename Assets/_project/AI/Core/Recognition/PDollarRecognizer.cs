@@ -52,8 +52,6 @@ namespace Thoth.AI
     /// </summary>
     public sealed class PDollarRecognizer
     {
-        private const string InventedPrefix = "p_";
-
         private readonly RecognizerTuning tuning;
         private readonly Dictionary<string, List<Gesture>> glyphs = new Dictionary<string, List<Gesture>>();
         private readonly Dictionary<string, Queue<Gesture>> learned = new Dictionary<string, Queue<Gesture>>();
@@ -61,6 +59,12 @@ namespace Thoth.AI
         private readonly List<string> invented = new List<string>();
 
         public IReadOnlyCollection<string> GlyphIds => glyphs.Keys;
+
+        /// <summary>
+        /// What the IDs of new signs begin with. With two players, the guest's game takes another one, so that the two
+        /// never give one ID to two signs.
+        /// </summary>
+        public string InventedPrefix { get; set; } = "p_";
 
         public PDollarRecognizer(RecognizerTuning tuning, IEnumerable<GlyphTemplates> templates = null)
         {
@@ -83,6 +87,18 @@ namespace Thoth.AI
             if (!glyphs.TryGetValue(glyphId, out var examples))
                 glyphs.Add(glyphId, examples = new List<Gesture>());
             examples.Add(gesture);
+            return true;
+        }
+
+        /// <summary>
+        /// A sign that came up in the other player's game. It is listed with the signs of this game, so that a save keeps
+        /// it. Returns false when the sign is known already, or the drawing has no usable ink.
+        /// </summary>
+        public bool Adopt(string id, IReadOnlyList<IReadOnlyList<Point>> strokes)
+        {
+            if (id != null && glyphs.ContainsKey(id) || !AddTemplate(id, strokes))
+                return false;
+            invented.Add(id);
             return true;
         }
 

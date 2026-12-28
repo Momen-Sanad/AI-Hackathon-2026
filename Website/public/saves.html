@@ -30,6 +30,15 @@
     <ol class="stones" id="stones" aria-busy="true">
       <li class="stone waiting"></li><li class="stone waiting"></li><li class="stone waiting"></li>
     </ol>
+    <form class="join panel field" id="join" novalidate>
+      <h2><span lang="en">Join a friend</span><span lang="ar">ادخل مع صاحبك</span></h2>
+      <label for="join-code"><span lang="en">The five letters your friend gave you</span><span lang="ar">الخمس حروف اللي صاحبك بعتهملك</span></label>
+      <div class="join-row">
+        <input id="join-code" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" dir="ltr">
+        <button class="button" type="submit"><span lang="en">Join</span><span lang="ar">ادخل</span></button>
+      </div>
+      <p class="form-error" id="join-error" role="alert" hidden><span lang="en">A code has five letters.</span><span lang="ar">الكود خمس حروف.</span></p>
+    </form>
   </main>
   <div class="frieze" aria-hidden="true"></div>
   <dialog class="ask" id="ask" aria-labelledby="ask-title" aria-describedby="ask-text">

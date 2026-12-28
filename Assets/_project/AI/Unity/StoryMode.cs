@@ -158,8 +158,15 @@ namespace Thoth.AI.Game
         private void Start()
         {
             returning = ThothHost.Take();
+            // A guest is in the host's village, never at a title of their own.
+            if (returning == null && Coop.IsGuest && !cannotFollow && ThothHost.Store != null && Next != Opening.FreePlay)
+            {
+                ThothHost.Use(ThothHost.Store);
+                returning = ThothHost.Take();
+            }
             if (returning != null)
                 Next = Opening.Story;
+            mainDone = hostDone = returning != null ? returning.Chapter - 1 : Chapter.Title;
             meryt = world.Minds.FirstOrDefault(mind => mind.Brain.Profile.Id == "meryt");
             amennakht = world.Minds.FirstOrDefault(mind => mind.Brain.Profile.Id == "amennakht");
             // Only the village has everything the story needs.
@@ -194,7 +201,10 @@ namespace Thoth.AI.Game
                 FindHouse();
             Sources = SourceScreen.Create(world, transform, script);
             if (world.Tuning.Features.Official)
+            {
                 Official = OfficialScreen.Create(world, transform, script);
+                Official.Chooser = AskedTheHost;
+            }
             if (world.Tuning.Features.Scribe)
             {
                 Scribe = new ScribeDesk();
@@ -217,10 +227,18 @@ namespace Thoth.AI.Game
             Screen.FreePlay += PlayFreely;
             Screen.ChaptersAsked += world.Maps.OpenChapters;
             Screen.Chosen += Record;
-            Stone.Again += () => Open(Opening.Story);
+            Stone.Again += () =>
+            {
+                // Only the host's story can begin again. The guest goes back to their page.
+                if (Coop.IsGuest && ThothHost.CanLeave)
+                    ThothHost.Leave();
+                else
+                    Open(Opening.Story);
+            };
             world.Village.Society.Changed += Restless;
             world.EmptyDictionary();
             Keeper = SaveKeeper.Create(world, this);
+            JoinCoop();
             // A saved game needs neither the title nor the film.
             if (Next == Opening.Story)
                 Begin();
@@ -245,7 +263,12 @@ namespace Thoth.AI.Game
         /// <summary>The button of chapter 6.</summary>
         internal void LetDayPass()
         {
-            if (Now == Chapter.WeAreHungry && !isPassing && days is { IsOver: false } && (!Quests || AtGathering))
+            if (Now != Chapter.WeAreHungry || isPassing || days is not { IsOver: false } || Quests && !AtGathering)
+                return;
+            // Only the host's village lives through days.
+            if (Coop.IsGuest)
+                AskHost("day");
+            else
                 passing = StartCoroutine(PassDays());
         }
 
@@ -317,7 +340,7 @@ namespace Thoth.AI.Game
             return new StoryFacts
             {
                 HasBegun = hasBegun,
-                ReachedMeryt = Away(meryt.transform) < MeetDistance || world.Pad.Villager == meryt,
+                ReachedMeryt = Away(meryt.transform) < MeetDistance || world.Pad.Villager == meryt || FriendIsAt(meryt),
                 WaterBelief = waterBelief,
                 // One lesson gives him an idea and the second one makes him sure. A sign he remembers wrongly could take longer.
                 AmennakhtLearnedWater = HeardWater && (hisBelief >= world.Tuning.Transmission.KnowThreshold || meetings >= 3),
@@ -363,6 +386,8 @@ namespace Thoth.AI.Game
                 yield return Stay(true);
                 yield break;
             }
+            if (!goesOn)
+                SaveForFriend();
             if (!goesOn && first <= Chapter.Arrival)
                 yield return world.Learning.AskBefore();
             // The title chapter lasts until the film is over, so the village and its days wait.
@@ -382,7 +407,7 @@ namespace Thoth.AI.Game
             {
                 bool isPrepared = Now < first;
                 // The player left between two chapters: this one is over, and only what comes after it is missing.
-                bool wasOver = goesOn && progress.IsMainDone(Facts());
+                bool wasOver = goesOn && IsOver(Facts());
                 goesOn = false;
                 if (!isPrepared && !wasOver)
                     yield return Introduce();
@@ -392,7 +417,7 @@ namespace Thoth.AI.Game
                 bool wasSkipped = isPrepared;
                 var start = new ChapterStart(chapter, Log, Quests ? Quests.Book : null, Trust);
                 StoryFacts facts;
-                while (!progress.IsMainDone(facts = Look()))
+                while (!IsOver(facts = Look()))
                 {
                     if (skip)
                     {
@@ -405,6 +430,8 @@ namespace Thoth.AI.Game
                     Follow(chapter);
                     yield return null;
                 }
+                mainDone = chapter;
+                sendNow = true;
                 if (chapter == Chapter.WeAreHungry && !skippedDays)
                     Scribe?.Write(Log, world.Village.Society);
                 if (!wasOver || Screen.Asked != null)
@@ -428,7 +455,7 @@ namespace Thoth.AI.Game
                     Finished("official", Official.IsSkipped);
                 }
                 // Whatever could not be played does not hold the story up.
-                if (Quests)
+                if (Quests && !Coop.IsGuest)
                     Quests.Book.Finish(chapter, skip);
                 if (Endings && !wasSkipped && !skip)
                 {
@@ -440,7 +467,10 @@ namespace Thoth.AI.Game
                         () => skip, () => world.Sound.Ahead = chapter + 1);
                 }
                 // What was reached stays reached, wherever the player stands now.
-                progress.Advance(facts);
+                if (Coop.IsGuest)
+                    progress.Resume(chapter + 1);
+                else
+                    progress.Advance(facts);
                 world.Sound.Ahead = null;
                 skip = false;
             }
@@ -488,7 +518,8 @@ namespace Thoth.AI.Game
 
         private void Finished(string quest, bool skipped)
         {
-            if (!Quests)
+            // The guest's quests are the host's.
+            if (!Quests || Coop.IsGuest)
                 return;
             if (skipped)
                 Quests.Book.Skip(quest);
@@ -551,6 +582,13 @@ namespace Thoth.AI.Game
                 var lesson = amennakht.Teacher.Now;
                 bool isOver = lesson.State is LessonState.Correct or LessonState.Revealed;
                 bool isOurs = lesson.Concept?.Id == words[0];
+                // The friend may have read this word already.
+                if (Coop.IsOn && !(withHim && isOurs) && StoryWriter.ReadWords(Log).Contains(words[0]))
+                {
+                    words.RemoveAt(0);
+                    isAnswered = false;
+                    continue;
+                }
                 if (withHim && !isOver)
                     lessonOverAt = Time.time;
                 bool hasRested = Time.time - lessonOverAt > SignSeconds;
@@ -589,6 +627,8 @@ namespace Thoth.AI.Game
         /// <summary>Puts the player somewhere else while a card covers the village.</summary>
         private void MovePlayer(Vector3 place)
         {
+            if (Coop.IsGuest)
+                place += GuestAside;
             if (world.Player.TryGetComponent<NavMeshAgent>(out var agent) && NavMesh.SamplePosition(place, out var ground, 2, NavMesh.AllAreas))
                 agent.Warp(ground.position);
         }
@@ -611,7 +651,7 @@ namespace Thoth.AI.Game
         private IEnumerator MeetOfficial()
         {
             // A saved game may have his answer already.
-            if (Official.Chosen != null)
+            if (Official.Chosen != null && !answeredByFriend)
             {
                 Lament();
                 yield break;
@@ -780,7 +820,8 @@ namespace Thoth.AI.Game
                     Aim(amennakht.transform, null);
                     Goal(world.Pad.IsOpen ? "close" : HeardWater ? "again" : "watch");
                     // Opening the pad stops them, so she sets off again afterwards.
-                    if (!world.Pad.IsOpen && !world.Spreading.IsRunning && !world.Maps.IsOpen)
+                    // The guest sees the walk when the host's game begins it.
+                    if (!Coop.IsGuest && !world.Pad.IsOpen && !world.Spreading.IsRunning && !world.Maps.IsOpen)
                         world.Spreading.Begin(meryt, Water);
                     break;
                 case Chapter.Scribe:
@@ -859,7 +900,8 @@ namespace Thoth.AI.Game
         /// <summary>The journal asks about the last day once more. A moment passes after each question that was closed.</summary>
         internal void AskAgain()
         {
-            if (Screen.Asked != null || openQuestion == null && Time.time - goalSince < 2.5f)
+            // The guest gets the question of the host's journal.
+            if (Coop.IsGuest || Screen.Asked != null || openQuestion == null && Time.time - goalSince < 2.5f)
                 return;
             goalSince = Time.time;
             wasAsked = false;
@@ -929,6 +971,11 @@ namespace Thoth.AI.Game
                 if (!world.Sound.Cue("truth_feather"))
                     world.PlayInscriptionSound();
                 Restless();
+                if (Coop.IsGuest)
+                {
+                    answeredHere = true;
+                    Coop.Instance.Send(new CoopDid { N = CoopNumber.Next(), Kind = CoopDid.Journal, Line = line }.Write());
+                }
             }
             else
             {
@@ -946,6 +993,7 @@ namespace Thoth.AI.Game
                 return;
             IsFinished |= Now == Chapter.Stone && Stone.Page > 0 && Stone.Page == Stone.LastPage;
             Screen.ShowTeamPanels(!CoversGame);
+            TickCoop();
             if (IsStaying)
                 return;
             Darken();
@@ -983,6 +1031,8 @@ namespace Thoth.AI.Game
         /// <param name="all">True: until the strike is as big as it gets. False: until the day before the first one stops.</param>
         internal void PrepareDays(bool all)
         {
+            if (Coop.IsGuest)
+                return;
             if (Quests)
             {
                 Quests.Book.Skip("households");
@@ -1010,6 +1060,13 @@ namespace Thoth.AI.Game
         /// <summary>For the presenter: on to the next chapter, with everything in place that it needs.</summary>
         internal void Skip()
         {
+            // Only the host can take the shortcut. The guest's own pages still turn.
+            if (Coop.IsGuest)
+            {
+                if (Stone.Page > 0)
+                    Stone.Continue();
+                return;
+            }
             if (world.Learning.IsAsking)
                 world.Learning.Decline();
             else if (Film && Film.IsRunning)
@@ -1134,6 +1191,7 @@ namespace Thoth.AI.Game
 
         private void OnDestroy()
         {
+            LeaveCoop();
             reader?.Dispose();
             Scribe?.Close();
             if (progress != null && world && world.Village && world.Village.Society != null)

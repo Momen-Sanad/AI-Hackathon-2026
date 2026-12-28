@@ -30,6 +30,11 @@
           <p class="amount" id="amount"></p>
           <p class="slow" id="slow" role="status" hidden><span lang="en">It is slow, but still trying. Don't close the page.</span><span lang="ar">النت بطيء، بس لسه بنحاول. ماتقفلش الصفحة.</span></p>
           <button class="button large" id="enter" type="button" hidden><span lang="en">Enter the village</span><span lang="ar">ادخل القرية</span></button>
+          <div id="invite" hidden>
+            <p><span lang="en">Your friend joins with this code</span><span lang="ar">صاحبك يدخل بالكود ده</span></p>
+            <p class="code" id="invite-code" dir="ltr"></p>
+            <button type="button" class="plain" id="invite-copy"><span lang="en">Copy the invite link</span><span lang="ar">انسخ لينك الدعوة</span></button>
+          </div>
           <div class="fact">
             <p id="fact"></p>
             <button type="button" class="plain" id="next-fact"><span lang="en">Tell me another</span><span lang="ar">قول حاجة تانية</span></button>
@@ -49,6 +54,13 @@
     <div id="corner" data-state="idle" hidden>
       <div id="panel" hidden>
         <p id="save-text"></p>
+        <div id="coop" hidden>
+          <p id="coop-friend" role="status"></p>
+          <div id="coop-invite" hidden>
+            <p class="code" id="coop-code" dir="ltr"></p>
+            <button type="button" id="coop-copy"><span lang="en">Copy the invite link</span><span lang="ar">انسخ لينك الدعوة</span></button>
+          </div>
+        </div>
         <button type="button" id="save-now"><span lang="en">Save now</span><span lang="ar">احفظ دلوقتي</span></button>
         <button type="button" id="sign-in-again" hidden><span lang="en">Sign in again</span><span lang="ar">ادخل تاني</span></button>
         <button type="button" id="full"><span class="off"><span lang="en">Full screen</span><span lang="ar">شاشة كاملة</span></span><span class="on"><span lang="en">Leave full screen</span><span lang="ar">اخرج من الشاشة الكاملة</span></span></button>
@@ -60,6 +72,7 @@
           <path d="M5 21V10a7 7 0 0 1 14 0v11z"/><path class="ok" d="m9 13.5 2.2 2.2L15.2 11"/><path class="wait" d="M9 14h.01M12 14h.01M15 14h.01"/><path class="bad" d="M12 9.5v4.5M12 17.2h.01"/>
         </svg>
       </button>
+      <span id="coop-badge" dir="auto" hidden></span>
     </div>
 
     <div id="turn">

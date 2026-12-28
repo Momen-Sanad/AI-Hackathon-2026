@@ -35,7 +35,8 @@ namespace Thoth.AI.Game
         {
             var save = new StorySave
             {
-                Chapter = Now, Reached = MapScreen.Reached, Difficulty = world.Help.Difficulty,
+                // Only a game of two is saved before the first chapter, for the guest who waits.
+                Chapter = Now == Chapter.Title ? Chapter.Arrival : Now, Reached = MapScreen.Reached, Difficulty = world.Help.Difficulty,
                 Answer = Official ? Official.Chosen : null, IsAnswerSkipped = Official && Official.IsSkipped,
                 SkippedDays = skippedDays, IsFinished = IsFinished, Meetings = meetings, SeenSources = seenSources,
                 Place = new Point(world.Player.position.x, world.Player.position.z),
@@ -93,11 +94,13 @@ namespace Thoth.AI.Game
                     Lament();
                 }
                 returning = null;
+                cannotFollow = false;
                 return true;
             }
             catch (Exception exception)
             {
                 ThothHost.Refuse(exception);
+                cannotFollow = Coop.IsGuest;
                 // Half of it may be in the village already, so the village is loaded again.
                 Open(Opening.Title);
                 return false;
@@ -107,7 +110,7 @@ namespace Thoth.AI.Game
         /// <summary>The question that was open, or the one that this day has still to bring.</summary>
         private void AskOnReturn()
         {
-            var question = openQuestion ?? (days.ShouldAsk ? days.Ask(random) : null);
+            var question = openQuestion ?? (!Coop.IsGuest && days.ShouldAsk ? days.Ask(random) : null);
             openQuestion = null;
             if (question != null)
                 Screen.Ask(question);

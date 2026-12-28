@@ -75,12 +75,30 @@ namespace Thoth.AI.Game
                 .OrderBy(mind => Vector3.Distance(mind.transform.position, from.transform.position)).FirstOrDefault();
             if (!to)
                 return "There is nobody to teach.";
+            if (Coop.IsOn && (Coop.Instance.FriendTalksTo == from.Brain.Profile.Id || Coop.Instance.FriendTalksTo == to.Brain.Profile.Id))
+                return "Your friend is talking with one of them.";
 
             world.Pad.Close();
             teacher = from;
             learner = to;
-            meeting = StartCoroutine(Meet(word));
+            // The guest sees the walk. What is learned on it is decided by the host's game.
+            meeting = StartCoroutine(Meet(word, Coop.IsGuest));
+            if (Coop.IsHost)
+                Coop.Instance.Send(new JsonText().Open('{').Name("t").Value("scene").Name("what").Value("spread")
+                    .Name("from").Value(from.Brain.Profile.Id).Name("to").Value(to.Brain.Profile.Id)
+                    .Name("concept").Value(word).Close('}').ToString());
             return null;
+        }
+
+        /// <summary>The guest's picture of a walk that happens in the host's game. Nobody learns anything from it here.</summary>
+        internal void Show(VillagerMind from, VillagerMind to, string conceptId)
+        {
+            var mine = world.Pad.Villager;
+            if (IsRunning || !from || !to || from == to || mine && (mine == from || mine == to))
+                return;
+            teacher = from;
+            learner = to;
+            meeting = StartCoroutine(Meet(conceptId, true));
         }
 
         /// <summary>Stops the scene. Both villagers go back to their places.</summary>
@@ -92,7 +110,7 @@ namespace Thoth.AI.Game
             End();
         }
 
-        private IEnumerator Meet(string conceptId)
+        private IEnumerator Meet(string conceptId, bool isPicture)
         {
             var style = world.Tuning.Presentation;
             var ready = learner.LookAt(teacher.transform);
@@ -100,14 +118,25 @@ namespace Thoth.AI.Game
             yield return ready;
 
             string sign = Transmission.SignFor(teacher.Brain, conceptId);
-            teacher.Brain.Teach(sign, conceptId);
+            if (!isPicture)
+                teacher.Brain.Teach(sign, conceptId);
             teacher.Say(conceptId, SpeechEvent.TaughtOther);
-            learner.Brain.Watch(sign);
+            if (!isPicture)
+                learner.Brain.Watch(sign);
             BeginArc();
-            world.Pad.FrameMeeting(teacher.transform.position, learner.transform.position);
+            // The camera stays with a conversation of the guest.
+            if (!isPicture || !world.Pad.IsOpen)
+                world.Pad.FrameMeeting(teacher.transform.position, learner.transform.position);
             yield return new WaitForSeconds(style.LessonSeconds);
 
-            Last = Transmission.Share(teacher.Brain, learner.Brain, conceptId, Vary);
+            Last = isPicture ? null : Transmission.Share(teacher.Brain, learner.Brain, conceptId, Vary);
+            if (isPicture)
+            {
+                learner.Say(conceptId, SpeechEvent.LearnedFromOther);
+                world.Sound.Cue("word_travels");
+                if (sign != null)
+                    world.Effects.Transfer(teacher.transform, learner.transform, world.DisplayDrawing(sign));
+            }
             if (Last != null)
             {
                 learner.Say(conceptId, SpeechEvent.LearnedFromOther);
@@ -154,7 +183,8 @@ namespace Thoth.AI.Game
         private void End()
         {
             meeting = null;
-            world.Pad.ReleaseMeetingFrame();
+            if (!Coop.IsGuest || !world.Pad.IsOpen)
+                world.Pad.ReleaseMeetingFrame();
             if (arc)
                 Destroy(arc.gameObject);
             arc = null;

@@ -142,6 +142,13 @@ namespace Thoth.AI
             return true;
         }
 
+        /// <summary>
+        /// What the other player did: one step, or with no step the whole quest. A quest that this game does not know, or
+        /// whose turn it is not, changes nothing.
+        /// </summary>
+        public bool Accept(string id, string step) =>
+            entries.Any(entry => entry.Text.Id == id) && (step == null ? Complete(id) : Step(id, step));
+
         /// <summary>The whole quest is done. Returns false when it was not its turn.</summary>
         public bool Complete(string id) => IsReady(id) && Set(Find(id), QuestState.Done);
 
@@ -190,7 +197,7 @@ namespace Thoth.AI
         /// <param name="events">How many events the story has written down so far.</param>
         public void Note(StoryText text, int events) => notes.Add(new QuestNote(text, events));
 
-        internal void Write(JsonText json)
+        public void Write(JsonText json)
         {
             json.Open('{').Name("quests").Open('{');
             foreach (var entry in entries)
@@ -208,7 +215,7 @@ namespace Thoth.AI
         }
 
         /// <summary>Quests that this game does not know are passed over, and what it cannot have stays left out.</summary>
-        internal void Read(JsonValue json)
+        public void Read(JsonValue json)
         {
             foreach (var saved in json["quests"].Members)
             {

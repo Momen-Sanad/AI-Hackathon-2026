@@ -75,6 +75,15 @@ html[dir="ltr"] .with-button input { padding: .6rem 5.5rem .6rem .9rem; }
 .ask h2 { font-size: 1.6rem; }
 .ask-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); justify-content: flex-end; margin-top: var(--space-5); }
 
+/* Playing together */
+.blank a.together { flex: none; min-height: 52px; margin: 0 var(--space-5) var(--space-5); padding: var(--space-2); border: 2px solid var(--malachite); border-radius: var(--radius); color: var(--malachite-deep); font-weight: 600; }
+.blank a.together > span { color: var(--malachite-deep); }
+.join { max-width: 28rem; margin: var(--space-6) auto 0; }
+.join h2 { font-size: 1.6rem; }
+.join-row { display: flex; gap: var(--space-3); }
+.join .join-row input { flex: 1; min-width: 0; text-transform: uppercase; letter-spacing: .3em; font-weight: 700; }
+.join .form-error { margin: var(--space-3) 0 0; }
+
 @media (max-width: 860px) {
   .stones { grid-template-columns: minmax(0, 26rem); justify-content: center; gap: 2.5rem; }
   .stone { min-height: 0; }

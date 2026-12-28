@@ -38,6 +38,8 @@ namespace Thoth.AI.Game
         public bool IsEnding { get; private set; }
         public IReadOnlyList<Button> Choices => choices;
         public Button NextButton { get; private set; }
+        /// <summary>True when a choice goes elsewhere first, in a game of two. Then it does not count here yet.</summary>
+        internal Func<Answer, bool> Chooser { get; set; }
         /// <summary>His picture, for the checks.</summary>
         internal RenderTexture Picture => picture;
 
@@ -76,6 +78,9 @@ namespace Thoth.AI.Game
             Chosen = answer;
             IsSkipped = isSkipped;
         }
+
+        /// <summary>The first answer counts, also when the friend gave it.</summary>
+        internal void Decide(Answer answer) => Chosen ??= answer;
 
         /// <summary>For the presenter: tells the truth, and then turns the pages.</summary>
         public void SkipOn()
@@ -120,7 +125,11 @@ namespace Thoth.AI.Game
             TwoLanguages.Create(UIKit.Box("How", page, 684, 640, 836, 46), 17, UIKit.Amber, TextAlignmentOptions.MidlineLeft).Show(script.Text("officialHow"));
             foreach (Answer answer in Enum.GetValues(typeof(Answer)))
                 choices.Add(StoryUI.Button(answer.ToString(), page, 90 + 715 * ((int)answer % 2), BottomBar.Height + 128 - 112 * ((int)answer / 2), 700, 100,
-                    script.Text("official" + answer), UIKit.Teal, () => Chosen ??= answer, 24));
+                    script.Text("official" + answer), UIKit.Teal, () =>
+                    {
+                        if (Chooser?.Invoke(answer) != true)
+                            Decide(answer);
+                    }, 24));
 
             TwoLanguages.Create(UIKit.Box("Trust", page, 540, 570, 560, 56), 22, UIKit.Gold, TextAlignmentOptions.MidlineLeft).Show(script.Text("trustTitle"));
             for (int i = 0; i < Trust.Villagers.Count; i++)
