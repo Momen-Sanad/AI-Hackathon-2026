@@ -432,7 +432,8 @@ namespace Thoth.AI.Game
             {
                 // The bar is taller there, so the pad stands on it.
                 panel.anchorMin = panel.anchorMax = panel.pivot = Vector2.zero;
-                panel.anchoredPosition = new Vector2(40, BottomBar.Height + 4);
+                // Not Height: a game that begins upright is turned later, and this is what comes back.
+                panel.anchoredPosition = new Vector2(40, BottomBar.WideHeight + 4);
             }
             UIKit.Fill(panel, UIKit.Paper, blocksClicks: true);
             panelFade = panel.gameObject.AddComponent<CanvasGroup>();
@@ -504,9 +505,6 @@ namespace Thoth.AI.Game
             Place(teach, column, 78 + step, wide);
             Place(yes, column, 78, half);
             Place(no, column + half + 8, 78, half);
-            // The bar was as high as an upright one when the game began upright.
-            if (!Portrait.IsOn && Application.isMobilePlatform)
-                panel.anchoredPosition = new Vector2(40, BottomBar.Height + 4);
             card.Arrange(paperEdge.sizeDelta - Vector2.one * 6);
             // The strokes are kept in the paper's own units.
             if (paperEdge.sizeDelta != paperWas)

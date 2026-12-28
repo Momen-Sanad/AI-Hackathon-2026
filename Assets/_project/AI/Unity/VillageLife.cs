@@ -114,6 +114,7 @@ namespace Thoth.AI.Game
             life.transform.SetParent(world.transform, false);
             life.world = world;
             life.BuildScreen();
+            Portrait.Layout(life, life.WriteStrip);
             return life;
         }
 
@@ -416,14 +417,25 @@ namespace Thoth.AI.Game
             if (Society == null)
                 return;
             ShowMeters();
-            string rations = Society.DaysLate == 0 ? late ? "not here yet" : "on time"
-                : late ? $"{Society.DaysLate} {(Society.DaysLate == 1 ? "day" : "days")} late" : "arrive tomorrow";
-            stripText.text = $"Day {Society.Day + 1}   |   Grain rations (wages): <b>{rations}</b>   |   "
-                + $"On strike: <b>{Society.Joined} of {Society.Agents.Count}</b>" + (prepared ? "   |   prepared with F12" : "")
-                + (LearnedDecide ? "\n<size=80%>RL villagers, trained on 40,000 simulated games</size>" : "");
+            WriteStrip();
             stripText.color = Society.IsStrike ? UIKit.Gold : UIKit.Paper;
             foreach (var member in members)
                 Follow(member);
+        }
+
+        private void WriteStrip()
+        {
+            if (Society == null)
+                return;
+            string rations = Society.DaysLate == 0 ? late ? "not here yet" : "on time"
+                : late ? $"{Society.DaysLate} {(Society.DaysLate == 1 ? "day" : "days")} late" : "arrive tomorrow";
+            // Upright there is room for one short line: the lists begin right under it. A phone has no F12 either.
+            stripText.text = Portrait.IsOn
+                ? $"Day {Society.Day + 1}  |  Rations: <b>{rations}</b>  |  On strike: <b>{Society.Joined} of {Society.Agents.Count}</b>"
+                    + (LearnedDecide ? "  |  RL" : "")
+                : $"Day {Society.Day + 1}   |   Grain rations (wages): <b>{rations}</b>   |   "
+                    + $"On strike: <b>{Society.Joined} of {Society.Agents.Count}</b>" + (prepared ? "   |   prepared with F12" : "")
+                    + (LearnedDecide ? "\n<size=80%>RL villagers, trained on 40,000 simulated games</size>" : "");
         }
 
         private void Write(Member member)
@@ -553,11 +565,10 @@ namespace Thoth.AI.Game
             bool upright = Portrait.IsOn;
             stripBox.anchoredPosition = new Vector2(0, upright ? -Portrait.StripTop
                 : world.Story.IsRunning ? -134 - TextSize.UnderGoal : -102);
-            // Upright the line is too long for one row, and the lesson needs the whole upper part.
-            stripBox.sizeDelta = upright ? new Vector2(624, LearnedDecide ? 96 : 68)
+            // Upright it ends above the lists, and the lesson needs the whole upper part.
+            stripBox.sizeDelta = upright ? new Vector2(624, 42)
                 : new Vector2(world.Story.IsRunning ? 780 : 860, LearnedDecide ? 64 : 40);
-            stripText.textWrappingMode = upright ? TextWrappingModes.Normal : TextWrappingModes.NoWrap;
-            stripText.fontSizeMin = upright ? 18 : 14;
+            stripText.fontSizeMin = upright ? 16 : 14;
             strip.enabled = !world.Story.CoversGame && !((world.Story.IsRunning || upright) && world.Pad.IsOpen);
             foreach (var member in members)
             {
