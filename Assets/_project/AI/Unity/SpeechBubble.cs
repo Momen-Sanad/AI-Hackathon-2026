@@ -29,7 +29,11 @@ namespace Thoth.AI.Game
         private TMP_Text arabic;
         private TMP_Text english;
         private float hideAt;
-        private float Unit => MetresPerPixel * Portrait.WorldScale(world.View);
+        // The village behind it stays in sight: upright a bubble takes at most this part of the width.
+        private const float WidestUpright = 0.55f;
+        private float Unit => !Portrait.IsOn ? MetresPerPixel : Mathf.Min(MetresPerPixel * Portrait.WorldScale(world.View),
+            WidestUpright * 2 * world.View.orthographicSize * world.View.aspect / Width);
+        private Concept shownAbout;
 
         /// <summary>Metres on screen, with the gap below it.</summary>
         public Vector2 Size => (((RectTransform)canvas.transform).sizeDelta + Vector2.up * Gap) * Unit;
@@ -82,16 +86,27 @@ namespace Thoth.AI.Game
             english.textWrappingMode = TextWrappingModes.Normal;
             english.richText = false;
             canvas.gameObject.SetActive(false);
+            Portrait.Layout(this, () =>
+            {
+                // The letters have another size on the other screen. The time that is left stays.
+                if (!IsVisible)
+                    return;
+                float until = hideAt;
+                Say(Line, shownAbout);
+                hideAt = until;
+            });
         }
 
         /// <param name="about">The word the line is about, or null.</param>
         public void Say(SpokenLine line, Concept about)
         {
             Line = line;
+            shownAbout = about;
             float width = Width - 2 * Padding;
             canvas.gameObject.SetActive(true);
             arabic.fontSize = 29 * TextSize.Scale;
-            english.fontSize = 17 * TextSize.Scale;
+            // Upright 17 would be seven pixels of a phone.
+            english.fontSize = (Portrait.IsOn ? 24 : 17) * TextSize.Scale;
 
             // Without the Arabic font every letter would be an empty box, so show the subtitle alone.
             arabic.text = !world.ArabicFont ? "" : string.Join("\n",
