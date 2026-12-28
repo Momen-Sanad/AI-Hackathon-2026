@@ -2,6 +2,8 @@
 // The game pulls messages with next() and gives its own to send(). The page keeps the host's saves to itself.
 
 export const CODE = /^[ABCDEFGHJKMNPQRSTUVWXYZ]{5}$/;
+/** A player's name inside a sentence. It keeps its own order there: in Arabic "zz_" would else be read as "_zz". */
+export const isolate = (name) => `\u2068${name}\u2069`;
 const EVERY = 5000;               // the host's state (large) goes out at most this often, a new chapter at once
 const LARGEST = 2.4e6;            // the largest state the server takes
 const SILENCE = 50_000;           // the server says "hb" every 20 s: this long without a word, and the line is dead
