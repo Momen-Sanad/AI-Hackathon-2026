@@ -108,7 +108,11 @@ namespace Thoth.AI.Tests
 
         [TestCase(2.4, -1.7, "well")]
         [TestCase(4.2, 1.6, "market")]
-        [TestCase(-3.2, -8.0, "houses")]
+        [TestCase(49, -20, "houses")]
+        [TestCase(79, 3, "field")]
+        [TestCase(98, 34, "docks")]
+        [TestCase(63, 58, "grand_library")]
+        [TestCase(-13.5, -12, null)]
         [TestCase(-31.0, 4.0, "house_of_life")]
         [TestCase(0, 30, null)]
         public void EveryPartOfTheVillageHasItsPlace(double x, double z, string expected) =>

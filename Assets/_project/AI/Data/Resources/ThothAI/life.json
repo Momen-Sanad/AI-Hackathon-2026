@@ -230,8 +230,8 @@
       "woman": false,
       "truth": "attested",
       "home": {
-        "x": -6.0,
-        "z": -3.6
+        "x": 49,
+        "z": -20
       },
       "cloth": [
         0.3,
@@ -249,16 +249,16 @@
       },
       "day": [
         {
-          "x": -3.6,
-          "z": 1.6,
+          "x": 49,
+          "z": -20,
           "share": 0.7,
           "mime": "jar",
           "english": "Preparing medicines",
           "arabic": "بيحضّر الأدوية"
         },
         {
-          "x": -3.6,
-          "z": 1.6,
+          "x": 49,
+          "z": -20,
           "share": 0.2,
           "mime": "water",
           "english": "Mixing herbs",
@@ -273,8 +273,8 @@
           "arabic": "بيزور العيانين في بيوتهم"
         },
         {
-          "x": -3.6,
-          "z": 1.6,
+          "x": 49,
+          "z": -20,
           "share": 0.2,
           "mime": "jar",
           "english": "Preparing medicines",
@@ -362,8 +362,8 @@
       "woman": true,
       "truth": "attested",
       "home": {
-        "x": 9.0,
-        "z": 7.2
+        "x": 44,
+        "z": -21
       },
       "cloth": [
         0.88,
@@ -433,8 +433,8 @@
       "woman": false,
       "truth": "attested",
       "home": {
-        "x": -15.5,
-        "z": -8.4
+        "x": 62,
+        "z": -17
       },
       "cloth": [
         0.42,
@@ -456,8 +456,8 @@
       },
       "day": [
         {
-          "x": -14.6,
-          "z": -11.6,
+          "x": 79,
+          "z": 3,
           "share": 1,
           "mime": "field",
           "english": "Working in the field",
@@ -482,8 +482,8 @@
           "sells": true
         },
         {
-          "x": -12.2,
-          "z": -11.0,
+          "x": 81.5,
+          "z": -7,
           "share": 0.2,
           "mime": "water",
           "english": "Watering the field at sunset",
@@ -563,8 +563,8 @@
       "woman": false,
       "truth": "attested",
       "home": {
-        "x": -14.2,
-        "z": -1.8
+        "x": 56,
+        "z": -20
       },
       "cloth": [
         0.55,
@@ -1142,14 +1142,8 @@
     }
   ],
   "field": [
-    {
-      "x": -16.4,
-      "z": -14.4
-    },
-    {
-      "x": -10.6,
-      "z": -10.4
-    }
+    { "x": 64, "z": -48 },
+    { "x": 96, "z": 29 }
   ],
   "things": [
     {

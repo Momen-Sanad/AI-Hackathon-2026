@@ -12,15 +12,15 @@
       "id": "market",
       "english": "Market",
       "x": 7.0,
-      "z": 2.5,
+      "z": 0.35,
       "radius": 5.0
     },
     {
       "id": "houses",
-      "english": "Houses",
-      "x": -5.5,
-      "z": -5.5,
-      "radius": 6.0
+      "english": "Residential district",
+      "x": 49,
+      "z": -26,
+      "radius": 16
     },
     {
       "id": "house_of_life",
@@ -28,6 +28,34 @@
       "x": -34.0,
       "z": 6.5,
       "radius": 13.0
+    },
+    {
+      "id": "field",
+      "english": "The Field",
+      "x": 80,
+      "z": -7,
+      "radius": 38
+    },
+    {
+      "id": "docks",
+      "english": "Fishing docks",
+      "x": 96,
+      "z": 34,
+      "radius": 10
+    },
+    {
+      "id": "grand_library",
+      "english": "Grand library",
+      "x": 63,
+      "z": 58,
+      "radius": 15
+    },
+    {
+      "id": "granary",
+      "english": "Granary",
+      "x": 43,
+      "z": -28,
+      "radius": 4
     }
   ],
   "pretrained": [
@@ -48,7 +76,7 @@
       "english": "the market",
       "arabic": "السوق",
       "x": 7.0,
-      "z": 2.5
+      "z": 0.35
     },
     {
       "id": "stall",
@@ -58,10 +86,10 @@
     },
     {
       "id": "house",
-      "english": "the home of the water carrier",
-      "arabic": "بيت السقّا",
-      "x": -8.5,
-      "z": -3.2
+      "english": "the baker’s house",
+      "arabic": "بيت الخبّازة",
+      "x": 44,
+      "z": -21
     },
     {
       "id": "temple",
@@ -92,10 +120,10 @@
     },
     {
       "id": "nile",
-      "english": "the water",
-      "arabic": "المية",
-      "x": -6.5,
-      "z": 1.0
+      "english": "the Nile",
+      "arabic": "النيل",
+      "x": 94,
+      "z": 34
     }
   ],
   "things": [

@@ -138,6 +138,12 @@ namespace Thoth.AI.Game
             // The things for the newer words. A scene that has its own keeps those.
             if (FindObjectsByType<ConceptObject>(FindObjectsSortMode.None).All(thing => thing.ObjectId != "single_jar"))
                 Instantiate(AIData.LoadThings(), thingsOffset, Quaternion.identity, transform);
+            // Use the reeds at the river instead of a separate garden in the market.
+            var reeds = GameObject.Find("Nile")?.GetComponentsInChildren<Renderer>()
+                .Where(item => item.name == "papyrus_reeds")
+                .OrderBy(item => Mathf.Abs(item.transform.position.z - 15)).FirstOrDefault();
+            if (reeds && !reeds.GetComponent<ConceptObject>())
+                reeds.gameObject.AddComponent<ConceptObject>().Configure("plants", reeds.bounds.size.y, 1.1f);
             MakeSolid("Market Well", "Water Jar by the Well", "Basket of Dates");
             CloseWater("Oasis Water and Stone Bank");
             Texts = AIData.LoadWorldTexts();
