@@ -124,13 +124,15 @@ namespace Thoth.AI.Game
                 return false;
             var player = world.Player.position;
             var spots = new List<Vector3>();
-            for (int i = 0; i < 72 && spots.Count < people.Count; i++)
+            // First only where their words do not end up under what a mind shows above its head, and then anywhere.
+            for (int i = 0; i < 144 && spots.Count < people.Count; i++)
             {
-                float angle = 2 * Mathf.PI * (i % 24) / 24, far = 1.8f + 0.7f * (i / 24);
+                float angle = 2 * Mathf.PI * (i % 24) / 24, far = 1.8f + 0.7f * (i % 72 / 24);
                 var wanted = player + far * new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle));
                 if (NavMesh.SamplePosition(wanted, out var ground, 0.4f, NavMesh.AllAreas) && Mathf.Abs(ground.position.y - player.y) < 0.4f
                     && !NavMesh.Raycast(player, ground.position, out _, NavMesh.AllAreas) && WillBeInTheOpen(ground.position)
-                    && spots.All(other => Vector3.Distance(other, ground.position) > 1.3f))
+                    && spots.All(other => Vector3.Distance(other, ground.position) > 1.3f)
+                    && (i >= 72 || world.Minds.All(mind => Mathf.Abs(Across(ground.position) - Across(mind.transform.position)) > 0.17f)))
                     spots.Add(ground.position);
             }
             if (spots.Count < people.Count)
@@ -148,6 +150,8 @@ namespace Thoth.AI.Game
         /// <summary>The same once the view has caught up with the player, who may only just have been carried here.</summary>
         private bool WillBeInTheOpen(Vector3 place) => IsInFreePart(new Vector2(0.5f, 0.5f)
             + (Vector2)(world.View.WorldToViewportPoint(place + Vector3.up * 2) - world.View.WorldToViewportPoint(world.Player.position)));
+
+        private float Across(Vector3 place) => world.View.WorldToViewportPoint(place).x;
 
         private static bool IsInFreePart(Vector2 at) => at.x is > 0.34f and < 0.76f && at.y is > 0.2f and < 0.70f;
 
