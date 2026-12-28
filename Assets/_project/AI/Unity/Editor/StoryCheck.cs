@@ -865,11 +865,17 @@ namespace Thoth.AI.Game.Editor
         /// <summary>Two households, and then the temple, where the days can pass.</summary>
         internal static IEnumerator Gather()
         {
+            int asked = Quests.Book.StepsOf("households");
             foreach (var door in new[] { "baker", "potter" })
             {
                 yield return Travel(World, Player, Quests.PlaceOf(door), () => Quests.AskButton.isActiveAndEnabled);
+                yield return Wait(0.8f);
+                if (!Quests.AskButton.isActiveAndEnabled)
+                    yield return Travel(World, Player, Quests.PlaceOf(door), () => Quests.AskButton.isActiveAndEnabled);
+                Require(Quests.AskButton.isActiveAndEnabled, $"a button at the door of the {door}");
                 yield return Click(Centre(Quests.AskButton));
                 yield return Wait(0.3f);
+                Require(Quests.Book.StepsOf("households") > asked++, $"the {door} answered");
             }
             yield return Travel(World, Player, World.Village.GatheringPoint, () => Story.Screen.DayButton.isActiveAndEnabled);
         }

@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using EgyptianVillage;
 using Unity.Cinemachine;
@@ -43,6 +44,8 @@ namespace Thoth.AI.Game
         private VillagerMind meryt, amennakht;
         private Vector3 scribeHome, waterHome;
         private ConceptObject libraryWater;
+        /// <summary>What else lies there during the lesson, so that the sign can be read wrong.</summary>
+        private readonly List<GameObject> libraryOthers = new();
         internal bool AtGathering { get; set; }
         private CinemachineCamera titleShot;
         private Quaternion titleTurn;
@@ -756,6 +759,9 @@ namespace Thoth.AI.Game
                     libraryWater = copy.GetComponent<ConceptObject>() ?? copy.AddComponent<ConceptObject>();
                     libraryWater.Configure("water_jar", 0.68f, 0.7f);
                 }
+                foreach (var (word, at) in new[] { ("sun", new Vector3(-34, 0.55f, 7.8f)), ("bread", new Vector3(-34, 0.55f, 4.4f)) })
+                    if (world.FindObject(word, at) is { } thing)
+                        libraryOthers.Add(Instantiate(thing.gameObject, at + Vector3.up * thing.transform.position.y, thing.transform.rotation, transform));
             }
             // A saved game comes through here too. Whoever has asked already is not carried away again.
             if (chapter == Chapter.EmptyBowl && !Quests.Book.HasStep("askGrain", "docks"))
@@ -821,6 +827,11 @@ namespace Thoth.AI.Game
             }
             if (chapter == Chapter.Scribe && libraryWater)
                 Destroy(libraryWater.gameObject);
+            if (chapter == Chapter.Scribe)
+            {
+                libraryOthers.ForEach(Destroy);
+                libraryOthers.Clear();
+            }
         }
 
         /// <summary>One moment of a chapter: what to do now, and where the light is.</summary>
