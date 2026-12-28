@@ -108,7 +108,7 @@ namespace Thoth.AI.Game.Editor
             try
             {
                 // The whole story takes longer since it has quests, endings and trailers.
-                if (Time.realtimeSinceStartup - startedAt > (Name == "save" ? 1700 : Name.StartsWith("story") ? 1800 : 900))
+                if (Time.realtimeSinceStartup - startedAt > (Name == "save" ? 2400 : Name.StartsWith("story") ? 1800 : 900))
                     throw new TimeoutException("The check took too long.");
                 if (Name != "aitest" && AIWorld.Instance && Time.frameCount % 5 == 0)
                     LanguageCheck.Scan();

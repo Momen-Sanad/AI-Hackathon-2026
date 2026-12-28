@@ -373,9 +373,27 @@ namespace Thoth.AI.Game.Editor
         /// <summary>The difficulty that belongs to the name of the check, for "storyeasy", "storynormal" and "storyhard".</summary>
         private static Difficulty? Level() => Enum.TryParse(Name.Substring("story".Length), true, out Difficulty level) ? level : null;
 
+        /// <summary>Skips the page about the chapter before, for a check that does not look at it.</summary>
+        internal static IEnumerator PassEnding(Chapter next)
+        {
+            var ends = Story.Endings;
+            if (!ends)
+                yield break;
+            yield return Until(() => ends.Now != ChapterEndScreen.Phase.None || Story.Now == next, 40, $"on the way to {next}");
+            // It goes dark first, and then has its buttons.
+            for (int i = 0; i < 20 && ends.Now != ChapterEndScreen.Phase.None; i++)
+            {
+                yield return Wait(1.2f);
+                if (ends.Now is ChapterEndScreen.Phase.Summary or ChapterEndScreen.Phase.Trailer && ends.SkipButton)
+                    yield return Click(Centre(ends.SkipButton));
+            }
+            yield return Until(() => ends.Now == ChapterEndScreen.Phase.None, 30, "the page is gone");
+        }
+
         /// <summary>Waits for the chapter, clicks its cards away and lets the camera settle.</summary>
         internal static IEnumerator Opens(Chapter chapter, string picture = null)
         {
+            yield return PassEnding(chapter);
             yield return Until(() => Story.Now == chapter && Story.Screen.IsCardVisible, 40, $"the card of {chapter}");
             Require(World.Sound.Loop == StoryScore.LoopFor(chapter, false), $"the music of {chapter}: {World.Sound.Loop}");
             Require(World.Sound.Drift < 0.15f, $"it goes on at the place of the last one, {World.Sound.Drift:0.000} s apart, at {World.Sound.Position:0.0} s");
