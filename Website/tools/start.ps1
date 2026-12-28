@@ -2,7 +2,8 @@
 # opens the browser, keeps the laptop awake, and starts the server again if it stops by accident.
 #   -NoBrowser  do not open the browser
 #   -HomeOnly   this laptop only: no Wi-Fi, no internet
-param([switch]$NoBrowser, [switch]$HomeOnly, [int]$Port = 8080)
+#   -PublicLink a temporary internet address from Cloudflare, without a domain. It is a new one at each start.
+param([switch]$NoBrowser, [switch]$HomeOnly, [switch]$PublicLink, [int]$Port = 8080)
 $site = Split-Path $PSScriptRoot
 $here = "http://localhost:$Port"
 $notes = Join-Path $PSScriptRoot 'running.json'
@@ -24,6 +25,8 @@ if ([int]((& node --version) -replace '^v(\d+).*', '$1') -lt 24) { Stop-WithMess
 if (Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue) { Stop-WithMessage "Another program uses port $Port. Close it and try again." }
 
 $tunnel = -not $HomeOnly -and (Test-Path $config)
+$quick = $PublicLink -and -not $HomeOnly -and -not $tunnel
+$log = Join-Path $PSScriptRoot 'tunnel.log'
 $wifi = -not $HomeOnly -and -not $tunnel
 $env:PORT = $Port
 $env:HOST = if ($wifi) { '0.0.0.0' } else { '127.0.0.1' }
@@ -44,7 +47,16 @@ function Save-Notes {
 }
 function Start-Server { Start-Process node -ArgumentList "`"$(Join-Path $site 'server\index.js')`"" -NoNewWindow -PassThru }
 function Start-Cloud {
-    Start-Process cloudflared -ArgumentList 'tunnel', '--config', "`"$config`"", 'run' -NoNewWindow -PassThru -RedirectStandardError (Join-Path $PSScriptRoot 'tunnel.log')
+    $what = if ($quick) { 'tunnel', '--url', "http://127.0.0.1:$Port" } else { 'tunnel', '--config', "`"$config`"", 'run' }
+    Start-Process cloudflared -ArgumentList $what -NoNewWindow -PassThru -RedirectStandardError $log
+}
+function Show-Link {
+    for ($i = 0; $i -lt 30; $i++) {
+        Start-Sleep 1
+        $link = [regex]::Match([string](Get-Content $log -Raw -ErrorAction SilentlyContinue), 'https://[a-z0-9]+(-[a-z0-9]+)+\.trycloudflare\.com').Value
+        if ($link) { Write-Host "  For everybody:      $link" -ForegroundColor Cyan; return }
+    }
+    Write-Host '  Cloudflare gave no internet address. Look at Website\tools\tunnel.log.' -ForegroundColor Yellow
 }
 
 try {
@@ -71,6 +83,7 @@ try {
         if (Test-Site $public) { Write-Host "  For everybody:      $public" -ForegroundColor Cyan }
         else { Write-Host "  $public does not answer yet. Look at the internet connection, and at Website\tools\tunnel.log." -ForegroundColor Yellow }
     }
+    if ($quick) { $cloud = Start-Cloud; Save-Notes; Show-Link }
     Write-Host "`nLeave this window open. To stop, double-click STOP-GAME.cmd.`n"
     if (-not $NoBrowser) { Start-Process $here }
 
@@ -86,6 +99,7 @@ try {
             Start-Sleep 3
             $cloud = Start-Cloud
             Save-Notes
+            if ($quick) { Show-Link }
         }
     }
 }
