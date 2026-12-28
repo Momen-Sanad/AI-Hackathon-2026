@@ -48,6 +48,7 @@ namespace Thoth.AI.Game
                 return;
             }
             float bob = 0.12f * Mathf.Sin(Time.time * 4);
+            canvas.transform.localScale = Vector3.one * (MetresPerPixel * Portrait.WorldScale(world.View));
             UIKit.FaceCamera(canvas, world.View, Target.MarkerPosition + Vector3.up * (0.35f + bob));
         }
     }

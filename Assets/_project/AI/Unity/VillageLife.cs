@@ -550,9 +550,15 @@ namespace Thoth.AI.Game
                     Live();
             }
             // The story has its goal where the strip usually is.
-            stripBox.anchoredPosition = new Vector2(0, world.Story.IsRunning ? -134 - TextSize.UnderGoal : -102);
-            stripBox.sizeDelta = new Vector2(world.Story.IsRunning ? 780 : 860, LearnedDecide ? 64 : 40);
-            strip.enabled = !world.Story.CoversGame && !(world.Story.IsRunning && world.Pad.IsOpen);
+            bool upright = Portrait.IsOn;
+            stripBox.anchoredPosition = new Vector2(0, upright ? -Portrait.StripTop
+                : world.Story.IsRunning ? -134 - TextSize.UnderGoal : -102);
+            // Upright the line is too long for one row, and the lesson needs the whole upper part.
+            stripBox.sizeDelta = upright ? new Vector2(624, LearnedDecide ? 96 : 68)
+                : new Vector2(world.Story.IsRunning ? 780 : 860, LearnedDecide ? 64 : 40);
+            stripText.textWrappingMode = upright ? TextWrappingModes.Normal : TextWrappingModes.NoWrap;
+            stripText.fontSizeMin = upright ? 18 : 14;
+            strip.enabled = !world.Story.CoversGame && !((world.Story.IsRunning || upright) && world.Pad.IsOpen);
             foreach (var member in members)
             {
                 // Those who stand together need small labels.
@@ -572,7 +578,7 @@ namespace Thoth.AI.Game
                 member.Label.gameObject.SetActive(visible);
                 // The same size on the screen from near and from far.
                 if (visible)
-                    member.Label.transform.localScale = Vector3.one * (2 * world.View.orthographicSize / 900);
+                    member.Label.transform.localScale = Vector3.one * (2 * world.View.orthographicSize / (Portrait.IsOn ? Portrait.Room.y : 900));
                 if (visible)
                     UIKit.FaceCamera(member.Label, world.View, member.Place.position + Vector3.up * 2.1f,
                         member.Mind ? member.Mind.Overlay.VisibleHeight : 0);
@@ -596,6 +602,17 @@ namespace Thoth.AI.Game
                 return;
             float step = row.Max(label => label.rect.width * label.localScale.x) * 1.05f;
             float middleOfRow = row.Average(label => Vector3.Dot(label.position, right)), height = row.Max(label => Vector3.Dot(label.position, up));
+            if (Portrait.IsOn)
+            {
+                // Five do not fit side by side, so all become smaller, and the row stays on the screen.
+                float wide = 2 * world.View.orthographicSize * world.View.aspect * 0.98f;
+                float shrink = Mathf.Min(1, wide / (step * row.Count));
+                foreach (var label in row)
+                    label.localScale *= shrink;
+                step *= shrink;
+                float centre = Vector3.Dot(world.View.transform.position, right), room = (wide - step * row.Count) / 2;
+                middleOfRow = Mathf.Clamp(middleOfRow, centre - room, centre + room);
+            }
             for (int i = 0; i < row.Count; i++)
                 row[i].position += right * (middleOfRow + (i - (row.Count - 1) / 2f) * step - Vector3.Dot(row[i].position, right)) + up * (height - Vector3.Dot(row[i].position, up));
         }
@@ -608,6 +625,9 @@ namespace Thoth.AI.Game
         {
             var up = world.View.transform.up;
             float tall = 2 * world.View.orthographicSize, limit = world.Story.RoomBelowTheGoal;
+            // Upright the strip stands below the goal.
+            if (Portrait.IsOn && strip.enabled)
+                limit = Mathf.Min(limit, UnderTheStrip);
             var placed = new List<Rect>();
             foreach (var member in members.Where(member => member.Label.gameObject.activeSelf).OrderBy(member => member.IsShort ? 0 : 1))
             {
@@ -661,10 +681,13 @@ namespace Thoth.AI.Game
             }
         }
 
+        /// <summary>The strip's lower edge, as a share of the screen's height.</summary>
+        private float UnderTheStrip => 1 + (stripBox.anchoredPosition.y - stripBox.sizeDelta.y - 4) / (Portrait.IsOn ? Portrait.Room.y : 900);
+
         /// <summary>A tall label of somebody near the top of the screen would hide its signs behind the strip.</summary>
         private void KeepBelowTheStrip(Member member)
         {
-            float limit = 1 + (stripBox.anchoredPosition.y - stripBox.sizeDelta.y - 4) / 900;
+            float limit = UnderTheStrip;
             var label = (RectTransform)member.Label.transform;
             float over = world.View.WorldToViewportPoint(label.TransformPoint(0, label.rect.yMax, 0)).y - limit;
             // Somebody who is above the strip, or outside the picture, stays there.
@@ -707,6 +730,11 @@ namespace Thoth.AI.Game
             var text = UIKit.Text(UIKit.Stretch(UIKit.Rect("Text", band), 6), 36, UIKit.Gold, TextAlignmentOptions.Center);
             text.text = "<b>c. 1157 BCE. The first recorded strike in history.</b>\n<size=60%>The grain rations, their wages, were late.</size>";
             title.alpha = 0;
+            Portrait.Layout(title, () =>
+            {
+                band.sizeDelta = new Vector2(0, Portrait.IsOn ? 200 : 106);
+                text.textWrappingMode = Portrait.IsOn ? TextWrappingModes.Normal : TextWrappingModes.NoWrap;
+            });
         }
 
         private void OnDestroy()

@@ -21,6 +21,9 @@ namespace Thoth.AI.Game
 
         private static readonly List<MindOverlay> All = new();
 
+        /// <summary>Metres for each unit of the panel. More on an upright screen, which shows more of the village.</summary>
+        private float Unit => MetresPerPixel * Portrait.WorldScale(world.View);
+
         private readonly List<BeliefRow> rows = new();
         private readonly Dictionary<string, double> from = new();
         private readonly Dictionary<string, double> shown = new();
@@ -49,7 +52,7 @@ namespace Thoth.AI.Game
         public PlayerKnowledgePanel Player { get; private set; }
         /// <summary>The height in metres of this panel and the blue one on top of it, or 0 while they are hidden.</summary>
         public float VisibleHeight => MindHeight + (IsTeaching ? 0 : Player.VisibleHeight);
-        private float MindHeight => IsVisible ? ((RectTransform)canvas.transform).sizeDelta.y * MetresPerPixel : 0;
+        private float MindHeight => IsVisible ? ((RectTransform)canvas.transform).sizeDelta.y * Unit : 0;
         public bool IsVisible => canvas.gameObject.activeSelf;
         public string Title => title.text;
         /// <summary>Why the place helped a meaning, or an empty text.</summary>
@@ -204,6 +207,7 @@ namespace Thoth.AI.Game
             bool allowed = villager && (IsTeaching || !world.Pad.InLesson) && !world.Story.HidesMinds;
             bool visible = allowed && world.ShowMinds && (now.State != MindState.Idle || now.Beliefs.Count > 0);
             canvas.gameObject.SetActive(visible);
+            canvas.transform.localScale = Vector3.one * Unit;
             shift = Vector2.Lerp(shift, KeptOnScreen(WantedShift()), 1 - Mathf.Exp(-10 * Time.deltaTime));
             if (visible)
                 UIKit.FaceCamera(canvas, world.View, Anchor);
@@ -224,9 +228,10 @@ namespace Thoth.AI.Game
             if (view.orthographic)
             {
                 var size = new Vector2(view.orthographicSize * view.aspect, view.orthographicSize);
-                float half = Width / 2 * MetresPerPixel;
+                float half = Width / 2 * Unit;
                 place.x = Mathf.Clamp(place.x, PadEdge(size.x) + margin + half, size.x - margin - half);
-                place.y = Mathf.Max(place.y, margin - size.y);
+                // An upright screen has the pad at the bottom.
+                place.y = Mathf.Max(place.y, margin - size.y + 2 * size.y * world.Pad.FreeAbove);
             }
             return villager.position + view.transform.rotation * (Vector3)(place - feet);
         }
@@ -286,8 +291,11 @@ namespace Thoth.AI.Game
             float beyondX = letGo * Mathf.Max(0, Mathf.Abs(body.x) - size.x);
             float beyondY = letGo * Mathf.Max(0, body.y - size.y);
             // The counter of the shared words is at the top of the screen, and in the story the goal under it.
-            float counter = world.Story.IsRunning && world.Story.Rising ? 2 * (1 - world.Story.RoomBelowTheGoal) : 0.14f;
+            float counter = world.Story.IsRunning && world.Story.Rising ? 2 * (1 - world.Story.RoomBelowTheGoal)
+                : Portrait.IsOn ? 2 * (world.Pad.IsOpen ? Portrait.LessonReserve : Portrait.StripTop) / Portrait.Room.y : 0.14f;
             float y = Mathf.Min(place.y, size.y * (1 - counter) - top + beyondY);
+            if (world.Pad.FreeAbove > 0)
+                y = Mathf.Max(y, size.y * (2 * world.Pad.FreeAbove - 1) + margin - letGo * Mathf.Max(0, -body.y - size.y));
             float edge = PadEdge(size.x);
 
             float x = place.x + sideways;
@@ -306,8 +314,8 @@ namespace Thoth.AI.Game
         private (float left, float right, float top) Extent()
         {
             bool speaks = Bubble && Bubble.IsVisible;
-            float side = Mathf.Max(IsVisible || Player.IsVisible && !IsTeaching ? Width / 2 * MetresPerPixel : 0, speaks ? Bubble.Size.x / 2 : 0);
-            float right = IsVisible && card.activeSelf ? (Width / 2 + 8 + CardWidth) * MetresPerPixel : side;
+            float side = Mathf.Max(IsVisible || Player.IsVisible && !IsTeaching ? Width / 2 * Unit : 0, speaks ? Bubble.Size.x / 2 : 0);
+            float right = IsVisible && card.activeSelf ? (Width / 2 + 8 + CardWidth) * Unit : side;
             return (side, Mathf.Max(side, right), VisibleHeight + (speaks ? Bubble.Size.y : 0));
         }
 

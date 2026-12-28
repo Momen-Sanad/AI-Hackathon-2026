@@ -114,9 +114,14 @@ namespace Thoth.AI.Game
             const float margin = 0.15f;
             var view = world.View;
             var place = speaker.position + Vector3.up * height;
+            float unit = MetresPerPixel * Portrait.WorldScale(view);
+            // A long row of signs is not wider than an upright screen.
+            if (Portrait.IsOn)
+                unit = Mathf.Min(unit, 2 * (view.orthographicSize * view.aspect - margin) / ((RectTransform)canvas.transform).sizeDelta.x);
+            canvas.transform.localScale = Vector3.one * unit;
             if (view.orthographic)
             {
-                var size = ((RectTransform)canvas.transform).sizeDelta * MetresPerPixel;
+                var size = ((RectTransform)canvas.transform).sizeDelta * unit;
                 var half = new Vector2(view.orthographicSize * view.aspect, view.orthographicSize);
                 Vector2 at = view.transform.InverseTransformPoint(place);
                 float side = half.x - margin - size.x / 2;

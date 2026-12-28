@@ -44,6 +44,8 @@ namespace Thoth.AI.Game
         private Button teach;
         private Button yes;
         private Button no;
+        private Button close;
+        private RectTransform paperEdge;
         private VillagerMind villager;
         private VillageInteractionUI player;
 
@@ -309,12 +311,15 @@ namespace Thoth.AI.Game
             RefreshButtons();
         }
 
-        /// <summary>Where the pad ends, as a share of the screen's width. 0 while it is closed.</summary>
+        /// <summary>Where the pad ends, as a share of the screen's height, on an upright screen. Else and while closed 0.</summary>
+        internal float FreeAbove => villager && Portrait.IsOn ? Portrait.PadTop / Portrait.Room.y : 0;
+
+        /// <summary>Where the pad ends, as a share of the screen's width. 0 while it is closed and on an upright screen.</summary>
         internal float FreeFrom
         {
             get
             {
-                if (!villager)
+                if (!villager || Portrait.IsOn)
                     return 0;
                 panel.GetWorldCorners(corners);
                 return corners[2].x / canvas.pixelRect.width;
@@ -389,9 +394,13 @@ namespace Thoth.AI.Game
         private ConceptObject ThingAt(Vector2 screen)
         {
             var ray = world.View.ScreenPointToRay(screen);
+            // A finger needs 32 of the pixels of a phone that is 390 wide, however small the thing is on it.
+            float least = Portrait.IsOn
+                ? Portrait.ShortSide * 32 / 390 * 2 * world.View.orthographicSize / world.View.pixelHeight : 0;
             // Measured in the thing's own size, so a small door wins over the big house it belongs to.
             return ConceptObject.All.Where(item => !item.Owner || item.Owner == villager)
-                .Select(item => (item, gap: Vector3.Cross(ray.direction, item.Middle - ray.origin).magnitude / item.ClickRadius))
+                .Select(item => (item, gap: Vector3.Cross(ray.direction, item.Middle - ray.origin).magnitude
+                    / Mathf.Max(item.ClickRadius, least)))
                 .Where(found => found.gap <= 1)
                 .OrderBy(found => found.gap).Select(found => found.item).FirstOrDefault();
         }
@@ -432,9 +441,9 @@ namespace Thoth.AI.Game
             heading = UIKit.Text(UIKit.Box("Heading", panel, Margin, 634, width - 60, 50), 32, UIKit.Ink,
                 TextAlignmentOptions.MidlineLeft);
             heading.fontStyle = FontStyles.Bold;
-            Button(panel, "X", PanelWidth - Margin - 44, 638, 44, 44, UIKit.Ink, Close);
+            close = Button(panel, "X", PanelWidth - Margin - 44, 638, 44, 44, UIKit.Ink, Close);
 
-            var edge = UIKit.Box("Paper edge", panel, Margin, 224, width, PaperHeight);
+            var edge = paperEdge = UIKit.Box("Paper edge", panel, Margin, 224, width, PaperHeight);
             UIKit.Fill(edge, UIKit.Ink, blocksClicks: true);
             Paper = UIKit.Stretch(UIKit.Rect("Drawing paper", edge), 3);
 
@@ -474,6 +483,37 @@ namespace Thoth.AI.Game
             }
             card = SignCard.Create(edge);
             source.Changed += RefreshButtons;
+            // After the card is built, so that it is remembered as it is on a wide screen.
+            Portrait.Layout(this, Arrange);
+            lessonCamera.Watch();
+        }
+
+        /// <summary>An upright phone has the pad at the bottom: the paper at the left, the buttons at the right.</summary>
+        private void Arrange()
+        {
+            const float edge = Portrait.Edge, tall = 76, step = tall + 8, column = 384, wide = 232, half = (wide - 8) / 2;
+            var paperWas = paperEdge.sizeDelta;
+            Portrait.Place(panel, (Portrait.Room.x - Portrait.PadWidth) / 2, Portrait.RowHeight + 4,
+                Portrait.PadWidth, Portrait.PadHeight);
+            Portrait.Place(heading.rectTransform, edge, 408, Portrait.PadWidth - 3 * edge - tall, tall);
+            Place(close, Portrait.PadWidth - edge - tall, 408, tall);
+            Portrait.Place(paperEdge, edge, 78, 368, 328);
+            Portrait.Place(status.rectTransform, edge, 4, Portrait.PadWidth - 2 * edge, 72);
+            Place(speak, column, 78 + 3 * step, wide);
+            Place(clear, column, 78 + 2 * step, wide);
+            Place(teach, column, 78 + step, wide);
+            Place(yes, column, 78, half);
+            Place(no, column + half + 8, 78, half);
+            // The bar was as high as an upright one when the game began upright.
+            if (!Portrait.IsOn && Application.isMobilePlatform)
+                panel.anchoredPosition = new Vector2(40, BottomBar.Height + 4);
+            card.Arrange(paperEdge.sizeDelta - Vector2.one * 6);
+            // The strokes are kept in the paper's own units.
+            if (paperEdge.sizeDelta != paperWas)
+                source.Clear();
+
+            static void Place(Button button, float x, float y, float width) =>
+                Portrait.Place((RectTransform)button.transform, x, y, width, tall);
         }
 
         private static Button Button(Transform parent, string caption, float x, float y, float width, float height,

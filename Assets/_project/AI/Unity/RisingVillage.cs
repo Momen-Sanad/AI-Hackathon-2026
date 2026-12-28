@@ -153,7 +153,11 @@ namespace Thoth.AI.Game
 
         private float Across(Vector3 place) => world.View.WorldToViewportPoint(place).x;
 
-        private static bool IsInFreePart(Vector2 at) => at.x is > 0.34f and < 0.76f && at.y is > 0.2f and < 0.70f;
+        private bool IsInFreePart(Vector2 at) => !Portrait.IsOn
+            ? at.x is > 0.34f and < 0.76f && at.y is > 0.2f and < 0.70f
+            // Upright the panels are above and below, and with the pad open it takes the lower part.
+            : at.x is > 0.15f and < 0.85f && (world.Pad.IsOpen
+                ? at.y > Portrait.PadTop / Portrait.Room.y && at.y < 0.75f : at.y is > 0.25f and < 0.65f);
 
         private void FallSilent()
         {

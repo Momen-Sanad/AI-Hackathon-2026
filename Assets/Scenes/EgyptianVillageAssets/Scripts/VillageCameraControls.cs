@@ -55,15 +55,18 @@ namespace EgyptianVillage
             if (Application.IsPlaying(gameObject) || Quaternion.Angle(transform.rotation, rotation) > 0.01f)
                 transform.rotation = rotation;
 
-            var offset = rotation * Vector3.back * followDistance;
+            // An upright screen shows only a narrow strip, so the camera takes in more.
+            float wider = Thoth.AI.Game.Portrait.IsOn ? 1.4f : 1;
+            float size = zoom * wider;
+            var offset = rotation * Vector3.back * (followDistance * wider);
             if (follow.FollowOffset != offset)
                 follow.FollowOffset = offset;
 
             var lens = virtualCamera.Lens;
-            if (!Mathf.Approximately(lens.OrthographicSize, zoom))
+            if (!Mathf.Approximately(lens.OrthographicSize, size))
             {
                 lens.OrthographicSize = Application.IsPlaying(gameObject)
-                    ? Mathf.Lerp(lens.OrthographicSize, zoom, 1 - Mathf.Exp(-12 * Time.deltaTime)) : zoom;
+                    ? Mathf.Lerp(lens.OrthographicSize, size, 1 - Mathf.Exp(-12 * Time.deltaTime)) : size;
                 virtualCamera.Lens = lens;
             }
         }
@@ -105,7 +108,8 @@ namespace EgyptianVillage
                 return;
             Thoth.AI.Game.AIWorld.Instance?.ReleaseMeetingFrame();
             // The same finger movement turns the village by the same angle on every screen.
-            float scale = 900f / Mathf.Max(1, Screen.height) * degreesPerPixel;
+            float across = Thoth.AI.Game.Portrait.IsOn ? Thoth.AI.Game.Portrait.ShortSide : Screen.height;
+            float scale = 900f / Mathf.Max(1, across) * degreesPerPixel;
             yaw = Mathf.Repeat(yaw + delta.x * scale + 180f, 360f) - 180f;
             pitch = Mathf.Clamp(pitch - delta.y * scale, 28f, 72f);
             zoom = Mathf.Clamp(zoom / pinch, 2.8f, 7f);

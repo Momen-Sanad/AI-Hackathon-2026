@@ -112,6 +112,7 @@ namespace Thoth.AI.Game
             {
                 talk.Bubble ??= bubbles.First(bubble => talks.All(other => other.Bubble != bubble));
                 Write(talk.Bubble, talk.Lines[talk.Now]);
+                talk.Bubble.Canvas.transform.localScale = Vector3.one * (MetresPerPixel * Portrait.WorldScale(world.View));
                 UIKit.FaceCamera(talk.Bubble.Canvas, world.View, BodyOf(talk).position
                     + Vector3.up * (talk.Lines[talk.Now].Speaker.Doing == Doing.Down ? LyingHeight : HeadHeight));
                 KeepBelowTheGoal((RectTransform)talk.Bubble.Canvas.transform, BodyOf(talk).position);

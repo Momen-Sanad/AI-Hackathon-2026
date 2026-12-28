@@ -29,9 +29,10 @@ namespace Thoth.AI.Game
         private TMP_Text arabic;
         private TMP_Text english;
         private float hideAt;
+        private float Unit => MetresPerPixel * Portrait.WorldScale(world.View);
 
         /// <summary>Metres on screen, with the gap below it.</summary>
-        public Vector2 Size => (((RectTransform)canvas.transform).sizeDelta + Vector2.up * Gap) * MetresPerPixel;
+        public Vector2 Size => (((RectTransform)canvas.transform).sizeDelta + Vector2.up * Gap) * Unit;
         public bool IsVisible => canvas.gameObject.activeSelf;
         /// <summary>The line on screen, or the last one.</summary>
         public SpokenLine Line { get; private set; }
@@ -134,8 +135,11 @@ namespace Thoth.AI.Game
                 Place();
         }
 
-        private void Place() =>
-            UIKit.FaceCamera(canvas, world.View, overlay.Anchor, overlay.VisibleHeight + Gap * MetresPerPixel);
+        private void Place()
+        {
+            canvas.transform.localScale = Vector3.one * Unit;
+            UIKit.FaceCamera(canvas, world.View, overlay.Anchor, overlay.VisibleHeight + Gap * Unit);
+        }
 
         /// <summary>For the Play mode check: letters the font could not draw.</summary>
         public string MissingLetters() => string.Concat(arabic.text.Where(letter =>

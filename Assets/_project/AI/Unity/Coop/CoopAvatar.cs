@@ -197,6 +197,7 @@ namespace Thoth.AI.Game
                 letters.font = isArabic ? world.ArabicFont : UIKit.Letters;
                 letters.text = isArabic ? ArabicText.ToVisual(name) : name;
             }
+            nameTag.transform.localScale = Vector3.one * (0.008f * Portrait.WorldScale(world.View));
             UIKit.FaceCamera(nameTag, world.View, transform.position + Vector3.up * 2.1f);
         }
     }

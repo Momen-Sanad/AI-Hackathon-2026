@@ -21,10 +21,11 @@ namespace Thoth.AI.Game
         private Teacher teacher;
         private Canvas canvas;
         private float scale;
+        private float Unit => scale * Portrait.WorldScale(world.View);
 
         public bool IsVisible => canvas.gameObject.activeSelf;
         /// <summary>In metres, with the gap below it. 0 while it is hidden.</summary>
-        public float VisibleHeight => IsVisible ? (((RectTransform)canvas.transform).sizeDelta.y + Gap) * scale : 0;
+        public float VisibleHeight => IsVisible ? (((RectTransform)canvas.transform).sizeDelta.y + Gap) * Unit : 0;
         public string Title { get; private set; }
 
         public static PlayerKnowledgePanel Create(AIWorld world, Teacher teacher, Transform parent, float width, float scale)
@@ -89,7 +90,8 @@ namespace Thoth.AI.Game
                 bool learned = knowledge[i].Probability >= world.Tuning.Teaching.LearnedThreshold;
                 rows[i].Show(world.Concept(word).English, shown[word], learned ? UIKit.Blue : UIKit.DimBlue);
             }
-            UIKit.FaceCamera(canvas, world.View, place, lift + Gap * scale);
+            canvas.transform.localScale = Vector3.one * Unit;
+            UIKit.FaceCamera(canvas, world.View, place, lift + Gap * Unit);
         }
     }
 }

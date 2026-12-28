@@ -10,7 +10,7 @@ namespace EgyptianVillage
     /// </summary>
     internal static class VillageTouch
     {
-        /// <summary>How far a finger may move in a tap, as a part of the screen's height.</summary>
+        /// <summary>How far a finger may move in a tap, as a part of the screen's height, or of an upright screen's width.</summary>
         private const float Slack = 0.035f;
 
         private static int frame = -1;
@@ -97,7 +97,8 @@ namespace EgyptianVillage
                 if (spread > 0)
                     last = at;
                 spread = 0;
-                isDrag |= Vector2.Distance(at, start) > Slack * Screen.height;
+                isDrag |= Vector2.Distance(at, start)
+                    > Slack * (Thoth.AI.Game.Portrait.IsOn ? Thoth.AI.Game.Portrait.ShortSide : Screen.height);
                 if (isDrag && !onPanel)
                     moved = at - last;
             }

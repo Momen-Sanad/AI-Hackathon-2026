@@ -24,6 +24,9 @@ namespace Thoth.AI.Game
         private TMP_Text caption;
         private GameObject word;
         private RectTransform aloneTag;
+        private RectTransform words;
+        private RectTransform divider;
+        private readonly RectTransform[] labels = new RectTransform[2], signs = new RectTransform[2], tags = new RectTransform[2];
         private TMP_Text ancient;
         private TMP_Text arabic;
         private TMP_Text number;
@@ -57,7 +60,7 @@ namespace Thoth.AI.Game
                 UIKit.Ink, TextAlignmentOptions.Center);
             card.caption.font = UIKit.Letters;
             float wide = parent.sizeDelta.x - 6;
-            var words = UIKit.Box("Words", rect, 0, 4, wide, WordHeight);
+            var words = card.words = UIKit.Box("Words", rect, 0, 4, wide, WordHeight);
             card.word = words.gameObject;
             card.ancient = UIKit.Text(UIKit.Box("Egyptian word", words, 0, 58, wide, 50), 42, UIKit.Ink, TextAlignmentOptions.Center);
             card.ancient.font = UIKit.Letters;
@@ -75,19 +78,58 @@ namespace Thoth.AI.Game
             pair = box.gameObject;
             float half = size.x / 2;
             float under = AIWorld.Instance.Tuning.Features.TruthLabels ? TruthTag.Height + 6 : 0;
-            HieroglyphRenderer Side(StoryText label, float x, Color color, Truth truth)
+            HieroglyphRenderer Side(int side, StoryText label, float x, Color color, Truth truth)
             {
-                TwoLanguages.Create(UIKit.Box(label.English, box, x, size.y - 62, half, 50), 20, color).Show(label);
-                var sign = UIKit.Box("Sign", box, x + 24, WordHeight + 8 + under, half - 48, size.y - 62 - WordHeight - 12 - under)
-                    .gameObject.AddComponent<HieroglyphRenderer>();
+                labels[side] = UIKit.Box(label.English, box, x, size.y - 62, half, 50);
+                TwoLanguages.Create(labels[side], 20, color).Show(label);
+                signs[side] = UIKit.Box("Sign", box, x + 24, WordHeight + 8 + under, half - 48, size.y - 62 - WordHeight - 12 - under);
+                var sign = signs[side].gameObject.AddComponent<HieroglyphRenderer>();
                 sign.color = color;
                 sign.raycastTarget = false;
-                TruthTag.Create(box, x + (half - TruthTag.Width) / 2, WordHeight + 6, truth);
+                tags[side] = TruthTag.Create(box, x + (half - TruthTag.Width) / 2, WordHeight + 6, truth);
                 return sign;
             }
-            own = Side(PlayerDictionary.OwnTitle, 0, UIKit.TeachBlue, Truth.Imagined);
-            real = Side(PlayerDictionary.RealTitle, half, UIKit.Ink, Truth.Attested);
-            UIKit.Fill(UIKit.Box("Line", box, half - 1, WordHeight + 8, 2, size.y - WordHeight - 34), UIKit.Gold);
+            own = Side(0, PlayerDictionary.OwnTitle, 0, UIKit.TeachBlue, Truth.Imagined);
+            real = Side(1, PlayerDictionary.RealTitle, half, UIKit.Ink, Truth.Attested);
+            divider = UIKit.Box("Line", box, half - 1, WordHeight + 8, 2, size.y - WordHeight - 34);
+            UIKit.Fill(divider, UIKit.Gold);
+        }
+
+        /// <summary>Lays the card out again for a paper of another size. A screen that is not upright gets it as it was built.</summary>
+        public void Arrange(Vector2 size)
+        {
+            float wide = size.x, half = size.x / 2;
+            Portrait.Place(caption.rectTransform, 0, 8, wide, CaptionHeight);
+            Portrait.Place(words, 0, 4, wide, WordHeight);
+            Portrait.Place(ancient.rectTransform, 0, 58, wide, 50);
+            Portrait.Place(arabic.rectTransform, 0, 24, wide, 36);
+            Portrait.Place(number.rectTransform, 0, 2, wide, 22);
+            // Each half of an upright paper is narrower than a truth label.
+            float under = 0;
+            for (int side = 0; side < 2; side++)
+            {
+                if (!tags[side])
+                    continue;
+                float scale = Portrait.IsOn ? Mathf.Min(1, (half - 4) / tags[side].rect.width) : 1;
+                var tag = tags[side].rect.size;
+                Portrait.Place(tags[side], side * half + (half - tag.x * scale) / 2, WordHeight + 6, tag.x, tag.y);
+                tags[side].localScale = Vector3.one * scale;
+                under = tag.y * scale + 6;
+            }
+            for (int side = 0; side < 2; side++)
+            {
+                Portrait.Place(labels[side], side * half, size.y - 62, half, 50);
+                Portrait.Place(signs[side], side * half + 24, WordHeight + 8 + under, half - 48,
+                    size.y - 62 - WordHeight - 12 - under);
+            }
+            Portrait.Place(divider, half - 1, WordHeight + 8, 2, size.y - WordHeight - 34);
+            if (!aloneTag)
+                return;
+            // Upright it would cover the words, so it goes to the top, above the sign.
+            float small = Portrait.IsOn ? 0.75f : 1;
+            var label = aloneTag.rect.size;
+            Portrait.Place(aloneTag, wide - label.x * small - 4, size.y - label.y * small - 8, label.x, label.y);
+            aloneTag.localScale = Vector3.one * small;
         }
 
         /// <summary>The sign the player invented beside the real hieroglyph for the same word.</summary>
