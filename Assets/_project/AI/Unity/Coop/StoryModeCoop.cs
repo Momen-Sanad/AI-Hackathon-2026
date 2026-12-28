@@ -42,6 +42,8 @@ namespace Thoth.AI.Game
         /// <summary>What the guest has been sent, so that only what changed goes again.</summary>
         private readonly Dictionary<string, string> sentParts = new();
         private string heardQuestion, sentStep;
+        /// <summary>Steps of the guest whose turn had not come here yet.</summary>
+        private readonly List<(string quest, string step)> theirSteps = new();
         /// <summary>The question that is open in the host's journal, for a guest who has closed their card.</summary>
         private JournalQuestion theirQuestion;
         private float builtAt, againAt, askedAnewAt = -WorldAgain;
@@ -95,7 +97,10 @@ namespace Thoth.AI.Game
             if (!coop || IsReturning)
                 return;
             if (Coop.IsHost)
+            {
+                TakeSteps();
                 SendWorld();
+            }
             else
                 TakeWorld();
         }
@@ -168,8 +173,8 @@ namespace Thoth.AI.Game
             var did = CoopDid.Parse(message);
             if (kind == CoopDid.Quest)
             {
-                if (Quests && Quests.FromFriend(did.QuestId, did.Step))
-                    Touch();
+                theirSteps.Add((did.QuestId, did.Step));
+                TakeSteps();
             }
             else if (did.ConfirmIn(Log))
             {
@@ -181,6 +186,29 @@ namespace Thoth.AI.Game
                 Restless();
                 Touch();
             }
+        }
+
+        /// <summary>
+        /// A lesson and the step after it can arrive together, before this game has seen that the lesson finished the quest in
+        /// front of the step. Such a step waits here until its turn comes, and goes when its quest is over.
+        /// </summary>
+        private void TakeSteps()
+        {
+            if (!Quests || theirSteps.Count == 0)
+                return;
+            if (IsRunning && !CoversGame)
+                Look();
+            theirSteps.RemoveAll(theirs =>
+            {
+                if (Quests.FromFriend(theirs.quest, theirs.step))
+                {
+                    Touch();
+                    sendNow = true;
+                    return true;
+                }
+                return Quests.Book.All.All(quest => quest.Id != theirs.quest) || Quests.Book.StateOf(theirs.quest) != QuestState.Open
+                    || theirs.step != null && Quests.Book.HasStep(theirs.quest, theirs.step);
+            });
         }
 
         private void FriendAsks(JsonValue message)

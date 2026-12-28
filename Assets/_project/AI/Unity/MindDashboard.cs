@@ -76,6 +76,10 @@ namespace Thoth.AI.Game
                 now.Beliefs.First(belief => belief.Concept == now.Guess).Probability));
         }
 
+        /// <summary>The friend confirmed a meaning. The villager here has no decision of its own to read it from.</summary>
+        internal void Learned(VillagerMind villager, string concept) =>
+            lessons.Add((villager.Brain.Profile.Name, concept, SharedLanguage.Belief(villager.Brain, concept)));
+
         internal void Clear()
         {
             drawing = null;

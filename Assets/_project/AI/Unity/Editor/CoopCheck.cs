@@ -138,7 +138,7 @@ namespace Thoth.AI.Game.Editor
             string sign = dids.Select(Read).First(did => did.Find("sign") != null)["sign"].AsString();
             Require(World.Signs.ContainsKey(sign), "with the drawing of " + sign);
             if (Story.Quests)
-                Require(Story.Quests.Book.StateOf("askWater") == QuestState.Done, "the guest's quest step counts");
+                yield return Until(() => Story.Quests.Book.StateOf("askWater") == QuestState.Done, 10, "the guest's quest step counts");
             yield return Capture("coop-host");
             string Ended() => host.Of("world").FirstOrDefault(text => Read(text).Find("done") is { } done && done.AsString() == "FirstWord");
             yield return Until(() => Ended() != null, 30, "the host says that the first word is over");
@@ -156,7 +156,7 @@ namespace Thoth.AI.Game.Editor
             for (float end = Time.realtimeSinceStartup + 90; Story.Now == Chapter.FirstWord && Time.realtimeSinceStartup < end;)
             {
                 var ends = Story.Endings;
-                yield return Click(ends && ends.Now != ChapterEndScreen.Phase.None && ends.SkipButton.isActiveAndEnabled
+                yield return Click(ends && ends.Now != ChapterEndScreen.Phase.None && ends.SkipButton && ends.SkipButton.isActiveAndEnabled
                     ? Centre(ends.SkipButton) : new Vector2(800, 200));
                 yield return Wait(0.5f);
             }

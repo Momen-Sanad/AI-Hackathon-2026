@@ -396,7 +396,7 @@ namespace Thoth.AI.Game
             // The friend's lesson counts for the story as the host's own would.
             if (kind == CoopDid.Taught)
             {
-                Dashboard.Learned(villager);
+                Dashboard.Learned(villager, did.Concept);
                 Guide.Understood(villager, did.Concept);
                 Story.Taught(villager, did.Concept);
                 Residents?.Taught(villager);
