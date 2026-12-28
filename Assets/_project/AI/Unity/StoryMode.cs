@@ -41,6 +41,9 @@ namespace Thoth.AI.Game
         private StoryDays days;
         private System.Random random;
         private VillagerMind meryt, amennakht;
+        private Vector3 scribeHome, waterHome;
+        private ConceptObject libraryWater;
+        internal bool AtGathering { get; set; }
         private CinemachineCamera titleShot;
         private Quaternion titleTurn;
         private bool hasBegun, freePlay, skip, isPassing, hasGreeted, arrivedLate, autoLesson, inCard;
@@ -120,7 +123,7 @@ namespace Thoth.AI.Game
             Chapter.WeAreHungry => Hungry,
             _ => Water
         };
-        /// <summary>True while the player walks to the House of Life.</summary>
+        /// <summary>True while the player walks to the grand library.</summary>
         internal bool IsOnTheWay { get; private set; }
         /// <summary>Where that walk ends. Null when the papyrus is read without one.</summary>
         internal Vector3? HousePlace => house ? house.position : (Vector3?)null;
@@ -166,6 +169,8 @@ namespace Thoth.AI.Game
             }
             first = Next == Opening.Story ? nextChapter : Chapter.Title;
             nextChapter = Chapter.Title;
+            scribeHome = amennakht.Home;
+            waterHome = meryt.Home;
             script = AIData.LoadStory();
             var writer = new StoryWriter(script, world.Concepts);
             Log = new StoryLog();
@@ -233,7 +238,7 @@ namespace Thoth.AI.Game
         /// <summary>The button of chapter 6.</summary>
         internal void LetDayPass()
         {
-            if (Now == Chapter.WeAreHungry && !isPassing && days is { IsOver: false })
+            if (Now == Chapter.WeAreHungry && !isPassing && days is { IsOver: false } && (!Quests || AtGathering))
                 passing = StartCoroutine(PassDays());
         }
 
@@ -465,14 +470,14 @@ namespace Thoth.AI.Game
         /// <summary>The papyrus lies in the House of Life. Without an open way there, it is read where the player stands.</summary>
         private void FindHouse()
         {
-            var place = world.Places.FirstOrDefault(item => item.Id == "house_of_life");
+            var place = world.Places.FirstOrDefault(item => item.Id == "grand_library");
             if (place == null || !NavMesh.SamplePosition(new Vector3((float)place.X, 0, (float)place.Z), out var ground, 3, NavMesh.AllAreas)
                 || !NavMesh.SamplePosition(meryt.Home, out var start, 2, NavMesh.AllAreas))
                 return;
             var path = new NavMeshPath();
             if (!NavMesh.CalculatePath(start.position, ground.position, NavMesh.AllAreas, path) || path.status != NavMeshPathStatus.PathComplete)
                 return;
-            house = new GameObject("House of Life").transform;
+            house = new GameObject("Grand library").transform;
             house.SetParent(transform, false);
             house.position = ground.position;
         }
@@ -569,9 +574,7 @@ namespace Thoth.AI.Game
             yield return Screen.ShowCard(0, script.Text("papyrusCard"), TextSeconds, () => skip);
             if (!skip)
                 yield return Papyrus.Play(reader, Log, () => skip);
-            // Chapter 5 is at the well again, and nobody has to walk the whole way back.
-            if (house)
-                MovePlayer(meryt.Home + Vector3.back * 4);
+
             inCard = IsReadingPapyrus = false;
         }
 
@@ -615,7 +618,44 @@ namespace Thoth.AI.Game
             foreach (var card in Now == Chapter.Arrival && IntroFilm.WasShown ? text.Cards.Skip(FilmCards) : text.Cards)
                 if (!skip)
                     yield return Screen.ShowCard(0, card, TextSeconds, () => skip);
+            if (Quests)
+                PlaceChapter(Now);
             inCard = false;
+        }
+
+        // Stage the same scribe during the chapter cards. The meeting itself still uses WordSpreading.
+        private void PlaceChapter(Chapter chapter)
+        {
+            Vector3 destination = chapter switch
+            {
+                Chapter.WordTravels => Quests.PlaceOf("houses"),
+                Chapter.Scribe => new Vector3(-32, 0, 6),
+                _ => scribeHome
+            };
+            if (chapter is Chapter.WordTravels or Chapter.Scribe or Chapter.EmptyBowl
+                && NavMesh.SamplePosition(destination, out var ground, 2, NavMesh.AllAreas))
+                amennakht.MoveHome(ground.position);
+            if (chapter == Chapter.WordTravels)
+            {
+                if (NavMesh.SamplePosition(amennakht.Home + Vector3.left * 4, out var neighbour, 2, NavMesh.AllAreas))
+                    meryt.MoveHome(neighbour.position);
+            }
+            if (chapter == Chapter.Scribe)
+            {
+                MovePlayer(amennakht.Home + Vector3.right * 2);
+                // The original lesson needs a visible water target within reach of the reader.
+                var jar = GameObject.Find("Water Jar by the Well");
+                if (jar)
+                {
+                    var copy = Instantiate(jar, new Vector3(-34, 0.55f, 6), jar.transform.rotation, transform);
+                    libraryWater = copy.GetComponent<ConceptObject>() ?? copy.AddComponent<ConceptObject>();
+                    libraryWater.Configure("water_jar", 0.68f, 0.7f);
+                }
+            }
+            if (chapter == Chapter.EmptyBowl)
+                MovePlayer(Quests.PlaceOf("docks") + Vector3.left * 3);
+            if (chapter == Chapter.WeAreHungry)
+                MovePlayer(Quests.PlaceOf("baker") + Vector3.forward * 3);
         }
 
         /// <param name="quietly">True for a chapter before the one that the player chose.</param>
@@ -667,6 +707,13 @@ namespace Thoth.AI.Game
                 world.Pad.Close();
             if (chapter == Chapter.WeAreHungry)
                 world.Village.ReleaseFrame();
+            if (chapter == Chapter.WordTravels && Quests)
+            {
+                world.Spreading.Cancel();
+                meryt.MoveHome(waterHome);
+            }
+            if (chapter == Chapter.Scribe && libraryWater)
+                Destroy(libraryWater.gameObject);
         }
 
         /// <summary>One moment of a chapter: what to do now, and where the light is.</summary>
@@ -691,7 +738,7 @@ namespace Thoth.AI.Game
                     Aim(amennakht.transform, null);
                     Goal(world.Pad.IsOpen ? "close" : HeardWater ? "again" : "watch");
                     // Opening the pad stops them, so she sets off again afterwards.
-                    if (!world.Pad.IsOpen && !world.Spreading.IsRunning)
+                    if (!world.Pad.IsOpen && !world.Spreading.IsRunning && !world.Maps.IsOpen)
                         world.Spreading.Begin(meryt, Water);
                     break;
                 case Chapter.Scribe:
@@ -718,7 +765,7 @@ namespace Thoth.AI.Game
             Screen.ShowWork(!reading && !world.Pad.IsOpen);
             Screen.ShowJournal(Log, chapter > Chapter.Arrival || Screen.Notes.Count > 0);
             world.Bar.ShowSources(Sources.Opened.Count, Sources.Count, Sources.Opened.Count <= seenSources);
-            world.Bar.ShowDay(chapter == Chapter.WeAreHungry && !days.IsOver, !isPassing);
+            world.Bar.ShowDay(chapter == Chapter.WeAreHungry && !days.IsOver && (!Quests || AtGathering), !isPassing);
         }
 
         private void FollowLesson(bool withAmennakht)
@@ -759,7 +806,7 @@ namespace Thoth.AI.Game
 
         private bool Asks(VillagerMind villager) => villager.Brain.Now.State == MindState.AwaitingConfirm;
         private bool HasTaught(string word) => Log.Events.Any(item => item.Kind == StoryEventKind.Taught && item.Who == "meryt" && item.Concept == word);
-        private ConceptObject ThingFor(string word) => world.FindObject(word, meryt.Home);
+        private ConceptObject ThingFor(string word) => word == Water && libraryWater ? libraryWater : world.FindObject(word, meryt.Home);
 
         private bool IsWrong() => world.Pad.Villager is { } villager
             && (villager.Brain.Now.State == MindState.Confused || villager.Teacher.Now.Try > 1);
@@ -886,6 +933,12 @@ namespace Thoth.AI.Game
         /// <param name="all">True: until the strike is as big as it gets. False: until the day before the first one stops.</param>
         internal void PrepareDays(bool all)
         {
+            if (Quests)
+            {
+                Quests.Book.Skip("households");
+                AtGathering = true;
+                MovePlayer(world.Village.GatheringPoint + Vector3.back * 3);
+            }
             Log.IsSkipping = true;
             for (int day = 0; day < (all ? 40 : DaysBeforeTheFirst) && !days.IsOver; day++)
                 days.NextDay();

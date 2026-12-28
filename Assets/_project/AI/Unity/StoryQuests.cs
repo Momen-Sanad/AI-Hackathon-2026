@@ -18,15 +18,13 @@ namespace Thoth.AI.Game
         internal const float Left = 14, Width = 380;
         private const float FromTop = 116, RowHeight = 40, HeadHeight = 34, PiecesHeight = 34;
         private const int MaxRows = 5;
-        private const float VisitWithin = 4, LiftWithin = 1.7f, StoreWithin = 2.6f, AskWithin = 3.2f, AnswerSeconds = 7, FarAway = 24;
-        private static readonly Color Jute = new(0.72f, 0.55f, 0.32f), Clay = new(0.70f, 0.47f, 0.30f), Mouth = new(0.16f, 0.09f, 0.06f);
-        /// <summary>West of the well, beside the houses. The first one that people can walk to is used.</summary>
-        private static readonly Vector3[] StorePlaces = { new(-9.6f, 0, -1.9f), new(-8.4f, 0, -1.4f), new(-5.2f, 0, -1.6f), new(-0.5f, 0, -4.6f) };
-        /// <summary>The market, and what counts as another place. The names are texts of story.json.</summary>
-        private static readonly (string id, string name, Vector3 at)[] Sights =
+        private const float VisitWithin = 4, LiftWithin = 1.7f, StoreWithin = 2.6f, AskWithin = 3.2f, AnswerSeconds = 7;
+        private static readonly Color Jute = new(0.72f, 0.55f, 0.32f);
+        private static readonly (string id, Vector3 at)[] Sights =
         {
-            ("market", "questPlaceMarket", new(7, 0, 2.5f)), ("temple", "questPlaceTemple", new(0, 0, 9.4f)),
-            ("water", "questPlaceWater", new(-6.5f, 0, 1)), ("houses", "questPlaceHouses", new(-8.5f, 0, -3.2f))
+            ("market", new(7, 0, 0.35f)), ("houses", new(49, 0, -20)),
+            ("field", new(79, 0, 3)), ("docks", new(98, 0, 35)),
+            ("baker", new(44, 0, -21)), ("potter", new(56, 0, -20))
         };
 
         private AIWorld world;
@@ -45,10 +43,11 @@ namespace Thoth.AI.Game
         private readonly List<Image> pieces = new();
         private TwoLanguages piecesText, answerName, answerText;
         private string shown;
-        private PersonProfile near, target;
+        private string stop;
+        private TwoLanguages askText;
         private float askSide = 1, answerSide = 1;
         private Transform answers;
-        private float answersUntil, padSeen;
+        private float answersUntil;
 
         internal QuestBook Book { get; private set; }
         /// <summary>How much of the left side the list takes below the panel of the day. 0 while it is hidden.</summary>
@@ -63,7 +62,7 @@ namespace Thoth.AI.Game
         internal Vector3? SackPlace => sack && !carries ? sack.position : (Vector3?)null;
         internal Vector3 PlaceOf(string id) => places[id].position;
         /// <summary>Who the arrow points at while the player asks about the grain.</summary>
-        internal Transform AskTarget => target == null ? null : BodyOf(target);
+        internal Transform AskTarget => stop == null ? null : places[stop];
         internal string Pieces => piecesText.English;
         /// <summary>Where the quest that is next wants the player to walk. Null when it is not about a place.</summary>
         internal Vector3? Destination { get; private set; }
@@ -100,12 +99,11 @@ namespace Thoth.AI.Game
             switch (story.Now)
             {
                 case Chapter.Arrival:
-                    foreach (var (id, name, _) in Sights)
-                        if (Away(places[id].position) < VisitWithin && Book.Step(id == "market" ? "market" : "place", id))
-                        {
-                            Note(script.Text("questSaw").With(("place", script.Text(name))));
-                            world.Sound.Cue("understood");
-                        }
+                    if (!world.Maps.IsOpen && Away(places["market"].position) < VisitWithin && Book.Complete("market"))
+                    {
+                        Note(script.Text("questSaw").With(("place", script.Text("questPlaceMarket"))));
+                        world.Sound.Cue("understood");
+                    }
                     if (facts.ReachedMeryt)
                         Book.Complete("meryt");
                     break;
@@ -182,12 +180,15 @@ namespace Thoth.AI.Game
         {
             string next = Book.Next(chapter)?.Id;
             Destination = null;
+            stop = null;
             switch (chapter)
             {
                 case Chapter.Arrival when next is "market" or "place":
                     // Meryt waits until the player has seen the village.
                     ClosePad();
-                    LeadTo(next == "market" ? places["market"] : NearestSight(), next);
+                    if (next == "place")
+                        stop = "houses";
+                    LeadTo(places[stop ?? "market"], next);
                     return true;
                 case Chapter.FirstWord when next == "askWater":
                     var meryt = story.Meryt;
@@ -195,24 +196,32 @@ namespace Thoth.AI.Game
                     story.Aim(withMeryt ? null : meryt.transform, null);
                     story.Goal(!withMeryt ? "open" : meryt.Brain.Now.State == MindState.AwaitingConfirm ? "answer" : "ask");
                     return true;
+                case Chapter.WordTravels when next == "passWater" && Away(story.Amennakht.transform.position) >= 9 && !world.Spreading.IsRunning:
+                    ClosePad();
+                    LeadTo(story.Amennakht.transform, "watch");
+                    return true;
                 case Chapter.WordTravels when next == "carryGrain":
                     return LeadSack();
                 case Chapter.EmptyBowl when Book.StateOf("askGrain") == QuestState.Open:
-                    bool isTaught = Book.StateOf("teachHungry") != QuestState.Open && Book.StateOf("teachMany") != QuestState.Open;
-                    if (world.Pad.IsOpen && !isTaught)
-                    {
-                        padSeen = Time.time;
-                        return false;
-                    }
-                    // A moment to see how sure Meryt is now, before her pad closes.
-                    if (!world.Pad.IsOpen)
-                        padSeen = Time.time;
-                    if (Time.time - padSeen > 2.5f)
-                        ClosePad();
-                    ChooseWhomToAsk();
+                    ClosePad();
+                    stop = Book.HasStep("askGrain", "docks") ? "field" : "docks";
                     LeadTo(AskTarget, "grain");
                     return true;
+                case Chapter.WeAreHungry when next == "households":
+                    ClosePad();
+                    stop = Book.HasStep("households", "baker") ? "potter" : "baker";
+                    LeadTo(AskTarget, "households");
+                    return true;
                 case Chapter.WeAreHungry:
+                    if (!story.AtGathering)
+                    {
+                        story.AtGathering = Away(places["gathering"].position) < 5;
+                        if (!story.AtGathering)
+                        {
+                            LeadTo(places["gathering"], "gather");
+                            return true;
+                        }
+                    }
                     return LeadStrike();
                 default:
                     return false;
@@ -233,9 +242,6 @@ namespace Thoth.AI.Game
             world.Pad.Close();
             story.Help();
         }
-
-        private Transform NearestSight() => Sights.Where(sight => sight.id != "market").Select(sight => places[sight.id])
-            .OrderBy(place => Away(place.position)).First();
 
         private bool LeadStrike()
         {
@@ -280,57 +286,26 @@ namespace Thoth.AI.Game
             if (!carries)
             {
                 LeadTo(sack, "sack", name);
-                if (Away(sack.position) < LiftWithin)
+                if (!world.Maps.IsOpen && Away(sack.position) < LiftWithin)
                     Lift();
                 return true;
             }
             LeadTo(store, "store", name);
-            if (Away(store.position) < StoreWithin)
+            if (!world.Maps.IsOpen && Away(store.position) < StoreWithin)
                 PutDown();
             return true;
         }
 
-        /// <summary>
-        /// Whoever would most like to leave their job now, by what they learned themselves. When everybody near is busy or
-        /// asleep, the sack of one of them stands ready all the same.
-        /// </summary>
         private bool ChooseOwner()
         {
-            var life = world.Residents ? world.Residents.Life : null;
-            if (life == null)
+            if (!world.Residents || world.Residents.Life == null)
                 return false;
-            bool IsNear(Person person) => Vector3.Distance(world.Residents.BodyOf(person.Id).position, store.position) < FarAway;
-            bool IsFree(Person person) => IsNear(person) && !person.Sleeps && person.Doing is not (Doing.Down or Doing.Quarrel or Doing.Help or Doing.Heal);
-            Person who = null;
-            string wants = "";
-            if (life.Policy is LearnedLife learned && (learned.NeedsAHand(life, IsFree) ?? learned.NeedsAHand(life, IsNear) ?? learned.NeedsAHand(life, _ => true)) is { } hand)
-                (who, wants) = (hand.person, hand.wants.ToString());
-            // Without the learned people the one who is most tired by our own rules.
-            who ??= life.People.Where(person => person.Profile.Lives).OrderByDescending(person => IsFree(person) ? 1 + person.Tired : person.Tired).FirstOrDefault();
-            if (who == null)
-                return false;
-            owner = who.Profile;
+            owner = world.Residents.Life["farmer"].Profile;
             sack = Sack(transform);
             sack.name = "Grain sack";
-            sack.position = BesideOwner(world.Residents.BodyOf(who.Id).position);
-            Note(script.Text("questHand" + wants + (owner.IsWoman ? "Her" : "")).With(("who", Capital(owner.Name))));
+            sack.position = VillagePlaces.Ground(places["field"].position + Vector3.right);
+            Note(script[Chapter.WordTravels].Goals["sack"].With(("who", owner.Name)));
             return true;
-        }
-
-        /// <summary>A place on the ground that the player can reach, a few steps from the store at least.</summary>
-        private Vector3 BesideOwner(Vector3 body)
-        {
-            var path = new NavMeshPath();
-            for (int i = 0; i < 8; i++)
-                foreach (var middle in new[] { body, places["market"].position })
-                {
-                    var spot = middle + Quaternion.Euler(0, 45 * i, 0) * Vector3.back * 1.3f;
-                    if (Vector3.Distance(spot, store.position) > 5 && Vector3.Distance(spot, store.position) < FarAway && NavMesh.SamplePosition(spot, out var ground, 0.5f, NavMesh.AllAreas)
-                        && NavMesh.SamplePosition(world.Player.position, out var from, 2, NavMesh.AllAreas)
-                        && NavMesh.CalculatePath(from.position, ground.position, NavMesh.AllAreas, path) && path.status == NavMeshPathStatus.PathComplete)
-                        return VillagePlaces.Ground(ground.position);
-                }
-            return places["market"].position;
         }
 
         private void Lift()
@@ -349,7 +324,7 @@ namespace Thoth.AI.Game
         {
             carries = false;
             sack.SetParent(transform, true);
-            sack.SetPositionAndRotation(VillagePlaces.Ground(store.position + new Vector3(-0.2f, 0, 0.95f)), Quaternion.Euler(0, 20, 0));
+            sack.SetPositionAndRotation(VillagePlaces.Ground(store.position + new Vector3(-0.2f, 0, -0.95f)), Quaternion.Euler(0, 20, 0));
             sack = null;
             world.Residents.Life.CarriedByPlayer(world.Residents.Life[owner.Id]);
             // Food is a thank you here. The player has no hunger and no health.
@@ -362,38 +337,33 @@ namespace Thoth.AI.Game
 
         // ---------------------------------------------------------------- Questions about the grain
 
-        private Transform BodyOf(PersonProfile person) => person.Lives ? world.Residents ? world.Residents.BodyOf(person.Id) : null
-            : world.Village.Society.Agents.FirstOrDefault(agent => agent.Id == person.Id) is { } agent ? world.Village.BodyOf(agent) : null;
-
-        /// <summary>
-        /// Everybody who can be asked now. The three of the story without a pad always stand in their places, so there is
-        /// somebody left when the others sleep.
-        /// </summary>
-        private IEnumerable<PersonProfile> WhoCanAnswer() => people.People.Where(person => person.Id is not ("meryt" or "amennakht")
-            && !Book.HasStep("askGrain", person.Id) && BodyOf(person)
-            && (!person.Lives || world.Residents.Life[person.Id] is { Sleeps: false } one && one.Doing is not (Doing.Down or Doing.Quarrel)));
-
-        private void ChooseWhomToAsk()
-        {
-            var all = WhoCanAnswer().ToList();
-            var nearest = all.OrderBy(person => Away(BodyOf(person).position)).FirstOrDefault();
-            // The arrow doesn't jump between two people who are about as far away.
-            if (target == null || !all.Contains(target) || nearest != null && Away(BodyOf(nearest).position) < Away(BodyOf(target).position) - 4)
-                target = nearest;
-        }
-
         private void Ask()
         {
-            if (near == null || !Book.Step("askGrain", near.Id))
+            if (stop == null || Away(AskTarget.position) > AskWithin || world.Maps.IsOpen)
                 return;
-            answers = BodyOf(near);
+            string quest = story.Now == Chapter.Arrival ? "place" : story.Now == Chapter.EmptyBowl ? "askGrain" : "households";
+            if (!Book.Step(quest, stop))
+                return;
+            answers = AskTarget;
             answerSide = askSide;
             answersUntil = Time.time + AnswerSeconds;
-            answerName.Show(Capital(near.Name));
-            answerText.Show(script.Text(AnswerOf(near)));
-            Note(script.Text("questAsked").With(("who", near.Name)));
+            string speaker = stop == "field" ? "farmer" : stop == "houses" ? "healer" : stop;
+            var person = people.People.FirstOrDefault(item => item.Id == speaker);
+            var name = person == null ? script.Text("fisherman") : Capital(person.Name);
+            var line = stop switch
+            {
+                "houses" => script.Text("questWelcome"),
+                "docks" => script.Text("questDock"),
+                "field" => script.Text("questField"),
+                _ => script.Text(AnswerOf(person))
+            };
+            answerName.Show(name);
+            answerText.Show(line);
+            if (quest == "askGrain")
+                Note(script.Text("questAsked").With(("who", name)));
+            Note(line);
             world.Sound.Cue("understood");
-            near = target = null;
+            stop = null;
         }
 
         /// <summary>What they say is what the simulation knows about them now: the grain they have left, or their hunger.</summary>
@@ -418,32 +388,26 @@ namespace Thoth.AI.Game
                 list.gameObject.SetActive(isInView);
             if (isInView)
                 ShowList();
-            ShowTalk(isInView && story.Now == Chapter.EmptyBowl && !world.Village.IsFraming);
+            ShowTalk(isInView && !world.Village.IsFraming && !world.Pad.IsOpen);
             world.Bar["mind"].IsGold = isInView && story.IsGoal("mind");
         }
 
         private void ShowTalk(bool on)
         {
-            bool helps = world.Residents && world.Residents.ActButton && world.Residents.ActButton.gameObject.activeInHierarchy;
-            var before = near;
-            near = null;
-            if (on && !helps && Book.StateOf("askGrain") == QuestState.Open)
+            bool near = on && AskTarget && Away(AskTarget.position) < AskWithin;
+            if (near)
             {
-                // The button stays with one person until they are really gone. It must not jump away under the player's click.
-                var all = WhoCanAnswer().ToList();
-                near = before != null && all.Contains(before) && Away(BodyOf(before).position) < AskWithin + 1.5f ? before
-                    : all.Where(person => Away(BodyOf(person).position) < AskWithin).OrderBy(person => Away(BodyOf(person).position)).FirstOrDefault();
+                askSide = SideOf(AskTarget);
+                askText.Show(script.Text(story.Now == Chapter.EmptyBowl ? "questAskGrain" : "questTalk"));
             }
-            if (near != null && near != before)
-                askSide = SideOf(BodyOf(near));
             bool said = on && answers && Time.time < answersUntil;
-            talk.gameObject.SetActive(near != null || said);
-            askBox.gameObject.SetActive(near != null);
+            talk.gameObject.SetActive(near || said);
+            askBox.gameObject.SetActive(near);
             answerBox.gameObject.SetActive(said);
-            if (near != null)
-                Place(askBox, BodyOf(near), askSide, 0);
+            if (near)
+                Place(askBox, AskTarget, askSide, 0);
             if (said)
-                Place(answerBox, answers, answerSide, near != null ? 118 : 0);
+                Place(answerBox, answers, answerSide, near ? 118 : 0);
         }
 
         /// <summary>The side of somebody that is away from the player: 1 is right.</summary>
@@ -542,7 +506,7 @@ namespace Thoth.AI.Game
             askBox.pivot = Vector2.one / 2;
             AskButton = UIKit.Button(askBox, "", UIKit.Teal);
             AskButton.onClick.AddListener(() => { world.PlayClick(); Ask(); });
-            TwoLanguages.Create(UIKit.Box("Caption", askBox, 6, 3, 238, 48), 19, UIKit.Paper).Show(script.Text("questAskGrain"));
+            askText = TwoLanguages.Create(UIKit.Box("Caption", askBox, 6, 3, 238, 48), 19, UIKit.Paper);
             answerBox = UIKit.Box("Answer", talk.transform, 0, 0, 380, 116);
             answerBox.pivot = Vector2.one / 2;
             UIKit.Fill(answerBox, UIKit.Night);
@@ -556,33 +520,21 @@ namespace Thoth.AI.Game
         private void FindPlaces()
         {
             plain = world.Minds[0].GetComponentInChildren<SkinnedMeshRenderer>().sharedMaterials.Last();
-            foreach (var (id, _, at) in Sights)
+            foreach (var (id, at) in Sights)
             {
                 var place = new GameObject("Quest: " + id).transform;
                 place.SetParent(transform, false);
                 place.position = NavMesh.SamplePosition(at, out var ground, 3, NavMesh.AllAreas) ? ground.position : at;
                 places[id] = place;
             }
-            store = new GameObject("Grain store").transform;
+            store = new GameObject("Granary entrance").transform;
             store.SetParent(transform, false);
-            store.position = VillagePlaces.Ground(StorePlaces.FirstOrDefault(HasRoom) is var room && room != default ? room : places["market"].position);
-            // Two clay bins with a small door, and some sacks. Nothing here has a collider, so nobody gets stuck.
-            foreach (var (x, z, size) in new[] { (-0.75f, -0.35f, 1f), (0.65f, -0.45f, 0.82f) })
-            {
-                Part(store, PrimitiveType.Cylinder, new Vector3(x, 0.55f * size, z), new Vector3(1.25f, 0.55f, 1.25f) * size, Clay);
-                Part(store, PrimitiveType.Sphere, new Vector3(x, 1.08f * size, z), new Vector3(1.25f, 1.1f, 1.25f) * size, Clay);
-                Part(store, PrimitiveType.Cube, new Vector3(x, 0.34f * size, z + 0.60f * size), new Vector3(0.34f, 0.40f, 0.08f) * size, Mouth);
-            }
-            foreach (var at in new[] { new Vector3(-0.05f, 0, 0.35f), new Vector3(1.35f, 0, 0.25f) })
-                Sack(store).localPosition = at;
-        }
-
-        /// <summary>True when people can stand around it and walk there from the well.</summary>
-        private bool HasRoom(Vector3 place)
-        {
-            var path = new NavMeshPath();
-            return NavMesh.SamplePosition(place, out var middle, 0.6f, NavMesh.AllAreas) && NavMesh.SamplePosition(story.Meryt.Home, out var well, 2, NavMesh.AllAreas)
-                && NavMesh.CalculatePath(well.position, middle.position, NavMesh.AllAreas, path) && path.status == NavMeshPathStatus.PathComplete;
+            places["gathering"] = new GameObject("Village gathering").transform;
+            places["gathering"].SetParent(transform, false);
+            places["gathering"].position = world.Village.GatheringPoint;
+            var entrance = new Vector3(43, 0, -28);
+            store.position = NavMesh.SamplePosition(entrance, out var groundAtStore, 2, NavMesh.AllAreas)
+                ? groundAtStore.position : entrance;
         }
 
         private Transform Sack(Transform parent)

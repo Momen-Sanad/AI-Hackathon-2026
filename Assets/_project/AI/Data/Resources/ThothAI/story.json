@@ -51,8 +51,8 @@
           "arabic": "الأول، زور السوق"
         },
         "place": {
-          "english": "See one more place: the temple, the water or the houses",
-          "arabic": "شوف مكان كمان: المعبد أو المية أو البيوت"
+          "english": "Speak to the healer in the residential district",
+          "arabic": "كلم المعالجة في حي البيوت"
         }
       },
       "hints": {
@@ -65,8 +65,8 @@
           "arabic": "امشي ورا النور الدهبي. زرار Tab بيفتح الخريطة."
         },
         "place": {
-          "english": "Any of the three is enough. The arrow points at the nearest one.",
-          "arabic": "أي واحد من التلاتة كفاية. السهم بيشاور على الأقرب."
+          "english": "Follow the eastern road past the market. Press Talk by the doorway.",
+          "arabic": "امشي في الطريق الشرقي بعد السوق ودوس اتكلم عند الباب."
         }
       }
     },
@@ -129,8 +129,8 @@
       },
       "goals": {
         "watch": {
-          "english": "Watch: Meryt teaches Amennakht your sign",
-          "arabic": "اتفرج: ميريت بتعلّم أمون نخت علامتك"
+          "english": "Watch Meryt teach Amennakht near the homes",
+          "arabic": "شوف ميريت بتعلّم أمون نخت عند البيوت"
         },
         "close": {
           "english": "Close the pad, so that Meryt can go",
@@ -141,18 +141,18 @@
           "arabic": "بقى عنده فكرة. ميريت بتوريه العلامة مرة كمان"
         },
         "sack": {
-          "english": "Help {who}: pick up the grain sack",
-          "arabic": "ساعد {who}: شيل شوال القمح"
+          "english": "Help {who} at the Nile field. Pick up the sack",
+          "arabic": "ساعد {who} في غيط النيل وخد الشوال"
         },
         "store": {
-          "english": "Carry the sack to the grain store",
-          "arabic": "ودّي الشوال لمخزن القمح"
+          "english": "Carry the sack to the granary by the homes",
+          "arabic": "ودّي الشوال لمخزن القمح جنب البيوت"
         }
       },
       "hints": {
         "watch": {
-          "english": "Nobody tells them what to do. He learns from what she shows him.",
-          "arabic": "محدش بيقولهم يعملوا إيه. هو بيتعلم من اللي بتوريهوله."
+          "english": "Follow the light to the district. Give them time to meet.",
+          "arabic": "اتبع النور للحي واستنى لحد ما يتقابلوا."
         },
         "close": {
           "english": "Press the X at the top of the pad.",
@@ -163,12 +163,12 @@
           "arabic": "زي ميريت، محتاج مثالين عشان يتأكد."
         },
         "sack": {
-          "english": "Walk to the sack under the golden light. You pick it up by yourself.",
-          "arabic": "روح للشوال اللي تحت النور الدهبي، وهتشيله لوحدك."
+          "english": "Walk to the sack by the irrigation crossing.",
+          "arabic": "امشي للشوال عند معبر الترعة."
         },
         "store": {
-          "english": "Follow the footprints to the clay bins, west of the well.",
-          "arabic": "امشي ورا آثار الرجلين لحد صوامع الطين، غرب البير."
+          "english": "Follow the light west to the grain store.",
+          "arabic": "اتبع النور ناحية الغرب لمخزن القمح."
         }
       },
       "cards": [
@@ -198,8 +198,8 @@
       },
       "goals": {
         "walk": {
-          "english": "Go to Amennakht, the scribe, and click his name",
-          "arabic": "روح لأمون نخت الكاتب ودوس على اسمه"
+          "english": "Meet Amennakht at the House of Life",
+          "arabic": "قابل أمون نخت في بيت الحياة"
         },
         "look": {
           "english": "Look: Amennakht draws a sign for you",
@@ -214,14 +214,14 @@
           "arabic": "دوس Teach me"
         },
         "house": {
-          "english": "Go to the House of Life. Amennakht has an old papyrus there",
-          "arabic": "روح بيت الحياة. أمون نخت عنده بردية قديمة هناك"
+          "english": "Read the papyrus at the grand library",
+          "arabic": "اقرا البردية في المكتبة الكبيرة"
         }
       },
       "hints": {
         "walk": {
-          "english": "He stands in the market, under the golden light.",
-          "arabic": "هو واقف في السوق، تحت النور الدهبي."
+          "english": "Click his name at the entrance to the House of Life.",
+          "arabic": "دوس على اسمه عند مدخل بيت الحياة."
         },
         "look": {
           "english": "He knows this sign from Meryt, and she knows it from you.",
@@ -236,8 +236,8 @@
           "arabic": "الزرار الأزرق في اللوحة بيطلب منه درس."
         },
         "house": {
-          "english": "It is in the west, past the water. Follow the arrow, or click twice to run.",
-          "arabic": "هو ناحية الغرب، بعد المية. امشي ورا السهم، ودوس مرتين عشان تجري."
+          "english": "Follow the light northeast to the reading tables.",
+          "arabic": "اتبع النور شمال شرق لترابيزات القراءة."
         }
       }
     },
@@ -311,8 +311,8 @@
           "arabic": "مش المرة دي. علامتك إنت هتتنقش مكانها على حجرك"
         },
         "grain": {
-          "english": "Ask two villagers about the late grain",
-          "arabic": "اسأل اتنين من أهل القرية عن القمح المتأخر"
+          "english": "Ask at the docks, then the Nile field",
+          "arabic": "اسأل في المرسى وبعدين في غيط النيل"
         }
       },
       "hints": {
@@ -357,8 +357,8 @@
           "arabic": "لسه تقدر تتعلم الحقيقية من أمون نخت."
         },
         "grain": {
-          "english": "Walk close to somebody and press the button beside them.",
-          "arabic": "قرّب من أي حد ودوس على الزرار اللي جنبه."
+          "english": "Press Ask beside the fisherman, then at the farmer’s crossing.",
+          "arabic": "دوس اسأل جنب الصياد وبعدها عند معبر الفلاح."
         }
       }
     },
@@ -384,6 +384,14 @@
         "mind": {
           "english": "Open AI Mind: our villager and the RL villager, side by side",
           "arabic": "افتح عقل الآلة: القروي بتاعنا وقروي الـ RL جنب بعض"
+        },
+        "households": {
+          "english": "Ask the baker and potter how their homes are coping",
+          "arabic": "اسأل الخبّازة والفخّار عن حال بيوتهم"
+        },
+        "gather": {
+          "english": "Join the gathering at the temple",
+          "arabic": "انضم للتجمع عند المعبد"
         }
       },
       "hints": {
@@ -402,6 +410,14 @@
         "mind": {
           "english": "It is the button AI Mind below, or the key F9.",
           "arabic": "هو زرار «عقل الآلة» تحت، أو مفتاح F9."
+        },
+        "households": {
+          "english": "Press Talk at each doorway in the residential district.",
+          "arabic": "دوس اتكلم عند كل باب في حي البيوت."
+        },
+        "gather": {
+          "english": "Follow the light to the courtyard.",
+          "arabic": "اتبع النور لساحة المعبد."
         }
       },
       "cards": [
@@ -439,8 +455,8 @@
     {
       "chapter": "Arrival",
       "id": "place",
-      "english": "Visit one other place",
-      "arabic": "زور مكان تاني"
+      "english": "Meet a resident in the district",
+      "arabic": "قابل حد من أهل الحي"
     },
     {
       "chapter": "Arrival",
@@ -476,8 +492,8 @@
     {
       "chapter": "WordTravels",
       "id": "carryGrain",
-      "english": "Carry a grain sack to the store",
-      "arabic": "ودّي شوال قمح للمخزن",
+      "english": "Nile field to granary",
+      "arabic": "من غيط النيل للمخزن",
       "after": [
         "passWater"
       ],
@@ -492,8 +508,8 @@
     {
       "chapter": "Scribe",
       "id": "papyrus",
-      "english": "Read the old papyrus",
-      "arabic": "اقرا البردية القديمة",
+      "english": "Read at the grand library",
+      "arabic": "اقرا في المكتبة الكبيرة",
       "after": [
         "lesson"
       ],
@@ -502,21 +518,27 @@
     {
       "chapter": "EmptyBowl",
       "id": "askGrain",
-      "english": "Ask two villagers about the late grain",
-      "arabic": "اسأل اتنين عن القمح المتأخر",
+      "english": "Ask at the docks and field",
+      "arabic": "اسأل في المرسى والغيط",
       "steps": 2
     },
     {
       "chapter": "EmptyBowl",
       "id": "teachHungry",
       "english": "Teach Meryt \"hungry\"",
-      "arabic": "علّم ميريت كلمة «جعان»"
+      "arabic": "علّم ميريت كلمة «جعان»",
+      "after": [
+        "askGrain"
+      ]
     },
     {
       "chapter": "EmptyBowl",
       "id": "teachMany",
       "english": "Teach Meryt \"many\"",
-      "arabic": "علّم ميريت كلمة «كتير»"
+      "arabic": "علّم ميريت كلمة «كتير»",
+      "after": [
+        "askGrain"
+      ]
     },
     {
       "chapter": "EmptyBowl",
@@ -527,21 +549,37 @@
     },
     {
       "chapter": "WeAreHungry",
+      "id": "households",
+      "steps": 2,
+      "english": "Check on two households",
+      "arabic": "اطمّن على بيتين"
+    },
+    {
+      "chapter": "WeAreHungry",
       "id": "days",
       "english": "Let the days pass until all have decided",
-      "arabic": "سيب الأيام تعدي لحد ما الكل يقرر"
+      "arabic": "سيب الأيام تعدي لحد ما الكل يقرر",
+      "after": [
+        "households"
+      ]
     },
     {
       "chapter": "WeAreHungry",
       "id": "mind",
       "english": "Compare our villager with the RL villager",
-      "arabic": "قارن القروي بتاعنا بقروي الـ RL"
+      "arabic": "قارن القروي بتاعنا بقروي الـ RL",
+      "after": [
+        "households"
+      ]
     },
     {
       "chapter": "WeAreHungry",
       "id": "journal",
       "english": "Write one true line in your journal",
-      "arabic": "اكتب سطر حقيقي في دفترك"
+      "arabic": "اكتب سطر حقيقي في دفترك",
+      "after": [
+        "households"
+      ]
     },
     {
       "chapter": "WeAreHungry",
@@ -1288,8 +1326,8 @@
       "arabic": "بيت الحياة"
     },
     "papyrusCard": {
-      "english": "In the House of Life, Amennakht shows you a damaged papyrus.\nA neural network, trained on ancient handwriting, reads it with you.",
-      "arabic": "في بيت الحياة، أمون نخت بيوريك بردية تالفة.\nشبكة عصبية اتدربت على خط الكتبة القدام بتقراها معاك.",
+      "english": "At the grand library, Amennakht shows you a damaged papyrus.\nA neural network, trained on ancient handwriting, reads it with you.",
+      "arabic": "في المكتبة الكبيرة، أمون نخت بيوريك بردية تالفة.\nشبكة عصبية اتدربت على خط الكتبة القدام بتقراها معاك.",
       "labels": [
         {
           "english": "the signs",
@@ -2114,6 +2152,26 @@
     "mapCenter": {
       "english": "My position",
       "arabic": "مكاني"
+    },
+    "questTalk": {
+      "english": "Talk",
+      "arabic": "اتكلم"
+    },
+    "questWelcome": {
+      "english": "The well is west of here. Meryt is waiting there.",
+      "arabic": "البير غرب من هنا. ميريت مستنياك هناك."
+    },
+    "questDock": {
+      "english": "We have fish here. The grain wages should come from the state.",
+      "arabic": "عندنا سمك هنا. أجر القمح المفروض ييجي من الدولة."
+    },
+    "questField": {
+      "english": "We grow crops here. The state grain is still late.",
+      "arabic": "بنزرع هنا. قمح الدولة لسه متأخر."
+    },
+    "fisherman": {
+      "english": "Fisherman",
+      "arabic": "الصياد"
     }
   },
   "people": {

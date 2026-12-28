@@ -438,13 +438,14 @@ namespace Thoth.AI.Game.Editor
             yield return Travel(World, Player, Quests.PlaceOf("market"), () => IsDone("market"));
             Require(IsDone("market") && Story.Now == Chapter.Arrival, "the market was visited");
             yield return Wait(0.3f);
-            Require(Story.Screen.Goal.StartsWith("See one more place"), "the goal: " + Story.Screen.Goal);
+            Require(Story.Screen.Goal.StartsWith("Speak to the healer"), "the goal: " + Story.Screen.Goal);
             yield return Capture("1-market");
-            yield return Travel(World, Player, Quests.PlaceOf("temple"), () => IsDone("place"));
-            Require(IsDone("place"), "the temple, too");
+            yield return Travel(World, Player, Quests.PlaceOf("houses"), () => Quests.AskButton.isActiveAndEnabled);
+            yield return Click(Centre(Quests.AskButton));
+            Require(IsDone("place"), "the healer gave directions");
             yield return Wait(0.3f);
             Require(Story.Screen.Goal.StartsWith("Walk to"), "now Meryt: " + Story.Screen.Goal);
-            yield return Capture("1-temple");
+            yield return Capture("1-houses");
         }
 
         /// <summary>The list covers no other panel.</summary>
@@ -569,6 +570,8 @@ namespace Thoth.AI.Game.Editor
         private static IEnumerator WordTravels()
         {
             yield return Opens(Chapter.WordTravels);
+            if (Quests)
+                yield return Travel(World, Player, Quests.PlaceOf("houses"), () => World.Spreading.IsRunning);
             yield return Until(() => World.Spreading.IsRunning, 5, "Meryt sets off by herself");
             Require(Story.Screen.Goal.StartsWith("Watch"), "the goal: " + Story.Screen.Goal);
             yield return Until(() => Mind("meryt").Brain.Now.State == MindState.Teaching, 25, "she teaches Amennakht");
@@ -613,7 +616,7 @@ namespace Thoth.AI.Game.Editor
         {
             for (int i = 0; i < 2; i++)
             {
-                yield return Until(() => Story.Screen.Goal.StartsWith("Ask two") && Quests.AskTarget, 10, "the goal: ask about the grain");
+                yield return Until(() => Story.Screen.Goal.StartsWith("Ask at the docks") && Quests.AskTarget, 10, "the goal: ask about the grain");
                 // Whoever the arrow points at may walk on meanwhile.
                 for (int time = 0; time < 6 && !Quests.AskButton.isActiveAndEnabled; time++)
                 {
@@ -704,11 +707,11 @@ namespace Thoth.AI.Game.Editor
             {
                 yield return Until(() => Story.IsOnTheWay, 15, "the way to the House of Life");
                 yield return Wait(1);
-                Require(Story.Screen.Goal.StartsWith("Go to the House of Life") && (World.Help.ShowsWaypoint ? World.Waypoint.IsMarkVisible && World.Waypoint.IsAtEdge : !World.Waypoint.IsMarkVisible),
+                Require(Story.Screen.Goal.StartsWith("Read the papyrus at the grand library") && (World.Help.ShowsWaypoint ? World.Waypoint.IsMarkVisible && World.Waypoint.IsAtEdge : !World.Waypoint.IsMarkVisible),
                     World.Help.ShowsWaypoint ? "an arrow at the edge shows where it is" : "on Hard there is no arrow, only the goal and the map");
                 yield return Capture("4-way");
                 Player.GetComponent<UnityEngine.AI.NavMeshAgent>().SetDestination(house);
-                yield return Until(() => !Story.IsOnTheWay, 30, "the player gets there");
+                yield return Until(() => !Story.IsOnTheWay, 90, "the player gets there");
             }
             yield return Until(() => Story.IsReadingPapyrus && Story.Screen.IsCardVisible, 20, "the card of the House of Life");
             yield return Wait(0.6f);
@@ -763,7 +766,7 @@ namespace Thoth.AI.Game.Editor
                 Require(Rising.PiecesShown > 0 && Rising.PiecesShown <= Rising.BasketCount * 3, $"{Rising.PiecesShown} pieces are left in the baskets");
             }
             yield return Capture("5-late");
-            if (Quests && asksFirst)
+            if (Quests)
                 yield return AskAboutGrain();
             yield return Beside(BesideMeryt);
             yield return OpenPad(World, Player, "Meryt");
@@ -785,11 +788,7 @@ namespace Thoth.AI.Game.Editor
                     yield return Teach(meryt, word, sign, lesson == 0 ? "5-" + word : null);
                 Require(village.Knows(village.Find("meryt"), word), $"Meryt knows {word}");
             }
-            if (Quests && !asksFirst)
-            {
-                yield return Until(() => !World.Pad.IsOpen, 8, "Meryt's pad closes by itself");
-                yield return AskAboutGrain();
-            }
+
         }
 
         /// <summary>Amennakht asks for the real hieroglyphs of the two words. With mistakes the first one is never read.</summary>
@@ -859,6 +858,16 @@ namespace Thoth.AI.Game.Editor
             yield return Capture("6-first");
             if (Rising)
                 Require(World.Village.AllLabelsAreApart, "no label covers another one");
+            if (Quests)
+            {
+                foreach (var door in new[] { "baker", "potter" })
+                {
+                    yield return Travel(World, Player, Quests.PlaceOf(door), () => Quests.AskButton.isActiveAndEnabled);
+                    yield return Click(Centre(Quests.AskButton));
+                    yield return Wait(0.3f);
+                }
+                yield return Travel(World, Player, World.Village.GatheringPoint, () => screen.DayButton.isActiveAndEnabled);
+            }
             int clicks = 0, questions = 0;
             var suns = new HashSet<string>();
             bool Over() => Story.Now != Chapter.WeAreHungry || Story.IsWithOfficial;

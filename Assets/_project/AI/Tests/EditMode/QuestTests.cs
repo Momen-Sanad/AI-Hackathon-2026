@@ -197,6 +197,32 @@ namespace Thoth.AI.Tests
         }
 
         [Test]
+        public void ExpandedMapAndRegionalPrerequisites()
+        {
+            var map = script.Map;
+            Assert.That(map.Contains(-104.4, -115.32) && map.Contains(106.2, 115.32), Is.True);
+            Assert.That(map.Contains(135, 0), Is.True);
+            foreach (var place in map.Landmarks)
+            {
+                Assert.That(map.West + map.Across(place.X) * map.Width, Is.EqualTo(place.X).Within(0.001));
+                Assert.That(map.South + map.Up(place.Z) * map.Height, Is.EqualTo(place.Z).Within(0.001));
+            }
+            Assert.That(map["field"].X, Is.EqualTo(80));
+            Assert.That(map["house_of_life"].X, Is.LessThan(0));
+            Assert.That(map["grand_library"].X, Is.GreaterThan(0));
+            Assert.That(book.Complete("teachHungry"), Is.False);
+            Assert.That(book.Complete("days"), Is.False);
+            Assert.That(book.Step("askGrain", "docks"), Is.True);
+            Assert.That(book.Complete("teachMany"), Is.False);
+            Assert.That(book.Step("askGrain", "field"), Is.True);
+            Assert.That(book.Complete("teachHungry"), Is.True);
+            Assert.That(book.Step("households", "baker"), Is.True);
+            Assert.That(book.Complete("days"), Is.False);
+            Assert.That(book.Step("households", "potter"), Is.True);
+            Assert.That(book.Complete("days"), Is.True);
+        }
+
+        [Test]
         public void EveryGoalOfAQuestHasBothLanguages()
         {
             foreach (var (chapter, goal) in new[]

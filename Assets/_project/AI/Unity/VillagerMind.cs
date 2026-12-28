@@ -31,6 +31,13 @@ namespace Thoth.AI.Game
         private Vector3 home;
         private bool wasRefused;
 
+        internal void MoveHome(Vector3 point)
+        {
+            Stop();
+            home = point;
+            body.Warp(point);
+        }
+
         public VillagerBrain Brain { get; private set; }
         /// <summary>Where the villager stands when nobody needs them.</summary>
         internal Vector3 Home
@@ -302,7 +309,7 @@ namespace Thoth.AI.Game
         /// <summary>Where a visitor stands. Without a set place, the two stand side by side on screen.</summary>
         private Vector3 PlaceFor(VillagerMind visitor)
         {
-            if (meetingPlace)
+            if (meetingPlace && Vector3.Distance(meetingPlace.position, transform.position) < 5)
                 return meetingPlace.position;
             var across = world.View.transform.right;
             across.y = 0;
