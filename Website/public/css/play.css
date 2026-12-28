@@ -62,18 +62,15 @@ html[dir="rtl"] #progress svg { transform: scaleX(-1); }
 #coop-badge { position: absolute; top: 48px; right: 0; max-width: 5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 .35rem; font-size: .8125rem; line-height: 1.6; background: #140C08cc; border: 1px solid #CDB99355; border-radius: 4px; pointer-events: none; }
 #coop-badge.is-here { border-color: #6FCF97; color: #BFF0D2; }
 
-/* A phone held upright */
-#turn { display: none; }
-@media (orientation: portrait) and (max-width: 700px) {
-  .playing.touch #turn { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 2rem; background: #140C08d9; color: #F4E7CB; }
-  .playing.touch #corner { display: none; }
+/* A phone held upright: the game lays itself out for it, and the control goes to the top centre, between the day panel and
+   the dictionary. Upright means here what it means in the game: higher than 1.2 times the width. */
+@media (max-aspect-ratio: 5/6) {
+  .playing.touch #corner { top: calc(env(safe-area-inset-top) + 4px); right: auto; left: 50%; transform: translateX(-50%); }
+  /* Named through #corner, so that the rule for short screens further down does not win. */
+  .playing.touch #corner :is(#panel, #toast) { top: 52px; right: auto; bottom: auto; left: 50%; transform: translateX(-50%); }
+  .playing.touch #corner #panel { max-height: calc(100dvh - 64px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
+  .playing.touch #coop-badge { top: 11px; right: auto; left: 48px; max-width: 4.5rem; }
 }
-#turn svg { color: var(--gold); margin-bottom: var(--space-4); }
-#turn .phone { transform-origin: 60px 60px; animation: turn 2.6s var(--ease) infinite; }
-html[dir="rtl"] #turn h2 { line-height: 1.4; }
-#turn p { max-width: 26rem; }
-#turn .plain { color: var(--gold); }
-@keyframes turn { 0%, 25% { transform: rotate(0); } 60%, 100% { transform: rotate(90deg); } }
 
 #sign-in { width: min(100% - 2rem, 28rem); max-height: calc(100dvh - 1rem); overflow: auto; border: 2px solid var(--carbon); border-radius: var(--radius); background: var(--gypsum); color: var(--carbon); padding: var(--space-5); -webkit-user-select: text; user-select: text; touch-action: auto; }
 #sign-in::backdrop { background: #140C08b3; }

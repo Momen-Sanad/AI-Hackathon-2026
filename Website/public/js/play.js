@@ -29,7 +29,7 @@ for (const kind of ['pointerup', 'touchend', 'keydown']) addEventListener(kind, 
 // Unity listens to every key of the window. This was here first, so keys pressed inside the page's own controls stay there,
 // and all others (Tab too) go to the game.
 for (const kind of ['keydown', 'keypress', 'keyup']) addEventListener(kind, (event) => {
-  if (!event.target.closest?.('#corner, #gate, #turn, dialog')) return;
+  if (!event.target.closest?.('#corner, #gate, dialog')) return;
   event.stopImmediatePropagation();
   if (kind === 'keydown' && event.key === 'Escape' && event.target.closest('#corner')) { fold(false); canvas.focus(); }
 }, true);
@@ -275,7 +275,6 @@ async function leave() {
   location.href = '/saves';
 }
 $('leave').onclick = leave;
-$('turn-back').onclick = (event) => { event.preventDefault(); leave(); };
 
 const screenRoot = document.documentElement;
 const goFull = screenRoot.requestFullscreen || screenRoot.webkitRequestFullscreen;
@@ -283,8 +282,7 @@ const isFull = () => Boolean(document.fullscreenElement || document.webkitFullsc
 async function enterFull() {
   try {
     await goFull?.call(screenRoot, { navigationUI: 'hidden' });
-    if (touchOnly) await screen.orientation?.lock?.('landscape');
-    else await navigator.keyboard?.lock?.(['Escape']); // Esc closes the drawing pad; holding it leaves the full screen
+    if (!touchOnly) await navigator.keyboard?.lock?.(['Escape']); // Esc closes the drawing pad; holding it leaves the full screen
   } catch { /* not possible on this device: the game goes on without */ }
 }
 $('full').hidden = !goFull;
