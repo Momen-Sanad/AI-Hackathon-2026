@@ -309,6 +309,17 @@ namespace Thoth.AI.Game
             });
         }
 
+        /// <summary>Upright: this button of a Pannable page stays in the upper right corner while the page is dragged.</summary>
+        public static void KeepOnScreen(RectTransform button, RectTransform page)
+        {
+            var canvas = page.GetComponentInParent<Canvas>(true).transform;
+            Layout(button, () =>
+            {
+                button.SetParent(IsOn ? canvas : page, false);
+                Place(button, Room.x - Edge - 84, Room.y - Edge - 84, 84, 84);
+            });
+        }
+
         /// <summary>The window around a page that is larger than the screen. A click that is no drag goes on behind it.</summary>
         private sealed class PanView : MonoBehaviour, IPointerClickHandler
         {

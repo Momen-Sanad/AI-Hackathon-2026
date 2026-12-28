@@ -171,6 +171,7 @@ namespace Thoth.AI.Game
             StoryText Number(int n) => new(n.ToString(), n.ToString());
             TwoLanguages.Create(UIKit.Box("Title", page, 60, 800, 1300, 80), 32, UIKit.Gold, TextAlignmentOptions.MidlineLeft).Show(texts["resultsTitle"]);
             CloseButton = UIKit.Button(UIKit.Box("Close", page, 1480, 812, 64, 58), "X", UIKit.Ink);
+            Portrait.KeepOnScreen((RectTransform)CloseButton.transform, page);
             CloseButton.onClick.AddListener(() => { world.PlayClick(); Close(); });
             bool isEmpty = results.Players == 0;
             var top = isEmpty ? texts["noResults"] : texts["players"].With(("n", Number(results.Players)), ("m", Number(results.Unfinished)));

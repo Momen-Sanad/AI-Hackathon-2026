@@ -92,6 +92,7 @@ namespace Thoth.AI.Game
             TwoLanguages.Create(UIKit.Box("Title", page, 60, 806, 760, 80), 34, UIKit.Gold, TextAlignmentOptions.MidlineLeft).Show(texts["title"]);
             TwoLanguages.Create(UIKit.Box("About", page, 60, 746, 1300, 54), 20, UIKit.Paper, TextAlignmentOptions.MidlineLeft).Show(texts["about"]);
             CloseButton = UIKit.Button(UIKit.Box("Close", page, 1480, 812, 64, 58), "X", UIKit.Ink);
+            Portrait.KeepOnScreen((RectTransform)CloseButton.transform, page);
             CloseButton.onClick.AddListener(() => { world.PlayClick(); canvas.gameObject.SetActive(false); });
             for (int i = 0; i < Moments.Count; i++)
             {

@@ -48,7 +48,8 @@ namespace Thoth.AI.Game
             // Always 1600 by 900, in the middle of the screen, whatever its shape.
             dashboard.page = UIKit.Rect("Page", dashboard.canvas.transform);
             dashboard.page.sizeDelta = new Vector2(1600, 900);
-            Portrait.Pannable(dashboard.page, 0.75f);
+            // At its own size: smaller, its letters would be six pixels of a phone.
+            Portrait.Pannable(dashboard.page, 1);
             if (world.Tuning.Features.LearnedVillagers)
             {
                 dashboard.learningCurve = AIData.LoadLearningCurve();
@@ -58,8 +59,23 @@ namespace Thoth.AI.Game
                 dashboard.LearningButton = UIKit.Button(UIKit.Box("Learning", middle, 620, 848, 360, 42), "RL villagers", UIKit.Teal);
                 dashboard.LearningButton.onClick.AddListener(dashboard.SwitchPage);
             }
+            // Upright the line that says how to close the page is outside of the picture, and nobody has the key.
+            dashboard.CloseButton = UIKit.Button(UIKit.Box("Close", dashboard.canvas.transform, 0, 0, 160, 76), "Close", UIKit.Teal);
+            dashboard.CloseButton.onClick.AddListener(dashboard.Toggle);
+            Portrait.Layout(dashboard, dashboard.Arrange);
             dashboard.canvas.gameObject.SetActive(false);
             return dashboard;
+        }
+
+        /// <summary>Upright the two buttons stand at the bottom, over the page that is dragged.</summary>
+        private void Arrange()
+        {
+            CloseButton.gameObject.SetActive(Portrait.IsOn);
+            var close = (RectTransform)CloseButton.transform;
+            close.anchoredPosition = new Vector2(Portrait.Room.x - Portrait.Edge - close.sizeDelta.x, Portrait.Edge);
+            if (LearningButton)
+                // Its parent is 1600 by 900 in the middle of the canvas.
+                Portrait.Place((RectTransform)LearningButton.transform, 800 - Portrait.Room.x / 2 + Portrait.Edge, 450 - Portrait.Room.y / 2 + Portrait.Edge, 420, 76);
         }
 
         /// <summary>The player showed a drawing.</summary>
@@ -91,6 +107,8 @@ namespace Thoth.AI.Game
         /// <summary>To the page about reinforcement learning, and back.</summary>
         internal Button LearningButton { get; private set; }
         internal bool ShowsLearning => showsLearning;
+        /// <summary>Only on a phone held upright.</summary>
+        internal Button CloseButton { get; private set; }
 
         private void SwitchPage()
         {
