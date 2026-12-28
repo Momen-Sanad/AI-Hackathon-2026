@@ -13,8 +13,16 @@ namespace Thoth.AI.Game
         private TMP_Text english;
         private TMP_Text arabic;
         private float width, size, share;
+        // Whether the letters were last set for a phone held upright.
+        private bool isUpright;
 
         public string English => english.text;
+
+        /// <summary>The size of the normal letters. Upright, 11 units would be a few pixels, so it is 18 at least.</summary>
+        private float Size => Portrait.IsOn ? Mathf.Max(18, size) : size;
+
+        /// <summary>The width and the height that the two lines fill now.</summary>
+        internal Vector2 Extent => new(width, english.rectTransform.sizeDelta.y / share);
 
         /// <param name="share">The part of the height that the English gets.</param>
         public static TwoLanguages Create(RectTransform box, float size, Color color,
@@ -32,6 +40,11 @@ namespace Thoth.AI.Game
             if (AIWorld.Instance.ArabicFont)
                 text.arabic.font = AIWorld.Instance.ArabicFont;
             text.Rescale();
+            Portrait.Layout(text, () =>
+            {
+                if (text.isUpright != Portrait.IsOn)
+                    text.Rescale();
+            });
             TextSize.Changed += text.Rescale;
             return text;
         }
@@ -51,9 +64,12 @@ namespace Thoth.AI.Game
         /// <summary>Large letters grow up to the edge of the box. They are never smaller than the normal ones.</summary>
         private void Rescale()
         {
+            isUpright = Portrait.IsOn;
             // The lines are counted at the full size, so both begin there and shrink only if they must.
-            english.fontSize = english.fontSizeMax = size * TextSize.Scale;
-            arabic.fontSize = arabic.fontSizeMax = 0.9f * size * TextSize.Scale;
+            english.fontSize = english.fontSizeMax = Size * TextSize.Scale;
+            arabic.fontSize = arabic.fontSizeMax = 0.9f * Size * TextSize.Scale;
+            english.fontSizeMin = isUpright ? Mathf.Min(english.fontSizeMax, 16) : Mathf.Max(11, size * 0.55f);
+            arabic.fontSizeMin = isUpright ? Mathf.Min(arabic.fontSizeMax, 16) : Mathf.Max(11, size * 0.9f * 0.55f);
             if (last != null)
                 Show(last);
         }
@@ -101,7 +117,7 @@ namespace Thoth.AI.Game
         {
             // The width counts at the full normal size, also for large letters: they keep their lines and grow into the room that is
             // left. When there are too many lines, all of them shrink together.
-            float Wide(string line) => arabic.GetPreferredValues(line).x * 0.9f * size / Mathf.Max(1, arabic.fontSize);
+            float Wide(string line) => arabic.GetPreferredValues(line).x * 0.9f * Size / Mathf.Max(1, arabic.fontSize);
             return string.Join("\n", text.Split('\n').SelectMany(line => ArabicText.ToVisualLines(line, width, visual => Wide(visual))));
         }
     }

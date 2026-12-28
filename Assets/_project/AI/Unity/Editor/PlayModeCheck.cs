@@ -95,6 +95,7 @@ namespace Thoth.AI.Game.Editor
                     "storystay" => StayCheck.Check(),
                     "moresigns" => MoreSignsCheck.Check(),
                     "storycoop" => CoopCheck.Check(),
+                    "portrait" => PortraitCheck.Check(),
                     _ => AITestSmoke.Check()
                 });
                 Steps.Push(UseVirtualInput());

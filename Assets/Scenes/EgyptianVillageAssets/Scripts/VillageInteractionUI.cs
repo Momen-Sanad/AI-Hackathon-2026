@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Thoth.AI.Game;
 using TMPro;
 using UnityEngine;
 using UnityEngine.AI;
@@ -32,6 +33,8 @@ namespace EgyptianVillage
         private TextMeshProUGUI title;
         private TextMeshProUGUI body;
         private ScrollRect scroll;
+        private RectTransform close;
+        private bool isLongForm;
         public bool IsReading => reader && reader.gameObject.activeSelf;
 
         private void Awake()
@@ -62,11 +65,39 @@ namespace EgyptianVillage
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1600f, 900f);
             scaler.matchWidthOrHeight = 0.5f;
+            Portrait.Watch(scaler);
             canvas.gameObject.AddComponent<GraphicRaycaster>();
 
             nameLabels = Rect("Nearby Names", canvas);
             Stretch(nameLabels, Vector2.zero, Vector2.zero);
             BuildReader();
+            Portrait.Layout(this, Arrange);
+        }
+
+        private static Vector2 LabelSize =>
+            Portrait.IsOn ? new Vector2(244f, 78f) : new Vector2(244f, Application.isMobilePlatform ? 64f : 42f);
+
+        /// <summary>What differs on a phone held upright, and back again.</summary>
+        private void Arrange()
+        {
+            // At the upper right corner of the parchment. Upright it is high enough for a finger.
+            close.offsetMin = Portrait.IsOn ? new Vector2(-134f, -84f) : new Vector2(-134f, -71f);
+            close.offsetMax = Portrait.IsOn ? new Vector2(-34f, -8f) : new Vector2(-34f, -26f);
+            foreach (var label in labels.Values)
+                label.sizeDelta = LabelSize;
+            if (IsReading)
+                SizeReader();
+        }
+
+        private void SizeReader()
+        {
+            panel.anchorMin = isLongForm ? new Vector2(0.12f, 0.10f) : new Vector2(0.23f, 0.29f);
+            panel.anchorMax = isLongForm ? new Vector2(0.88f, 0.90f) : new Vector2(0.77f, 0.71f);
+            if (!Portrait.IsOn)
+                return;
+            // Across almost the whole width. The height stays.
+            panel.anchorMin = new Vector2(0.02f, panel.anchorMin.y);
+            panel.anchorMax = new Vector2(0.98f, panel.anchorMax.y);
         }
 
         private void OnEnable()
@@ -139,7 +170,7 @@ namespace EgyptianVillage
 
             var button = Button(target.DisplayName, nameLabels, target.DisplayName, Paper, Ink);
             var label = (RectTransform)button.transform;
-            label.sizeDelta = new Vector2(244f, Application.isMobilePlatform ? 64f : 42f);
+            label.sizeDelta = LabelSize;
             label.localScale = Vector3.one;
             button.onClick.AddListener(() => target.TryInteract(this));
             labels.Add(target, label);
@@ -159,8 +190,8 @@ namespace EgyptianVillage
             if (agent.isOnNavMesh)
                 agent.ResetPath();
 
-            panel.anchorMin = longForm ? new Vector2(0.12f, 0.10f) : new Vector2(0.23f, 0.29f);
-            panel.anchorMax = longForm ? new Vector2(0.88f, 0.90f) : new Vector2(0.77f, 0.71f);
+            isLongForm = longForm;
+            SizeReader();
             title.text = heading;
             body.text = text;
             nameLabels.gameObject.SetActive(false);
@@ -227,7 +258,7 @@ namespace EgyptianVillage
             title.fontSizeMin = 20f;
             title.fontSizeMax = 35f;
 
-            var close = (RectTransform)Button("Close", panel, "Close", Ink, Paper).transform;
+            close = (RectTransform)Button("Close", panel, "Close", Ink, Paper).transform;
             close.anchorMin = Vector2.one;
             close.anchorMax = Vector2.one;
             close.offsetMin = new Vector2(-134f, -71f);

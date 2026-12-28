@@ -51,6 +51,7 @@ namespace Thoth.AI.Game
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1600, 900);
             scaler.matchWidthOrHeight = 0.5f;
+            Portrait.Watch(scaler);
             if (clickable)
                 canvas.gameObject.AddComponent<GraphicRaycaster>();
             return canvas;
