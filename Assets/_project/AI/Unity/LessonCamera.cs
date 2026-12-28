@@ -20,9 +20,12 @@ namespace Thoth.AI.Game
         /// <summary>A thing farther from the teacher than this is no part of the lesson: it stays outside the picture.</summary>
         internal const float FarAway = 16;
 
-        // A phone held upright: the free part is above the pad or the bar, and the view is always turned the same way,
-        // so that the things are never smaller than they have to be.
-        private const float Pitch = 49, Yaw = 45;
+        // A phone held upright: the free part is above the pad or the bar. The view is turned the same way, so that the
+        // things are never smaller than they have to be, unless a building hides one of them from there. Then it is the
+        // nearest of these views that shows the most: first turned, and then from higher up.
+        private const float Pitch = 49, Yaw = 45, Steep = 63;
+        private static readonly Quaternion[] Views = new[] { Pitch, Steep }
+            .SelectMany(pitch => new[] { 0, 20, -20, 40, -40, 60, -60, 90, -90 }.Select(turn => Quaternion.Euler(pitch, Yaw + turn, 0))).ToArray();
         private const float Side = 0.04f;
         private const float Smallest = 5.9f;      // about the walking view there
         private const float Spare = 0.4f;         // metres around the outermost points
@@ -33,6 +36,8 @@ namespace Thoth.AI.Game
         private CinemachineCamera shot;
         // What was asked for last, so that it can be framed again when the phone is turned. Null once released.
         private List<Vector3> asked;
+        // What must not be behind a building: the middles of the things in a lesson.
+        private List<Vector3> watched = new();
         private Camera view;
         private bool isLesson;
         private float askedLeft, askedTop;
@@ -65,10 +70,11 @@ namespace Thoth.AI.Game
         {
             // One thing for each meaning is enough: a scroll in the library does not have to be in the picture. In the
             // library, on the other hand, the market is too far away to click.
-            var places = AIWorld.Instance.NearestThings(villager)
-                .Where(thing => Vector3.Distance(thing.transform.position, villager) < FarAway).SelectMany(thing => new[] { thing.transform.position, thing.MarkerPosition })
+            var things = AIWorld.Instance.NearestThings(villager)
+                .Where(thing => Vector3.Distance(thing.transform.position, villager) < FarAway).ToList();
+            var places = things.SelectMany(thing => new[] { thing.transform.position, thing.MarkerPosition })
                 .Append(villager).Append(villager + Vector3.up * BodyHeight);
-            FramePlaces(view, places, left, true);
+            FramePlaces(view, places, left, things.Select(thing => thing.Middle).ToList());
         }
 
         public void FrameMeeting(Camera view, Vector3 teacher, Vector3 learner) => FramePlaces(view,
@@ -101,20 +107,23 @@ namespace Thoth.AI.Game
             }
         }
 
-        private void FramePlaces(Camera camera, IEnumerable<Vector3> points, float left, bool lesson = false)
+        private void FramePlaces(Camera camera, IEnumerable<Vector3> points, float left, List<Vector3> things = null)
         {
             if (!camera.orthographic || !camera.TryGetComponent<CinemachineBrain>(out _))
                 return;
-            bool isShown = gameObject.activeSelf;
+            bool isShown = gameObject.activeSelf, lesson = things != null;
             // What is framed stays. Only an upright lesson looks again: a new thing may be outside the picture.
             if (isShown && !(lesson && Portrait.IsOn))
                 return;
             if (!isShown)
             {
                 closedIn = null;
-                before = (camera.transform.position, camera.transform.rotation,
+                // Upright the player's picture is moved up a little, which a wide screen does not do.
+                float lift = Portrait.IsOn && AIWorld.Instance.Bar ? 0.5f - AIWorld.Instance.Bar.PlayerHeight : 0;
+                before = (camera.transform.position - camera.transform.up * (lift * 2 * camera.orthographicSize), camera.transform.rotation,
                     camera.orthographicSize / (Portrait.IsOn ? 1.4f : 1));
             }
+            watched = things ?? new List<Vector3>();
             (view, asked, isLesson, askedLeft, askedTop) = (camera, points.ToList(), lesson, left, Top);
             if (!isShown || !asked.All(IsFree))
                 Show();
@@ -185,7 +194,9 @@ namespace Thoth.AI.Game
         private void ShowUpright()
         {
             // Everything is measured from the world's origin, so where the camera is now plays no part.
-            var rotation = Quaternion.Euler(Pitch, Yaw, 0);
+            // The order stays among equals, so without anything in the way it is the first view.
+            var rotation = watched.Count == 0 ? Views[0] : Views.OrderBy(Hidden).First();
+            float pitch = rotation.eulerAngles.x * Mathf.Deg2Rad;
             var back = Quaternion.Inverse(rotation);
             var places = asked.Select(place => back * place).ToList();
             var flat = places.Select(place => (Vector2)place).ToList();
@@ -198,11 +209,20 @@ namespace Thoth.AI.Game
             // The wider the picture, the farther back: or the ground at the lower edge is behind the camera.
             // In an orthographic view this does not change the picture.
             float ground = asked.Min(place => place.y);
-            float lowest = (move.y - size) / Mathf.Tan(Pitch * Mathf.Deg2Rad) - ground / Mathf.Sin(Pitch * Mathf.Deg2Rad);
+            float lowest = (move.y - size) / Mathf.Tan(pitch) - ground / Mathf.Sin(pitch);
             float depth = Mathf.Min(places.Average(place => place.z) - Distance, lowest - Clearance);
             // And what is at the upper edge of a very wide picture is still drawn.
-            float highest = (move.y + size) / Mathf.Tan(Pitch * Mathf.Deg2Rad) - ground / Mathf.Sin(Pitch * Mathf.Deg2Rad);
+            float highest = (move.y + size) / Mathf.Tan(pitch) - ground / Mathf.Sin(pitch);
             Shoot(rotation * new Vector3(move.x, move.y, depth), rotation, size, highest - depth + Clearance);
+        }
+
+        /// <summary>How many of the watched things have something between them and a camera that is turned like this.</summary>
+        private int Hidden(Quaternion rotation)
+        {
+            var toCamera = rotation * Vector3.back;
+            // The first metre is the thing itself and what it stands in. People walk on, so they do not count.
+            return watched.Count(place => Physics.RaycastAll(place + toCamera, toCamera, Distance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+                .Any(hit => !hit.collider.GetComponentInParent<UnityEngine.AI.NavMeshAgent>()));
         }
 
         private void Shoot(Vector3 position, Quaternion rotation, float size, float farthest = 0)
