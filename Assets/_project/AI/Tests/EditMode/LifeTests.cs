@@ -176,6 +176,8 @@ namespace Thoth.AI.Tests
         public void HelpComesFromKindnessAndRankCounts()
         {
             var life = Village();
+            // Both stand beside the one who fell, so that only who they are decides. The way there counts, too.
+            life["healer"].Place = life["trader"].Place = life["potter"].Place;
             Assert.That(life.WishToHelp(life["healer"], life["potter"]) > life.WishToHelp(life["trader"], life["potter"]));
             var foreman = life["foreman"];
             life["washerman"].Place = life["healer"].Place = foreman.Place;
