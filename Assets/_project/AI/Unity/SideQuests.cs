@@ -48,7 +48,9 @@ namespace Thoth.AI.Game
         internal bool IsPanelVisible => canvas && canvas.gameObject.activeSelf;
         internal RectTransform Panel => box;
         /// <summary>How much of the right side the panel takes, or 0.</summary>
-        internal float RoomAtRight => IsPanelVisible ? Width + 14 : 0;
+        internal float RoomAtRight => IsPanelVisible ? Width + FromRight : 0;
+        /// <summary>In a browser the page has its own button at the middle of the right edge, over where the card would end.</summary>
+        private static float FromRight => Application.platform == RuntimePlatform.WebGLPlayer ? 130 : 14;
         internal readonly List<Button> Choices = new();
         internal Button YesButton { get; private set; }
         internal Button NoButton { get; private set; }
@@ -288,14 +290,11 @@ namespace Thoth.AI.Game
         private float stepSince;
         private bool stuck;
         internal string Hint { get; private set; } = "";
-        internal bool IsCardShown => canvas && canvas.gameObject.activeSelf;
 
         private void Build()
         {
             canvas = UIKit.Canvas("Side quest", transform, 25, true);
-            // In a browser the page has its own button at the middle of the right edge, over where the card would end.
-            float fromRight = Application.platform == RuntimePlatform.WebGLPlayer ? 180 : 14;
-            box = UIKit.Box("Panel", canvas.transform, -fromRight, -FromTop, Width, 100);
+            box = UIKit.Box("Panel", canvas.transform, -FromRight, -FromTop, Width, 100);
             box.anchorMin = box.anchorMax = box.pivot = Vector2.one;
             UIKit.Fill(box, UIKit.Night);
             canvas.gameObject.SetActive(false);

@@ -460,7 +460,7 @@ namespace Thoth.AI.Game
                 if (chapter == Chapter.Scribe && !skip && Papyrus)
                 {
                     yield return WalkToHouse();
-                    if (!skip)
+                    if (!skip && !HostSkipped("papyrus"))
                         yield return ReadPapyrus();
                     Finished("papyrus", skip);
                 }
@@ -552,6 +552,9 @@ namespace Thoth.AI.Game
                 Quests.Book.Complete(quest);
         }
 
+        /// <summary>True when the host went past this scene with the shortcut. The guest follows, and does not play it either.</summary>
+        private bool HostSkipped(string quest) => Coop.IsGuest && Quests && Quests.Book.StateOf(quest) == QuestState.Skipped;
+
         /// <summary>The papyrus lies in the House of Life. Without an open way there, it is read where the player stands.</summary>
         private void FindHouse()
         {
@@ -574,7 +577,7 @@ namespace Thoth.AI.Game
             IsOnTheWay = true;
             Goal("house");
             var text = script[Chapter.Scribe];
-            while (Away(house) > HouseDistance && !skip)
+            while (Away(house) > HouseDistance && !skip && !HostSkipped("papyrus"))
             {
                 Aim(house, null);
                 stuck |= Time.time - goalSince > HintSeconds;
@@ -601,7 +604,7 @@ namespace Thoth.AI.Game
             goalKey = null;
             IsReadingSigns = true;
             lessonOverAt = Time.time;
-            while (words.Count > 0 && !skip)
+            while (words.Count > 0 && !skip && !HostSkipped("realSigns"))
             {
                 bool withHim = world.Pad.Villager == amennakht;
                 var lesson = amennakht.Teacher.Now;

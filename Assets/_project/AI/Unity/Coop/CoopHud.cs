@@ -48,23 +48,19 @@ namespace Thoth.AI.Game
             var canvas = UIKit.Canvas("Friend", transform, 30, clickable: true);
 
             banner = UIKit.Box("News", canvas.transform, 0, 0, 640, 64);
-            banner.anchorMin = banner.anchorMax = new Vector2(0.5f, 0.755f);
-            banner.pivot = new Vector2(0.5f, 0.5f);
+            banner.anchorMin = banner.anchorMax = banner.pivot = new Vector2(0.5f, 1);
             UIKit.Fill(banner, UIKit.Night);
             words = TwoLanguages.Create(UIKit.Box("Words", banner, 10, 3, 620, 58), 22, UIKit.Paper);
             banner.gameObject.SetActive(false);
             Portrait.Layout(this, () =>
             {
                 bool up = Portrait.IsOn;
-                banner.anchorMin = banner.anchorMax = new Vector2(0.5f, up ? 1 : 0.755f);
-                banner.pivot = new Vector2(0.5f, up ? 1 : 0.5f);
-                banner.anchoredPosition = Vector2.zero;
-                banner.sizeDelta = up ? new Vector2(Portrait.PageWidth, 46) : new Vector2(640, 64);
+                                banner.sizeDelta = up ? new Vector2(Portrait.PageWidth, 46) : new Vector2(640, 64);
                 words.Widen(up ? 604 : 620);
                 words.Raise(up ? 44 : 58);
             });
 
-            arrow = UIKit.Box("Go to friend", canvas.transform, 0, 0, 280, 84);
+            arrow = UIKit.Box("Go to friend", canvas.transform, 0, 0, 280, 100);
             arrow.pivot = new Vector2(0.5f, 0.5f);
             var button = UIKit.Button(arrow, "", UIKit.TeachBlue);
             button.onClick.AddListener(() =>
@@ -80,7 +76,7 @@ namespace Thoth.AI.Game
             image.texture = head = Triangle(64);
             image.color = UIKit.Paper;
             image.raycastTarget = false;
-            way = TwoLanguages.Create(UIKit.Box("Way", arrow, 64, 6, 208, 72), 21, UIKit.Paper);
+            way = TwoLanguages.Create(UIKit.Box("Way", arrow, 64, 4, 208, 92), 21, UIKit.Paper, share: 0.5f);
             arrow.gameObject.SetActive(false);
         }
 
@@ -111,7 +107,8 @@ namespace Thoth.AI.Game
                 || world.Player.TryGetComponent<EgyptianVillage.VillageInteractionUI>(out var pages) && pages.IsReading;
             // News waits until the drawing pad is closed: the line would lie over it.
             Say(covered || world.Pad.IsOpen);
-            Point(covered || world.Pad.IsOpen);
+            // A lesson between villagers shows its own panels.
+            Point(covered || world.Pad.IsOpen || world.Spreading.IsRunning);
         }
 
         private void Say(bool covered)
@@ -126,9 +123,19 @@ namespace Thoth.AI.Game
             var line = news ?? Standing();
             bool shown = line != null && !covered;
             banner.gameObject.SetActive(shown);
-            // Under the hint, or under the day strip when there is one.
-            if (shown && Portrait.IsOn)
-                banner.anchoredPosition = new Vector2(0, world.Village.StripText.Length > 0 ? -Portrait.ListTop : -Portrait.StripTop);
+            if (shown)
+            {
+                if (Portrait.IsOn)
+                    // Under the hint, or under the day strip when there is one.
+                    banner.anchoredPosition = new Vector2(0, world.Village.StripText.Length > 0 ? -Portrait.ListTop : -Portrait.StripTop);
+                else
+                {
+                    // A quarter down the screen, and lower when the goal, its hint or the day's line reach that far.
+                    float above = Mathf.Max(world.Story.Screen ? world.Story.Screen.GoalBottom : 0, world.Village.StripBottom);
+                    float usual = 0.245f * ((RectTransform)banner.parent).rect.height - banner.sizeDelta.y / 2;
+                    banner.anchoredPosition = new Vector2(0, -Mathf.Max(usual, above + 6));
+                }
+            }
             if (shown && line.English != bannerKey)
             {
                 bannerKey = line.English;
@@ -175,15 +182,37 @@ namespace Thoth.AI.Game
             arrow.gameObject.SetActive(true);
             // Clear of the goal above, the quests and the journal on the left, the map, the meters and the bar below.
             float x = at.x - 0.5f, y = at.y - 0.5f;
-            float side = x < 0 ? 0.16f : world.Sides && world.Sides.IsCardShown ? 0.07f : 0.22f;
-            float share = Mathf.Min(1, side / Mathf.Max(0.001f, Mathf.Abs(x)), (y > 0 ? 0.16f : 0.15f) / Mathf.Max(0.001f, Mathf.Abs(y)));
-            arrow.anchorMin = arrow.anchorMax = new Vector2(0.5f + x * share, 0.5f + y * share);
             if (up)
             {
                 // The whole button stays inside.
                 var half = arrow.sizeDelta / 2;
                 arrow.anchorMin = arrow.anchorMax = new Vector2(Mathf.Clamp(at.x, edge + half.x / room.x, 1 - edge - half.x / room.x),
                     Mathf.Clamp(at.y, low + half.y / room.y, top - half.y / room.y));
+            }
+            else
+            {
+                float share = Mathf.Min(1, (x < 0 ? 0.16f : 0.22f) / Mathf.Max(0.001f, Mathf.Abs(x)), (y > 0 ? 0.16f : 0.15f) / Mathf.Max(0.001f, Mathf.Abs(y)));
+                var place = new Vector2(x * share, y * share);
+                // A side quest's card takes the middle of the right side. The arrow goes above it, and not onto the player.
+                if (place.x > 0.07f && world.Sides && world.Sides.IsPanelVisible)
+                    place.y = 0.16f;
+                // And it stays under the friend's news while that is up.
+                var canvas = (RectTransform)arrow.parent;
+                var area = canvas.rect.size;
+                float highest = 0.2f;
+                if (banner.gameObject.activeSelf)
+                    highest = Mathf.Min(highest, 0.5f + (banner.anchoredPosition.y - banner.sizeDelta.y - arrow.sizeDelta.y / 2 - 4) / area.y);
+                place.y = Mathf.Min(place.y, highest);
+                // A villager's name is a button, too, and the card must not lie on it.
+                if (world.Player.TryGetComponent<EgyptianVillage.VillageInteractionUI>(out var village))
+                {
+                    var card = new Rect(Vector2.Scale(place, area) - arrow.sizeDelta / 2, arrow.sizeDelta);
+                    // Over a side quest's card it only goes higher.
+                    float lowest = place.x > 0.07f && world.Sides && world.Sides.IsPanelVisible ? place.y : -0.22f;
+                    place.y = (Clear(card, village.ShownNames.Select(name => Within(canvas, name)).ToList(),
+                        lowest * area.y - card.height / 2, highest * area.y - card.height / 2) + card.height / 2) / area.y;
+                }
+                arrow.anchorMin = arrow.anchorMax = new Vector2(0.5f, 0.5f) + place;
             }
             arrow.anchoredPosition = Vector2.zero;
             point.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(y * view.pixelHeight, x * view.pixelWidth) * Mathf.Rad2Deg - 90);

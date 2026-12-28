@@ -262,6 +262,11 @@ namespace Thoth.AI.Game
                 : new Vector2(isAside ? 200 : 0, (isLow ? -180 : -134) - TextSize.UnderGoal);
         }
 
+        /// <summary>How far down from the top the goal and its hint reach, in canvas units, or 0 without a goal.</summary>
+        internal float GoalBottom => !goalCanvas.gameObject.activeSelf ? 0
+            : hintBox.gameObject.activeSelf ? hintBox.sizeDelta.y - hintBox.anchoredPosition.y
+            : goalBox.sizeDelta.y - goalBox.anchoredPosition.y;
+
         public void ShowSkipped() => skippedUntil = Time.unscaledTime + 4;
 
         /// <summary>What the player did in quests. The journal shows it between the other lines.</summary>
