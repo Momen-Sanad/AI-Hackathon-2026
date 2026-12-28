@@ -138,6 +138,9 @@ namespace Thoth.AI.Game
                 yield return null;
             switch (id)
             {
+                case "spreading":
+                    story.VisitAmennakht();
+                    break;
                 case "quarrel":
                     while (!world.Sides.IsReady)
                         yield return null;

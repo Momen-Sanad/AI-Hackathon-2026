@@ -327,7 +327,7 @@ namespace Thoth.AI.Game.Editor
             {
                 if (hit.collider.GetComponent<MeshFilter>() is { } sand && sand && AssetDatabase.GetAssetPath(sand.sharedMesh).Contains("sand_dune"))
                     top = Mathf.Max(top, hit.point.y + 0.15f);
-                if (x == 0 && z == 0 && hit.collider.name == "Walkable planks")
+                if (hit.collider.name == "Walkable planks")
                     top = Mathf.Max(top, hit.point.y + 0.05f);
             }
             return top > 0;

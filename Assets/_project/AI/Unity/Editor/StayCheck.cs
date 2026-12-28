@@ -65,7 +65,7 @@ namespace Thoth.AI.Game.Editor
 
             // Another side quest can be found and played.
             yield return SideQuestCheck.OpenMap();
-            Require(World.Maps.SideRows.Count == 4 && !World.Maps.SideRows.ContainsKey("basket"), "four side quests are open: " + string.Join(", ", World.Maps.SideRows.Keys));
+            Require(World.Maps.SideRows.Count == 7 && !World.Maps.SideRows.ContainsKey("basket"), "seven side quests are open: " + string.Join(", ", World.Maps.SideRows.Keys));
             yield return Capture("3-map");
             yield return SideQuestCheck.CloseMap();
             yield return SideQuestCheck.Play("quarrel", 300);

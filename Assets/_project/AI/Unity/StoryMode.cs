@@ -734,6 +734,12 @@ namespace Thoth.AI.Game
             inCard = false;
         }
 
+        /// <summary>
+        /// For the presenter page: chapter 3 is played at the homes, and Meryt sets off only when the player is near, so the
+        /// player is put there.
+        /// </summary>
+        internal void VisitAmennakht() => MovePlayer(amennakht.Home + new Vector3(-2, 0, 2.5f));
+
         // Stage the same scribe during the chapter cards. The meeting itself still uses WordSpreading.
         private void PlaceChapter(Chapter chapter)
         {
