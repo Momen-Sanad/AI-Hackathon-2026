@@ -459,6 +459,11 @@ namespace Thoth.AI.Game.Editor
             Require(Story.Screen.Goal.StartsWith("Speak to the healer"), "the goal: " + Story.Screen.Goal);
             yield return Capture("1-market");
             yield return Travel(World, Player, Quests.PlaceOf("houses"), () => Quests.AskButton.isActiveAndEnabled);
+            // The button floats beside somebody: it is clicked when the player and the view stand still, not while both move.
+            yield return Wait(0.8f);
+            if (!Quests.AskButton.isActiveAndEnabled)
+                yield return Travel(World, Player, Quests.PlaceOf("houses"), () => Quests.AskButton.isActiveAndEnabled);
+            Require(Quests.AskButton.isActiveAndEnabled, "a button beside the healer");
             yield return Click(Centre(Quests.AskButton));
             Require(IsDone("place"), "the healer gave directions");
             yield return Wait(0.3f);
@@ -678,7 +683,8 @@ namespace Thoth.AI.Game.Editor
                 yield return Wait(0.6f);
                 yield return Capture("4-first-sign");
             }
-            yield return Beside(BesideAmennakht);
+            // For this chapter the scribe sits where the quests put him, in the House of Life.
+            yield return Beside(Quests ? Mind("amennakht").transform.position + Vector3.right * 1.3f : BesideAmennakht);
             yield return OpenPad(World, Player, "Amennakht");
             var amennakht = Mind("amennakht");
             // The last click of the way may have opened the pad. Then he may have finished drawing and waits for the answer.
