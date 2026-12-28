@@ -620,6 +620,21 @@ namespace Thoth.AI.Game
                 // Five do not fit side by side, so all become smaller, and the row stays on the screen.
                 float wide = 2 * world.View.orthographicSize * world.View.aspect * 0.98f;
                 float shrink = Mathf.Min(1, wide / (step * row.Count));
+                // Where there is height for it, two rows keep the letters as large as they are.
+                float tall = row.Max(label => label.rect.height * label.localScale.y) * 1.05f;
+                float top = Vector3.Dot(world.View.transform.position, up)
+                    + (2 * Mathf.Min(world.Story.RoomBelowTheGoal, UnderTheStrip) - 1) * world.View.orthographicSize;
+                int lower = (row.Count + 1) / 2;
+                if (shrink < 0.95f && step * (lower + 0.5f) <= wide && height + 2 * tall <= top)
+                {
+                    float reach = (wide - step * (row.Count - 1) / 2 - step) / 2, screen = Vector3.Dot(world.View.transform.position, right);
+                    middleOfRow = Mathf.Clamp(middleOfRow, screen - reach, screen + reach);
+                    // From left to right they take turns, below and above, so nobody's label goes far away.
+                    for (int i = 0; i < row.Count; i++)
+                        row[i].position += right * (middleOfRow + (i - (row.Count - 1) / 2f) * step / 2 - Vector3.Dot(row[i].position, right))
+                            + up * (height + i % 2 * tall - Vector3.Dot(row[i].position, up));
+                    return;
+                }
                 foreach (var label in row)
                     label.localScale *= shrink;
                 step *= shrink;
