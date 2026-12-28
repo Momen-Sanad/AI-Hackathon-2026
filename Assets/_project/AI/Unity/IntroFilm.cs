@@ -77,6 +77,8 @@ namespace Thoth.AI.Game
             shape.aspectRatio = 16 / 9f;
             var box = StoryUI.FromTop("Skip hint", canvas.transform, 24, 360, 62);
             UIKit.Fill(box, UIKit.Night);
+            // Upright, the website's button is at the top centre.
+            box.Move(0, -92);
             TwoLanguages.Create(UIKit.Box("Text", box, 10, 4, 340, 54), 22, UIKit.Paper).Show(script.Text("filmSkip"));
             hint = box.gameObject;
             hint.SetActive(false);

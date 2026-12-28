@@ -143,7 +143,8 @@ namespace Thoth.AI.Game
             Page++;
             var box = StoryUI.Middle("Page", canvas.transform, 0, 0, 1600, 900);
             page = box;
-            NextButton = Page == LastPage ? null : StoryUI.Button("Continue", box, 1340, 40, 220, 70, script.Text("next"), UIKit.Teal, Continue, 23);
+            PortraitBoxes.Page(box);
+            NextButton = Page == LastPage ? null : StoryUI.Button("Continue", box, 1340, 40, 220, 70, script.Text("next"), UIKit.Teal, Continue, 23).At(392, 8, 224, 76);
         }
 
         private IEnumerator Reveal()
@@ -176,14 +177,16 @@ namespace Thoth.AI.Game
         /// <summary>This game on the left and the real strike on the right.</summary>
         private void Reflect(StoryLog log)
         {
-            TwoLanguages.Create(UIKit.Box("Title", page, 500, 800, 600, 86), 38, UIKit.Gold).Show(script.Text("mirrorTitle"));
+            TwoLanguages.Create(UIKit.Box("Title", page, 500, 800, 600, 86), 38, UIKit.Gold).At(8, 876, 608, 80).Show(script.Text("mirrorTitle"));
             // Without the labels the two halves have the whole page.
             bool labels = world.Tuning.Features.TruthLabels;
             float real = labels ? 800 : 860;
             float wide = labels ? 540 : 680;
-            TwoLanguages.Create(UIKit.Box("Yours", page, 60, 716, labels ? 640 : 680, 76), 28, UIKit.Amber).Show(script.Text("mirrorYours"));
-            TwoLanguages.Create(UIKit.Box("Real", page, real, 716, wide, 76), 28, UIKit.Amber).Show(script.Text("mirrorReal"));
-            UIKit.Fill(UIKit.Box("Glass", page, labels ? 749 : 799, 140, 3, 640), UIKit.Gold);
+            TwoLanguages.Create(UIKit.Box("Yours", page, 60, 716, labels ? 640 : 680, 76), 28, UIKit.Amber).At(8, 798, 300, 72).Show(script.Text("mirrorYours"));
+            TwoLanguages.Create(UIKit.Box("Real", page, real, 716, wide, 76), 28, UIKit.Amber).At(316, 798, 300, 72).Show(script.Text("mirrorReal"));
+            var glass = UIKit.Box("Glass", page, labels ? 749 : 799, 140, 3, 640);
+            UIKit.Fill(glass, UIKit.Gold);
+            glass.At(311, 104, 3, 686);
             Mirror = MirrorRow.All(script, log);
             for (int i = 0; i < Mirror.Count; i++)
             {
@@ -191,11 +194,13 @@ namespace Thoth.AI.Game
                 // This row is only there to say that its words are imagined.
                 if (!labels && row.Real == null)
                     continue;
-                var box = Part("Row", 60, 596 - 118 * i, 1500, 104);
-                TwoLanguages.Create(UIKit.Box("Yours", box, 0, 6, labels ? 640 : 680, 92), 26, row.IsSkipped ? UIKit.Grey : UIKit.Paper).Show(row.Yours);
+                // Upright, the two halves are narrow columns, and the label stands under them.
+                var box = Part("Row", 60, 596 - 118 * i, 1500, 104).At(8, 656 - 138 * i, 608, 134);
+                TwoLanguages.Create(UIKit.Box("Yours", box, 0, 6, labels ? 640 : 680, 92), 26, row.IsSkipped ? UIKit.Grey : UIKit.Paper).At(0, 36, 300, 98).Show(row.Yours);
                 if (row.Real != null)
-                    TwoLanguages.Create(UIKit.Box("Real", box, real - 60, 6, wide, 92), 26, UIKit.Paper).Show(row.Real);
-                TruthTag.Create(box, row.Real == null ? 910 : 1290, 36, row.Truth);
+                    TwoLanguages.Create(UIKit.Box("Real", box, real - 60, 6, wide, 92), 26, UIKit.Paper).At(308, 36, 300, 98).Show(row.Real);
+                if (TruthTag.Create(box, row.Real == null ? 910 : 1290, 36, row.Truth) is { } tag)
+                    tag.Move(204, 2);
             }
         }
 
@@ -207,34 +212,44 @@ namespace Thoth.AI.Game
             var slab = UIKit.Box("Stone", page, left, 30, StoneWidth, StoneHeight).gameObject.AddComponent<RawImage>();
             slab.texture = stone;
             slab.raycastTarget = false;
-            Label(260, "record", Truth.Imagined);
-            TwoLanguages.Create(UIKit.Box("Carving", page, 1320, 560, 250, 170), 22, UIKit.Paper).Show(script.Text("carving"));
-            StoryUI.Sign(page, 1385, 740, 120, UIKit.Gold, StoryUI.Feather, 5);
+            // Upright the slab is taller, and what is said beside it stands under it.
+            slab.rectTransform.At(0, 358, 624, 598);
+            Label(260, "record", Truth.Imagined, 0, 268);
+            TwoLanguages.Create(UIKit.Box("Carving", page, 1320, 560, 250, 170), 22, UIKit.Paper).At(8, 180, 300, 84).Show(script.Text("carving"));
+            var feather = StoryUI.Sign(page, 1385, 740, 120, UIKit.Gold, StoryUI.Feather, 5);
+            Portrait.Layout(feather, () => feather.gameObject.SetActive(!Portrait.IsOn));
 
             if (world.Story.Quests)
             {
                 string number = world.Story.Quests.Book.Pieces.ToString();
-                TwoLanguages.Create(UIKit.Box("Memory pieces", page, 20, 380, 260, 80), 21, UIKit.Amber).Show(script.Text("questPieces").With(("n", new StoryText(number, number))));
+                TwoLanguages.Create(UIKit.Box("Memory pieces", page, 20, 380, 260, 80), 21, UIKit.Amber).At(8, 92, 300, 84).Show(script.Text("questPieces").With(("n", new StoryText(number, number))));
             }
             Words = StoryWriter.StoneWords(log, ending).Take(MaxWords).ToList();
             OwnSigns = 0;
+            int first = page.childCount;
             if (world.Tuning.Features.RealSigns)
                 CarveLearned(StoryWriter.ReadWords(log), left);
             else
                 CarveBoth(left);
+            // The signs are carved on the upper part of the slab, smaller. What is beside the slab has its own place.
+            const float shrink = 0.624f;
+            foreach (var item in page.Cast<Transform>().Skip(first).Cast<RectTransform>().ToList())
+                // By name, because what is beside the slab may stand at its upright place already.
+                if (item.name != "Label" && item.name != "Not learned yet" && !item.name.StartsWith("Truth "))
+                    item.Move((item.anchoredPosition.x - left) * shrink, 940 - (870 - item.anchoredPosition.y) * shrink, shrink);
 
             // Silence is one line, and nothing else.
             Record = ending == Answer.Silence ? Array.Empty<StoryEvent>() : writer.Record(log, ending);
             // The answer to the official is the last line, so the others move together a little.
             float room = ending == null ? 72 : 63;
             for (int i = 0; i < Record.Count; i++)
-                Line(422 - i * room, room, ending == Answer.Truth ? writer.Nameless(Record[i]) : writer.Entry(Record[i]));
+                Line(i, room, ending == Answer.Truth ? writer.Nameless(Record[i]) : writer.Entry(Record[i]));
             if (Record.Count == 0 && ending != Answer.Silence)
-                Line(422, room, script.Text("emptyRecord"));
+                Line(0, room, script.Text("emptyRecord"));
             if (ending != null)
-                Line(422 - (ending == Answer.Silence ? 0 : Mathf.Max(1, Record.Count)) * room, room, script.Text("stoneEnding" + ending));
+                Line(ending == Answer.Silence ? 0 : Mathf.Max(1, Record.Count), room, script.Text("stoneEnding" + ending));
             if (log.HasSkipped)
-                TwoLanguages.Create(UIKit.Box("Skipped steps", page, 20, 60, 260, 100), 17, UIKit.Amber).Show(script.Text("skippedNote"));
+                TwoLanguages.Create(UIKit.Box("Skipped steps", page, 20, 60, 260, 100), 17, UIKit.Amber).At(8, 4, 376, 84).Show(script.Text("skippedNote"));
         }
 
         /// <summary>One sign for each word: the real hieroglyph once the player has read it, and until then their own sign.</summary>
@@ -261,18 +276,18 @@ namespace Thoth.AI.Game
             }
             UIKit.Fill(UIKit.Box("Line", page, left + 60, 498, StoneWidth - 120, 3), new Color(0.40f, 0.29f, 0.19f, 0.7f));
             if (RealSigns.Count > 0)
-                Label(690, "hieroglyphsRead", Truth.Attested);
+                Label(690, "hieroglyphsRead", Truth.Attested, 308, 268);
             if (OwnSigns == 0)
                 return;
-            Label(545, "ownSigns", Truth.Imagined);
-            TwoLanguages.Create(UIKit.Box("Not learned yet", page, 1320, 410, 250, 130), 19, UIKit.Amber).Show(script.Text("notLearnedYet"));
+            Label(545, "ownSigns", Truth.Imagined, 308, 180);
+            TwoLanguages.Create(UIKit.Box("Not learned yet", page, 1320, 410, 250, 130), 19, UIKit.Amber).At(316, 92, 300, 84).Show(script.Text("notLearnedYet"));
         }
 
         /// <summary>The real hieroglyph of every word, and the player's own sign under it.</summary>
         private void CarveBoth(float left)
         {
-            Label(690, "hieroglyphs", Truth.Attested);
-            Label(545, "ownSigns", Truth.Imagined);
+            Label(690, "hieroglyphs", Truth.Attested, 308, 268);
+            Label(545, "ownSigns", Truth.Imagined, 308, 180);
             RealSigns = Words;
             float step = Mathf.Min(170, 860f / Mathf.Max(1, Words.Count));
             float first = left + StoneWidth / 2 - step * (Words.Count - 1) / 2;
@@ -299,30 +314,42 @@ namespace Thoth.AI.Game
                 UIKit.Fill(UIKit.Box("Line", page, left + 60, y, StoneWidth - 120, 3), new Color(0.40f, 0.29f, 0.19f, 0.7f));
         }
 
-        /// <summary>English on the left half of the stone and Arabic on the right.</summary>
-        private void Line(float y, float height, StoryText text)
+        /// <summary>English on the left half of the stone and Arabic on the right. Upright, Arabic is under English.</summary>
+        private void Line(int at, float room, StoryText text)
         {
-            var box = Part("Record", 350, y, 900, height);
-            var english = UIKit.Text(UIKit.Box("English", box, 0, 2, 440, height - 6), 21, Carved, TextAlignmentOptions.MidlineLeft);
+            var box = Part("Record", 350, 422 - at * room, 900, room).At(32, 656 - 48 * at, 560, 46);
+            var english = UIKit.Text(UIKit.Box("English", box, 0, 2, 440, room - 6), 21, Carved, TextAlignmentOptions.MidlineLeft);
             english.textWrappingMode = TextWrappingModes.Normal;
             english.text = text.English;
+            english.rectTransform.At(0, 22, 560, 24);
+            english.Letters(19, 13);
             if (!world.ArabicFont)
                 return;
-            var arabic = UIKit.Text(UIKit.Box("Arabic", box, 450, 2, 450, height - 6), 19, Carved, TextAlignmentOptions.MidlineRight);
+            var arabic = UIKit.Text(UIKit.Box("Arabic", box, 450, 2, 450, room - 6), 19, Carved, TextAlignmentOptions.MidlineRight);
             arabic.font = world.ArabicFont;
             arabic.text = string.Join("\n", ArabicText.ToVisualLines(text.Arabic, 450, line => arabic.GetPreferredValues(line).x));
+            arabic.rectTransform.At(0, -1, 560, 24);
+            arabic.Letters(18, 13);
         }
 
-        private void Label(float y, string key, Truth truth)
+        /// <param name="column">Upright: the left edge of its cell under the stone.</param>
+        /// <param name="row">Upright: the lower edge of its cell.</param>
+        private void Label(float y, string key, Truth truth, float column, float row)
         {
-            TwoLanguages.Create(UIKit.Box("Label", page, 20, y, 260, 80), 21, UIKit.Gold).Show(script.Text(key));
-            TruthTag.Create(page, 50, y - 36, truth);
+            TwoLanguages.Create(UIKit.Box("Label", page, 20, y, 260, 80), 21, UIKit.Gold).At(column + 8, row + 30, 300, 54).Show(script.Text(key));
+            if (TruthTag.Create(page, 50, y - 36, truth) is { } tag)
+                tag.Move(column + 58, row);
         }
 
-        private void Tag(string key, float y)
+        /// <param name="upright">Its height on a phone.</param>
+        private void Tag(string key, float y, float upright)
         {
             foreach (var label in script.Text(key).Labels)
-                TruthTag.Create(Part("Tag", 700, y, 200, 32), 0, 0, label.Kind);
+            {
+                var box = Part("Tag", 700, y, 200, 32);
+                box.Move(212, upright);
+                TruthTag.Create(box, 0, 0, label.Kind);
+            }
         }
 
         /// <summary>The hand on the stone, the dark, and the hall of the museum. The pictures come from the film of the beginning.</summary>
@@ -342,10 +369,12 @@ namespace Thoth.AI.Game
                 return;
             }
             Still("Touch", "museum_touch");
-            UIKit.Fill(Part("Dark", 0, 0, 1600, 900), new Color(0.02f, 0.014f, 0.01f));
-            TwoLanguages.Create(Part("Leaving", 200, 390, 1200, 130), 36, UIKit.Paper).Show(script.Text("homeDark"));
+            var night = Part("Dark", 0, 0, 1600, 900);
+            UIKit.Fill(night, new Color(0.02f, 0.014f, 0.01f));
+            night.At(0, 450, 624, 259);
+            TwoLanguages.Create(Part("Leaving", 200, 390, 1200, 130), 36, UIKit.Paper).At(8, 510, 608, 130).Show(script.Text("homeDark"));
             Still("Hall", "museum_hall");
-            TwoLanguages.Create(Part("Arriving", 200, 66, 1200, 154), 32, UIKit.Paper).Show(script.Text("homeHall"));
+            TwoLanguages.Create(Part("Arriving", 200, 66, 1200, 154), 32, UIKit.Paper).At(8, 250, 608, 180).Show(script.Text("homeHall"));
         }
 
         /// <summary>The same stone as in the beginning, and now it tells the player's story, with whatever they told the official.</summary>
@@ -366,7 +395,8 @@ namespace Thoth.AI.Game
                     Caption($"film{ending}2", 8.5f, 11.4f);
                     Caption($"film{ending}3", 11.6f);
                 }
-                TruthTag.Create(page, 40, 44, Truth.Imagined);
+                if (TruthTag.Create(page, 40, 44, Truth.Imagined) is { } label)
+                    label.Move(8, 100);
                 return;
             }
             var picture = Still("Stone in the museum", "museum_stone");
@@ -379,10 +409,11 @@ namespace Thoth.AI.Game
                 StoryUI.Sign(sign, 0, 0, 146, new Color(0.13f, 0.08f, 0.05f), signs[i].strokes, 7);
             }
             Found = signs.Count;
-            TwoLanguages.Create(Part("Label", 60, 104, 1240, 118), 25, UIKit.Gold).Show(script.Text(Label()));
+            TwoLanguages.Create(Part("Label", 60, 104, 1240, 118), 25, UIKit.Gold).At(8, 270, 608, 150).Show(script.Text(Label()));
             if (ending != null)
-                TwoLanguages.Create(Part("Under it", 60, 10, 1240, 90), 27, UIKit.Paper).Show(script.Text("home" + ending));
-            TruthTag.Create(page, 1370, 150, Truth.Imagined);
+                TwoLanguages.Create(Part("Under it", 60, 10, 1240, 90), 27, UIKit.Paper).At(8, 140, 608, 120).Show(script.Text("home" + ending));
+            if (TruthTag.Create(page, 1370, 150, Truth.Imagined) is { } tag)
+                tag.Move(212, 100);
         }
 
         private readonly List<(CanvasGroup group, float from, float to)> captions = new();
@@ -407,6 +438,7 @@ namespace Thoth.AI.Game
             captions.Clear();
             UIKit.Fill(UIKit.Box("Black", page, -1200, -600, 4000, 2100), Color.black).transform.SetAsFirstSibling();
             var box = UIKit.Box("Film", page, 0, 118, 1600, 663);
+            box.Move(0, 500, 0.39f);
             var image = box.gameObject.AddComponent<RawImage>();
             image.texture = Film.Picture;
             image.raycastTarget = false;
@@ -437,6 +469,21 @@ namespace Thoth.AI.Game
             if (world.ArabicFont)
                 Write("Arabic", 46, 40, world.ArabicFont, ArabicText.ToVisual(text.Arabic));
             captions.Add((box.gameObject.AddComponent<CanvasGroup>(), from, to));
+            // One line of 1200 does not fit upright. There the line wraps, under the picture.
+            var outlined = box.Cast<Transform>().Select(line => line.gameObject).ToList();
+            GameObject wrapped = null;
+            Portrait.Layout(box, () =>
+            {
+                Portrait.Place(box, 8, 280, 608, 200);
+                if (Portrait.IsOn && !wrapped)
+                {
+                    wrapped = UIKit.Box("Wrapped", box, 0, 0, 608, 200).gameObject;
+                    TwoLanguages.Create(UIKit.Box("Text", wrapped.transform, 0, 0, 608, 200), 27, Color.white).Show(text);
+                }
+                outlined.ForEach(line => line.SetActive(!Portrait.IsOn));
+                if (wrapped)
+                    wrapped.SetActive(Portrait.IsOn);
+            });
         }
 
         private IEnumerator ShowFilm()
@@ -461,6 +508,7 @@ namespace Thoth.AI.Game
         private RectTransform Still(string name, string file)
         {
             var box = Part(name, 0, 227, 1600, 663);
+            box.Move(0, 450, 0.39f);
             var image = box.gameObject.AddComponent<RawImage>();
             image.texture = AIData.LoadPicture(file);
             image.raycastTarget = false;
@@ -472,10 +520,10 @@ namespace Thoth.AI.Game
         private void RealRecord()
         {
             Heading("realRecordTitle");
-            TwoLanguages.Create(Part("Text", 150, 330, 1300, 260), 34, UIKit.Paper).Show(script.Text("realRecord"));
-            Tag("realRecord", 604);
-            TwoLanguages.Create(Part("Imagined", 150, 150, 1300, 110), 27, UIKit.Amber).Show(script.Text("imagined"));
-            Tag("imagined", 116);
+            TwoLanguages.Create(Part("Text", 150, 330, 1300, 260), 34, UIKit.Paper).At(8, 420, 608, 300).Show(script.Text("realRecord"));
+            Tag("realRecord", 604, 736);
+            TwoLanguages.Create(Part("Imagined", 150, 150, 1300, 110), 27, UIKit.Amber).At(8, 180, 608, 160).Show(script.Text("imagined"));
+            Tag("imagined", 116, 352);
         }
 
         /// <summary>What the scribe wrote, who wrote it, and what Ma'at refused. Nothing here is prepared.</summary>
@@ -483,11 +531,13 @@ namespace Thoth.AI.Game
         {
             Written = scribe.Record();
             bool labels = world.Tuning.Features.TruthLabels;
-            TwoLanguages.Create(UIKit.Box("Title", page, 90, labels ? 800 : 772, 700, 88), 38, UIKit.Gold, TextAlignmentOptions.MidlineLeft).Show(script.Text("scribeTitle"));
-            TruthTag.Create(page, 90, 758, Truth.Imagined);
+            TwoLanguages.Create(UIKit.Box("Title", page, 90, labels ? 800 : 772, 700, 88), 38, UIKit.Gold, TextAlignmentOptions.MidlineLeft).At(8, 884, 608, 72).Show(script.Text("scribeTitle"));
+            if (TruthTag.Create(page, 90, 758, Truth.Imagined) is { } imagined)
+                imagined.Move(8, 846);
             if (labels)
-                TwoLanguages.Create(UIKit.Box("Record", page, 306, 750, 480, 48), 19, UIKit.Amber, TextAlignmentOptions.MidlineLeft).Show(script.Text("scribeRecord"));
-            TwoLanguages.Create(UIKit.Box("How", page, 810, 756, 700, 130), 21, UIKit.Paper, TextAlignmentOptions.TopLeft).Show(script.Text("scribeHow"));
+                TwoLanguages.Create(UIKit.Box("Record", page, 306, 750, 480, 48), 19, UIKit.Amber, TextAlignmentOptions.MidlineLeft).At(216, 838, 400, 46).Show(script.Text("scribeRecord"));
+            TwoLanguages.Create(UIKit.Box("How", page, 810, 756, 700, 130), 21, UIKit.Paper, TextAlignmentOptions.TopLeft).At(8, 742, 608, 92).Show(script.Text("scribeHow"));
+            var rows = new List<(RectTransform, float, float)>();
             const float height = 100;
             for (int i = 0; i < Written.Lines.Count; i++)
             {
@@ -495,9 +545,13 @@ namespace Thoth.AI.Game
                 var box = Part("Line " + (i + 1), 90, 742 - height * (i + 1), 1420, height - 8);
                 bool isModel = line.EnglishBy == ScribeAuthor.Model;
                 UIKit.Fill(box, new Color(1, 1, 1, 0.05f));
+                // Upright, a line is a card: the sentence, what was refused over it, and who wrote it at the top.
+                float tall = line.Rejected != null ? 230 : 136;
+                rows.Add((box, 608, tall));
                 var by = UIKit.Box("By", box, 1190, 24, 222, 44);
                 UIKit.Fill(by, isModel ? UIKit.Teal : UIKit.Ink);
-                TwoLanguages.Create(UIKit.Box("Text", by, 6, 0, 210, 44), 17, UIKit.Paper).Show(script.Text(isModel ? "byModel" : "byTemplate"));
+                by.At(378, tall - 42, 222, 38);
+                TwoLanguages.Create(UIKit.Box("Text", by, 6, 0, 210, 44), 17, UIKit.Paper).At(6, 0, 210, 38).Show(script.Text(isModel ? "byModel" : "byTemplate"));
                 float top = 90;
                 if (line.Rejected != null)
                 {
@@ -508,20 +562,25 @@ namespace Thoth.AI.Game
                     refused.fontSizeMin = 11;
                     refused.fontSizeMax = 17;
                     refused.text = isMissing ? "" : $"<s><noparse>{line.RejectedEnglish.Replace("<", "")}</noparse></s>";
+                    refused.rectTransform.At(8, 136, 592, 48);
+                    refused.Letters(18, 14);
                     TwoLanguages.Create(UIKit.Box("Verdict", box, 690, 46, 210, 42), 15, UIKit.Red, TextAlignmentOptions.MidlineLeft)
-                        .Show(script.Text(isMissing ? "scribeMissing" : "scribeRefused"));
+                        .At(8, 188, 340, 40).Show(script.Text(isMissing ? "scribeMissing" : "scribeRefused"));
                     var reason = UIKit.Text(UIKit.Box("Reason", box, 905, 46, 280, 42), 15, UIKit.Amber, TextAlignmentOptions.MidlineLeft);
                     reason.enableAutoSizing = true;
                     reason.fontSizeMin = 11;
                     reason.fontSizeMax = 15;
                     reason.text = isMissing ? "" : $"<noparse>{line.Rejected.Replace("<", "")}</noparse>";
+                    reason.rectTransform.At(8, 94, 592, 40);
+                    reason.Letters(18, 14);
                     top = 46;
                 }
                 TwoLanguages.Create(UIKit.Box("Line", box, 14, 2, 1160, top - 4), top > 60 ? 23 : 17, UIKit.Paper, TextAlignmentOptions.MidlineLeft)
-                    .Show(new StoryText(line.English, line.Arabic));
+                    .At(8, 2, 592, 90).Show(new StoryText(line.English, line.Arabic));
             }
+            PortraitBoxes.Stack(page, new Rect(0, 190, 624, 544), rows);
             bool answered = Written.Accepted + Written.Lines.Count(line => line.RejectedEnglish != null) > 0;
-            TwoLanguages.Create(UIKit.Box("Count", page, 90, 16, 1200, 112), 22, UIKit.Gold, TextAlignmentOptions.TopLeft).Show(answered
+            TwoLanguages.Create(UIKit.Box("Count", page, 90, 16, 1200, 112), 22, UIKit.Gold, TextAlignmentOptions.TopLeft).At(8, 90, 608, 94).Show(answered
                 ? script.Text("scribeCount").With(("model", Plain(Written.Accepted)), ("all", Plain(Written.Lines.Count)),
                     ("refused", Plain(Written.Lines.Count(line => line.RejectedEnglish != null))))
                 : script.Text(scribe.WasLate ? "scribeLate" : "scribeTemplates"));
@@ -532,19 +591,22 @@ namespace Thoth.AI.Game
         private void RealStone()
         {
             Heading("realStoneTitle");
-            TwoLanguages.Create(Part("Text", 120, 190, 1360, 420), 33, UIKit.Paper).Show(script.Text("realStone"));
-            Tag("realStone", 622);
+            TwoLanguages.Create(Part("Text", 120, 190, 1360, 420), 33, UIKit.Paper).At(8, 260, 608, 500).Show(script.Text("realStone"));
+            Tag("realStone", 622, 772);
         }
 
         private void Heading(string key) =>
-            TwoLanguages.Create(Part("Heading", 200, 650, 1200, 150), 54, UIKit.Gold).Show(script.Text(key));
+            TwoLanguages.Create(Part("Heading", 200, 650, 1200, 150), 54, UIKit.Gold).At(8, 810, 608, 146).Show(script.Text(key));
 
         /// <summary>The whole game on one page: the signs, the friends and the choices. Only what really happened.</summary>
         private void Journey(StoryLog log, Answer? ending)
         {
-            TwoLanguages.Create(UIKit.Box("Title", page, 400, 790, 800, 90), 44, UIKit.Gold).Show(script.Text("journeyTitle"));
+            TwoLanguages.Create(UIKit.Box("Title", page, 400, 790, 800, 90), 44, UIKit.Gold).At(8, 876, 608, 80).Show(script.Text("journeyTitle"));
+            // Upright, the three blocks stand under each other and scroll.
+            var rows = new List<(RectTransform, float, float)>();
             var signs = Part("Signs", 90, 400, 660, 370);
-            TwoLanguages.Create(UIKit.Box("Head", signs, 0, 306, 660, 60), 24, UIKit.Amber, TextAlignmentOptions.MidlineLeft).Show(script.Text("endSigns"));
+            rows.Add((signs, 608, 370));
+            TwoLanguages.Create(UIKit.Box("Head", signs, 0, 306, 660, 60), 24, UIKit.Amber, TextAlignmentOptions.MidlineLeft).At(0, 306, 608, 60).Show(script.Text("endSigns"));
             var taught = log.Events.Where(item => !item.IsSkipped && item.Kind == StoryEventKind.Taught).Select(item => item.Concept).Distinct()
                 .Where(word => world.OwnSignFor(word) != null).Take(3).ToList();
             for (int i = 0; i < taught.Count; i++)
@@ -552,27 +614,35 @@ namespace Thoth.AI.Game
                 var card = UIKit.Box("Card", signs, 216 * i, 96, 200, 200);
                 UIKit.Fill(card, UIKit.Paper);
                 StoryUI.Sign(card, 26, 26, 148, OwnInk, GlyphTemplateFile.FitToBox(world.OwnSignFor(taught[i])), 6);
-                TwoLanguages.Create(UIKit.Box("Word", signs, 216 * i, 28, 200, 62), 24, UIKit.Paper).Show(writer.Word(taught[i]));
+                card.Move(204 * i, 108, 0.94f);
+                TwoLanguages.Create(UIKit.Box("Word", signs, 216 * i, 28, 200, 62), 24, UIKit.Paper).At(204 * i, 36, 188, 66).Show(writer.Word(taught[i]));
             }
             if (taught.Count == 0)
-                TwoLanguages.Create(UIKit.Box("None", signs, 0, 180, 660, 80), 24, UIKit.Grey, TextAlignmentOptions.MidlineLeft).Show(script.Text("journeyNoSigns"));
+                TwoLanguages.Create(UIKit.Box("None", signs, 0, 180, 660, 80), 24, UIKit.Grey, TextAlignmentOptions.MidlineLeft).At(0, 180, 608, 80).Show(script.Text("journeyNoSigns"));
             if (world.Story.Trust is { } trust)
             {
                 var friends = Part("Friends", 850, 400, 660, 370);
-                TwoLanguages.Create(UIKit.Box("Head", friends, 0, 306, 660, 60), 24, UIKit.Amber, TextAlignmentOptions.MidlineLeft).Show(script.Text("journeyFriends"));
+                rows.Add((friends, 608, 370));
+                TwoLanguages.Create(UIKit.Box("Head", friends, 0, 306, 660, 60), 24, UIKit.Amber, TextAlignmentOptions.MidlineLeft).At(0, 306, 608, 60).Show(script.Text("journeyFriends"));
                 for (int i = 0; i < trust.Villagers.Count; i++)
                 {
                     float share = (float)trust.Trust(trust.Villagers[i]), y = 246 - 54 * i;
                     var name = UIKit.Text(UIKit.Box("Name", friends, 0, y, 200, 44), 24, UIKit.Paper, TextAlignmentOptions.MidlineLeft);
                     name.text = world.Village.Society.Find(trust.Villagers[i]).Name;
-                    UIKit.Fill(UIKit.Box("Field", friends, 210, y + 12, 320, 20), new Color(1, 1, 1, 0.14f));
-                    UIKit.Fill(UIKit.Box("Trust", friends, 210, y + 12, 320 * share, 20), UIKit.Gold);
+                    var field = UIKit.Box("Field", friends, 210, y + 12, 320, 20);
+                    UIKit.Fill(field, new Color(1, 1, 1, 0.14f));
+                    field.At(210, y + 12, 290, 20);
+                    var filled = UIKit.Box("Trust", friends, 210, y + 12, 320 * share, 20);
+                    UIKit.Fill(filled, UIKit.Gold);
+                    filled.At(210, y + 12, 290 * share, 20);
                     var percent = UIKit.Text(UIKit.Box("Percent", friends, 546, y, 110, 44), 24, UIKit.Paper, TextAlignmentOptions.MidlineLeft);
                     percent.text = $"{100 * share:0}%";
+                    percent.rectTransform.At(510, y, 96, 44);
                 }
             }
             var choices = Part("Choices", 90, 130, 1160, 250);
-            TwoLanguages.Create(UIKit.Box("Head", choices, 0, 186, 1160, 60), 24, UIKit.Amber, TextAlignmentOptions.MidlineLeft).Show(script.Text("journeyChoices"));
+            rows.Add((choices, 608, 330));
+            TwoLanguages.Create(UIKit.Box("Head", choices, 0, 186, 1160, 60), 24, UIKit.Amber, TextAlignmentOptions.MidlineLeft).At(0, 270, 608, 60).Show(script.Text("journeyChoices"));
             var lines = new List<StoryText>();
             if (ending != null)
                 lines.Add(script.Text("endAnswer").With(("answer", script.Text("official" + ending))));
@@ -588,34 +658,41 @@ namespace Thoth.AI.Game
                 lines.Add(world.Sides.Script.Text("journeySides").With(("n", new StoryText(world.Sides.Book.FinishedCount.ToString(), world.Sides.Book.FinishedCount.ToString())),
                     ("all", new StoryText(world.Sides.Book.All.Count.ToString(), world.Sides.Book.All.Count.ToString()))));
             for (int i = 0; i < lines.Count; i++)
-                TwoLanguages.Create(UIKit.Box("Line", choices, 0, 124 - 62 * i, 1160, 60), 23, UIKit.Paper, TextAlignmentOptions.MidlineLeft).Show(lines[i]);
+                TwoLanguages.Create(UIKit.Box("Line", choices, 0, 124 - 62 * i, 1160, 60), 23, UIKit.Paper, TextAlignmentOptions.MidlineLeft).At(0, 204 - 66 * i, 608, 64).Show(lines[i]);
+            PortraitBoxes.Stack(page, new Rect(0, 92, 624, 776), rows);
         }
 
         private void LastLine()
         {
-            StoryUI.Sign(page, 740, 700, 120, UIKit.Gold, StoryUI.Feather, 5);
-            TwoLanguages.Create(Part("Last line", 100, 500, 1400, 170), 52, UIKit.Gold).Show(script.Text("lastLine"));
+            StoryUI.Sign(page, 740, 700, 120, UIKit.Gold, StoryUI.Feather, 5).Move(252, 832);
+            TwoLanguages.Create(Part("Last line", 100, 500, 1400, 170), 52, UIKit.Gold).At(8, 630, 608, 190).Show(script.Text("lastLine"));
             var shared = UIKit.Text(Part("Shared language", 300, 400, 1000, 60), 34, UIKit.Paper, TextAlignmentOptions.Center);
             shared.text = world.Guide.CountSharedWords();
-            TwoLanguages.Create(Part("Team", 300, 290, 1000, 80), 24, UIKit.Paper).Show(Team());
+            // The part is what fades, so the text itself is placed.
+            shared.rectTransform.At(8, 556, 608, 64);
+            shared.Letters(34, 18);
+            TwoLanguages.Create(Part("Team", 300, 290, 1000, 80), 24, UIKit.Paper).At(8, 448, 608, 96).Show(Team());
             if (world.Tuning.Features.Difficulty)
             {
                 var played = script.Text("playedOn");
                 var level = script.Text(world.Help.Difficulty.ToString().ToLowerInvariant());
-                TwoLanguages.Create(Part("Difficulty", 300, 226, 1000, 54), 19, UIKit.Grey).Show(new StoryText(
+                TwoLanguages.Create(Part("Difficulty", 300, 226, 1000, 54), 19, UIKit.Grey).At(8, 376, 608, 62).Show(new StoryText(
                     played.English.Replace("{level}", level.English), played.Arabic.Replace("{level}", level.Arabic)));
             }
-            var buttons = Part("Buttons", 0, 120, 1600, 90);
+            // Upright, the buttons stand two by two.
+            var buttons = Part("Buttons", 0, 120, 1600, 90).At(0, 96, 624, 264);
             bool canStay = world.Tuning.Features.FullGame;
             float x = canStay ? 180 : 330;
             if (canStay)
             {
-                StayButton = StoryUI.Button("Stay", buttons, x, 0, 340, 84, script.Text("stay"), UIKit.Teal, () => next = true, 27);
+                StayButton = StoryUI.Button("Stay", buttons, x, 0, 340, 84, script.Text("stay"), UIKit.Teal, () => next = true, 27).At(8, 180, 300, 84);
                 x += 360;
             }
-            AgainButton = StoryUI.Button("Play again", buttons, x, 0, canStay ? 270 : 300, 84, script.Text("again"), canStay ? UIKit.TeachBlue : UIKit.Teal, () => Again?.Invoke(), 27);
+            AgainButton = StoryUI.Button("Play again", buttons, x, 0, canStay ? 270 : 300, 84, script.Text("again"), canStay ? UIKit.TeachBlue : UIKit.Teal, () => Again?.Invoke(), 27)
+                .At(canStay ? 316 : 162, 180, 300, 84);
             x += canStay ? 290 : 320;
-            SourcesButton = StoryUI.Button("Sources", buttons, x, 0, canStay ? 270 : 300, 84, script.Text("sources"), UIKit.TeachBlue, () => SourcesAsked?.Invoke(), 27);
+            SourcesButton = StoryUI.Button("Sources", buttons, x, 0, canStay ? 270 : 300, 84, script.Text("sources"), UIKit.TeachBlue, () => SourcesAsked?.Invoke(), 27)
+                .At(8, 88, 300, 84);
             x += canStay ? 290 : 320;
             StoryUI.Button("Quit", buttons, x, 0, canStay ? 270 : 300, 84, script.Text("quit"), UIKit.Ink, () =>
             {
@@ -623,7 +700,7 @@ namespace Thoth.AI.Game
                     ThothHost.Leave();
                 else
                     Application.Quit();
-            }, 27);
+            }, 27).At(316, 88, 300, 84);
         }
 
         /// <summary>The team's name, from team.txt beside the game if there is one: English, then Arabic on the second line.</summary>

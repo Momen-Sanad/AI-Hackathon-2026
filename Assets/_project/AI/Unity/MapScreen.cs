@@ -35,6 +35,10 @@ namespace Thoth.AI.Game
         private int? dragging;
         private Vector2 lastDrag;
         private TwoLanguages title;
+        // Upright: the window under the map, the height of the side quests there, and how the screen was laid out last.
+        private RectTransform below, frame;
+        private float sideHeight;
+        private bool upright;
         private readonly List<(ChapterStop stop, Button button, Image face, GameObject check)> stops = new();
         private bool isPassing, passClicked;
 
@@ -101,7 +105,7 @@ namespace Thoth.AI.Game
 
             var map = script.Map;
             float pixelsPerMetre = Mathf.Min(MapWidth / (float)map.Width, 730 / (float)map.Height);
-            var frame = UIKit.Box("Frame", page, Left - 6, Low - 6, MapWidth + 12, 742);
+            frame = UIKit.Box("Frame", page, Left - 6, Low - 6, MapWidth + 12, 742);
             UIKit.Fill(frame, UIKit.Gold);
             window = UIKit.Stretch(UIKit.Rect("Window", frame), 6);
             window.gameObject.AddComponent<RectMask2D>();
@@ -155,7 +159,89 @@ namespace Thoth.AI.Game
             UIKit.Fill(book, new Color(0.07f, 0.045f, 0.03f, 1), true);
             book.gameObject.SetActive(false);
             canvas.gameObject.SetActive(false);
+            title.At(8, 884, 608, 72);
+            tabs.At(0, 0, 624, 1040);
+            if (BookButton)
+                BookButton.At(8, 800, 170, 76);
+            tabs.Find("Map").At(184, 800, 170, 76);
+            if (tabs.Find("Chapters") is { } chapters)
+                chapters.At(360, 800, 170, 76);
+            CloseButton.At(536, 800, 80, 76);
+            controls.Find("Zoom").At(0, 0, 76, 76);
+            controls.GetChild(1).At(82, 0, 76, 76);
+            controls.Find("Recenter").At(164, 0, 168, 76);
+            book.At(0, 0, 624, 792);
+            Portrait.Layout(page, Turned);
         }
+
+        /// <summary>Upright, the map is on top, and the legend or the chapter is under it.</summary>
+        private void Turned()
+        {
+            bool was = upright;
+            upright = Portrait.IsOn;
+            if (!upright && !was)
+                return;
+            Arrange();
+            if (!IsOpen || ShowsBook)
+                return;
+            if (ShowsChapters)
+            {
+                zoom = LeastZoom;
+                sheet.Zoom(zoom);
+                Pan(Vector2.zero);
+            }
+            else
+                Center();
+        }
+
+        private void Arrange()
+        {
+            Portrait.Page(page);
+            bool isChapter = way.gameObject.activeSelf;
+            // A chapter is told in less room than the legend needs, but all of it has to be seen.
+            float low = isChapter ? 360 : 232;
+            Portrait.Place(frame, 0, low, 624, 792 - low);
+            Portrait.Place(controls, 284, low + 12, 332, 76);
+            if (!upright)
+            {
+                if (below)
+                {
+                    foreach (var side in new[] { mapSide, chapterSide })
+                    {
+                        Portrait.Place(side, 0, 0, 0, 0);
+                        side.SetParent(page, false);
+                        side.SetSiblingIndex(book.GetSiblingIndex());
+                    }
+                    Portrait.Place(sideList, 0, 0, 0, 0);
+                    Destroy(below.parent.gameObject);
+                    below = null;
+                    var room = ((RectTransform)canvas.transform).rect.size;
+                    page.localScale = Vector3.one * Mathf.Min(1, room.x / 1600, room.y / 900);
+                }
+                return;
+            }
+            if (!below)
+            {
+                below = PortraitBoxes.Window(page, 0, 8, 624, 344);
+                below.parent.SetSiblingIndex(mapSide.GetSiblingIndex());
+                mapSide.SetParent(below, false);
+                chapterSide.SetParent(below, false);
+            }
+            var view = (RectTransform)below.parent;
+            view.sizeDelta = new Vector2(624, low - 16);
+            // The list of side quests stands under the legend and may reach below it.
+            float lowest = sideList.gameObject.activeSelf ? 200 - sideHeight : 220;
+            float height = isChapter ? 344 : 718 - lowest;
+            below.sizeDelta = new Vector2(0, height);
+            below.anchoredPosition = Vector2.zero;
+            Portrait.Place(mapSide, 32, -lowest, 560, 730);
+            Portrait.Place(sideList, 0, 200 - sideHeight, 560, sideHeight);
+            Portrait.Place(chapterSide, 8, 0, 608, 344);
+        }
+
+        /// <summary>Upright the whole village fits the window at less than the usual size.</summary>
+        private float LeastZoom => Portrait.IsOn
+            ? Mathf.Min(1, window.rect.width / sheet.Sheet.sizeDelta.x, window.rect.height / sheet.Sheet.sizeDelta.y) : 1;
 
         private static void Clicked(RectTransform box, Action<PointerEventData> what)
         {
@@ -193,13 +279,13 @@ namespace Thoth.AI.Game
             // Allow centering at the edges while keeping at least half a viewport visible.
             var middle = window.rect.size / 2;
             sheet.Sheet.anchoredPosition = Vector2.Max(gap - middle, Vector2.Min(middle, offset));
-            if (zoom == 1)
+            if (zoom <= LeastZoom)
                 sheet.Sheet.anchoredPosition = gap / 2;
         }
 
         private void Center()
         {
-            zoom = world.Player ? 3 : 1;
+            zoom = world.Player ? 3 : LeastZoom;
             sheet.Zoom(zoom);
             var focus = world.Player ? sheet.At(world.Player.position) : sheet.Sheet.sizeDelta / 2;
             Pan(window.rect.size / 2 - focus * zoom);
@@ -208,7 +294,7 @@ namespace Thoth.AI.Game
         private void Zoom(float direction, Vector2 focus)
         {
             var point = (focus - sheet.Sheet.anchoredPosition) / zoom;
-            zoom = Mathf.Clamp(zoom * Mathf.Pow(1.25f, direction), 1, 8);
+            zoom = Mathf.Clamp(zoom * Mathf.Pow(1.25f, direction), LeastZoom, 8);
             sheet.Zoom(zoom);
             Pan(focus - point * zoom);
         }
@@ -265,27 +351,36 @@ namespace Thoth.AI.Game
             Build();
             var room = ((RectTransform)canvas.transform).rect.size;
             canvas.gameObject.SetActive(true);
-            page.localScale = Vector3.one * Mathf.Min(1, room.x / 1600, room.y / 900);
+            if (!Portrait.IsOn)
+                page.localScale = Vector3.one * Mathf.Min(1, room.x / 1600, room.y / 900);
             tabs.gameObject.SetActive(!isPassing);
             // On the title there is no game yet, so there is nobody to show.
             tabs.Find("Map").gameObject.SetActive(world.Tuning.Features.Minimap && !world.Story.CoversGame);
             dragging = null;
             controls.gameObject.SetActive(!chapters);
-            if (chapters)
-            {
-                zoom = 1;
-                sheet.Zoom(zoom);
-                Pan(Vector2.zero);
-            }
             sheet.People.gameObject.SetActive(!chapters);
             mapSide.gameObject.SetActive(!chapters);
             chapterSide.gameObject.SetActive(chapters);
             way.gameObject.SetActive(chapters);
+            // The window has its size before the sheet is fitted into it.
+            if (Portrait.IsOn)
+            {
+                upright = true;
+                Arrange();
+            }
+            if (chapters)
+            {
+                zoom = LeastZoom;
+                sheet.Zoom(zoom);
+                Pan(Vector2.zero);
+            }
             book.gameObject.SetActive(false);
             if (BookButton)
                 BookButton.gameObject.SetActive(world.Sides && world.Sides.IsReady && world.Sides.IsPlayed);
             sideShown = null;
             ShowSideList();
+            if (Portrait.IsOn)
+                Arrange();
         }
 
         // ---------------------------------------------------------------- The side quests
@@ -310,7 +405,9 @@ namespace Thoth.AI.Game
             Clear(sideList);
             SideRows.Clear();
             var texts = world.Sides.Script;
-            TwoLanguages.Create(UIKit.Box("Head", sideList, 0, 258, 560, 48), 20, UIKit.Gold, TMPro.TextAlignmentOptions.MidlineLeft).Show(texts.Text("sideTitle"));
+            // Upright a row is high enough for a finger, and the list is as long as its rows.
+            sideHeight = 52 + 78 * quests.Count;
+            TwoLanguages.Create(UIKit.Box("Head", sideList, 0, 258, 560, 48), 20, UIKit.Gold, TMPro.TextAlignmentOptions.MidlineLeft).At(0, sideHeight - 48, 560, 48).Show(texts.Text("sideTitle"));
             float height = Mathf.Min(51, 256f / quests.Count);
             for (int i = 0; i < quests.Count; i++)
             {
@@ -325,7 +422,10 @@ namespace Thoth.AI.Game
                 TwoLanguages.Create(UIKit.Box("State", row.transform, 350, 0, 204, height - 2), 15, UIKit.Paper, TMPro.TextAlignmentOptions.MidlineLeft).Show(texts.Text(word));
                 row.onClick.AddListener(() => ChooseSide(quest.Id));
                 SideRows[quest.Id] = row;
+                row.At(0, sideHeight - 52 - 78 * (i + 1), 560, 76);
             }
+            if (upright)
+                Arrange();
         }
 
         private void ShowGuestNote()
@@ -334,6 +434,7 @@ namespace Thoth.AI.Game
             if (sideShown == "guest")
                 return;
             sideShown = "guest";
+            sideHeight = 312;
             Clear(sideList);
             SideRows.Clear();
             TwoLanguages.Create(UIKit.Box("Guest", sideList, 0, 186, 560, 110), 20, UIKit.Paper, TMPro.TextAlignmentOptions.MidlineLeft)
@@ -378,19 +479,26 @@ namespace Thoth.AI.Game
                 TwoLanguages.Create(UIKit.Box("Name", button.transform, 84, 6, 328, 70), 23, isDone ? SideQuests.ColourOf(quest) : UIKit.Grey, TMPro.TextAlignmentOptions.MidlineLeft)
                     .Show(isDone || known.StateOf(quest.Id) != SideState.NotFound ? quest.Name : world.Sides.HintOf(quest));
                 button.onClick.AddListener(() => { world.PlayClick(); OpenBook(quest.Id); });
+                button.At(8 + 308 * (i % 2), 704 - 88 * (i / 2), 300, 82);
+                button.transform.Find("Name").At(84, 6, 210, 70);
             }
             var open = known.All.First(quest => quest.Id == bookOpen);
             bookPage = UIKit.Box("Open page", book, 500, Low, 1060, 700);
             UIKit.Fill(bookPage, UIKit.Paper);
+            // Upright the pages to choose are in two columns, and the open one is under them.
+            float tallPage = 696 - 88 * ((known.All.Count + 1) / 2);
+            bookPage.At(8, 8, 608, tallPage);
             var lines = known.StateOf(open.Id) == SideState.Finished ? known.CardOf(open.Id) : new[] { texts.Text("bookEmpty") };
             bool isFull = known.StateOf(open.Id) == SideState.Finished;
             if (isFull)
-                TwoLanguages.Create(UIKit.Box("Name", bookPage, 40, 600, 980, 84), 34, UIKit.Ink, TMPro.TextAlignmentOptions.MidlineLeft).Show(open.Name);
+                TwoLanguages.Create(UIKit.Box("Name", bookPage, 40, 600, 980, 84), 34, UIKit.Ink, TMPro.TextAlignmentOptions.MidlineLeft).At(20, tallPage - 80, 568, 74).Show(open.Name);
             float tall = Mathf.Min(106, 460f / Mathf.Max(1, lines.Count));
+            float near = Mathf.Min(106, (tallPage - 206) / Mathf.Max(1, lines.Count));
             for (int i = 0; i < lines.Count; i++)
-                TwoLanguages.Create(UIKit.Box("Line", bookPage, 40, 590 - tall * (i + 1), 980, tall - 6), 23, UIKit.Ink, TMPro.TextAlignmentOptions.MidlineLeft).Show(lines[i]);
+                TwoLanguages.Create(UIKit.Box("Line", bookPage, 40, 590 - tall * (i + 1), 980, tall - 6), 23, UIKit.Ink, TMPro.TextAlignmentOptions.MidlineLeft)
+                    .At(20, tallPage - 86 - near * (i + 1), 568, near - 4).Show(lines[i]);
             if (isFull)
-                TwoLanguages.Create(UIKit.Box("Truth", bookPage, 40, 24, 980, 92), 19, new Color(0.45f, 0.24f, 0.08f), TMPro.TextAlignmentOptions.MidlineLeft).Show(open.Truth);
+                TwoLanguages.Create(UIKit.Box("Truth", bookPage, 40, 24, 980, 92), 19, new Color(0.45f, 0.24f, 0.08f), TMPro.TextAlignmentOptions.MidlineLeft).At(20, 10, 568, 106).Show(open.Truth);
             BookText = string.Join("\n", lines.Select(line => line.English));
         }
 
@@ -456,11 +564,13 @@ namespace Thoth.AI.Game
             if (details)
                 Destroy(details.gameObject);
             details = UIKit.Box("Details", chapterSide, 0, 0, 560, 730);
+            details.At(0, 0, 608, 344);
             var number = UIKit.Text(UIKit.Box("Number", details, 0, 664, 560, 40), 24, UIKit.Grey, TMPro.TextAlignmentOptions.MidlineLeft);
             number.text = $"{script.Text("chapter").English} {(int)chapter}";
-            TwoLanguages.Create(UIKit.Box("Name", details, 0, 540, 560, 120), 40, UIKit.Gold, TMPro.TextAlignmentOptions.MidlineLeft).Show(script[chapter].Title);
-            TwoLanguages.Create(UIKit.Box("Place", details, 0, 470, 560, 60), 23, new Color(0.55f, 0.80f, 0.76f), TMPro.TextAlignmentOptions.MidlineLeft).Show(stop.Place.Name);
-            TwoLanguages.Create(UIKit.Box("About", details, 0, 350, 560, 110), 25, UIKit.Paper, TMPro.TextAlignmentOptions.MidlineLeft).Show(stop.About);
+            number.rectTransform.At(0, 308, 608, 32);
+            TwoLanguages.Create(UIKit.Box("Name", details, 0, 540, 560, 120), 40, UIKit.Gold, TMPro.TextAlignmentOptions.MidlineLeft).At(0, 234, 608, 74).Show(script[chapter].Title);
+            TwoLanguages.Create(UIKit.Box("Place", details, 0, 470, 560, 60), 23, new Color(0.55f, 0.80f, 0.76f), TMPro.TextAlignmentOptions.MidlineLeft).At(0, 188, 608, 44).Show(stop.Place.Name);
+            TwoLanguages.Create(UIKit.Box("About", details, 0, 350, 560, 110), 25, UIKit.Paper, TMPro.TextAlignmentOptions.MidlineLeft).At(0, 90, 608, 96).Show(stop.About);
             StartButton = null;
             if (isPassing)
                 return;
@@ -469,16 +579,17 @@ namespace Thoth.AI.Game
             {
                 TwoLanguages.Create(UIKit.Box("Note", details, 0, 130, 560, 70), 19, UIKit.Amber, TMPro.TextAlignmentOptions.MidlineLeft)
                     .Show(new StoryText("Your friend chooses the chapter.", "صاحبك هو اللي بيختار الفصل."));
+                details.GetChild(details.childCount - 1).At(0, 4, 608, 82);
                 return;
             }
             bool open = CanStart(chapter);
             if (open)
                 StartButton = StoryUI.Button("Start", details, 0, 220, 360, 88, script.Text("chapterStart"), UIKit.Teal,
-                    () => StoryMode.Open(StoryMode.Opening.Story, chapter), 28);
+                    () => StoryMode.Open(StoryMode.Opening.Story, chapter), 28).At(0, 4, 300, 82);
             // Nothing is lost on the title.
             if (!open || world.Story.IsRunning)
                 TwoLanguages.Create(UIKit.Box("Note", details, 0, 130, 560, 70), 19, UIKit.Amber, TMPro.TextAlignmentOptions.MidlineLeft)
-                    .Show(script.Text(open ? "chapterAgain" : "chapterLocked"));
+                    .At(open ? 310 : 0, 4, open ? 298 : 608, 82).Show(script.Text(open ? "chapterAgain" : "chapterLocked"));
         }
 
         /// <summary>Between two chapters: where the story goes now.</summary>
@@ -522,7 +633,8 @@ namespace Thoth.AI.Game
                 face.color = isNow ? Color.Lerp(UIKit.Teal, new Color(0.55f, 0.95f, 0.85f), pulse) : isOpen ? Done : Locked;
                 check.SetActive(isOpen && !isNow);
                 button.targetGraphic.color = stop.Chapter == Selected ? Color.white : UIKit.Ink;
-                button.transform.localScale = Vector3.one * (isNow ? 1.15f + 0.08f * pulse : stop.Chapter == Selected ? 1.12f : 1);
+                // Upright the sheet is shrunk, and a stop must not shrink with it.
+                button.transform.localScale = Vector3.one * ((isNow ? 1.15f + 0.08f * pulse : stop.Chapter == Selected ? 1.12f : 1) * (Portrait.IsOn ? 1.3f : 1) / zoom);
             }
         }
     }

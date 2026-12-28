@@ -27,6 +27,9 @@ public class DictionaryController : MonoBehaviour
     private RectTransform parentRect;
     private Vector2 originalPosition;
     private Vector3 originalScale;
+    private Vector2 originalSize;
+    // Whether the panel is laid out for a phone held upright.
+    private bool upright;
     private bool loaded;
     private bool loading;
     private bool savingDrawing;
@@ -57,6 +60,10 @@ public class DictionaryController : MonoBehaviour
             parentRect = (RectTransform)panelRect.parent;
             originalPosition = panelRect.anchoredPosition;
             originalScale = panelRect.localScale;
+            originalSize = panelRect.sizeDelta;
+            var canvas = panelRect.GetComponentInParent<Canvas>(true);
+            if (canvas && canvas.rootCanvas.TryGetComponent(out CanvasScaler scaler))
+                Thoth.AI.Game.Portrait.Watch(scaler);
             dictionaryPanel.SetActive(false);
         }
 
@@ -145,10 +152,38 @@ public class DictionaryController : MonoBehaviour
 
     private void FitPanel()
     {
+        if (upright != Thoth.AI.Game.Portrait.IsOn && view != null)
+        {
+            upright = !upright;
+            view.Stand(upright);
+            if (!upright)
+                panelRect.sizeDelta = originalSize;
+        }
+        if (upright)
+        {
+            FitUpright();
+            return;
+        }
         float scale = Mathf.Clamp01(Mathf.Min((parentRect.rect.width - 24) / (panelRect.rect.width + 42),
             (parentRect.rect.height - 24) / panelRect.rect.height));
         panelRect.localScale = originalScale * scale;
         panelRect.anchoredPosition = originalPosition - new Vector2(21 * scale, 0);
+    }
+
+    /// <summary>A tall panel between the day, the book's own picture and the bar, with its tab above it.</summary>
+    private void FitUpright()
+    {
+        const float width = 600, tab = 96;
+        var world = Thoth.AI.Game.AIWorld.Instance;
+        float bar = world && world.Bar ? world.Bar.Top : 0;
+        var room = parentRect.rect.size;
+        // The picture that closes the dictionary stays free above the panel.
+        float low = bar + 8, high = room.y - Thoth.AI.Game.Portrait.TeamBand - tab;
+        float scale = Mathf.Min(1, (room.x - 24) / width);
+        float height = Mathf.Clamp((high - low) / scale, 1, 900);
+        panelRect.sizeDelta = new Vector2(width, height);
+        panelRect.localScale = originalScale * scale;
+        panelRect.anchoredPosition = new Vector2(originalPosition.x, (low + high - room.y) / 2);
     }
 
     private void ShowTab(bool draw)

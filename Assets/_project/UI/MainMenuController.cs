@@ -1,5 +1,6 @@
 using TMPro;
 using Thoth.AI;
+using Thoth.AI.Game;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -49,6 +50,9 @@ public sealed class MainMenuController : MonoBehaviour, IPointerEnterHandler, IP
         hieroglyphText.ForceMeshUpdate();
         arabicText.ForceMeshUpdate();
         playButton.onClick.AddListener(Play);
+        var canvas = safeArea.GetComponentInParent<Canvas>();
+        if (canvas && canvas.rootCanvas.TryGetComponent(out CanvasScaler scaler))
+            Portrait.Watch(scaler);
         ApplyVisuals();
         UpdateSafeArea();
     }
@@ -84,7 +88,8 @@ public sealed class MainMenuController : MonoBehaviour, IPointerEnterHandler, IP
         buttonBase.sprite = pressed ? pressedSprite : normalSprite;
         float highlight = pressed || touchOnly ? 0f : Ease(highlightProgress);
         SetAlpha(buttonBackground, highlight);
-        playButton.transform.localScale = Vector3.one * Mathf.Lerp(1f, 0.97f, Ease(pressProgress));
+        // Upright the whole stone is small, and the button must still be large enough for a thumb.
+        playButton.transform.localScale = Vector3.one * (Mathf.Lerp(1f, 0.97f, Ease(pressProgress)) * (Portrait.IsOn ? 1.2f : 1f));
         if (buttonGlow)
         {
             buttonGlow.alpha = Mathf.Lerp(0.45f, 1f, highlight) * Mathf.Lerp(1f, 0.65f, pressProgress);
@@ -186,8 +191,12 @@ public sealed class MainMenuController : MonoBehaviour, IPointerEnterHandler, IP
     // After the canvas has taken over a new window size, which is later than UpdateSafeArea.
     private void LateUpdate()
     {
-        if (stela)
-            stela.localScale = Vector3.one * Mathf.Min(1, safeArea.rect.height / stela.rect.height);
+        if (!stela)
+            return;
+        float fit = Mathf.Min(1, safeArea.rect.height / stela.rect.height);
+        if (Portrait.IsOn)
+            fit = Mathf.Min(fit, safeArea.rect.width / stela.rect.width);
+        stela.localScale = Vector3.one * fit;
     }
 
     private static bool IsTouch(PointerEventData eventData) =>

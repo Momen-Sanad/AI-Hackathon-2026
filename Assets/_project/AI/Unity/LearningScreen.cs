@@ -131,6 +131,7 @@ namespace Thoth.AI.Game
             canvas = UIKit.Canvas("Learning check", transform, 96, true);
             UIKit.Fill(UIKit.Stretch(UIKit.Rect("Night", canvas.transform)), new Color(0.07f, 0.045f, 0.03f, 1), true);
             page = StoryUI.Middle("Page", canvas.transform, 0, 0, 1600, 900);
+            Portrait.Pannable(page, 0.75f);
         }
 
         private void Close()

@@ -48,6 +48,7 @@ namespace Thoth.AI.Game
             // Always 1600 by 900, in the middle of the screen, whatever its shape.
             dashboard.page = UIKit.Rect("Page", dashboard.canvas.transform);
             dashboard.page.sizeDelta = new Vector2(1600, 900);
+            Portrait.Pannable(dashboard.page, 0.75f);
             if (world.Tuning.Features.LearnedVillagers)
             {
                 dashboard.learningCurve = AIData.LoadLearningCurve();

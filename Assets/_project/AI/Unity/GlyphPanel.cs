@@ -32,6 +32,7 @@ namespace Thoth.AI.Game
         private RawImage paper;
         private RectTransform title;
         private RectTransform signs;
+        private RectTransform frame;
         private TMP_Text footer;
         private readonly HashSet<string> revealedSigns = new();
 
@@ -53,7 +54,7 @@ namespace Thoth.AI.Game
         {
             canvas = UIKit.Canvas("Canvas", transform, 12, clickable: true);
             UIKit.Fill(UIKit.Stretch(UIKit.Rect("Shade", canvas.transform)), Shade, blocksClicks: true);
-            var frame = UIKit.Rect("Papyrus", canvas.transform);
+            frame = UIKit.Rect("Papyrus", canvas.transform);
             frame.sizeDelta = new Vector2(Width, Height);
             UIKit.Fill(frame, Frame);
             paper = UIKit.Stretch(UIKit.Rect("Paper", frame), Border).gameObject.AddComponent<RawImage>();
@@ -63,10 +64,23 @@ namespace Thoth.AI.Game
             signs = UIKit.Box("Signs", frame, 36, Bottom, Width - 72, Height - Top - Bottom);
             footer = UIKit.Text(UIKit.Box("Understood", frame, 36, 16, Width - 72, 36), 24, UIKit.Ink,
                 TextAlignmentOptions.Center);
+            footer.rectTransform.At(16, 16, 592, 36);
+            footer.Letters(24, 16);
             CloseButton = UIKit.Button(UIKit.Box("Close glyphs", frame, Width - 134, Height - 71, 100, 45), "Close",
                 UIKit.Ink);
             CloseButton.onClick.AddListener(Close);
             canvas.gameObject.SetActive(false);
+            // Upright the papyrus is tall, and its columns stand in bands under each other.
+            title.At(24, 800, 444, 70);
+            frame.Find("Rule").At(24, 792, 576, 2);
+            signs.At(24, Bottom, 576, 720);
+            CloseButton.At(492, 812, 112, 76);
+            var size = frame.sizeDelta;
+            Portrait.Layout(frame, () =>
+            {
+                frame.sizeDelta = Portrait.IsOn ? new Vector2(624, 900) : size;
+                Redraw();
+            });
         }
 
         /// <param name="texture">The team's parchment, or null for plain paper.</param>
@@ -108,14 +122,17 @@ namespace Thoth.AI.Game
             GlyphCell.Clear(signs);
             const float gap = 0.18f;
             var area = signs.sizeDelta;
-            float column = area.x / Reading.Lines.Count;
-            float row = area.y / Reading.Lines.Max(line => line.Count);
+            int across = Portrait.IsOn ? Mathf.Min(4, Reading.Lines.Count) : Reading.Lines.Count;
+            int bands = (Reading.Lines.Count + across - 1) / across;
+            float column = area.x / across, band = area.y / bands;
+            float row = band / Reading.Lines.Max(line => line.Count);
             float size = Mathf.Min(column / 1.45f, row / (1 + GlyphCell.WordShare + gap));
             bool newlyReadable = false;
             for (int x = 0; x < Reading.Lines.Count; x++)
             {
-                if (x > 0)
-                    UIKit.Fill(UIKit.Box("Line", signs, x * column - 1, 8, 2, area.y - 16),
+                float left = x % across * column, top = area.y - x / across * band;
+                if (x % across > 0)
+                    UIKit.Fill(UIKit.Box("Line", signs, left - 1, top - band + 8, 2, band - 16),
                         new Color(Frame.r, Frame.g, Frame.b, 0.45f));
                 for (int y = 0; y < Reading.Lines[x].Count; y++)
                 {
@@ -124,8 +141,8 @@ namespace Thoth.AI.Game
                     bool reveal = sign.IsKnown && revealedSigns.Add(key);
                     if (!sign.IsKnown) revealedSigns.Remove(key);
                     newlyReadable |= reveal;
-                    GlyphCell.Add(signs, x * column + (column - size) / 2,
-                        area.y - (y + 1) * row + (row - size * (1 + GlyphCell.WordShare)) / 2, size,
+                    GlyphCell.Add(signs, left + (column - size) / 2,
+                        top - (y + 1) * row + (row - size * (1 + GlyphCell.WordShare)) / 2, size,
                         sign, world.ArabicFont, reveal);
                 }
             }

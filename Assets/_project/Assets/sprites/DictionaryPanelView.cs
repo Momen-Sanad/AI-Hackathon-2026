@@ -145,6 +145,23 @@ internal sealed class DictionaryPanelView : IDisposable
         ShowTab(false);
     }
 
+    /// <summary>Upright, the tabs stand above the panel; otherwise at its right side.</summary>
+    public void Stand(bool upright)
+    {
+        var first = (RectTransform)dictionaryTab.transform;
+        var second = (RectTransform)drawTab.transform;
+        if (upright)
+        {
+            SetAnchoredSize(first, new Vector2(0.5f, 1), new Vector2(110, 110), new Vector2(0, 44));
+            SetAnchoredSize(second, new Vector2(0.5f, 1), new Vector2(110, 110), new Vector2(120, 44));
+        }
+        else
+        {
+            SetAnchoredSize(first, new Vector2(0.92f, 0.70f), new Vector2(200f, 200f), new Vector2(80f, -54f));
+            SetAnchoredSize(second, new Vector2(0.92f, 0.61f), new Vector2(200f, 200f), new Vector2(80f, -194.4f));
+        }
+    }
+
     public void ShowTab(bool drawing)
     {
         listPage.gameObject.SetActive(!drawing);

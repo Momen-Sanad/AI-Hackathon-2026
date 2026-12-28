@@ -51,10 +51,13 @@ namespace Thoth.AI.Game
             canvas = UIKit.Canvas("Papyrus", transform, 66, true);
             UIKit.Fill(UIKit.Stretch(UIKit.Rect("Night", canvas.transform)), new Color(0.07f, 0.045f, 0.03f), true);
             var page = StoryUI.Middle("Page", canvas.transform, 0, 0, 1600, 900);
-            TwoLanguages.Create(UIKit.Box("Title", page, 400, 795, 800, 92), 38, UIKit.Gold).Show(script.Text("papyrusTitle"));
+            PortraitBoxes.Page(page);
+            TwoLanguages.Create(UIKit.Box("Title", page, 400, 795, 800, 92), 38, UIKit.Gold).At(8, 872, 608, 84).Show(script.Text("papyrusTitle"));
             sheet = Sheet((int)SheetWidth, (int)SheetHeight);
             var paper = UIKit.Box("Sheet", page, (1600 - SheetWidth) / 2, 450, SheetWidth, SheetHeight).gameObject.AddComponent<RawImage>();
             paper.texture = sheet;
+            // Upright the whole sheet is as wide as the page.
+            paper.Move(0, 700, 624 / SheetWidth);
             int count = world.Tuning.Papyrus.Signs.Count;
             float step = (SheetWidth - 100) / count;
             for (int i = 0; i < count; i++)
@@ -67,20 +70,30 @@ namespace Thoth.AI.Game
                 slots.Add((picture, word, mark));
             }
 
-            TwoLanguages.Create(UIKit.Box("Network", page, 130, 372, 560, 60), 24, UIKit.Gold).Show(script.Text("papyrusNetwork"));
+            TwoLanguages.Create(UIKit.Box("Network", page, 130, 372, 560, 60), 24, UIKit.Gold).At(8, 628, 608, 62).Show(script.Text("papyrusNetwork"));
             for (int i = 0; i < 3; i++)
             {
                 float y = 322 - 50 * i;
                 var name = UIKit.Text(UIKit.Box("Meaning", page, 130, y, 200, 42), 26, UIKit.Paper, TextAlignmentOptions.MidlineRight);
-                UIKit.Fill(UIKit.Box("Empty", page, 346, y + 9, 250, 24), new Color(1, 1, 1, 0.10f));
+                var empty = UIKit.Box("Empty", page, 346, y + 9, 250, 24);
+                UIKit.Fill(empty, new Color(1, 1, 1, 0.10f));
                 var bar = UIKit.Fill(UIKit.Box("Bar", page, 346, y + 9, 250, 24), UIKit.Gold);
-                bars.Add((name, UIKit.Text(UIKit.Box("Percent", page, 608, y, 100, 42), 26, UIKit.Paper, TextAlignmentOptions.MidlineLeft), bar));
+                var percent = UIKit.Text(UIKit.Box("Percent", page, 608, y, 100, 42), 26, UIKit.Paper, TextAlignmentOptions.MidlineLeft);
+                // Moved and not placed: the width of the bar is the probability.
+                float row = 572 - 50 * i;
+                name.rectTransform.Move(30, row);
+                empty.Move(246, row + 9);
+                bar.rectTransform.Move(246, row + 9);
+                percent.rectTransform.Move(508, row);
+                bars.Add((name, percent, bar));
             }
-            message = TwoLanguages.Create(UIKit.Box("Message", page, 760, 330, 720, 104), 30, UIKit.Paper);
-            choices = UIKit.Box("Choices", page, 760, 200, 720, 120);
+            message = TwoLanguages.Create(UIKit.Box("Message", page, 760, 330, 720, 104), 30, UIKit.Paper).At(8, 302, 608, 110);
+            choices = UIKit.Box("Choices", page, 760, 200, 720, 120).At(8, 96, 608, 200);
             manuscript = UIKit.Text(UIKit.Box("Manuscript", page, 130, 140, 1100, 44), 20, UIKit.Paper, TextAlignmentOptions.MidlineLeft);
-            TwoLanguages.Create(UIKit.Box("Credit", page, 130, 44, 1100, 80), 19, UIKit.Amber, TextAlignmentOptions.Left).Show(script.Text("papyrusCredit"));
-            NextButton = StoryUI.Button("Continue", page, 1260, 60, 220, 74, script.Text("next"), UIKit.Teal, () => next = true, 24);
+            manuscript.rectTransform.At(8, 422, 608, 40);
+            manuscript.Letters(20, 14);
+            TwoLanguages.Create(UIKit.Box("Credit", page, 130, 44, 1100, 80), 19, UIKit.Amber, TextAlignmentOptions.Left).At(8, 4, 376, 86).Show(script.Text("papyrusCredit"));
+            NextButton = StoryUI.Button("Continue", page, 1260, 60, 220, 74, script.Text("next"), UIKit.Teal, () => next = true, 24).At(392, 8, 224, 76);
             canvas.gameObject.SetActive(false);
         }
 
@@ -161,12 +174,16 @@ namespace Thoth.AI.Game
             ClearChoices();
             var made = new List<(string, Button)>();
             float step = 720f / Session.Choices.Count, width = Mathf.Min(220, step - 12);
+            // Upright, the choices stand in two rows.
+            int half = (Session.Choices.Count + 1) / 2;
+            float cell = 608f / Mathf.Max(1, half), narrow = cell - 8;
             foreach (string word in Session.Choices)
             {
                 var button = UIKit.Button(UIKit.Box("Choice " + word, choices, made.Count * step, 0, width, 116), "", UIKit.Teal);
+                button.At(made.Count % half * cell + 4, made.Count < half ? 102 : 2, narrow, 96);
                 if (world.Concepts.FirstOrDefault(item => item.Id == word) is { Hieroglyph: { } strokes })
-                    StoryUI.Sign(button.transform, width / 2 - 30, 50, 60, UIKit.Paper, strokes, 5);
-                TwoLanguages.Create(UIKit.Box("Caption", button.transform, 4, 2, width - 8, 50), 21, UIKit.Paper).Show(nameOf(word));
+                    StoryUI.Sign(button.transform, width / 2 - 30, 50, 60, UIKit.Paper, strokes, 5).Move(narrow / 2 - 24, 44, 0.8f);
+                TwoLanguages.Create(UIKit.Box("Caption", button.transform, 4, 2, width - 8, 50), 21, UIKit.Paper).At(4, 2, narrow - 8, 42).Show(nameOf(word));
                 button.onClick.AddListener(() => Choose(word, button));
                 made.Add((word, button));
             }

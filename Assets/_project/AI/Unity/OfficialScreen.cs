@@ -29,6 +29,9 @@ namespace Thoth.AI.Game
         private readonly List<(string id, Image bar, TMP_Text percent)> bars = new();
         private readonly List<Button> choices = new();
         private bool next;
+        // Upright, the question makes room for what comes of the answer.
+        private readonly List<GameObject> asked = new();
+        private bool isTold;
 
         /// <summary>Null until the player has chosen.</summary>
         public Answer? Chosen { get; private set; }
@@ -105,7 +108,8 @@ namespace Thoth.AI.Game
         private IEnumerator Turned()
         {
             next = false;
-            NextButton = StoryUI.Button("Continue", page, 1290, BottomBar.Height + 14, 220, 70, script.Text("next"), UIKit.Teal, () => next = true, 23);
+            NextButton = StoryUI.Button("Continue", page, 1290, BottomBar.Height + 14, 220, 70, script.Text("next"), UIKit.Teal, () => next = true, 23)
+                .At(392, 96, 224, 76).AboveBar(14);
             while (!next)
                 yield return null;
             next = false;
@@ -116,21 +120,30 @@ namespace Thoth.AI.Game
             if (page)
                 Destroy(page.gameObject);
             page = StoryUI.Middle("Page", canvas.transform, 0, 0, 1600, 900);
+            PortraitBoxes.Page(page);
+            asked.Clear();
+            isTold = false;
         }
 
         private void Question()
         {
             NewPage();
-            TwoLanguages.Create(UIKit.Box("Title", page, 540, 786, 700, 90), 40, UIKit.Gold, TextAlignmentOptions.MidlineLeft).Show(script.Text("officialTitle"));
-            TruthTag.Create(page, 1310, 815, Truth.Imagined);
+            TwoLanguages.Create(UIKit.Box("Title", page, 540, 786, 700, 90), 40, UIKit.Gold, TextAlignmentOptions.MidlineLeft).At(226, 894, 390, 64).Show(script.Text("officialTitle"));
+            if (TruthTag.Create(page, 1310, 815, Truth.Imagined) is { } imagined)
+                imagined.Move(226, 856);
             OpenPortrait();
             // The sign on the wall is the player's own. After a skipped lesson it is the one that the shortcut taught.
             var wall = UIKit.Box("Wall", page, 540, 652, 126, 126);
             UIKit.Fill(wall, UIKit.Paper);
             StoryUI.Sign(wall, 14, 14, 98, UIKit.Ink, world.OwnSignFor("hungry") is { } own ? GlyphTemplateFile.FitToBox(own)
                 : GlyphTemplateFile.FitToBox(AIData.LoadTemplates().First(item => item.Id == SeedGlyphs.Figure).Drawings[0]), 6);
-            TwoLanguages.Create(UIKit.Box("Question", page, 684, 690, 836, 96), 26, UIKit.Paper, TextAlignmentOptions.MidlineLeft).Show(script.Text("officialAsks"));
-            TwoLanguages.Create(UIKit.Box("How", page, 684, 640, 836, 46), 17, UIKit.Amber, TextAlignmentOptions.MidlineLeft).Show(Chosen != null && Coop.IsOn
+            wall.Move(8, 590, 104 / 126f);
+            var question = TwoLanguages.Create(UIKit.Box("Question", page, 684, 690, 836, 96), 26, UIKit.Paper, TextAlignmentOptions.MidlineLeft).At(226, 730, 390, 122);
+            question.Show(script.Text("officialAsks"));
+            var how = TwoLanguages.Create(UIKit.Box("How", page, 684, 640, 836, 46), 17, UIKit.Amber, TextAlignmentOptions.MidlineLeft).At(226, 684, 390, 44);
+            asked.Add(question.gameObject);
+            asked.Add(how.gameObject);
+            how.Show(Chosen != null && Coop.IsOn
                 ? CoopHud.Line("This is {name}'s answer. Press it to go on.", "دي إجابة {name}. دوس عليها عشان تكمّل.", Coop.Instance.FriendName)
                 : script.Text("officialHow"));
             foreach (Answer answer in Enum.GetValues(typeof(Answer)))
@@ -141,23 +154,38 @@ namespace Thoth.AI.Game
                             next = true;
                         else if (Chooser?.Invoke(answer) != true)
                             Decide(answer);
-                    }, 24));
+                    }, 24).At(8, 342 - 82 * (int)answer, 608, 78).AboveBar(128 - 112 * ((int)answer / 2)));
 
-            TwoLanguages.Create(UIKit.Box("Trust", page, 540, 570, 560, 56), 22, UIKit.Gold, TextAlignmentOptions.MidlineLeft).Show(script.Text("trustTitle"));
+            TwoLanguages.Create(UIKit.Box("Trust", page, 540, 570, 560, 56), 22, UIKit.Gold, TextAlignmentOptions.MidlineLeft).At(124, 596, 492, 50).Show(script.Text("trustTitle"));
             for (int i = 0; i < Trust.Villagers.Count; i++)
             {
                 string id = Trust.Villagers[i];
                 float y = 526 - 40 * i;
                 var name = UIKit.Text(UIKit.Box("Name", page, 540, y, 160, 36), 21, UIKit.Paper, TextAlignmentOptions.MidlineLeft);
                 name.text = world.Village.Society.Find(id).Name;
-                UIKit.Fill(UIKit.Box("Track", page, 706, y + 8, BarWidth, 20), new Color(1, 1, 1, 0.10f));
+                float row = 556 - 34 * i;
+                name.rectTransform.At(8, row, 140, 34);
+                var track = UIKit.Fill(UIKit.Box("Track", page, 706, y + 8, BarWidth, 20), new Color(1, 1, 1, 0.10f));
                 var bar = UIKit.Fill(UIKit.Box("Bar", page, 706, y + 8, 10, 20), UIKit.Gold);
-                bars.Add((id, bar, UIKit.Text(UIKit.Box("Percent", page, 920, y, 200, 36), 19, UIKit.Paper, TextAlignmentOptions.MidlineLeft)));
+                // Moved and not placed: the width of the bar is the trust.
+                track.rectTransform.Move(156, row + 7);
+                bar.rectTransform.Move(156, row + 7);
+                var percent = UIKit.Text(UIKit.Box("Percent", page, 920, y, 200, 36), 19, UIKit.Paper, TextAlignmentOptions.MidlineLeft);
+                percent.rectTransform.At(366, row, 250, 34);
+                bars.Add((id, bar, percent));
             }
             ShowTrust(Trust.Trust);
 
-            TruthTag.Create(page, 1150, 606, Truth.Attested);
-            TwoLanguages.Create(UIKit.Box("Real", page, 1150, 382, 360, world.Tuning.Features.TruthLabels ? 216 : 262), 20, UIKit.Paper, TextAlignmentOptions.TopLeft).Show(script.Text("officialReal"));
+            var attested = TruthTag.Create(page, 1150, 606, Truth.Attested);
+            var real = TwoLanguages.Create(UIKit.Box("Real", page, 1150, 382, 360, world.Tuning.Features.TruthLabels ? 216 : 262), 20, UIKit.Paper, TextAlignmentOptions.TopLeft);
+            real.Show(script.Text("officialReal"));
+            // Upright there is no room for it beside the question. It comes with the ending.
+            Portrait.Layout(real, () =>
+            {
+                real.gameObject.SetActive(!Portrait.IsOn);
+                if (attested)
+                    attested.gameObject.SetActive(!Portrait.IsOn);
+            });
         }
 
         private void ShowTrust(Func<string, double> share)
@@ -176,17 +204,21 @@ namespace Thoth.AI.Game
             foreach (var button in choices)
                 Destroy(button.gameObject);
             choices.Clear();
+            isTold = true;
+            Portrait.Layout(page, () => asked.ForEach(item => item.SetActive(!(Portrait.IsOn && isTold))));
             world.Sound.Cue(answer == Answer.Truth ? "truth_feather" : answer == Answer.Silence ? "not_understood" : "empty_bowl");
             TwoLanguages.Create(UIKit.Box("Outcome", page, 90, BottomBar.Height + 194, 1180, 96), 30, UIKit.Gold, TextAlignmentOptions.MidlineLeft)
-                .Show(script.Text("outcome" + answer));
+                .At(226, 690, 390, 162).AboveBar(194).Show(script.Text("outcome" + answer));
             foreach (var (key, y, colour) in new[] { ("gain", 104, UIKit.Teal), ("cost", 14, UIKit.Red) })
             {
                 var box = UIKit.Box(key, page, 90, BottomBar.Height + y, 1180, 82);
                 UIKit.Fill(box, new Color(1, 1, 1, 0.05f));
+                box.At(8, key == "gain" ? 300 : 184, 608, 108).AboveBar(y);
                 var label = UIKit.Box("Label", box, 0, 0, 190, 82);
                 UIKit.Fill(label, colour);
-                TwoLanguages.Create(UIKit.Box("Text", label, 6, 4, 178, 74), 21, UIKit.Paper).Show(script.Text(key));
-                TwoLanguages.Create(UIKit.Box("Text", box, 206, 4, 966, 74), 24, UIKit.Paper, TextAlignmentOptions.MidlineLeft).Show(script.Text(key + answer));
+                label.At(0, 0, 136, 108);
+                TwoLanguages.Create(UIKit.Box("Text", label, 6, 4, 178, 74), 21, UIKit.Paper).At(6, 4, 124, 100).Show(script.Text(key));
+                TwoLanguages.Create(UIKit.Box("Text", box, 206, 4, 966, 74), 24, UIKit.Paper, TextAlignmentOptions.MidlineLeft).At(144, 4, 456, 100).Show(script.Text(key + answer));
             }
             for (float t = 0; t < 1; t += Time.unscaledDeltaTime / 1.2f)
             {
@@ -208,10 +240,24 @@ namespace Thoth.AI.Game
             bars.Clear();
             IsEnding = true;
             world.Sound.Cue("chapter");
-            StoryUI.Sign(page, 740, 730, 120, UIKit.Gold, StoryUI.Feather, 5);
-            TwoLanguages.Create(UIKit.Box("Ending", page, 200, 520, 1200, 180), 62, UIKit.Gold).Show(script.Text("ending" + answer));
-            TwoLanguages.Create(UIKit.Box("Text", page, 200, 250, 1200, 230), 34, UIKit.Paper).Show(script.Text("endingText" + answer));
-            TruthTag.Create(page, 700, 180, Truth.Imagined);
+            StoryUI.Sign(page, 740, 730, 120, UIKit.Gold, StoryUI.Feather, 5).Move(252, 836);
+            TwoLanguages.Create(UIKit.Box("Ending", page, 200, 520, 1200, 180), 62, UIKit.Gold).At(8, 628, 608, 190).Show(script.Text("ending" + answer));
+            TwoLanguages.Create(UIKit.Box("Text", page, 200, 250, 1200, 230), 34, UIKit.Paper).At(8, 400, 608, 210).Show(script.Text("endingText" + answer));
+            if (TruthTag.Create(page, 700, 180, Truth.Imagined) is { } imagined)
+                imagined.Move(212, 352);
+            // What really happened, which upright had no room on the question.
+            GameObject real = null;
+            Portrait.Layout(page, () =>
+            {
+                if (Portrait.IsOn && !real)
+                {
+                    real = UIKit.Box("Real", page, 0, 0, 624, 340).gameObject;
+                    TruthTag.Create(real.transform, 212, 300, Truth.Attested);
+                    TwoLanguages.Create(UIKit.Box("Text", real.transform, 8, 180, 608, 114), 20, UIKit.Paper).Show(script.Text("officialReal"));
+                }
+                if (real)
+                    real.SetActive(Portrait.IsOn);
+            });
         }
 
         // His face, seen by a camera of its own.
@@ -219,6 +265,7 @@ namespace Thoth.AI.Game
         {
             var frame = UIKit.Box("Portrait", page, 90, 380, 420, 500);
             UIKit.Fill(frame, UIKit.Gold);
+            frame.At(8, 706, 210, 250);
             var person = FindObjectsByType<GlyphSpeechVillager>(FindObjectsSortMode.None).FirstOrDefault(item => item.DisplayName == Looks);
             if (!person)
                 return;
@@ -242,6 +289,7 @@ namespace Thoth.AI.Game
             var image = UIKit.Box("Picture", frame, 5, 5, 410, 490).gameObject.AddComponent<RawImage>();
             image.texture = picture;
             image.raycastTarget = false;
+            image.rectTransform.At(5, 5, 200, 240);
         }
 
         private void ClosePortrait()

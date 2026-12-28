@@ -207,64 +207,78 @@ namespace Thoth.AI.Game
             ClearPage();
             var box = StoryUI.Middle("Page", canvas.transform, 0, 0, 1600, 900);
             page = box;
+            PortraitBoxes.Page(box);
             string number = ((int)Shown.Chapter).ToString();
-            TwoLanguages.Create(UIKit.Box("Finished", box, 400, 800, 800, 64), 26, UIKit.Gold).Show(script.Text("endFinished").With(("n", new StoryText(number, number))));
-            TwoLanguages.Create(UIKit.Box("Title", box, 300, 700, 1000, 100), 48, UIKit.Paper).Show(script[Shown.Chapter].Title);
-            UIKit.Fill(UIKit.Box("Line", box, 500, 688, 600, 3), UIKit.Gold);
+            TwoLanguages.Create(UIKit.Box("Finished", box, 400, 800, 800, 64), 26, UIKit.Gold).At(8, 896, 608, 60).Show(script.Text("endFinished").With(("n", new StoryText(number, number))));
+            TwoLanguages.Create(UIKit.Box("Title", box, 300, 700, 1000, 100), 48, UIKit.Paper).At(8, 800, 608, 92).Show(script[Shown.Chapter].Title);
+            var rule = UIKit.Box("Line", box, 500, 688, 600, 3);
+            UIKit.Fill(rule, UIKit.Gold);
+            rule.At(112, 792, 400, 3);
             bool hasSide = Shown.Signs.Count > 0 || Shown.Trust.Count > 0;
             float left = hasSide ? 90 : 300, wide = hasSide ? 860 : 1000;
             for (int i = 0; i < Shown.Lines.Count; i++)
                 TwoLanguages.Create(UIKit.Box("Happened", box, left, 562 - 116 * i, wide, 104), 27, UIKit.Paper, hasSide ? TMPro.TextAlignmentOptions.MidlineLeft : TMPro.TextAlignmentOptions.Center)
-                    .Show(Shown.Lines[i]);
+                    .At(8, 694 - 94 * i, 608, 90).Show(Shown.Lines[i]);
             if (Shown.Choice != null)
                 TwoLanguages.Create(UIKit.Box("Choice", box, left, 562 - 116 * Shown.Lines.Count, wide, 104), 24, UIKit.Amber, hasSide ? TMPro.TextAlignmentOptions.MidlineLeft : TMPro.TextAlignmentOptions.Center)
-                    .Show(Shown.Choice);
+                    .At(8, 694 - 94 * Shown.Lines.Count, 608, 90).Show(Shown.Choice);
             float y = 640;
             if (Shown.Signs.Count > 0)
             {
-                TwoLanguages.Create(UIKit.Box("Signs", box, 1010, y - 54, 500, 54), 20, UIKit.Gold, TMPro.TextAlignmentOptions.MidlineLeft).Show(script.Text("endSigns"));
+                TwoLanguages.Create(UIKit.Box("Signs", box, 1010, y - 54, 500, 54), 20, UIKit.Gold, TMPro.TextAlignmentOptions.MidlineLeft).At(8, 352, 296, 48).Show(script.Text("endSigns"));
                 for (int i = 0; i < Shown.Signs.Count && i < 3; i++)
                     if (world.OwnSignFor(Shown.Signs[i]) is { } own)
                     {
                         var card = UIKit.Box("Card", box, 1010 + 166 * i, y - 216, 150, 150);
                         UIKit.Fill(card, UIKit.Paper);
                         StoryUI.Sign(card, 20, 20, 110, UIKit.Ink, GlyphTemplateFile.FitToBox(own), 5);
+                        card.Move(8 + 100 * i, 248, 0.64f);
                     }
                 y -= 236;
             }
             if (Shown.Trust.Count > 0)
             {
-                TwoLanguages.Create(UIKit.Box("Trust", box, 1010, y - 54, 500, 54), 20, UIKit.Gold, TMPro.TextAlignmentOptions.MidlineLeft).Show(script.Text("endTrust"));
+                TwoLanguages.Create(UIKit.Box("Trust", box, 1010, y - 54, 500, 54), 20, UIKit.Gold, TMPro.TextAlignmentOptions.MidlineLeft).At(320, 352, 296, 48).Show(script.Text("endTrust"));
                 y -= 62;
+                int place = 0;
                 foreach (var change in Shown.Trust)
                 {
                     y -= 40;
-                    ShowTrust(UIKit.Box("Row", box, 1010, y, 500, 36), change);
+                    var row = UIKit.Box("Row", box, 1010, y, 500, 36);
+                    ShowTrust(row, change);
+                    row.At(320, 318 - 34 * place++, 296, 34);
                 }
             }
             if (world.Story.Quests)
                 ShowPieces(box, world.Story.Quests.Book);
-            ContinueButton = StoryUI.Button("Continue", box, 1290, 40, 220, 70, script.Text("next"), UIKit.Teal, () => isContinued = true, 23);
-            SkipButton = StoryUI.Button("Skip", box, 1080, 40, 190, 70, script.Text("endSkip"), UIKit.Ink, () => isSkipped = true, 20);
+            ContinueButton = StoryUI.Button("Continue", box, 1290, 40, 220, 70, script.Text("next"), UIKit.Teal, () => isContinued = true, 23).At(320, 8, 296, 76);
+            SkipButton = StoryUI.Button("Skip", box, 1080, 40, 190, 70, script.Text("endSkip"), UIKit.Ink, () => isSkipped = true, 20).At(8, 8, 296, 76);
             world.Sound.Cue("truth_feather");
         }
 
         private void ShowTrust(RectTransform row, TrustChange change)
         {
             var agent = world.Village.Society.Find(change.Villager);
-            Label(row, 0, 150, agent.Name, UIKit.Paper, TMPro.TextAlignmentOptions.MidlineLeft);
-            UIKit.Fill(UIKit.Box("Field", row, 156, 10, 170, 16), new Color(1, 1, 1, 0.14f));
+            Label(row, 0, 150, agent.Name, UIKit.Paper, TMPro.TextAlignmentOptions.MidlineLeft).rectTransform.At(0, 0, 96, 34);
+            var field = UIKit.Box("Field", row, 156, 10, 170, 16);
+            UIKit.Fill(field, new Color(1, 1, 1, 0.14f));
+            field.At(100, 9, 88, 16);
             bool isMore = change.After > change.Before;
             float low = (float)Math.Min(change.Before, change.After), high = (float)Math.Max(change.Before, change.After);
-            UIKit.Fill(UIKit.Box("Same", row, 156, 10, 170 * low, 16), UIKit.Gold);
-            UIKit.Fill(UIKit.Box("Change", row, 156 + 170 * low, 10, 170 * (high - low), 16), isMore ? UIKit.Teal : UIKit.Red);
-            Label(row, 338, 162, $"{100 * change.Before:0}% > <b>{100 * change.After:0}%</b>", UIKit.Paper, TMPro.TextAlignmentOptions.MidlineLeft);
+            var same = UIKit.Box("Same", row, 156, 10, 170 * low, 16);
+            UIKit.Fill(same, UIKit.Gold);
+            same.At(100, 9, 88 * low, 16);
+            var moved = UIKit.Box("Change", row, 156 + 170 * low, 10, 170 * (high - low), 16);
+            UIKit.Fill(moved, isMore ? UIKit.Teal : UIKit.Red);
+            moved.At(100 + 88 * low, 9, 88 * (high - low), 16);
+            Label(row, 338, 162, $"{100 * change.Before:0}% > <b>{100 * change.After:0}%</b>", UIKit.Paper, TMPro.TextAlignmentOptions.MidlineLeft).rectTransform.At(192, 0, 104, 34);
         }
 
-        private static void Label(RectTransform row, float x, float width, string text, Color color, TMPro.TextAlignmentOptions align)
+        private static TMPro.TMP_Text Label(RectTransform row, float x, float width, string text, Color color, TMPro.TextAlignmentOptions align)
         {
             var label = UIKit.Text(UIKit.Box("Label", row, x, 0, width, 36), 19, color, align);
             label.text = text;
+            return label;
         }
 
         private void ShowPieces(RectTransform box, QuestBook book)
@@ -278,12 +292,13 @@ namespace Thoth.AI.Game
                 piece.pivot = Vector2.one / 2;
                 piece.localRotation = Quaternion.Euler(0, 0, 9 * (i % 3) - 9);
                 UIKit.Fill(piece, book.HasPiece(chapter) ? isNew ? UIKit.Amber : UIKit.Gold : new Color(1, 1, 1, 0.16f));
+                piece.Move(150 + 54 * i, 156);
             }
             string number = book.Pieces.ToString();
             var text = script.Text("questPieces").With(("n", new StoryText(number, number)));
             if (Shown.HasPiece)
                 text = new StoryText($"{script.Text("endPiece").English}  {text.English}", $"{script.Text("endPiece").Arabic}  {text.Arabic}");
-            TwoLanguages.Create(UIKit.Box("Pieces", box, 490, 46, 560, 62), 20, UIKit.Gold, TMPro.TextAlignmentOptions.MidlineLeft).Show(text);
+            TwoLanguages.Create(UIKit.Box("Pieces", box, 490, 46, 560, 62), 20, UIKit.Gold, TMPro.TextAlignmentOptions.MidlineLeft).At(8, 86, 608, 46).Show(text);
         }
 
         // ---------------------------------------------------------------- What comes next
@@ -322,9 +337,12 @@ namespace Thoth.AI.Game
         {
             var whole = UIKit.Stretch(UIKit.Rect("Trailer", canvas.transform));
             page = whole;
+            RectTransform upper = null, ahead = null;
             foreach (bool top in new[] { true, false })
             {
                 var bar = UIKit.Fill(UIKit.Rect("Bar", whole), Color.black).rectTransform;
+                if (top)
+                    upper = bar;
                 bar.anchorMin = new Vector2(0, top ? 1 : 0);
                 bar.anchorMax = new Vector2(1, top ? 1 : 0);
                 bar.pivot = new Vector2(0.5f, top ? 1 : 0);
@@ -337,12 +355,22 @@ namespace Thoth.AI.Game
             if (chapter is { } next)
             {
                 string number = ((int)next).ToString();
-                TwoLanguages.Create(StoryUI.FromTop("Next", whole, 12, 700, 62), 22, UIKit.Gold).Show(script.Text("endNext").With(("n", new StoryText(number, number))));
+                ahead = StoryUI.FromTop("Next", whole, 12, 700, 62);
+                TwoLanguages.Create(ahead, 22, UIKit.Gold).Show(script.Text("endNext").With(("n", new StoryText(number, number))));
             }
             SkipButton = StoryUI.Button("Skip", whole, 0, 0, 170, 62, script.Text("endSkip"), UIKit.Ink, () => isSkipped = true, 19);
             var corner = (RectTransform)SkipButton.transform;
             corner.anchorMin = corner.anchorMax = corner.pivot = new Vector2(1, 0);
             corner.anchoredPosition = new Vector2(-24, 44);
+            // Upright, the line about the next chapter stands below the website's button, and Skip above the caption.
+            Portrait.Layout(whole, () =>
+            {
+                var room = Portrait.Room;
+                upper.sizeDelta = new Vector2(0, Portrait.IsOn ? 150 : 86);
+                Portrait.Place(line, (room.x - 608) / 2, 10, 608, 134);
+                Portrait.Place(ahead, (room.x - 608) / 2, room.y - 148, 608, 62);
+                Portrait.Place(corner, room.x - 208, 158, 200, 76);
+            });
         }
 
         private void Frame(TrailerShot moment, float part)
@@ -351,7 +379,8 @@ namespace Thoth.AI.Game
             var place = new Vector3(Mathf.Lerp((float)moment.From.x, (float)moment.To.x, t), 0, Mathf.Lerp((float)moment.From.z, (float)moment.To.z, t));
             shot.transform.position = place + Vector3.up * 0.8f - shot.transform.forward * Distance;
             var lens = LensSettings.FromCamera(world.View);
-            lens.OrthographicSize = (float)moment.Size * Mathf.Lerp(1.06f, 1, t);
+            // The shots are framed for a wide screen. Upright they are seen from farther away, or the sides would be lost.
+            lens.OrthographicSize = (float)moment.Size * Mathf.Lerp(1.06f, 1, t) * (Portrait.IsOn ? 1.6f : 1);
             shot.Lens = lens;
         }
 

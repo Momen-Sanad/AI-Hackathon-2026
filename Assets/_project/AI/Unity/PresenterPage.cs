@@ -88,6 +88,7 @@ namespace Thoth.AI.Game
             canvas = UIKit.Canvas("Presenter page", transform, 95, true);
             UIKit.Fill(UIKit.Stretch(UIKit.Rect("Night", canvas.transform)), new Color(0.07f, 0.045f, 0.03f, 1), true);
             var page = StoryUI.Middle("Page", canvas.transform, 0, 0, 1600, 900);
+            Portrait.Pannable(page, 0.75f);
             TwoLanguages.Create(UIKit.Box("Title", page, 60, 806, 760, 80), 34, UIKit.Gold, TextAlignmentOptions.MidlineLeft).Show(texts["title"]);
             TwoLanguages.Create(UIKit.Box("About", page, 60, 746, 1300, 54), 20, UIKit.Paper, TextAlignmentOptions.MidlineLeft).Show(texts["about"]);
             CloseButton = UIKit.Button(UIKit.Box("Close", page, 1480, 812, 64, 58), "X", UIKit.Ink);
