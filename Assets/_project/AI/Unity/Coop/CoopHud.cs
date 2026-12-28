@@ -54,7 +54,7 @@ namespace Thoth.AI.Game
             words = TwoLanguages.Create(UIKit.Box("Words", banner, 10, 3, 620, 58), 22, UIKit.Paper);
             banner.gameObject.SetActive(false);
 
-            arrow = UIKit.Box("Go to friend", canvas.transform, 0, 0, 280, 84);
+            arrow = UIKit.Box("Go to friend", canvas.transform, 0, 0, 280, 100);
             arrow.pivot = new Vector2(0.5f, 0.5f);
             var button = UIKit.Button(arrow, "", UIKit.TeachBlue);
             button.onClick.AddListener(() =>
@@ -70,7 +70,7 @@ namespace Thoth.AI.Game
             image.texture = head = Triangle(64);
             image.color = UIKit.Paper;
             image.raycastTarget = false;
-            way = TwoLanguages.Create(UIKit.Box("Way", arrow, 64, 6, 208, 72), 21, UIKit.Paper);
+            way = TwoLanguages.Create(UIKit.Box("Way", arrow, 64, 4, 208, 92), 21, UIKit.Paper, share: 0.5f);
             arrow.gameObject.SetActive(false);
         }
 
@@ -101,7 +101,8 @@ namespace Thoth.AI.Game
                 || world.Player.TryGetComponent<EgyptianVillage.VillageInteractionUI>(out var pages) && pages.IsReading;
             // News waits until the drawing pad is closed: the line would lie over it.
             Say(covered || world.Pad.IsOpen);
-            Point(covered || world.Pad.IsOpen);
+            // A lesson between villagers shows its own panels.
+            Point(covered || world.Pad.IsOpen || world.Spreading.IsRunning);
         }
 
         private void Say(bool covered)
@@ -157,9 +158,12 @@ namespace Thoth.AI.Game
             arrow.gameObject.SetActive(true);
             // Clear of the goal above, the quests and the journal on the left, the map, the meters and the bar below.
             float x = at.x - 0.5f, y = at.y - 0.5f;
-            float side = x < 0 ? 0.16f : world.Sides && world.Sides.IsCardShown ? 0.07f : 0.22f;
-            float share = Mathf.Min(1, side / Mathf.Max(0.001f, Mathf.Abs(x)), (y > 0 ? 0.16f : 0.15f) / Mathf.Max(0.001f, Mathf.Abs(y)));
-            arrow.anchorMin = arrow.anchorMax = new Vector2(0.5f + x * share, 0.5f + y * share);
+            float share = Mathf.Min(1, (x < 0 ? 0.16f : 0.22f) / Mathf.Max(0.001f, Mathf.Abs(x)), (y > 0 ? 0.16f : 0.15f) / Mathf.Max(0.001f, Mathf.Abs(y)));
+            var place = new Vector2(x * share, y * share);
+            // A side quest's card takes the middle of the right side. The arrow goes above it, and not onto the player.
+            if (place.x > 0.07f && world.Sides && world.Sides.IsPanelVisible)
+                place.y = 0.16f;
+            arrow.anchorMin = arrow.anchorMax = new Vector2(0.5f, 0.5f) + place;
             arrow.anchoredPosition = Vector2.zero;
             point.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(y * view.pixelHeight, x * view.pixelWidth) * Mathf.Rad2Deg - 90);
             int metres = Mathf.RoundToInt(Vector3.ProjectOnPlane(friend.position - world.Player.position, Vector3.up).magnitude);

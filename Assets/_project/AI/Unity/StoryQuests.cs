@@ -534,7 +534,9 @@ namespace Thoth.AI.Game
             var room = ((RectTransform)talk.transform).rect.size;
             var at = Vector2.Scale(world.View.WorldToViewportPoint(who.position + Vector3.up * 0.9f), room);
             float half = item.sizeDelta.x / 2;
-            item.anchoredPosition = new Vector2(Mathf.Clamp(at.x + side * (half + 90), Left + Width + 20 + half, room.x - 330 - half),
+            // Left of the meters, and of a side quest's card.
+            float right = Mathf.Max(330, world.Sides ? world.Sides.RoomAtRight + 10 : 0);
+            item.anchoredPosition = new Vector2(Mathf.Clamp(at.x + side * (half + 90), Left + Width + 20 + half, room.x - right - half),
                 Mathf.Clamp(at.y + up, world.Bar.Top + 160, room.y - 340));
         }
 
