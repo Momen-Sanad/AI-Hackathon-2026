@@ -171,7 +171,7 @@ namespace Thoth.AI.Game
         }
 
         /// <summary>Upright, these boxes of the page stand under each other in a window that scrolls.</summary>
-        public static void Stack(Transform page, Rect window, IReadOnlyList<(RectTransform box, float width, float height)> rows)
+        public static void Stack(Transform page, Rect window, IReadOnlyList<(RectTransform box, float width, float height)> rows, float gap = 8)
         {
             if (rows.Count == 0)
                 return;
@@ -188,12 +188,12 @@ namespace Thoth.AI.Game
                         foreach (var row in rows)
                             row.box.SetParent(content, false);
                     }
-                    float top = rows.Sum(row => row.height + 8);
+                    float top = rows.Sum(row => row.height + gap);
                     content.sizeDelta = new Vector2(0, top);
                     foreach (var (box, width, height) in rows)
                     {
-                        top -= height + 8;
-                        Portrait.Place(box, (window.width - width) / 2, top + 8, width, height);
+                        top -= height + gap;
+                        Portrait.Place(box, (window.width - width) / 2, top + gap, width, height);
                     }
                 }
                 else if (content)

@@ -26,6 +26,8 @@ namespace Thoth.AI.Game
         private Transform page;
         private Texture2D stone;
         private readonly List<CanvasGroup> parts = new();
+        // The lines of the record with the height that each has upright.
+        private readonly List<(RectTransform, float, float)> carved = new();
         private Coroutine carving;
         private bool next;
         private ScribeDesk scribe;
@@ -242,12 +244,15 @@ namespace Thoth.AI.Game
             Record = ending == Answer.Silence ? Array.Empty<StoryEvent>() : writer.Record(log, ending);
             // The answer to the official is the last line, so the others move together a little.
             float room = ending == null ? 72 : 63;
+            carved.Clear();
             for (int i = 0; i < Record.Count; i++)
                 Line(i, room, ending == Answer.Truth ? writer.Nameless(Record[i]) : writer.Entry(Record[i]));
             if (Record.Count == 0 && ending != Answer.Silence)
                 Line(0, room, script.Text("emptyRecord"));
             if (ending != null)
                 Line(ending == Answer.Silence ? 0 : Mathf.Max(1, Record.Count), room, script.Text("stoneEnding" + ending));
+            // Upright, a long sentence takes two lines. When the slab is full, its lines scroll.
+            PortraitBoxes.Stack(page, new Rect(0, 362, 624, 344), carved.ToList(), 2);
             if (log.HasSkipped)
                 TwoLanguages.Create(UIKit.Box("Skipped steps", page, 20, 60, 260, 100), 17, UIKit.Amber).At(8, 4, 376, 84).Show(script.Text("skippedNote"));
         }
@@ -317,21 +322,23 @@ namespace Thoth.AI.Game
         /// <summary>English on the left half of the stone and Arabic on the right. Upright, Arabic is under English.</summary>
         private void Line(int at, float room, StoryText text)
         {
-            var box = Part("Record", 350, 422 - at * room, 900, room).At(32, 656 - 48 * at, 560, 46);
+            var box = Part("Record", 350, 422 - at * room, 900, room);
+            float tall = text.English.Length > 62 ? 66 : 44;
+            carved.Add((box, 560, tall));
             var english = UIKit.Text(UIKit.Box("English", box, 0, 2, 440, room - 6), 21, Carved, TextAlignmentOptions.MidlineLeft);
             english.textWrappingMode = TextWrappingModes.Normal;
             english.text = text.English;
             var wide = new List<GameObject> { english.gameObject };
             if (!world.ArabicFont)
             {
-                PortraitBoxes.Wrapped(box, 560, 46, 18, Carved, text, wide);
+                PortraitBoxes.Wrapped(box, 560, tall, 18, Carved, text, wide);
                 return;
             }
             var arabic = UIKit.Text(UIKit.Box("Arabic", box, 450, 2, 450, room - 6), 19, Carved, TextAlignmentOptions.MidlineRight);
             arabic.font = world.ArabicFont;
             arabic.text = string.Join("\n", ArabicText.ToVisualLines(text.Arabic, 450, line => arabic.GetPreferredValues(line).x));
             wide.Add(arabic.gameObject);
-            PortraitBoxes.Wrapped(box, 560, 46, 18, Carved, text, wide);
+            PortraitBoxes.Wrapped(box, 560, tall, 18, Carved, text, wide);
         }
 
         /// <param name="column">Upright: the left edge of its cell under the stone.</param>
