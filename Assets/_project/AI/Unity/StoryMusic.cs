@@ -212,18 +212,40 @@ namespace Thoth.AI.Game
                 place = layer.timeSamples;
                 placeSeconds = layer.time;
                 heardAt = Time.unscaledTime;
+                if (Time.unscaledTime >= retryAt)
+                    failures = 0;
                 return;
             }
-            if (!layer.clip || layer.clip.loadState != AudioDataLoadState.Loaded || Time.unscaledTime < retryAt)
+            if (!layer.clip || Time.unscaledTime < retryAt)
+                return;
+            // A new output unloads the clips that are streamed.
+            if (layer.clip.loadState == AudioDataLoadState.Unloaded)
+                layer.clip.LoadAudioData();
+            if (layer.clip.loadState != AudioDataLoadState.Loaded)
                 return;
             Debug.Log($"[Thoth AI] The music had stopped: {layer.clip.name}, {layer.clip.loadState}, at {placeSeconds:0.0} s. It goes on.");
             retryAt = Time.unscaledTime + 1;
             Restarts++;
+            if (++failures % 3 == 0)
+                Revive();
             layer.Play();
             float elapsed = Time.unscaledTime - heardAt;
             Seek(layer, place + (long)(elapsed * layer.clip.frequency), placeSeconds + elapsed);
         }
 
+        /// <summary>When playing again does not help, the output itself is lost. This opens it anew, and starts the village's loops.</summary>
+        internal void Revive()
+        {
+            Debug.Log("[Thoth AI] The sound output starts anew.");
+            AudioSettings.Reset(AudioSettings.GetConfiguration());
+            if (!village)
+                return;
+            foreach (var source in village.GetComponentsInChildren<AudioSource>())
+                if (source.loop && source.clip && !source.isPlaying)
+                    source.Play();
+        }
+
+        private int failures;
         private int place;
         private float placeSeconds, heardAt, retryAt;
         /// <summary>How often the music had to be started again.</summary>

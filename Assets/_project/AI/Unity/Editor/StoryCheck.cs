@@ -18,7 +18,7 @@ namespace Thoth.AI.Game.Editor
     internal static class StoryCheck
     {
         private static readonly Vector3 BesideMeryt = new(1.0f, 0, -2.8f);
-        private static readonly Vector3 BesideAmennakht = new(4.5f, 0, 0.6f);
+        private static readonly Vector3 BesideAmennakht = new(4.9f, 0, 0.6f);
 
         public static void Run() => Begin("story", VillageMenu.ScenePath);
 

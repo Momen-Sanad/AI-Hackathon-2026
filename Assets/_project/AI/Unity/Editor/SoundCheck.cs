@@ -52,6 +52,13 @@ namespace Thoth.AI.Game.Editor
                 yield return Wait(2);
             }
             Require(sources.All(source => source.isPlaying), "every loop went on: " + string.Join(", ", sources.Where(source => !source.isPlaying).Select(source => source.name)));
+            // As after a projector or headphones: the output starts anew, and the music has to come back by itself.
+            var music = AIWorld.Instance.Sound;
+            music.Revive();
+            yield return Wait(3);
+            float place = music.Position;
+            yield return Wait(1);
+            Require(music.Power > 0.9f && music.Position != place, "the music comes back after the output started anew: " + music.State);
         }
     }
 }

@@ -43,6 +43,7 @@ Shader "Scripts For Unity/Stylized Water"
             #pragma fragment frag
             #pragma shader_feature_local _SHORE_FOAM
             #pragma multi_compile_fog
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
 

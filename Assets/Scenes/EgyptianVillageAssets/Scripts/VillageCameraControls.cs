@@ -46,7 +46,9 @@ namespace EgyptianVillage
             var rotation = Quaternion.Euler(pitch, yaw, 0);
             if (Application.IsPlaying(gameObject))
                 rotation = Quaternion.Slerp(transform.rotation, rotation, 1 - Mathf.Exp(-12 * Time.deltaTime));
-            if (Quaternion.Angle(transform.rotation, rotation) > 0.01f)
+            // While playing, always turn: at a high frame rate one step is too small for Angle to see, and the camera
+            // would stop short of where the player dragged it.
+            if (Application.IsPlaying(gameObject) || Quaternion.Angle(transform.rotation, rotation) > 0.01f)
                 transform.rotation = rotation;
 
             var offset = rotation * Vector3.back * followDistance;
