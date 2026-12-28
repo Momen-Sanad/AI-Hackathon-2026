@@ -323,7 +323,8 @@ namespace Thoth.AI.Game
         private void Line(int at, float room, StoryText text)
         {
             var box = Part("Record", 350, 422 - at * room, 900, room);
-            float tall = text.English.Length > 62 ? 66 : 44;
+            // The upright letters are 22, so 50 of them fill a line. What does not fit on the slab scrolls.
+            float tall = text.English.Length > 50 ? 94 : 56;
             carved.Add((box, 560, tall));
             var english = UIKit.Text(UIKit.Box("English", box, 0, 2, 440, room - 6), 21, Carved, TextAlignmentOptions.MidlineLeft);
             english.textWrappingMode = TextWrappingModes.Normal;
@@ -331,14 +332,14 @@ namespace Thoth.AI.Game
             var wide = new List<GameObject> { english.gameObject };
             if (!world.ArabicFont)
             {
-                PortraitBoxes.Wrapped(box, 560, tall, 18, Carved, text, wide);
+                PortraitBoxes.Wrapped(box, 560, tall, 22, Carved, text, wide);
                 return;
             }
             var arabic = UIKit.Text(UIKit.Box("Arabic", box, 450, 2, 450, room - 6), 19, Carved, TextAlignmentOptions.MidlineRight);
             arabic.font = world.ArabicFont;
             arabic.text = string.Join("\n", ArabicText.ToVisualLines(text.Arabic, 450, line => arabic.GetPreferredValues(line).x));
             wide.Add(arabic.gameObject);
-            PortraitBoxes.Wrapped(box, 560, tall, 18, Carved, text, wide);
+            PortraitBoxes.Wrapped(box, 560, tall, 22, Carved, text, wide);
         }
 
         /// <param name="column">Upright: the left edge of its cell under the stone.</param>

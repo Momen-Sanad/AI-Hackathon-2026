@@ -167,6 +167,22 @@ namespace Thoth.AI.Game
             scroll.horizontal = false;
             scroll.movementType = ScrollRect.MovementType.Clamped;
             scroll.scrollSensitivity = 30;
+            // A thin line at the right says that there is more. It goes away when everything fits.
+            var line = UIKit.Rect("Scrollbar", view);
+            line.anchorMin = line.pivot = new Vector2(1, 0);
+            line.anchorMax = Vector2.one;
+            line.anchoredPosition = Vector2.zero;
+            line.sizeDelta = new Vector2(6, 0);
+            UIKit.Fill(line, UIKit.Night);
+            var handle = UIKit.Stretch(UIKit.Rect("Handle", line));
+            UIKit.Fill(handle, UIKit.Gold);
+            var bar = line.gameObject.AddComponent<Scrollbar>();
+            bar.handleRect = handle;
+            bar.direction = Scrollbar.Direction.BottomToTop;
+            bar.transition = Selectable.Transition.None;
+            bar.navigation = new Navigation { mode = Navigation.Mode.None };
+            scroll.verticalScrollbar = bar;
+            scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;
             return content;
         }
 

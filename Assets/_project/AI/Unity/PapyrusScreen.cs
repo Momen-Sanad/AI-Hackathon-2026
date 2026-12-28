@@ -67,6 +67,8 @@ namespace Thoth.AI.Game
                 var picture = UIKit.Box("Sign", paper.transform, x + (step - SignSize) / 2, 90, SignSize, SignSize).gameObject.AddComponent<RawImage>();
                 picture.raycastTarget = false;
                 var word = UIKit.Text(UIKit.Box("Word", paper.transform, x, 34, step, 44), 28, Ink, TextAlignmentOptions.Center);
+                // Upright the sheet is less than half as large, and the words on it must still be read.
+                Portrait.Layout(word, () => word.fontSize = Portrait.IsOn ? 44 : 28);
                 slots.Add((picture, word, mark));
             }
 
@@ -91,7 +93,7 @@ namespace Thoth.AI.Game
             choices = UIKit.Box("Choices", page, 760, 200, 720, 120).At(8, 96, 608, 200);
             manuscript = UIKit.Text(UIKit.Box("Manuscript", page, 130, 140, 1100, 44), 20, UIKit.Paper, TextAlignmentOptions.MidlineLeft);
             manuscript.rectTransform.At(8, 422, 608, 40);
-            manuscript.Letters(20, 14);
+            manuscript.Letters(20, 16);
             TwoLanguages.Create(UIKit.Box("Credit", page, 130, 44, 1100, 80), 19, UIKit.Amber, TextAlignmentOptions.Left).At(8, 4, 376, 86).Show(script.Text("papyrusCredit"));
             NextButton = StoryUI.Button("Continue", page, 1260, 60, 220, 74, script.Text("next"), UIKit.Teal, () => next = true, 24).At(392, 8, 224, 76);
             canvas.gameObject.SetActive(false);
