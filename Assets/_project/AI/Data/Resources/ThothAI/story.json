@@ -2110,6 +2110,10 @@
     "textLarge": {
       "english": "Text size: large",
       "arabic": "حجم الكلام: كبير"
+    },
+    "mapCenter": {
+      "english": "My position",
+      "arabic": "مكاني"
     }
   },
   "people": {
@@ -2354,10 +2358,10 @@
     }
   ],
   "map": {
-    "west": -46,
-    "east": 20,
-    "south": -22,
-    "north": 20,
+    "west": -106,
+    "east": 136,
+    "south": -126,
+    "north": 126,
     "landmarks": [
       {
         "id": "gate",
@@ -2370,15 +2374,15 @@
         "id": "well",
         "english": "The well",
         "arabic": "البير",
-        "x": 8.6,
-        "z": -2.6
+        "x": 3.6,
+        "z": -0.8
       },
       {
         "id": "market",
         "english": "The market",
         "arabic": "السوق",
-        "x": 11.2,
-        "z": 1.6
+        "x": 7,
+        "z": 0.35
       },
       {
         "id": "house_of_life",
@@ -2396,88 +2400,123 @@
       },
       {
         "id": "water",
-        "english": "The water",
-        "arabic": "المية",
+        "english": "Oasis",
+        "arabic": "الواحة",
         "x": -12,
         "z": 5
       },
       {
         "id": "field",
-        "english": "The field",
+        "english": "The Field",
         "arabic": "الغيط",
-        "x": -13.5,
-        "z": -16.2
+        "x": 80,
+        "z": -7
+      },
+      {
+        "id": "grand_library",
+        "english": "Grand library",
+        "arabic": "المكتبة الكبيرة",
+        "x": 63,
+        "z": 58
+      },
+      {
+        "id": "docks",
+        "english": "Fishing docks",
+        "arabic": "مرسى الصيادين",
+        "x": 96,
+        "z": 34
+      },
+      {
+        "id": "houses",
+        "english": "Residential district",
+        "arabic": "حي البيوت",
+        "x": 49,
+        "z": -20
+      },
+      {
+        "id": "granary",
+        "english": "Granary",
+        "arabic": "مخزن القمح",
+        "x": 43,
+        "z": -28
+      },
+      {
+        "id": "nile",
+        "english": "The Nile",
+        "arabic": "النيل",
+        "x": 116,
+        "z": 0
       }
     ],
     "stops": [
       {
         "chapter": "Arrival",
         "place": "gate",
-        "x": 0,
-        "z": -16,
+        "x": 1,
+        "z": -28,
         "about": {
-          "english": "You come to a village where nobody speaks your language.",
-          "arabic": "بتوصل لقرية محدش فيها بيتكلم لغتك."
+          "english": "Visit the market and homes before meeting Meryt at the well.",
+          "arabic": "زور السوق والبيوت قبل ما تقابل ميريت عند البير."
         }
       },
       {
         "chapter": "FirstWord",
         "place": "well",
-        "x": 1.4,
-        "z": -4.2,
+        "x": 6,
+        "z": -2,
         "about": {
-          "english": "Invent a sign for water and teach it to Meryt.",
-          "arabic": "اخترع علامة للمية وعلّمها لميريت."
+          "english": "Teach Meryt your sign for water at the well.",
+          "arabic": "علّم ميريت علامة المية عند البير."
         }
       },
       {
         "chapter": "WordTravels",
-        "place": "market",
-        "x": 6,
-        "z": 3.4,
+        "place": "field",
+        "x": 80,
+        "z": -8,
         "about": {
-          "english": "Meryt teaches your sign to Amennakht.",
-          "arabic": "ميريت بتعلّم علامتك لأمون نخت."
+          "english": "Watch the water sign travel to the homes. Carry grain from the Nile fields to the granary.",
+          "arabic": "شوف علامة المية وهي بتوصل للبيوت. انقل القمح من غيط النيل للمخزن."
         }
       },
       {
         "chapter": "Scribe",
-        "place": "house_of_life",
-        "x": -26,
-        "z": 3.4,
+        "place": "grand_library",
+        "x": 63,
+        "z": 58,
         "about": {
-          "english": "Read the scribe's sign, and then a real old papyrus.",
-          "arabic": "اقرا علامة الكاتب، وبعدها بردية قديمة حقيقية."
+          "english": "Learn from Amennakht in the House of Life. Read a papyrus in the grand library.",
+          "arabic": "اتعلم من أمون نخت في بيت الحياة واقرا بردية في المكتبة الكبيرة."
         }
       },
       {
         "chapter": "EmptyBowl",
-        "place": "well",
-        "x": -4.4,
-        "z": -0.6,
+        "place": "docks",
+        "x": 98,
+        "z": 34,
         "about": {
-          "english": "The grain is late. Teach two words that no official can read.",
-          "arabic": "القمح اتأخر. علّم كلمتين مفيش مسؤول يعرف يقراهم."
+          "english": "Ask at the docks and fields about the late wages. Teach Meryt at the market.",
+          "arabic": "اسأل في المرسى والغيط عن الأجر المتأخر وعلّم ميريت في السوق."
         }
       },
       {
         "chapter": "WeAreHungry",
         "place": "temple",
-        "x": -2.4,
-        "z": 6.6,
+        "x": -4,
+        "z": 21,
         "about": {
-          "english": "The villagers decide. The strike gathers at the temple.",
-          "arabic": "أهل القرية بيقرروا. الإضراب بيتجمع عند المعبد."
+          "english": "Hear from households, then join the gathering at the temple.",
+          "arabic": "اسمع أهل البيوت وبعدين انضم للتجمع عند المعبد."
         }
       },
       {
         "chapter": "Stone",
         "place": "temple",
-        "x": 0.4,
-        "z": 11.4,
+        "x": 8,
+        "z": 44,
         "about": {
-          "english": "Your story is carved in stone, and you go home.",
-          "arabic": "قصتك بتتنقش على الحجر، وبترجع بيتك."
+          "english": "Carve the stone and return to the museum.",
+          "arabic": "انقش الحجر وارجع للمتحف."
         }
       }
     ]

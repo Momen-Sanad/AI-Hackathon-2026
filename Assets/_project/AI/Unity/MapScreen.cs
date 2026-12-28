@@ -30,6 +30,10 @@ namespace Thoth.AI.Game
         internal readonly Dictionary<string, Button> SideRows = new();
         internal MapSheet Sheet => sheet;
         private MapSheet sheet;
+        private RectTransform window, controls;
+        private float zoom = 1;
+        private int? dragging;
+        private Vector2 lastDrag;
         private TwoLanguages title;
         private readonly List<(ChapterStop stop, Button button, Image face, GameObject check)> stops = new();
         private bool isPassing, passClicked;
@@ -89,15 +93,52 @@ namespace Thoth.AI.Game
             CloseButton = UIKit.Button(UIKit.Box("Close", tabs, 1490, 800, 64, 64), "X", UIKit.Ink);
             CloseButton.onClick.AddListener(() => { world.PlayClick(); Close(); });
 
-            // The legend stands beside it, so a wider map is drawn smaller.
-            float pixelsPerMetre = MapWidth / (float)script.Map.Width;
-            var frame = UIKit.Box("Frame", page, Left - 6, Low - 6, MapWidth + 12, (float)script.Map.Height * pixelsPerMetre + 12);
+            var map = script.Map;
+            float pixelsPerMetre = Mathf.Min(MapWidth / (float)map.Width, 730 / (float)map.Height);
+            var frame = UIKit.Box("Frame", page, Left - 6, Low - 6, MapWidth + 12, 742);
             UIKit.Fill(frame, UIKit.Gold);
-            var window = UIKit.Stretch(UIKit.Rect("Window", frame), 6);
+            window = UIKit.Stretch(UIKit.Rect("Window", frame), 6);
             window.gameObject.AddComponent<RectMask2D>();
-            sheet = MapSheet.Create(world, window, pixelsPerMetre, 17, true);
+            UIKit.Fill(window, UIKit.Ink, true);
+            sheet = MapSheet.Create(world, window, pixelsPerMetre, 16, true);
             sheet.Picture.raycastTarget = true;
-            Clicked(sheet.Picture.rectTransform, ClickMap);
+            var input = sheet.Picture.gameObject.AddComponent<EventTrigger>();
+            void Handle(EventTriggerType type, Action<PointerEventData> action)
+            {
+                var entry = new EventTrigger.Entry { eventID = type };
+                entry.callback.AddListener(data => action((PointerEventData)data));
+                input.triggers.Add(entry);
+            }
+            Handle(EventTriggerType.PointerClick, ClickMap);
+            Handle(EventTriggerType.BeginDrag, e =>
+            {
+                if (e.button != PointerEventData.InputButton.Left || dragging.HasValue || ShowsChapters)
+                    return;
+                dragging = e.pointerId;
+                lastDrag = Local(e.pressPosition);
+                e.eligibleForClick = false;
+            });
+            Handle(EventTriggerType.Drag, e =>
+            {
+                if (e.pointerId != dragging)
+                    return;
+                var at = Local(e.position);
+                Pan(sheet.Sheet.anchoredPosition + at - lastDrag);
+                lastDrag = at;
+            });
+            Handle(EventTriggerType.EndDrag, e => { if (e.pointerId == dragging) dragging = null; });
+            Handle(EventTriggerType.Scroll, e =>
+            {
+                if (!ShowsChapters && e.scrollDelta.y != 0)
+                    Zoom(Mathf.Sign(e.scrollDelta.y), Local(e.position));
+            });
+            controls = UIKit.Box("Map controls", page, Left + MapWidth - 300, Low + 12, 286, 56);
+            foreach (int direction in new[] { -1, 1 })
+            {
+                var button = UIKit.Button(UIKit.Box("Zoom", controls, direction < 0 ? 0 : 62, 0, 56, 56), direction < 0 ? "-" : "+", UIKit.Ink);
+                button.onClick.AddListener(() => Zoom(direction, window.rect.size / 2));
+            }
+            StoryUI.Button("Recenter", controls, 124, 0, 162, 56, script.Text("mapCenter"), UIKit.Ink, Center, 17);
 
             mapSide = UIKit.Box("Legend", page, 1000, Low, 560, 730);
             BuildLegend();
@@ -134,8 +175,42 @@ namespace Thoth.AI.Game
         }
 
         /// <summary>In free play a click sets the waypoint, and a click on it takes it away.</summary>
+        private Vector2 Local(Vector2 screen)
+        {
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(window, screen, null, out var point);
+            return point - window.rect.min;
+        }
+
+        private void Pan(Vector2 offset)
+        {
+            var gap = window.rect.size - sheet.Sheet.sizeDelta * zoom;
+            // Allow centering at the edges while keeping at least half a viewport visible.
+            var middle = window.rect.size / 2;
+            sheet.Sheet.anchoredPosition = Vector2.Max(gap - middle, Vector2.Min(middle, offset));
+            if (zoom == 1)
+                sheet.Sheet.anchoredPosition = gap / 2;
+        }
+
+        private void Center()
+        {
+            zoom = world.Player ? 3 : 1;
+            sheet.Zoom(zoom);
+            var focus = world.Player ? sheet.At(world.Player.position) : sheet.Sheet.sizeDelta / 2;
+            Pan(window.rect.size / 2 - focus * zoom);
+        }
+
+        private void Zoom(float direction, Vector2 focus)
+        {
+            var point = (focus - sheet.Sheet.anchoredPosition) / zoom;
+            zoom = Mathf.Clamp(zoom * Mathf.Pow(1.25f, direction), 1, 8);
+            sheet.Zoom(zoom);
+            Pan(focus - point * zoom);
+        }
+
         private void ClickMap(PointerEventData click)
         {
+            if (click.button != PointerEventData.InputButton.Left || click.dragging || dragging.HasValue)
+                return;
             passClicked = true;
             if (!isPassing && !ShowsChapters && world.Sides && RectTransformUtility.ScreenPointToLocalPointInRectangle(sheet.Sheet, click.position, null, out var here) && sheet.SideAt(here) is { } quest)
             {
@@ -164,6 +239,7 @@ namespace Thoth.AI.Game
         private void OpenMap()
         {
             Show(false);
+            Center();
             var script = world.StoryTexts;
             title.Show(script.Text("mapTitle"));
             var word = world.Concept(world.Story.Word);
@@ -187,6 +263,14 @@ namespace Thoth.AI.Game
             tabs.gameObject.SetActive(!isPassing);
             // On the title there is no game yet, so there is nobody to show.
             tabs.Find("Map").gameObject.SetActive(world.Tuning.Features.Minimap && !world.Story.CoversGame);
+            dragging = null;
+            controls.gameObject.SetActive(!chapters);
+            if (chapters)
+            {
+                zoom = 1;
+                sheet.Zoom(zoom);
+                Pan(Vector2.zero);
+            }
             sheet.People.gameObject.SetActive(!chapters);
             mapSide.gameObject.SetActive(!chapters);
             chapterSide.gameObject.SetActive(chapters);
@@ -216,17 +300,18 @@ namespace Thoth.AI.Game
             SideRows.Clear();
             var texts = world.Sides.Script;
             TwoLanguages.Create(UIKit.Box("Head", sideList, 0, 258, 560, 48), 20, UIKit.Gold, TMPro.TextAlignmentOptions.MidlineLeft).Show(texts.Text("sideTitle"));
+            float height = Mathf.Min(51, 256f / quests.Count);
             for (int i = 0; i < quests.Count; i++)
             {
                 var quest = quests[i];
                 var state = known.StateOf(quest.Id);
                 bool isUnknown = state == SideState.NotFound;
-                var row = UIKit.Button(UIKit.Box("Row " + quest.Id, sideList, 0, 206 - 51 * i, 560, 48), "", new Color(0.22f, 0.15f, 0.10f, 0.95f));
-                MapSheet.SideMark(row.transform, 5, 5, 38, quest, state);
-                TwoLanguages.Create(UIKit.Box("Name", row.transform, 54, 2, 290, 44), 18, isUnknown ? UIKit.Grey : SideQuests.ColourOf(quest), TMPro.TextAlignmentOptions.MidlineLeft)
+                var row = UIKit.Button(UIKit.Box("Row " + quest.Id, sideList, 0, 258 - height * (i + 1), 560, height - 2), "", new Color(0.22f, 0.15f, 0.10f, 0.95f));
+                MapSheet.SideMark(row.transform, 5, 2, height - 6, quest, state);
+                TwoLanguages.Create(UIKit.Box("Name", row.transform, 54, 0, 290, height - 2), 16, isUnknown ? UIKit.Grey : SideQuests.ColourOf(quest), TMPro.TextAlignmentOptions.MidlineLeft)
                     .Show(isUnknown ? world.Sides.HintOf(quest) : quest.Name);
                 string word = world.Sides.Leading == quest ? "stateFollowed" : isUnknown ? "stateUnknown" : state == SideState.Finished ? "stateFinished" : "stateFound";
-                TwoLanguages.Create(UIKit.Box("State", row.transform, 350, 2, 204, 44), 16, UIKit.Paper, TMPro.TextAlignmentOptions.MidlineLeft).Show(texts.Text(word));
+                TwoLanguages.Create(UIKit.Box("State", row.transform, 350, 0, 204, height - 2), 15, UIKit.Paper, TMPro.TextAlignmentOptions.MidlineLeft).Show(texts.Text(word));
                 row.onClick.AddListener(() => ChooseSide(quest.Id));
                 SideRows[quest.Id] = row;
             }
@@ -265,7 +350,7 @@ namespace Thoth.AI.Game
             {
                 var quest = known.All[i];
                 bool isDone = known.StateOf(quest.Id) == SideState.Finished;
-                var button = UIKit.Button(UIKit.Box("Page " + quest.Id, book, Left, 640 - 92 * i, 420, 82), "", quest.Id == bookOpen ? UIKit.TeachBlue : new Color(0.22f, 0.15f, 0.10f, 1));
+                var button = UIKit.Button(UIKit.Box("Page " + quest.Id, book, Left, 640 - 87 * i, 420, 82), "", quest.Id == bookOpen ? UIKit.TeachBlue : new Color(0.22f, 0.15f, 0.10f, 1));
                 MapSheet.SideMark(button.transform, 10, 11, 60, quest, isDone ? SideState.Finished : known.StateOf(quest.Id));
                 TwoLanguages.Create(UIKit.Box("Name", button.transform, 84, 6, 328, 70), 23, isDone ? SideQuests.ColourOf(quest) : UIKit.Grey, TMPro.TextAlignmentOptions.MidlineLeft)
                     .Show(isDone || known.StateOf(quest.Id) != SideState.NotFound ? quest.Name : world.Sides.HintOf(quest));
@@ -384,14 +469,14 @@ namespace Thoth.AI.Game
 
         private void Update()
         {
+            if (IsOpen && !ShowsChapters && !ShowsBook)
+                ShowSideList();
             if (Keyboard.current is not { } keys)
                 return;
             if (keys.tabKey.wasPressedThisFrame && !isPassing)
                 Toggle();
             else if (keys.escapeKey.wasPressedThisFrame)
                 Close();
-            if (IsOpen && !ShowsChapters && !ShowsBook)
-                ShowSideList();
             if (!ShowsChapters)
                 return;
             if (!isPassing && keys.ctrlKey.isPressed && keys.rightArrowKey.wasPressedThisFrame)

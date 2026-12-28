@@ -13,9 +13,9 @@ namespace Thoth.AI.Game
     /// </summary>
     internal static class MapPicture
     {
-        private const int PixelsPerMetre = 16;
+        private const int PixelsPerMetre = 5;
         /// <summary>Somebody can stand on a roof, too, but the map shows the streets.</summary>
-        private const float Roof = 1.5f;
+        private const float Roof = 2.5f;
         private static readonly Color Sand = new(0.93f, 0.83f, 0.61f), House = new(0.70f, 0.53f, 0.33f), Line = new(0.32f, 0.19f, 0.10f);
 
         private static Texture2D picture;
@@ -62,7 +62,12 @@ namespace Thoth.AI.Game
                 }
                 // Fibres that cross each other, as in papyrus.
                 float fibre = 0.05f * (Mathf.PerlinNoise(x * 0.015f, y * 0.4f) + Mathf.PerlinNoise(x * 0.4f, y * 0.015f) - 1);
-                var colour = isEdge ? Line : ground[i] ? Sand : House;
+                float east = (float)map.West + (x + 0.5f) / PixelsPerMetre;
+                float north = (float)map.South + (y + 0.5f) / PixelsPerMetre;
+                bool river = east >= 97 && east <= 135 && !ground[i];
+                bool crops = east >= 64 && east <= 96 && north >= -48 && north <= 29;
+                var colour = river ? new Color(0.33f, 0.64f, 0.7f) : isEdge ? Line
+                    : crops ? new Color(0.67f, 0.71f, 0.38f) : ground[i] ? Sand : House;
                 pixels[i] = new Color(colour.r + fibre, colour.g + fibre, colour.b + fibre);
             }
             picture = new Texture2D(width, height, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "Village map" };
@@ -164,6 +169,24 @@ namespace Thoth.AI.Game
         private float lookAt;
         private RectTransform sides;
         private float turned;
+        private float zoom = 1;
+        private bool compact;
+        private readonly List<RectTransform> labels = new();
+        private readonly List<(Transform body, RectTransform mark)> residents = new();
+
+        internal void Zoom(float value)
+        {
+            zoom = value;
+            sheet.localScale = Vector3.one * value;
+            foreach (var item in residents)
+                item.mark.localScale = Vector3.one / zoom;
+            foreach (var label in labels)
+                label.localScale = Vector3.one / value;
+            foreach (var dot in dots)
+                dot.box.localScale = Vector3.one / value;
+            player.localScale = Vector3.one / value;
+            ShowSides();
+        }
         private readonly Dictionary<string, SideSpot> sideSpots = new();
 
         private sealed class SideSpot
@@ -199,6 +222,7 @@ namespace Thoth.AI.Game
 
         private void Build(float nameSize, bool withArabic)
         {
+            compact = !withArabic;
             Picture = UIKit.Stretch(UIKit.Rect("Village", sheet)).gameObject.AddComponent<RawImage>();
             Picture.raycastTarget = false;
             Picture.texture = MapPicture.Of(map, world.Player ? world.Player.position : Vector3.zero);
@@ -206,6 +230,7 @@ namespace Thoth.AI.Game
             {
                 var at = At(place.X, place.Z);
                 var name = Upright("Place " + place.Id, sheet, at, new Vector2(nameSize * 8, nameSize * (withArabic ? 2.5f : 1.4f)));
+                labels.Add(name);
                 UIKit.Fill(name, new Color(0.95f, 0.87f, 0.68f, 0.72f));
                 if (withArabic)
                     TwoLanguages.Create(UIKit.Box("Name", name, 0, 0, name.sizeDelta.x, name.sizeDelta.y), nameSize, UIKit.Ink).Show(place.Name);
@@ -221,11 +246,13 @@ namespace Thoth.AI.Game
             lesson = Mark("Lesson", people, 4);
             UIKit.Fill(lesson, UIKit.Teal);
             target = Mark("Waypoint", people, 22);
+            if (compact)
+                target.sizeDelta = Vector2.one * 14;
             Spot(target, Outline, 0);
             Spot(target, new Color(1, 0.78f, 0.12f), 3);
-            Spot(target, Outline, 7);
+            Spot(target, Outline, compact ? 5 : 7);
             sides = UIKit.Stretch(UIKit.Rect("Side quests", people));
-            player = Mark("Player", people, 30);
+            player = Mark("Player", people, compact ? 15 : 30);
             Spot(player, new Color(1, 1, 1, 0.9f), 2);
             var arrow = UIKit.Stretch(UIKit.Rect("Arrow", player), 5).gameObject.AddComponent<HieroglyphRenderer>();
             arrow.color = UIKit.TeachBlue;
@@ -272,7 +299,8 @@ namespace Thoth.AI.Game
         {
             foreach (var agent in world.Village.Society.Agents.Where(agent => world.Village.BodyOf(agent)))
             {
-                var box = Mark(agent.Name, people, 20);
+                var box = Mark(agent.Name, people, compact ? 14 : 20);
+                box.localScale = Vector3.one / zoom;
                 Spot(box, Outline, 0);
                 var rest = Spot(box, NotYet, 3);
                 var known = Spot(box, UIKit.Gold, 3);
@@ -281,12 +309,21 @@ namespace Thoth.AI.Game
                 var (knows, strikes) = (DotSign(box, CheckMark, UIKit.Ink), DotSign(box, Cross, Color.white));
                 knows.enabled = strikes.enabled = false;
                 dots.Add((agent, box, rest, known, knows, strikes));
-                if (scale > 12)
+                if (!compact)
                 {
                     var name = UIKit.Text(UIKit.Box("Name", box, -40, 19, 100, 20), 14, UIKit.Ink, TextAlignmentOptions.Center);
                     name.text = $"<b>{agent.Name}</b>";
                 }
             }
+            if (world.Residents && world.Residents.Life != null)
+                foreach (var person in world.Residents.People)
+                {
+                    var mark = Mark(person.Id, people, compact ? 9 : 12);
+                    Spot(mark, Outline, 0);
+                    Spot(mark, UIKit.Teal, 2);
+                    mark.localScale = Vector3.one / zoom;
+                    residents.Add((world.Residents.BodyOf(person), mark));
+                }
             player.SetAsLastSibling();
         }
 
@@ -298,6 +335,8 @@ namespace Thoth.AI.Game
                 AddPeople();
             foreach (var dot in dots)
                 dot.box.anchoredPosition = At(world.Village.BodyOf(dot.agent).position);
+            foreach (var item in residents)
+                item.mark.anchoredPosition = At(item.body.position);
             player.gameObject.SetActive(world.Player);
             if (world.Player)
             {
@@ -309,7 +348,7 @@ namespace Thoth.AI.Game
             if (goal is { } place)
             {
                 target.anchoredPosition = At(place);
-                target.localScale = Vector3.one * (1 + 0.15f * Mathf.Sin(4 * Time.unscaledTime));
+                target.localScale = Vector3.one * ((1 + 0.15f * Mathf.Sin(4 * Time.unscaledTime)) / zoom);
             }
             ShowSides();
             ShowLesson();
@@ -321,8 +360,8 @@ namespace Thoth.AI.Game
                 double belief = SharedLanguage.Belief(dot.agent.Mind, world.Story.Word);
                 bool knows = belief >= world.Tuning.SharedLanguage.Belief;
                 dot.known.fillAmount = dot.agent.OnStrike || knows ? 1 : belief >= Idea ? 0.5f : 0;
-                dot.knows.enabled = knows && !dot.agent.OnStrike;
-                dot.strikes.enabled = dot.agent.OnStrike;
+                dot.knows.enabled = !compact && knows && !dot.agent.OnStrike;
+                dot.strikes.enabled = !compact && dot.agent.OnStrike;
                 dot.known.color = dot.agent.OnStrike ? new Color(0.80f, 0.16f, 0.10f) : UIKit.Gold;
             }
         }
@@ -330,7 +369,7 @@ namespace Thoth.AI.Game
         // ---------------------------------------------------------------- Side quests
 
         /// <summary>The size of a mark. On the big map the player clicks it.</summary>
-        private float SideSize => scale > 12 ? 40 : 25;
+        private float SideSize => compact ? 21 : 34;
 
         /// <summary>
         /// The mark of a side quest: a square on its corner, while the main goal is round. A question mark says that the
@@ -378,15 +417,15 @@ namespace Thoth.AI.Game
         {
             var taken = new List<Rect>();
             foreach (var box in upright.Where(item => item.name.StartsWith("Place ")))
-                taken.Add(Around(OnScreen(box.anchoredPosition), box.sizeDelta));
+                taken.Add(Around(OnScreen(box.anchoredPosition), box.sizeDelta / zoom));
             if (world.Waypoint.Target is { } goal)
-                taken.Add(Around(OnScreen(At(goal)), Vector2.one * 25));
+                taken.Add(Around(OnScreen(At(goal)), Vector2.one * (25 / zoom)));
             foreach (var dot in dots)
             {
                 var at = OnScreen(dot.box.anchoredPosition);
-                taken.Add(Around(at, Vector2.one * 20));
-                if (scale > 12)
-                    taken.Add(Around(at + Vector2.up * 19, new Vector2(70, 18)));
+                taken.Add(Around(at, Vector2.one * (20 / zoom)));
+                if (!compact)
+                    taken.Add(Around(at + Vector2.up * (19 / zoom), new Vector2(70, 18) / zoom));
             }
             return taken;
         }
@@ -422,14 +461,14 @@ namespace Thoth.AI.Game
                 }
                 spot.Box.gameObject.SetActive(true);
                 var wanted = OnScreen(At(world.Sides.PlaceOf(quest.Id)));
-                var size = Vector2.one * SideSize;
+                var size = Vector2.one * (SideSize / zoom);
                 bool IsFree(Vector2 moved) => !taken.Any(other => other.Overlaps(Around(wanted + moved, size)));
                 // It stays where it is as long as it can, so that it does not jump about.
                 if (!IsFree(spot.Moved) || spot.Moved != Vector2.zero && IsFree(Vector2.zero))
-                    spot.Moved = Steps(SideSize).FirstOrDefault(IsFree);
+                    spot.Moved = Steps(SideSize / zoom).FirstOrDefault(IsFree);
                 spot.Box.anchoredPosition = Quaternion.Euler(0, 0, -turned) * (wanted + spot.Moved);
                 taken.Add(Around(wanted + spot.Moved, size));
-                spot.Box.localScale = Vector3.one * (quest == world.Sides.Leading ? 1 + 0.06f * Mathf.Sin(4 * Time.unscaledTime) : 1);
+                spot.Box.localScale = Vector3.one * ((quest == world.Sides.Leading ? 1 + 0.06f * Mathf.Sin(4 * Time.unscaledTime) : 1) / zoom);
             }
         }
 
@@ -449,7 +488,7 @@ namespace Thoth.AI.Game
             foreach (var pair in sideSpots.Where(pair => pair.Value.Box && pair.Value.Box.gameObject.activeSelf))
             {
                 // A little less, because a mark breathes.
-                var mine = Around(OnScreen(pair.Value.Box.anchoredPosition), Vector2.one * (SideSize - 1));
+                var mine = Around(OnScreen(pair.Value.Box.anchoredPosition), Vector2.one * ((SideSize - 1) / zoom));
                 if (taken.Any(other => other.Overlaps(mine)))
                     found.Add(pair.Key);
                 taken.Add(mine);
@@ -460,7 +499,7 @@ namespace Thoth.AI.Game
         internal int SideMarkCount => sideSpots.Count(pair => pair.Value.Box && pair.Value.Box.gameObject.activeSelf);
 
         /// <summary>The side quest under a point of the sheet, or null.</summary>
-        internal string SideAt(Vector2 point) => sideSpots.Where(pair => pair.Value.Box && pair.Value.Box.gameObject.activeInHierarchy && (pair.Value.Box.anchoredPosition - point).magnitude < SideSize * 0.62f)
+        internal string SideAt(Vector2 point) => sideSpots.Where(pair => pair.Value.Box && pair.Value.Box.gameObject.activeInHierarchy && (pair.Value.Box.anchoredPosition - point).magnitude < SideSize * 0.62f / zoom)
             .OrderBy(pair => (pair.Value.Box.anchoredPosition - point).magnitude).Select(pair => pair.Key).FirstOrDefault();
 
         internal RectTransform SideBox(string id) => sideSpots.TryGetValue(id, out var spot) ? spot.Box : null;
@@ -496,12 +535,12 @@ namespace Thoth.AI.Game
     /// <summary>The small map at the right of the screen. A click opens the big one.</summary>
     internal sealed class MiniMap : MonoBehaviour
     {
-        private const float Width = 236, Height = 188, PixelsPerMetre = 7.5f;
+        private const float Diameter = 188, PixelsPerMetre = 7.5f;
+        private RectTransform mainPointer, sidePointer;
+        private SideQuestText pointedAt;
 
         private AIWorld world;
         private Canvas canvas;
-        private RectTransform pointer, sidePointer;
-        private SideQuestText pointedAt;
         private MapSheet sheet;
         internal MapSheet Sheet => sheet;
 
@@ -520,21 +559,24 @@ namespace Thoth.AI.Game
         {
             canvas = UIKit.Canvas("Small map", transform, 31, true);
             // Under the picture that opens the dictionary, and above the two meters.
-            var frame = UIKit.Box("Frame", canvas.transform, -14, -178, Width, Height);
+            var frame = UIKit.Box("Frame", canvas.transform, -14, -178, Diameter, Diameter);
             frame.anchorMin = frame.anchorMax = frame.pivot = Vector2.one;
             Button = UIKit.Button(frame, "", UIKit.Ink);
+            var rim = (Image)Button.targetGraphic;
+            rim.sprite = MapPicture.Disc;
+            rim.alphaHitTestMinimumThreshold = 0.5f;
             Button.onClick.AddListener(() => { world.PlayClick(); world.Maps.Toggle(); });
             var window = UIKit.Stretch(UIKit.Rect("Window", frame), 4);
-            window.gameObject.AddComponent<RectMask2D>();
-            UIKit.Fill(UIKit.Stretch(UIKit.Rect("Outside", window)), new Color(0.93f, 0.83f, 0.61f));
-            sheet = MapSheet.Create(world, window, PixelsPerMetre, 13, false);
-            sheet.ShowsTarget = false;
-            var box = (RectTransform)sheet.transform;
+            UIKit.Fill(window, new Color(0.93f, 0.83f, 0.61f)).sprite = MapPicture.Disc;
+            window.gameObject.AddComponent<Mask>();
+            sheet = MapSheet.Create(world, window, PixelsPerMetre, 12, false);
+            var box = sheet.Sheet;
             box.anchorMin = box.anchorMax = Vector2.one / 2;
-            pointer = UIKit.Box("Waypoint", window, 0, 0, 22, 22);
-            pointer.anchorMin = pointer.anchorMax = pointer.pivot = Vector2.one / 2;
-            foreach (var (colour, inset) in new[] { (UIKit.Ink, 0), (new Color(1, 0.78f, 0.12f), 3), (UIKit.Ink, 7) })
-                UIKit.Fill(UIKit.Stretch(UIKit.Rect("Spot", pointer), inset), colour).sprite = MapPicture.Disc;
+            box.anchoredPosition = Vector2.zero;
+            mainPointer = UIKit.Box("Waypoint at edge", window, 0, 0, 18, 18);
+            mainPointer.anchorMin = mainPointer.anchorMax = mainPointer.pivot = Vector2.one / 2;
+            UIKit.Fill(mainPointer, UIKit.Ink).sprite = MapPicture.Disc;
+            UIKit.Fill(UIKit.Stretch(UIKit.Rect("Centre", mainPointer), 3), UIKit.Gold).sprite = MapPicture.Disc;
             LateUpdate();
         }
 
@@ -545,56 +587,41 @@ namespace Thoth.AI.Game
                 canvas.gameObject.SetActive(on);
             if (!on)
                 return;
-            float turn = world.View.transform.eulerAngles.y;
-            var box = (RectTransform)sheet.transform;
             var middle = sheet.At(world.Player.position);
-            box.pivot = middle / box.sizeDelta;
-            box.anchoredPosition = Vector2.zero;
+            sheet.Sheet.pivot = middle / sheet.Sheet.sizeDelta;
+            float turn = world.View.transform.eulerAngles.y;
             sheet.Turn(turn);
-            ShowSidePointer(turn, middle);
-            pointer.gameObject.SetActive(world.Waypoint.Target.HasValue);
-            if (world.Waypoint.Target is not { } target)
-                return;
-            // What is too far away for this map waits at its edge.
-            Vector2 way = Quaternion.Euler(0, 0, turn) * (sheet.At(target) - middle);
-            float shrink = Mathf.Min(1, (Width / 2 - 18) / Mathf.Max(1, Mathf.Abs(way.x)), (Height / 2 - 18) / Mathf.Max(1, Mathf.Abs(way.y)));
-            pointer.anchoredPosition = way * shrink;
-        }
+            var rotation = Quaternion.Euler(0, 0, turn);
+            Vector2 Offset(Vector3 target) => rotation * (sheet.At(target) - middle);
 
-        /// <summary>The side quest that is followed waits at the edge, too, when it is too far away. Otherwise its mark is on the map.</summary>
-        private void ShowSidePointer(float turn, Vector2 middle)
-        {
-            var quest = world.Sides && world.Sides.Target.HasValue ? world.Sides.Leading : null;
-            Vector2 way = quest == null ? Vector2.zero : Quaternion.Euler(0, 0, turn) * (sheet.At(world.Sides.Target.Value) - middle);
-            var room = new Vector2(Width / 2 - 18, Height / 2 - 18);
-            bool isOutside = quest != null && (Mathf.Abs(way.x) > room.x || Mathf.Abs(way.y) > room.y);
-            if (quest != pointedAt || quest != null && !sidePointer)
+            const float radius = Diameter / 2 - 16;
+            var main = world.Waypoint.Target;
+            Vector2 way = main.HasValue ? Offset(main.Value) : Vector2.zero;
+            mainPointer.gameObject.SetActive(way.magnitude > radius);
+            mainPointer.anchoredPosition = way.normalized * radius;
+            sheet.ShowsTarget = !mainPointer.gameObject.activeSelf;
+
+            var side = world.Sides && world.Sides.Target.HasValue ? world.Sides.Leading : null;
+            if (side != pointedAt)
             {
                 if (sidePointer)
                     Destroy(sidePointer.gameObject);
+                pointedAt = side;
                 sidePointer = null;
-                pointedAt = quest;
-                if (quest != null)
+                if (side != null)
                 {
-                    sidePointer = MapSheet.SideMark(pointer.parent, 0, 0, 25, quest, world.Sides.Book.StateOf(quest.Id));
+                    sidePointer = MapSheet.SideMark(mainPointer.parent, 0, 0, 21, side, world.Sides.Book.StateOf(side.Id));
                     sidePointer.anchorMin = sidePointer.anchorMax = sidePointer.pivot = Vector2.one / 2;
                 }
             }
             if (!sidePointer)
                 return;
-            sidePointer.gameObject.SetActive(isOutside);
-            if (!isOutside)
-                return;
-            float shrink = Mathf.Min(room.x / Mathf.Max(1, Mathf.Abs(way.x)), room.y / Mathf.Max(1, Mathf.Abs(way.y)));
-            var at = way * shrink;
-            // Beside the one of the main goal, not on it.
-            if (world.Waypoint.Target.HasValue && (at - pointer.anchoredPosition).magnitude < 27)
-            {
-                bool isOnTheSide = Mathf.Abs(at.x) > room.x - 1;
-                var step = isOnTheSide ? new Vector2(0, at.y > 0 ? -28 : 28) : new Vector2(at.x > 0 ? -28 : 28, 0);
-                at = pointer.anchoredPosition + step;
-            }
-            sidePointer.anchoredPosition = at;
+            var offset = Offset(world.Sides.Target.Value);
+            sidePointer.gameObject.SetActive(offset.magnitude > radius);
+            var edge = offset.normalized * radius;
+            if (mainPointer.gameObject.activeSelf && Vector2.Distance(edge, mainPointer.anchoredPosition) < 23)
+                edge = Quaternion.Euler(0, 0, 24) * mainPointer.anchoredPosition;
+            sidePointer.anchoredPosition = edge;
         }
     }
 }
