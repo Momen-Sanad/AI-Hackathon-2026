@@ -65,11 +65,11 @@ html[dir="rtl"] #progress svg { transform: scaleX(-1); }
 /* A phone held upright: the game lays itself out for it, and the control goes to the top centre, between the day panel and
    the dictionary. Upright means here what it means in the game: higher than 1.2 times the width. */
 @media (max-aspect-ratio: 5/6) {
-  .playing.touch #corner { top: calc(env(safe-area-inset-top) + 4px); right: auto; left: 50%; transform: translateX(-50%); }
+  .playing.touch.phone #corner { top: calc(env(safe-area-inset-top) + 4px); right: auto; left: 50%; transform: translateX(-50%); }
   /* Named through #corner, so that the rule for short screens further down does not win. */
-  .playing.touch #corner :is(#panel, #toast) { top: 52px; right: auto; bottom: auto; left: 50%; transform: translateX(-50%); }
-  .playing.touch #corner #panel { max-height: calc(100dvh - 64px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
-  .playing.touch #coop-badge { top: 11px; right: auto; left: 48px; max-width: 4.5rem; }
+  .playing.touch.phone #corner :is(#panel, #toast) { top: 52px; right: auto; bottom: auto; left: 50%; transform: translateX(-50%); }
+  .playing.touch.phone #corner #panel { max-height: calc(100dvh - 64px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
+  .playing.touch.phone #coop-badge { top: 11px; right: auto; left: 48px; max-width: 4.5rem; }
 }
 
 #sign-in { width: min(100% - 2rem, 28rem); max-height: calc(100dvh - 1rem); overflow: auto; border: 2px solid var(--carbon); border-radius: var(--radius); background: var(--gypsum); color: var(--carbon); padding: var(--space-5); -webkit-user-select: text; user-select: text; touch-action: auto; }

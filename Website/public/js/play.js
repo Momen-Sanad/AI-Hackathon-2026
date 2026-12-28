@@ -336,6 +336,9 @@ $('sign-in-form').onsubmit = async (event) => {
 for (const kind of ['gesturestart', 'contextmenu']) document.addEventListener(kind, (event) => { if (entered && !event.target.closest('dialog')) event.preventDefault(); });
 document.addEventListener('touchmove', (event) => { if (entered && !over && !event.target.closest('dialog, #panel')) event.preventDefault(); }, { passive: false });
 document.body.classList.toggle('touch', touchOnly);
+// The game lays itself out upright only on what Unity takes for a phone. A tablet that calls itself a computer (iPad) keeps
+// the wide picture, so there the control must stay at the edge. The game's own answer comes when it is loaded.
+document.body.classList.toggle('phone', /Mobile|Android|iP(ad|hone)/.test(navigator.userAgent));
 
 // ---------------------------------------------------------------- loading
 /** Which build suits this device: { webgl, kind }. */
@@ -634,6 +637,8 @@ async function start() {
   // A game that never says "ready" must not lock the player out.
   await Promise.race([firstScene, new Promise((resolve) => setTimeout(resolve, 12000))]);
   if (over) return;
+  const isPhone = unity.Module?.SystemInfo?.mobile;
+  if (typeof isPhone === 'boolean') document.body.classList.toggle('phone', isPhone);
 
   say($('gate-title'), 'The village is ready', 'القرية جاهزة');
   $('progress').hidden = $('amount').hidden = $('slow').hidden = true;
