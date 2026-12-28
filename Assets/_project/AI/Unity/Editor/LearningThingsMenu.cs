@@ -6,7 +6,7 @@ using static Thoth.AI.Game.Editor.SceneParts;
 namespace Thoth.AI.Game.Editor
 {
     /// <summary>
-    /// Makes the prefab with the things for the words house, door, jar, road and book. AIWorld puts it in the
+    /// Makes the prefab with the things for the words house, door, jar, road, field and book. AIWorld puts it in the
     /// scene when the game starts, so no scene file has to change. The positions are for the village market.
     /// </summary>
     public static class LearningThingsMenu
@@ -25,6 +25,7 @@ namespace Thoth.AI.Game.Editor
             House(root, new Vector3(-4.6f, 0, 4.4f));
             Jar(root, new Vector3(-3.1f, 0, 4.65f));
             Road(root, new Vector3(-3.35f, 0, 8.15f));
+            Field(root, new Vector3(-5.25f, 0, -3.95f));
             Book(root, new Vector3(-3.65f, 0, 1.65f));
             PrefabUtility.SaveAsPrefabAsset(root.gameObject, Prefab);
             Object.DestroyImmediate(root.gameObject);
@@ -279,6 +280,20 @@ namespace Thoth.AI.Game.Editor
                 Model(Oasis + "dry_bush", road, new Vector3(-0.9f + 0.9f * i, 0, i % 2 == 0 ? -0.62f : 0.62f), 0.32f);
             road.gameObject.AddComponent<ConceptObject>().Configure("path", 0.3f, 1.2f);
             NoColliders(road);
+        }
+
+        /// <summary>A strip of dark soil with a row of plants.</summary>
+        private static void Field(Transform parent, Vector3 position)
+        {
+            var field = Thing("Garden plot", parent, position);
+            Shape(PrimitiveType.Cube, field, new Vector3(0, 0.04f, 0), new Vector3(2.3f, 0.10f, 0.85f),
+                Colour("Thing Soil", new Color(0.30f, 0.19f, 0.12f)));
+            for (int i = 0; i < 5; i++)
+                Model(Egypt + "papyrus_reeds", field, new Vector3(-0.9f + 0.45f * i, 0.08f, 0), 0.5f);
+            var bounds = Bounds(field.gameObject);
+            field.gameObject.AddComponent<ConceptObject>().Configure("plants", bounds.max.y, 1.1f);
+            Obstacle(field, bounds);
+            NoColliders(field);
         }
 
         /// <summary>A papyrus scroll on a low table, half unrolled.</summary>
