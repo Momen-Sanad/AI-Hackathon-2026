@@ -22,6 +22,9 @@ namespace Thoth.AI.Game
             return ++Last;
         }
 
+        /// <summary>A line or a game was made anew: what was sent before may never be answered, so nothing waits for it.</summary>
+        internal static void Forget() => sentAt = -LongestWait;
+
         /// <summary>True when a world with this "ack" was made before the host saw what was sent last.</summary>
         internal static bool IsOld(int ack) => ack < Last && Time.unscaledTime - sentAt < LongestWait;
 

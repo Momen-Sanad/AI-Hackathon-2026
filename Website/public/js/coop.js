@@ -2,12 +2,20 @@
 // The game pulls messages with next() and gives its own to send(). The page keeps the host's saves to itself.
 
 export const CODE = /^[ABCDEFGHJKMNPQRSTUVWXYZ]{5}$/;
-const EVERY = 5000;               // the host's state goes out at most this often, a new chapter at once
+const EVERY = 5000;               // the host's state (large) goes out at most this often, a new chapter at once
 const LARGEST = 2.4e6;            // the largest state the server takes
 const FOR_GAME = ['room', 'friend', 'away', 'pos', 'talk', 'did', 'ask', 'scene', 'world'];
 
 const socketAddress = (role, code) =>
   `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws/coop?role=${role}${code ? '&code=' + code : ''}`;
+
+/** A newer world over an older one. signs, teachers and book hold only what changed, so they are joined, not replaced. */
+function overlay(older, newer) {
+  const world = { ...older, ...newer };
+  for (const key of ['signs', 'teachers']) if (older[key] && newer[key]) world[key] = { ...older[key], ...newer[key] };
+  if (older.book && newer.book) world.book = [...new Map([...older.book, ...newer.book].map((page) => [page.concept, page])).values()];
+  return world;
+}
 
 /**
  * role: 'host' or 'guest'. code: the room to open or to join (a host may have none).
@@ -31,7 +39,7 @@ export function openCoop({ role, code, changed = () => {}, refused = () => {} })
       const older = queue.find((item) => item.type === 'world');
       if (older) {
         queue = queue.filter((item) => item !== older);
-        text = JSON.stringify({ ...JSON.parse(older.text), ...JSON.parse(text) });
+        text = JSON.stringify(overlay(JSON.parse(older.text), JSON.parse(text)));
       }
     }
     queue.push({ type, text });

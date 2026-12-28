@@ -228,6 +228,9 @@ namespace Thoth.AI.Game
         private void Arrive(string name, bool anew)
         {
             bool isNew = !FriendIsHere;
+            // Something of what the guest sent may have been lost, and a host that loaded anew counts from nothing.
+            if (!link.IsHost)
+                CoopNumber.Forget();
             FriendName = name;
             FriendIsHere = true;
             FriendIsAway = false;

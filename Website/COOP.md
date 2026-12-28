@@ -47,7 +47,7 @@ A refusal is `{"t":"no","why":...}` followed by close code `4000`: `no_room`, `f
 | `pos` | both | `x, y, z, r` (yaw in degrees, Unity's `eulerAngles.y`), `v` (speed in m/s), `busy` (true while a pad or card covers this player's game). 10 a second when moving, every 2 s when still |
 | `talk` | both | `who, on` |
 | `did` | both | see below. The host applies it; the guest only shows it as news |
-| `ask` | guest → host only | `n, what:"day"`, or `n, what:"answer", answer:"Truth"` |
+| `ask` | guest → host only | `n, what:"day"`, `n, what:"answer", answer:"Truth"`, or `n, what:"world"` (send everything again) |
 | `scene` | host → guest only | `what:"spread", from, to, concept`. Picture only |
 | `world` | host → guest only | see below |
 
@@ -76,7 +76,10 @@ when the friend joins again.
 ### world
 
 Sent on a change, at most once a second, and at once after a `did` or `ask`. **A missing field means "leave it alone".**
-The guest ignores a `world` whose `ack` is older than its last `did`.
+Only what changed is sent; `signs`, `teachers` and `book` hold only the changed entries. Everything goes again when the
+friend joins, the chapter changes or ends, or the guest asks with `what:"world"` (its village was loaded anew, or a `world` failed). `log`, `village`, `quests`, `days` and
+`question` go again after each `did`/`ask` and every 15 s. A full village over 600 000 characters is split over messages.
+A `world` whose `ack` is older than the guest's last `did` waits (newer ones are laid over it) for up to 5 s.
 
 ```json
 {"t":"world","ack":7,"chapter":"Scribe","done":"WordTravels","more":false,"late":false,"passing":false,

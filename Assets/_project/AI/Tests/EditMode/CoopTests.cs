@@ -153,7 +153,7 @@ namespace Thoth.AI.Tests
         public void ASyncedLogKeepsItsEvents()
         {
             var host = New();
-            host.Parts.Log.Taught("meryt", "water");
+            host.Parts.Log.Taught("meryt", "bread");
             host.Parts.Log.Passed("meryt", "amennakht", "water");
             var guest = New();
             guest.Parts.Log.Passed("meryt", "amennakht", "water");
@@ -201,6 +201,49 @@ namespace Thoth.AI.Tests
             var world = new CoopWorld();
             world.Take(game.Parts);
             return world.Write();
+        }
+
+        [Test]
+        public void OnlyWhatChangedGoesAgain()
+        {
+            var host = Striking();
+            var sent = new Dictionary<string, string>();
+            var world = new CoopWorld { Ack = 1 };
+            world.Take(host.Parts);
+            Assert.That(world.Write(sent), Is.EqualTo(world.Write()), "the first time everything");
+            Assert.That(world.Write(sent), Is.Null);
+            world.Ack = 2;
+            Assert.That(world.Write(sent), Is.EqualTo("{\"t\":\"world\",\"ack\":2}"));
+            host.Parts.Log.Taught("meryt", "bread");
+            world.Take(host.Parts);
+            var changed = JsonValue.Parse(world.Write(sent));
+            Assert.That(changed.Find("log"), Is.Not.Null);
+            Assert.That(changed.Find("village") ?? changed.Find("teachers"), Is.Null);
+        }
+
+        [Test]
+        public void ALargeVillageGoesInPartsThatTheGuestJoins()
+        {
+            var host = Striking();
+            var world = new CoopWorld { Ack = 1, Signs = new Dictionary<string, IReadOnlyList<IReadOnlyList<Point>>> { ["p_001"] = Zigzag } };
+            world.Take(host.Parts);
+            var sent = new Dictionary<string, string>();
+            CoopWorld joined = null;
+            int messages = 0;
+            for (string text; (text = world.Write(sent, 1)) != null; messages++)
+            {
+                var next = CoopWorld.Parse(JsonValue.Parse(text));
+                if (joined == null)
+                    joined = next;
+                else
+                    joined.Merge(next);
+            }
+            Assert.That(messages, Is.GreaterThan(3));
+            var guest = New(true);
+            guest.Parts.Recognizer.Adopt("p_001", Zigzag);
+            joined.Apply(guest.Parts);
+            Assert.That(joined.Signs.Keys, Is.EqualTo(new[] { "p_001" }));
+            Assert.That(Living(guest), Is.EqualTo(Living(host)));
         }
 
         [Test]

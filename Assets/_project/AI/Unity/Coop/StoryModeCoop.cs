@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
@@ -12,6 +13,10 @@ namespace Thoth.AI.Game
     internal sealed partial class StoryMode
     {
         private const float WorldEvery = 1, WorldAgain = 15;
+        /// <summary>In characters. The server drops a world over 1 MB, so a large one goes in two or three.</summary>
+        private const int WorldBudget = 600_000;
+        /// <summary>The parts without drawings, which are sent again now and then in case the guest's game has drifted.</summary>
+        private static readonly string[] SmallParts = { "log", "village", "quests", "days", "question" };
         /// <summary>The guest is put beside the host and not into them.</summary>
         private static readonly Vector3 GuestAside = new(1.1f, 0, -0.5f);
 
@@ -27,8 +32,10 @@ namespace Thoth.AI.Game
         private int ack;
         /// <summary>A world that waits until the guest's villager has finished.</summary>
         private CoopWorld pending;
-        private string sentWorld, heardQuestion;
-        private float builtAt, sentWorldAt;
+        /// <summary>What the guest has been sent, so that only what changed goes again.</summary>
+        private readonly Dictionary<string, string> sentParts = new();
+        private string heardQuestion, sentStep;
+        private float builtAt, againAt, askedAnewAt = -WorldAgain;
         private bool sendNow, answeredByFriend, answeredHere, isCatchingUp;
 
         /// <summary>True when the main part of this chapter is over. A guest waits for the host to say so.</summary>
@@ -50,6 +57,9 @@ namespace Thoth.AI.Game
             coop.Received += FromFriend;
             coop.FriendCame += SendWorldAnew;
             SendWorldAnew();
+            // This village was loaded just now, and the host only sends what changes.
+            if (Coop.IsGuest)
+                AskHost("world");
         }
 
         private void LeaveCoop()
@@ -66,7 +76,7 @@ namespace Thoth.AI.Game
         {
             // The friend may have loaded their page again, and counts from one.
             ack = 0;
-            sentWorld = null;
+            sentParts.Clear();
             sendNow = true;
         }
 
@@ -114,13 +124,30 @@ namespace Thoth.AI.Game
                 }).ToList()
             };
             message.Take(parts);
-            string text = message.Write();
-            // The same again after a while, in case one was lost or the guest has loaded the village anew.
-            if (text == sentWorld && Time.unscaledTime - sentWorldAt < WorldAgain)
+            // When the story moves on, the guest gets everything, so that nothing is missing in the next chapter.
+            string step = $"{Now} {mainDone}";
+            if (step != sentStep)
+            {
+                sentStep = step;
+                sentParts.Clear();
+            }
+            if (Time.unscaledTime >= againAt)
+            {
+                againAt = Time.unscaledTime + WorldAgain;
+                Resend(SmallParts);
+            }
+            string text = message.Write(sentParts, WorldBudget);
+            if (text == null)
                 return;
-            sentWorld = text;
-            sentWorldAt = Time.unscaledTime;
+            if (text.Length > 50_000)
+                Debug.Log($"[Thoth AI] Sent the friend a village of {text.Length} characters.");
             coop.Send(text);
+        }
+
+        private void Resend(params string[] parts)
+        {
+            foreach (string part in parts)
+                sentParts.Remove(part);
         }
 
         /// <summary>The guest did a step of a quest or wrote a line of the journal. Their lessons are taken by AIWorld.</summary>
@@ -150,7 +177,9 @@ namespace Thoth.AI.Game
         private void FriendAsks(JsonValue message)
         {
             string what = message["what"].AsString();
-            if (what == "day" && Now == Chapter.WeAreHungry && days is { IsOver: false } && !isPassing)
+            if (what == "world")
+                sentParts.Clear();
+            else if (what == "day" && Now == Chapter.WeAreHungry && days is { IsOver: false } && !isPassing)
             {
                 // The guest stands at the temple, so the gathering has begun.
                 AtGathering = true;
@@ -196,13 +225,33 @@ namespace Thoth.AI.Game
                 sendNow = true;
                 if (!isNew || IsReturning)
                     return;
+                // The guest's game may differ now from what it was sent, also where the host's did not change.
+                Resend(SmallParts);
+                if (message.Find("who") is { IsNull: false } who)
+                    Resend("teachers/" + who.AsString());
                 if (type == "did")
                     FriendDid(message);
                 else
                     FriendAsks(message);
             }
             else if (Coop.IsGuest && type == "world")
-                pending = CoopWorld.Parse(message);
+            {
+                CoopWorld next;
+                try
+                {
+                    next = CoopWorld.Parse(message);
+                }
+                catch
+                {
+                    AskAnew();
+                    throw;
+                }
+                // One that still waits has parts that the newer one does not bring again.
+                if (pending == null)
+                    pending = next;
+                else
+                    pending.Merge(next);
+            }
             else if (Coop.IsGuest && type == "state")
                 CatchUp((Chapter)message["chapter"].AsInt());
         }
@@ -224,13 +273,13 @@ namespace Thoth.AI.Game
         {
             var villager = world.Pad.Villager;
             // Nothing changes under a conversation that waits for an answer.
-            if (pending == null || villager && (villager.Brain.Now.State is MindState.Thinking or MindState.Guessing or MindState.AwaitingConfirm
-                || villager.Teacher.Now.State is LessonState.Showing or LessonState.AwaitingAnswer))
+            // One that the host made before seeing the guest's last step waits for the next one.
+            if (pending == null || CoopNumber.IsOld(pending.Ack)
+                || villager && (villager.Brain.Now.State is MindState.Thinking or MindState.Guessing or MindState.AwaitingConfirm
+                    || villager.Teacher.Now.State is LessonState.Showing or LessonState.AwaitingAnswer))
                 return;
             var next = pending;
             pending = null;
-            if (CoopNumber.IsOld(next.Ack))
-                return;
             try
             {
                 Take(next);
@@ -238,7 +287,17 @@ namespace Thoth.AI.Game
             catch (Exception exception)
             {
                 Debug.LogWarning("The host's village cannot be taken over: " + exception.Message);
+                AskAnew();
             }
+        }
+
+        /// <summary>A world was lost, and its parts do not come again by themselves. Not so often that a bad one loops.</summary>
+        private void AskAnew()
+        {
+            if (Time.unscaledTime - askedAnewAt < WorldAgain)
+                return;
+            askedAnewAt = Time.unscaledTime;
+            AskHost("world");
         }
 
         private void Take(CoopWorld next)
