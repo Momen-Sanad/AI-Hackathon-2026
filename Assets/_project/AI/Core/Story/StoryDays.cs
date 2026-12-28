@@ -48,6 +48,20 @@ namespace Thoth.AI
                 log.Strike(village);
         }
 
+        internal void Write(JsonText json) => json.Open('{').Name("questions").Value(questions).Name("joinedWhenAsked").Value(joinedWhenAsked)
+            .Name("askedInStrike").Value(askedInStrike).Name("quiet").Value(quiet).Name("wasStrike").Value(wasStrike)
+            .Name("shouldStop").Value(ShouldStop).Close('}');
+
+        internal void Read(JsonValue json)
+        {
+            questions = json["questions"].AsInt();
+            joinedWhenAsked = json["joinedWhenAsked"].AsInt();
+            askedInStrike = json["askedInStrike"].AsBool();
+            quiet = json["quiet"].AsInt();
+            wasStrike = json["wasStrike"].AsBool();
+            ShouldStop = json["shouldStop"].AsBool();
+        }
+
         public JournalQuestion Ask(Random random)
         {
             questions++;

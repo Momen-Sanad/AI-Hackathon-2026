@@ -150,6 +150,9 @@ namespace Thoth.AI
             _ => false
         };
 
+        /// <summary>Goes on from a saved game.</summary>
+        public void Resume(Chapter chapter) => Now = chapter;
+
         /// <summary>Goes on to the next chapter when this one is really over. Returns false otherwise.</summary>
         public bool Advance(in StoryFacts facts)
         {

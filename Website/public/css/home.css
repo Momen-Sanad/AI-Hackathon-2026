@@ -1,0 +1,151 @@
+/* The landing page: the stone under the sky, a lesson with Meryt, the story, and the stone again. */
+
+/* ---------- The opening ---------- */
+.hero { position: relative; background: linear-gradient(#C1DCF8, #E1EDF9 40%, #F4F7FB 75%, #EDEFE9); }
+.hero-scene { position: relative; height: clamp(180px, 33svh, 420px); overflow: hidden; }
+.hero-wall img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 0 30%; filter: brightness(.9) saturate(.88); }
+.hero-stela { position: absolute; bottom: -6%; left: 50%; height: 100%; width: auto; max-width: none; transform: translateX(-46%); }
+.hero-text { padding-block: 1.1rem 2rem; }
+.hero h1 { font-size: clamp(1.8rem, 1rem + 3.6vw, 2.9rem); margin-bottom: .6rem; }
+.hero-text p { margin-bottom: 1.1rem; line-height: 1.5; }
+.hero-actions { display: flex; flex-wrap: wrap; gap: .75rem; }
+.hero-actions .button { padding-inline: 1.1rem; }
+.hero-actions .button:first-child { flex: 1 0 8rem; }
+/* The reliefs face into the page. Egyptian artists turned them round as well, and the signs are read from the side they face. */
+html[dir="rtl"] .hero-wall { transform: scaleX(-1); display: block; position: absolute; inset: 0; }
+
+@media (max-width: 859px) { .hero-text { background: var(--gypsum); width: 100%; padding-inline: var(--space-5); } }
+@media (min-width: 600px) { .hero-actions .button:first-child { flex: 0 0 13rem; } .hero-actions .button { padding-inline: 2rem; } }
+
+@media (min-width: 860px) {
+  .hero { min-height: clamp(520px, calc(100svh - 68px), 760px); display: grid; align-items: center; overflow: hidden; }
+  .hero-scene { position: absolute; inset-block: 0 14px; inset-inline-end: 0; width: 61%; height: auto; overflow: visible; }
+  .hero-wall::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 36% 62% at 53% 72%, #24150D99 62%, #24150D00); }
+  .hero-wall img { filter: none; object-position: 0 60%; -webkit-mask-image: linear-gradient(90deg, #0000, #000 9%); mask-image: linear-gradient(90deg, #0000, #000 9%); }
+  .hero-stela { height: min(84%, 40vw); bottom: -6%; left: 52%; transform: translateX(-50%); }
+  html[dir="rtl"] .hero-stela { left: 44%; }
+  .hero > .frieze { position: absolute; inset: auto 0 0; }
+  .hero-text { position: relative; padding-block: 2rem 3rem; }
+  .hero-text > * { max-width: min(29rem, 38vw); }
+  .hero h1 { font-size: clamp(2.3rem, 1rem + 2.7vw, 3.5rem); margin-bottom: 1rem; }
+  .hero-text p { font-size: 1.15rem; line-height: 1.6; margin-bottom: 1.75rem; }
+}
+
+/* ---------- The lesson ---------- */
+.lesson-band { background: var(--papyrus); }
+.lesson-intro p { font-size: 1.125rem; }
+.lesson { display: grid; gap: var(--space-4); }
+.lesson > * { min-width: 0; }
+
+.scene { position: relative; overflow: hidden; border: 2px solid var(--carbon); }
+.scene img { width: 100%; }
+/* What Meryt looks at while she guesses */
+.look { position: absolute; left: 51%; top: 63%; width: 21%; aspect-ratio: 1; border: 4px solid #FFF6DC; border-radius: 50%; box-shadow: 0 0 0 2px var(--carbon), inset 0 0 0 2px var(--carbon);
+  transform: translate(-50%, -50%); transition: left .5s var(--ease), top .5s var(--ease), width .5s var(--ease); }
+.look[data-at="bread"] { left: 72.7%; top: 43%; width: 15%; }
+.look[data-at="sun"] { left: 10.3%; top: 13%; width: 13%; }
+
+.says { scroll-margin-top: 84px; background: #FFFBF0; border: 2px solid var(--carbon); padding: .8rem 1.1rem; min-height: 7.4rem; position: relative; }
+.says::before { content: ''; position: absolute; top: -11px; left: 38%; width: 18px; height: 18px; background: inherit; border: solid var(--carbon); border-width: 2px 0 0 2px; transform: rotate(45deg); }
+.says-name { display: flex; align-items: center; justify-content: space-between; margin: 0; font: 700 1rem/1.4 var(--font-display); color: var(--ochre); min-height: 34px; max-width: none; }
+.real { display: flex; align-items: center; gap: .5rem; color: var(--carbon); font: italic 400 1.0625rem/1 var(--font-body); direction: ltr; }
+.real svg { width: 34px; height: 34px; }
+#says p { margin: 0; max-width: none; line-height: 1.5; }
+#says .line { font-size: 1.1875rem; font-weight: 500; }
+#says .aside { font-size: 1rem; color: var(--carbon-soft); }
+
+.task { font-weight: 600; margin-bottom: .6rem; min-height: 1.65em; }
+.sheet { position: relative; }
+#pad { width: 100%; aspect-ratio: 4 / 3; background: #FFFBF0; border: 2px solid var(--carbon); touch-action: none; cursor: crosshair; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+#pad.waiting { cursor: default; }
+.sheet-hint { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; color: var(--carbon-soft); font: 500 1.3rem/1 var(--font-display); }
+.pad-actions { display: flex; gap: .75rem; margin-top: .75rem; }
+.pad-actions .button { flex: 1; padding-inline: .75rem; }
+.pad-actions .button[disabled] { cursor: default; }
+.button.yes { background: var(--malachite); border-color: var(--malachite); }
+.button.yes:hover { background: var(--malachite-deep); border-color: var(--malachite-deep); }
+
+/* The dark board that stands above a villager's head in the game */
+.mind { background: var(--night); color: #F4E7CB; padding: 1rem 1.1rem; }
+.mind h3, .words h3 { font: 600 1rem/1.4 var(--font-body); margin-bottom: .6rem; }
+.mind ul, .words ul, .carved { list-style: none; margin: 0; padding: 0; }
+.mind li { display: grid; grid-template-columns: 4.2rem 1fr 3.2rem; align-items: center; gap: .75rem; min-height: 32px; }
+.track { height: 14px; background: #3A2C22; overflow: hidden; }
+.fill { display: block; height: 100%; width: 100%; background: #A79A88; transform: scaleX(0); transform-origin: left; transition: transform .6s var(--ease), background-color .3s; }
+html[dir="rtl"] .fill { transform-origin: right; }
+.fill.amber { background: #D98A3A; }
+.fill.gold { background: var(--gold); }
+.share { font-variant-numeric: tabular-nums; text-align: end; }
+.mind-note { font-size: .9375rem; color: #CDB993; margin: .5rem 0 0; min-height: 3em; line-height: 1.5; }
+
+.samples p { margin-bottom: .5rem; }
+.samples > div { display: flex; gap: .75rem; }
+.samples button { width: 76px; height: 60px; padding: 8px; background: #FFFBF0; border: 2px solid #8A6A3C; border-radius: var(--radius); color: var(--carbon); cursor: pointer; touch-action: manipulation; }
+.samples button:hover { border-color: var(--ochre); }
+.samples button[disabled] { opacity: .5; cursor: default; }
+.sign { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+.sign * { vector-effect: non-scaling-stroke; stroke-width: 3px; }
+
+.words ul { display: flex; gap: .75rem; }
+.words li { flex: 1; max-width: 9rem; text-align: center; font-size: .9375rem; line-height: 1.4; }
+.words .slot { display: block; height: 66px; padding: 10px; margin-bottom: .35rem; border: 2px dashed #A98C58; }
+.words li.known .slot { border: 2px solid var(--carbon); background: #FFFBF0; }
+.again { min-height: 44px; padding: 0; margin-top: .25rem; background: none; border: 0; color: var(--malachite); font: 500 1rem/1 var(--font-body); text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
+.lesson-foot { margin: var(--space-6) 0 0; }
+
+@media (min-width: 600px) { #pad { aspect-ratio: 2 / 1; } }
+@media (min-width: 860px) {
+  .lesson { grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); grid-template-rows: auto auto 1fr auto; column-gap: var(--space-7);
+    grid-template-areas: 'pad scene' 'pad says' 'pad mind' 'samples words'; }
+  .scene { grid-area: scene; } .says { grid-area: says; margin-top: calc(var(--space-4) * -1 - 2px); } .pad { grid-area: pad; } .mind { grid-area: mind; }
+  .samples { grid-area: samples; } .words { grid-area: words; }
+  .pad { display: flex; flex-direction: column; }
+  .sheet { flex: 1; display: flex; }
+  #pad { aspect-ratio: auto; min-height: 420px; }
+}
+
+/* ---------- The story ---------- */
+.story h2 { margin-bottom: var(--space-6); }
+.beat img, .strike img { width: 100%; }
+.beat h3 { font-size: 1.6rem; margin-bottom: .5rem; }
+.beat p:last-child { margin: 0; }
+.beat-pair, .beat-first { display: grid; gap: var(--space-5); }
+.beat-pair { margin-top: var(--space-7); gap: var(--space-7); }
+.beat-pair img { margin-bottom: var(--space-4); }
+@media (min-width: 760px) {
+  .beat-first { grid-template-columns: 2.1fr 1fr; gap: var(--space-6); align-items: end; }
+  .beat-pair { grid-template-columns: 1fr 1fr; gap: var(--space-6); }
+  .beat-pair img { aspect-ratio: 3 / 2; object-fit: cover; }
+}
+
+.strike { padding-block: 0 clamp(2.5rem, 2rem + 3vw, 4.5rem); }
+.strike h3 { font-size: clamp(2.1rem, 1.5rem + 3vw, 3.6rem); }
+.strike p { font-size: 1.125rem; }
+.strike p:last-child { margin: 0; }
+.strike-text { padding-top: var(--space-5); }
+@media (max-width: 759px) {
+  .strike .wrap { width: 100%; }
+  .strike img { height: 270px; object-fit: cover; object-position: 48% 0; }
+  .strike-text { padding-inline: var(--space-5); }
+}
+@media (min-width: 760px) { .strike-text { display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--space-6); } .strike-text h3 { grid-row: span 2; } }
+
+/* ---------- History ---------- */
+.ledger { margin: 0; }
+.ledger > div { display: grid; gap: .5rem; padding-block: var(--space-5); border-top: 2px solid var(--carbon); }
+.ledger dt { font: 700 1.5rem/1.3 var(--font-display); color: var(--malachite); }
+.ledger > div + div dt { color: var(--ochre); }
+.ledger dd { margin: 0; max-width: 62ch; }
+@media (min-width: 760px) { .ledger > div { grid-template-columns: 13rem 1fr; } .ledger dd { grid-column: 2; } .ledger dt { grid-row: span 3; } }
+
+/* ---------- The stone at the end ---------- */
+.ending .wrap { display: grid; gap: var(--space-7); align-items: center; }
+.ending .stela { text-align: center; margin-inline: 9px; }
+.ending .stela p { margin-inline: auto; }
+.ending .stela .button { width: 100%; max-width: 18rem; }
+.carved { display: flex; justify-content: center; gap: 1.5rem; margin-bottom: var(--space-4); }
+.carved li { width: 72px; font-size: .9375rem; }
+.carved .sign { height: 56px; margin-bottom: .35rem; filter: drop-shadow(0 1px 0 #fff9); }
+.needs h3 { margin-bottom: .35rem; }
+.needs h3:not(:first-child) { margin-top: var(--space-5); }
+@media (min-width: 860px) { .ending .wrap { grid-template-columns: 1.15fr 1fr; gap: var(--space-8); } }

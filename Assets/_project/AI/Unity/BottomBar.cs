@@ -18,8 +18,10 @@ namespace Thoth.AI.Game
     {
         internal enum Mode { Hidden, Story, Official, Pad, Free }
 
-        /// <summary>In the units of the canvas, which is 900 high. That is 72 pixels on a screen of 1080.</summary>
-        internal const float Height = 60;
+        /// <summary>
+        /// In the units of the canvas, which is 900 high. That is 72 pixels on a screen of 1080. On a phone it is higher, for a thumb.
+        /// </summary>
+        internal static float Height => Application.isMobilePlatform ? 80 : 60;
         private const float Gap = 4;
         private static readonly Color Back = new(0.07f, 0.045f, 0.03f, 0.86f);
         private static readonly Color Rest = new(0.22f, 0.15f, 0.10f, 0.95f);
@@ -86,7 +88,14 @@ namespace Thoth.AI.Game
             Add("map", "Tab", 130, Map, () => world.Maps.Toggle());
             Add("difficulty", null, 160, Balance, ToggleLevels, () => levels.gameObject.activeSelf);
             Add("sound", "M", 140, Speaker, () => Commands.Sound(world), () => !world.Sound.IsMuted);
-            Add("menu", null, 130, Lines, () => Ask("menu", "barMenuAsk", () => StoryMode.Open(StoryMode.Opening.Title)));
+            Add("menu", null, 130, Lines, () =>
+            {
+                // On the website the page has the menu, and nothing is lost.
+                if (ThothHost.CanLeave)
+                    Ask("menu", "barLeaveAsk", ThothHost.Leave);
+                else
+                    Ask("menu", "barMenuAsk", () => StoryMode.Open(StoryMode.Opening.Title));
+            });
             Add("next", "Ctrl >", 160, Forward, NextChapter);
 
             Add("share", "F5", 0, Share, () => Commands.Share(world), null, () => world.CanShareWord && !world.Spreading.IsRunning);
@@ -153,7 +162,7 @@ namespace Thoth.AI.Game
             Func<bool> isActive = null, Func<bool> isReady = null, RectTransform parent = null)
         {
             string name = "bar" + char.ToUpperInvariant(id[0]) + id.Substring(1);
-            var item = new Choice { Id = id, Width = width, IsActive = isActive, IsReady = isReady, Tip = world.StoryTexts.Text(name + "Tip") };
+            var item = new Choice { Id = id, Width = width, IsActive = isActive, IsReady = isReady, Tip = world.StoryTexts.Text(id == "menu" && ThothHost.CanLeave ? "barLeaveTip" : name + "Tip") };
             var box = UIKit.Box(id, parent ? parent : row, 0, 4, width > 0 ? width : 100, Height - 8);
             item.Button = UIKit.Button(box, "", Rest);
             item.Button.onClick.AddListener(() =>
@@ -162,11 +171,12 @@ namespace Thoth.AI.Game
                 world.PlayClick();
                 clicked();
             });
-            item.Icon = StoryUI.Sign(box, 6, 11, 28, UIKit.Gold, icon, 2.6f);
+            item.Icon = StoryUI.Sign(box, 6, Height / 2 - 19, 28, UIKit.Gold, icon, 2.6f);
             float text = box.sizeDelta.x - 42;
             item.Caption = TwoLanguages.Create(UIKit.Box("Caption", box, 38, 2, text, Height - 12), 17, UIKit.Paper, TextAlignmentOptions.MidlineLeft);
             item.Caption.Show(world.StoryTexts.Text(name));
-            if (key != null)
+            // Nobody has these keys on a phone.
+            if (key != null && !Application.isMobilePlatform)
             {
                 item.Key = UIKit.Text(UIKit.Box("Key", box, 0, 1, box.sizeDelta.x - 6, 15), 12, KeyColour, TextAlignmentOptions.MidlineRight);
                 item.Key.text = key;
@@ -283,7 +293,7 @@ namespace Thoth.AI.Game
         private void LateUpdate()
         {
             if (meters.box)
-                meters.box.anchoredPosition = meters.home + Vector2.up * (hasMore && mode == Mode.Free ? 46 + Height : 44);
+                meters.box.anchoredPosition = meters.home + Vector2.up * (hasMore && mode == Mode.Free ? 46 + Height : Height - 16);
             var wanted = Wanted();
             if (wanted != mode)
             {

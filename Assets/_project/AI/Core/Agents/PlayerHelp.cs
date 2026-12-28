@@ -44,6 +44,17 @@ namespace Thoth.AI
             mistakes = successes = LastChange = 0;
         }
 
+        internal void Write(JsonText json) =>
+            json.Open('[').Value(Level).Value(mistakes).Value(successes).Close(']');
+
+        /// <summary>After <see cref="Choose"/>.</summary>
+        internal void Read(JsonValue json)
+        {
+            Level = Math.Max(Least, Math.Min(Most, json.Items[0].AsInt()));
+            mistakes = json.Items[1].AsInt();
+            successes = json.Items[2].AsInt();
+        }
+
         /// <summary>The player misread a sign, or could not make theirs clear.</summary>
         public void Mistake()
         {

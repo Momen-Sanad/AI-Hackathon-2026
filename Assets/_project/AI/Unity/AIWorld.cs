@@ -256,6 +256,32 @@ namespace Thoth.AI.Game
             Story.Read(teacher, lesson.Concept.Id);
         }
 
+        internal IReadOnlyList<Teacher> Teachers => teachers;
+
+        /// <summary>What a save has to know about the player's words, beside what the villagers know.</summary>
+        internal void Write(StorySave save)
+        {
+            save.LastTaught = lastTaught ? lastTaught.Brain.Profile.Id : null;
+            save.LastWord = lastWord;
+            save.Met = met.ToList();
+            save.Variants = Spreading.Variants.ToList();
+            save.Drawings = drawings;
+            save.Dictionary = dictionary.Write();
+        }
+
+        internal void Read(StorySave save)
+        {
+            lastTaught = minds.Find(mind => mind.Brain.Profile.Id == save.LastTaught);
+            lastWord = save.LastWord;
+            met.Clear();
+            met.UnionWith(save.Met);
+            Spreading.Variants = save.Variants.ToList();
+            drawings.Clear();
+            foreach (var sign in save.Drawings)
+                drawings.Add(sign.Key, sign.Value);
+            dictionary.Read(save.Dictionary, Concept);
+        }
+
         /// <summary>A new game starts with an empty dictionary.</summary>
         internal void EmptyDictionary()
         {

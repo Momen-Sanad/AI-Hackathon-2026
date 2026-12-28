@@ -19,6 +19,9 @@ internal sealed class DictionaryStorage : MonoBehaviour
 
     internal static IReadOnlyList<DictionaryDrawing> Now => Entries;
 
+    /// <summary>Counts every change, so that a saved game notices them.</summary>
+    internal static int Changes { get; private set; }
+
     /// <summary>A new game begins.</summary>
     internal static void Clear() => Entries.Clear();
 
@@ -44,6 +47,7 @@ internal sealed class DictionaryStorage : MonoBehaviour
     public void Add(DictionaryDrawing drawing, Action<string> completed)
     {
         Entries.Add(drawing);
+        Changes++;
         completed(null);
     }
 
@@ -52,6 +56,7 @@ internal sealed class DictionaryStorage : MonoBehaviour
         var drawing = Entries.Find(entry => entry.id == id);
         if (drawing != null)
             drawing.translation = translation;
+        Changes++;
         completed(drawing == null ? "This drawing could not be found." : null);
     }
 }

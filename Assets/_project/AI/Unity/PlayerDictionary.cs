@@ -22,6 +22,8 @@ namespace Thoth.AI.Game
         private static readonly Color32 Ink = new(45, 28, 20, 255);
 
         private readonly HashSet<string> known = new();
+        /// <summary>What the game wrote, by the ID of the page. The rest the player drew.</summary>
+        private readonly Dictionary<string, (string concept, IReadOnlyList<IReadOnlyList<Point>> drawing)> written = new();
         private DictionaryStorage storage;
 
         /// <summary>A word was added.</summary>
@@ -54,6 +56,36 @@ namespace Thoth.AI.Game
                 use(entries.Select(entry => entry.translation).ToList());
         });
 
+        /// <summary>Every page for a save. A picture that the game can draw again is not in it.</summary>
+        internal IReadOnlyList<SavedPage> Write() => DictionaryStorage.Now.Select(entry =>
+        {
+            bool isOurs = written.TryGetValue(entry.id, out var page);
+            return new SavedPage
+            {
+                Id = entry.id, CreatedAt = entry.createdAt, Translation = entry.translation,
+                Concept = isOurs ? page.concept : null, Drawing = isOurs ? page.drawing : null, Png = isOurs ? null : entry.png
+            };
+        }).ToList();
+
+        /// <summary>Puts the pages of a saved game into the empty dictionary.</summary>
+        internal void Read(IReadOnlyList<SavedPage> pages, Func<string, Concept> conceptOf)
+        {
+            foreach (var page in pages)
+            {
+                if (page.Concept == null && page.Png == null)
+                    throw new AIDataException("The save has an empty page in the dictionary.");
+                string png = page.Png;
+                if (page.Concept != null)
+                {
+                    png = Picture(page.Drawing ?? conceptOf(page.Concept).Hieroglyph);
+                    known.Add(page.Drawing == null ? page.Id : page.Concept);
+                    written[page.Id] = (page.Concept, page.Drawing);
+                }
+                storage.Add(new DictionaryDrawing { id = page.Id, createdAt = (long)page.CreatedAt, png = png, translation = page.Translation }, _ => { });
+            }
+            Changed?.Invoke();
+        }
+
         /// <param name="isSame">Finds the word when it is there already.</param>
         private void Write(Concept concept, IReadOnlyList<IReadOnlyList<Point>> drawing, Transform source, string id,
             Func<DictionaryDrawing, bool> isSame)
@@ -85,6 +117,7 @@ namespace Thoth.AI.Game
                         known.Remove(key);
                         return;
                     }
+                    written[id] = (concept.Id, id.StartsWith(RealSign) ? null : drawing);
                     var panel = FindFirstObjectByType<DictionaryController>(FindObjectsInactive.Include);
                     if (panel)
                         panel.AddExternal(page);

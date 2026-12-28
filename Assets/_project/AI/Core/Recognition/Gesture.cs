@@ -22,6 +22,11 @@ namespace Thoth.AI
             Points = Normalize(resampled);
         }
 
+        /// <summary>The points before they are scaled, for <see cref="StorySave"/>.</summary>
+        internal IReadOnlyList<Point> Samples => resampled;
+
+        internal static Gesture FromSamples(IEnumerable<Point> samples) => new Gesture(samples.ToArray());
+
         /// <summary>Returns null when there is nothing to recognise: no points, or one single dot.</summary>
         public static Gesture FromStrokes(IReadOnlyList<IReadOnlyList<Point>> strokes, int sampleCount)
         {

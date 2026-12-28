@@ -44,11 +44,17 @@ namespace Thoth.AI.Game
         /// <summary>The furthest chapter of any game on this computer. It is not the player's words, so it can be kept.</summary>
         internal static Chapter Reached
         {
-            get => (Chapter)Mathf.Clamp(PlayerPrefs.GetInt(ReachedKey, (int)Chapter.Arrival), (int)Chapter.Arrival, (int)Chapter.Stone);
+            get => ThothHost.Store != null ? ThothHost.Reached : (Chapter)Mathf.Clamp(PlayerPrefs.GetInt(ReachedKey, (int)Chapter.Arrival), (int)Chapter.Arrival, (int)Chapter.Stone);
             set
             {
                 if (value <= Reached)
                     return;
+                // A browser may have more than one player. The save knows which one this is.
+                if (ThothHost.Store != null)
+                {
+                    ThothHost.Reached = value;
+                    return;
+                }
                 PlayerPrefs.SetInt(ReachedKey, (int)value);
                 PlayerPrefs.Save();
             }
@@ -269,15 +275,15 @@ namespace Thoth.AI.Game
 
         private void Update()
         {
-            if (Keyboard.current is not { } keys)
-                return;
-            if (keys.tabKey.wasPressedThisFrame && !isPassing)
+            // A phone has none.
+            var keys = Keyboard.current;
+            if (keys != null && keys.tabKey.wasPressedThisFrame && !isPassing)
                 Toggle();
-            else if (keys.escapeKey.wasPressedThisFrame)
+            else if (keys != null && keys.escapeKey.wasPressedThisFrame)
                 Close();
             if (!ShowsChapters)
                 return;
-            if (!isPassing && keys.ctrlKey.isPressed && keys.rightArrowKey.wasPressedThisFrame)
+            if (keys != null && !isPassing && keys.ctrlKey.isPressed && keys.rightArrowKey.wasPressedThisFrame)
             {
                 opensAll = true;
                 Select(Selected);

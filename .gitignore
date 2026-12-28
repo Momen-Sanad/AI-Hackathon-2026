@@ -325,3 +325,9 @@ TestResults_*.xml.meta
 # The scribe network beside them stays local, too. Without this folder the story
 # leaves out the papyrus scene.
 /LocalData/
+
+# -----------------------------------------------------------------------------
+# 10. PLAYERS OF THE WEBSITE
+# -----------------------------------------------------------------------------
+# Accounts and saved games. They are private and never enter git.
+/PlayerData/

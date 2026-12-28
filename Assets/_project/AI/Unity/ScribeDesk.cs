@@ -8,11 +8,17 @@ namespace Thoth.AI.Game
 {
     /// <summary>
     /// Lets our own small language model write the record of the game while the story goes on. All of it runs on other threads,
-    /// so no frame waits for it. Without a model the templates write the record.
+    /// so no frame waits for it. A browser has no other threads, so there it writes one line in each frame. Without a model the
+    /// templates write the record.
     /// </summary>
     internal sealed class ScribeDesk
     {
-        private readonly ScribeWriter writer = new(AIData.LoadScribe());
+#if UNITY_WEBGL && !UNITY_EDITOR
+        private const bool HasThreads = false;
+#else
+        private const bool HasThreads = true;
+#endif
+        private readonly ScribeWriter writer = new(AIData.LoadScribe(), HasThreads);
         private readonly CancellationTokenSource stop = new();
         private ScribeRequest request;
         private Task<ScribeRecord> writing;
@@ -31,7 +37,7 @@ namespace Thoth.AI.Game
         public async void WarmUp()
         {
             var clock = System.Diagnostics.Stopwatch.StartNew();
-            bool answered = await Task.Run(() => writer.WarmUp(stop.Token));
+            bool answered = await (HasThreads ? Task.Run(() => writer.WarmUp(stop.Token)) : writer.WarmUp(stop.Token));
             if (stop.IsCancellationRequested)
                 return;
             HasModel = answered;
@@ -45,7 +51,7 @@ namespace Thoth.AI.Game
         {
             request = StoryScribe.Ask(log, village.Agents.ToDictionary(agent => agent.Id, agent => agent.Name));
             if (request != null)
-                writing = Task.Run(() => writer.Write(request, stop.Token));
+                writing = HasThreads ? Task.Run(() => writer.Write(request, stop.Token)) : writer.Write(request, stop.Token);
         }
 
         /// <summary>The scribe's record, or the templates when it isn't ready. Never waits.</summary>

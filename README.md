@@ -116,6 +116,16 @@ The core learning systems operate locally without requiring external APIs, inter
 | `Assets/Scenes/EgyptianVillage.unity` | Main playable village environment. |
 | `Assets/Scenes/AITest.unity` | Dedicated AI testing and evaluation environment. |
 
+### Playing in the Browser
+
+The game also runs in the browser, on computers and phones. A small Node.js server serves the website, the accounts and each player's own saves.
+
+1. Install [Node.js](https://nodejs.org) 24 or newer.
+2. Build the game: in Unity 6000.7 with Web Build Support, choose **Thoth AI > Build for the web (computers)** and **(phones)**, then run `node Website/tools/compress-builds.js`.
+3. Double-click `START-GAME.cmd`. It starts the server and opens the website. `STOP-GAME.cmd` stops everything.
+
+Accounts and saves are in `PlayerData/`, which Git ignores. To play over the internet, put your domain on Cloudflare and run `Website/tools/setup-tunnel.ps1 -Address play.example.com` once. The papyrus signs of `LocalData` are never part of the web version. [Website/CONTRACT.md](Website/CONTRACT.md) describes how the parts fit together.
+
 ## Demonstrating the AI
 
 For a quick demonstration of the learning system:

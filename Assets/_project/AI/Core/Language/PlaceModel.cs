@@ -84,6 +84,10 @@ namespace Thoth.AI
             ? 1 : Probability(place, concept) * concepts.Length;
 
         public void Reset() => counts.Clear();
+
+        internal void Write(JsonText json) => SaveText.Table(json, counts);
+
+        internal void Read(JsonValue json) => SaveText.ReadTable(json, counts, concepts);
     }
 }
 

@@ -108,6 +108,7 @@ namespace Thoth.AI.Game
             bool wasConfident = Brain.Now.IsConfident;
             wasRefused |= !correct;
             Brain.Answer(correct);
+            world.Story.Touch();
             if (!correct && Brain.Now.State != MindState.Confused)
                 world.PlayFailure();
             if (Brain.Now.State == MindState.Guessing)
@@ -156,6 +157,7 @@ namespace Thoth.AI.Game
             var asked = Teacher.Now;
             double believed = Teacher.Player.Probability(asked.Sign.Sign, asked.Concept.Id);
             Teacher.Answer(conceptId);
+            world.Story.Touch();
             var lesson = Teacher.Now;
             if (lesson.State == LessonState.Correct)
                 world.Help.Success(believed, asked.Try == 1);

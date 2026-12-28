@@ -234,7 +234,13 @@ namespace Thoth.AI.Game
                 ChaptersButton = StoryUI.Button("Chapters", box, 0, 118, 286, 74, script.Text("chapters"), UIKit.TeachBlue, () => ChaptersAsked?.Invoke(), 24);
             FreeButton = StoryUI.Button("Free play", box, features.ChapterMap ? 294 : 0, 118, features.ChapterMap ? 286 : 580, 74, script.Text("free"),
                 UIKit.TeachBlue, () => FreePlay?.Invoke(), 24);
-            StoryUI.Button("Quit", box, 0, 34, 580, 70, script.Text("quit"), UIKit.Ink, Application.Quit, 24);
+            StoryUI.Button("Quit", box, 0, 34, 580, 70, script.Text("quit"), UIKit.Ink, () =>
+            {
+                if (ThothHost.CanLeave)
+                    ThothHost.Leave();
+                else
+                    Application.Quit();
+            }, 24);
             titleCanvas.gameObject.SetActive(false);
         }
 
@@ -279,7 +285,7 @@ namespace Thoth.AI.Game
         {
             workCanvas = UIKit.Canvas("Story journal", transform, 32, true);
             // It lets clicks through, because the way to Meryt can lie behind it.
-            const float above = BottomBar.Height + 8;
+            float above = BottomBar.Height + 8;
             journal = UIKit.Box("Journal", workCanvas.transform, 14, above, 450, 144);
             UIKit.Fill(journal, UIKit.Night);
             Header(journal, 106, script.Text("journal"), 178, 210);

@@ -40,7 +40,7 @@ namespace Thoth.AI.Game.Editor
             if (!SessionState.GetBool(Running, false))
                 return;
             EditorApplication.update += Step;
-            StoryMode.Next = Name.StartsWith("story") ? StoryMode.Opening.Title : StoryMode.Opening.FreePlay;
+            StoryMode.Next = Name.StartsWith("story") || Name == "save" ? StoryMode.Opening.Title : StoryMode.Opening.FreePlay;
         }
 
         /// <param name="name">"aitest" or "village". The report and the pictures start with it.</param>
@@ -86,6 +86,7 @@ namespace Thoth.AI.Game.Editor
                     "storyend" => StoryCheck.CheckEnding(),
                     "storyfilm" => StoryCheck.CheckFilm(),
                     "storywrong" => StoryCheck.CheckMistakes(),
+                    "save" => SaveCheck.Check(),
                     _ => AITestSmoke.Check()
                 });
                 Steps.Push(UseVirtualInput());
@@ -96,7 +97,7 @@ namespace Thoth.AI.Game.Editor
                 StoryCheck.Listen();
             try
             {
-                if (Time.realtimeSinceStartup - startedAt > 900)
+                if (Time.realtimeSinceStartup - startedAt > (Name == "save" ? 1700 : 900))
                     throw new TimeoutException("The check took too long.");
                 if (Name != "aitest" && AIWorld.Instance && Time.frameCount % 5 == 0)
                     LanguageCheck.Scan();

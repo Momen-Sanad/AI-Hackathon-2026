@@ -159,6 +159,17 @@ namespace Thoth.AI.Game
         /// <summary>Where a villager of the simulation is in the village, or null.</summary>
         internal Transform BodyOf(Agent agent) => members.FirstOrDefault(member => member.Agent == agent)?.Place;
 
+        /// <summary>True while a saved game comes back. Then everybody is at once where they were.</summary>
+        private bool settles;
+
+        /// <summary>Those who are on strike stand together already.</summary>
+        internal void Settle(System.Action restore)
+        {
+            settles = true;
+            restore();
+            settles = false;
+        }
+
         /// <summary>The team's two meters show the simulation. They never change it.</summary>
         private void ShowMeters()
         {
@@ -465,7 +476,7 @@ namespace Thoth.AI.Game
             if (agent.OnStrike == member.Gathers || !member.Body)
                 return;
             member.Gathers = agent.OnStrike;
-            if (agent.OnStrike)
+            if (agent.OnStrike && !settles)
                 world.Sound.CueInTurn("joins_strike");
             var goal = member.Home;
             if (agent.OnStrike)
@@ -476,7 +487,10 @@ namespace Thoth.AI.Game
             if (member.Mind)
                 member.Mind.Home = goal;
             member.Body.LookAt = agent.OnStrike ? middle : null;
-            member.Body.WalkTo(goal, 0);
+            if (settles)
+                member.Body.Warp(goal);
+            else
+                member.Body.WalkTo(goal, 0);
         }
 
         private void LateUpdate()

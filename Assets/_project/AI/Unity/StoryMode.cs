@@ -15,7 +15,7 @@ namespace Thoth.AI.Game
     /// villager to another and the village's own days. It never makes a villager know or do anything; only the
     /// presenter's shortcut, Ctrl + Right Arrow, teaches a word by itself, and then the record leaves it out.
     /// </summary>
-    internal sealed class StoryMode : MonoBehaviour
+    internal sealed partial class StoryMode : MonoBehaviour
     {
         internal enum Opening { Title, Story, FreePlay }
 
@@ -36,7 +36,7 @@ namespace Thoth.AI.Game
         private StoryScript script;
         private StoryProgress progress;
         private StoryDays days;
-        private System.Random random;
+        private JournalLuck random;
         private VillagerMind meryt, amennakht;
         private CinemachineCamera titleShot;
         private Quaternion titleTurn;
@@ -129,12 +129,16 @@ namespace Thoth.AI.Game
 
         private void Start()
         {
+            returning = ThothHost.Take();
+            if (returning != null)
+                Next = Opening.Story;
             meryt = world.Minds.FirstOrDefault(mind => mind.Brain.Profile.Id == "meryt");
             amennakht = world.Minds.FirstOrDefault(mind => mind.Brain.Profile.Id == "amennakht");
             // Only the village has everything the story needs.
             if (Next == Opening.FreePlay || !world.Player || !meryt || !amennakht || world.Village.Society.Agents.Count < 5)
             {
                 freePlay = true;
+                returning = null;
                 return;
             }
             first = Next == Opening.Story ? nextChapter : Chapter.Title;
@@ -143,7 +147,7 @@ namespace Thoth.AI.Game
             var writer = new StoryWriter(script, world.Concepts);
             progress = new StoryProgress(world.Tuning.Transmission.KnowThreshold);
             Log = new StoryLog();
-            random = new System.Random(world.Tuning.Society.Seed);
+            random = new JournalLuck(world.Tuning.Society.Seed);
             sun = RenderSettings.sun ? RenderSettings.sun
                 : FindObjectsByType<Light>(FindObjectsSortMode.None).FirstOrDefault(light => light.type == LightType.Directional);
             if (sun)
@@ -170,6 +174,8 @@ namespace Thoth.AI.Game
             Stone.Again += () => Open(Opening.Story);
             world.Village.Society.Changed += Restless;
             world.EmptyDictionary();
+            Keeper = SaveKeeper.Create(world, this);
+            // A saved game needs neither the title nor the film.
             if (Next == Opening.Story)
                 Begin();
             else
@@ -222,6 +228,7 @@ namespace Thoth.AI.Game
                 return;
             Log.Taught(villager.Brain.Profile.Id, concept);
             Restless();
+            Touch();
         }
 
         internal void Passed(VillagerMind from, VillagerMind to, string concept)
@@ -232,6 +239,7 @@ namespace Thoth.AI.Game
             if (concept == Water)
                 meetings++;
             Log.Passed(from.Brain.Profile.Id, to.Brain.Profile.Id, concept);
+            Touch();
         }
 
         internal void Read(VillagerMind teacher, string concept)
@@ -281,6 +289,14 @@ namespace Thoth.AI.Game
 
         private IEnumerator Tell()
         {
+            bool goesOn = returning != null;
+            if (goesOn)
+            {
+                // Everybody has to stand in the village first.
+                yield return null;
+                if (!Return())
+                    yield break;
+            }
             while (!hasBegun)
                 yield return null;
             // The title chapter lasts until the film is over, so the village and its days wait.
@@ -290,7 +306,7 @@ namespace Thoth.AI.Game
                 HideTitle();
                 yield return Film.Open();
             }
-            while (!progress.Advance(Facts()))
+            while (!goesOn && !progress.Advance(Facts()))
                 yield return null;
             HideTitle();
             // Everybody has to stand in the village before chapters can be prepared.
@@ -299,7 +315,10 @@ namespace Thoth.AI.Game
             while (Now != Chapter.Stone)
             {
                 bool isPrepared = Now < first;
-                if (!isPrepared)
+                // The player left between two chapters: this one is over, and only what comes after it is missing.
+                bool wasOver = goesOn && progress.IsDone(Facts());
+                goesOn = false;
+                if (!isPrepared && !wasOver)
                     yield return Introduce();
                 var chapter = Now;
                 Enter(chapter, isPrepared);
@@ -318,7 +337,8 @@ namespace Thoth.AI.Game
                 }
                 if (chapter == Chapter.WeAreHungry && !skippedDays)
                     Scribe?.Write(Log, world.Village.Society);
-                yield return Linger(chapter);
+                if (!wasOver || Screen.Asked != null)
+                    yield return Linger(chapter);
                 Leave(chapter);
                 if (chapter == Chapter.Scribe && !skip && Papyrus)
                 {
@@ -455,15 +475,27 @@ namespace Thoth.AI.Game
         /// <summary>The scene between chapters 6 and 7. It comes for a presenter who skipped the strike, too.</summary>
         private IEnumerator MeetOfficial()
         {
+            // A saved game may have his answer already.
+            if (Official.Chosen != null)
+            {
+                Lament();
+                yield break;
+            }
             skip = false;
             inCard = IsWithOfficial = true;
             Screen.ShowGoal(null, null, false, false);
             Screen.ShowWork(false);
             Sources.Close();
             yield return Official.Play(Log);
-            if (Official.Chosen != Answer.Truth)
-                world.Sound.Instead = StoryScore.Lament;
+            Lament();
             inCard = IsWithOfficial = false;
+        }
+
+        /// <summary>Every answer but the truth is heard in the music.</summary>
+        private void Lament()
+        {
+            if (Official && Official.Chosen is { } answer && answer != Answer.Truth)
+                world.Sound.Instead = StoryScore.Lament;
         }
 
         private IEnumerator Introduce()
@@ -499,8 +531,9 @@ namespace Thoth.AI.Game
                     break;
                 case Chapter.WeAreHungry:
                     world.Village.RationsLate = true;
-                    days = new StoryDays(world.Village.Society, Log);
+                    days ??= new StoryDays(world.Village.Society, Log);
                     world.Village.ShowDay();
+                    AskAgain();
                     break;
             }
         }
@@ -669,6 +702,7 @@ namespace Thoth.AI.Game
 
         private void Record(StoryEvent line)
         {
+            Touch();
             if (line == Screen.Asked?.True)
             {
                 Log.Confirm(line);
@@ -689,10 +723,14 @@ namespace Thoth.AI.Game
         {
             if (titleShot)
                 titleShot.transform.position = TitlePlace();
-            if (progress == null || freePlay || Keyboard.current is not { } keys)
+            if (progress == null || freePlay)
                 return;
+            IsFinished |= Now == Chapter.Stone && Stone.Page > 0 && Stone.Page == Stone.LastPage;
             Screen.ShowTeamPanels(!CoversGame);
             Darken();
+            // A phone has no keyboard.
+            if (Keyboard.current is not { } keys)
+                return;
             // On the page of the chapters the same keys open all of them.
             if (keys.ctrlKey.isPressed && keys.rightArrowKey.wasPressedThisFrame && (!world.Maps.ShowsChapters || world.Maps.IsPassing))
                 Skip();

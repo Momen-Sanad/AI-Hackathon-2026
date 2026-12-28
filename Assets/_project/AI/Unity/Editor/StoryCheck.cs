@@ -161,7 +161,7 @@ namespace Thoth.AI.Game.Editor
         }
 
         /// <summary>Goes through the film. Nothing of the village may happen meanwhile.</summary>
-        private static IEnumerator PassFilm(string way)
+        internal static IEnumerator PassFilm(string way)
         {
             var film = Story.Film;
             Require(film, "there is a film");
@@ -225,7 +225,7 @@ namespace Thoth.AI.Game.Editor
         }
 
         /// <summary>Waits for the chapter, clicks its cards away and lets the camera settle.</summary>
-        private static IEnumerator Opens(Chapter chapter, string picture = null)
+        internal static IEnumerator Opens(Chapter chapter, string picture = null)
         {
             yield return Until(() => Story.Now == chapter && Story.Screen.IsCardVisible, 40, $"the card of {chapter}");
             Require(World.Sound.Loop == StoryScore.LoopFor(chapter, false), $"the music of {chapter}: {World.Sound.Loop}");
@@ -243,7 +243,7 @@ namespace Thoth.AI.Game.Editor
             yield return Wait(1);
         }
 
-        private static IEnumerator Arrival()
+        internal static IEnumerator Arrival()
         {
             yield return Until(() => Story.Now == Chapter.Arrival && Story.Screen.IsCardVisible, 5, "the first chapter begins");
             yield return Wait(0.6f);
@@ -264,7 +264,7 @@ namespace Thoth.AI.Game.Editor
             yield return WalkTo(World, Player, BesideMeryt);
         }
 
-        private static IEnumerator FirstWord(bool mistakes)
+        internal static IEnumerator FirstWord(bool mistakes)
         {
             yield return Opens(Chapter.FirstWord);
             Require(Story.Screen.Goal.StartsWith("Click Meryt"), "the goal: " + Story.Screen.Goal);
@@ -305,7 +305,7 @@ namespace Thoth.AI.Game.Editor
 
         private static double Belief(string word) => SharedLanguage.Belief(Mind("meryt").Brain, word);
 
-        private static IEnumerator Teach(VillagerMind villager, string word, Func<float, Vector2>[] sign, string picture)
+        internal static IEnumerator Teach(VillagerMind villager, string word, Func<float, Vector2>[] sign, string picture)
         {
             yield return Click(World.View.WorldToScreenPoint(World.FindObject(word, villager.transform.position).Middle));
             foreach (var stroke in sign)
@@ -335,7 +335,7 @@ namespace Thoth.AI.Game.Editor
             Require(World.Guide.CountSharedWords().Contains("1 of 13"), "water is the first shared word");
         }
 
-        private static IEnumerator Scribe(bool mistakes)
+        internal static IEnumerator Scribe(bool mistakes)
         {
             yield return Opens(Chapter.Scribe);
             yield return WalkTo(World, Player, BesideAmennakht);
@@ -455,7 +455,7 @@ namespace Thoth.AI.Game.Editor
         }
 
         /// <summary>Amennakht asks for the real hieroglyphs of the two words. With mistakes the first one is never read.</summary>
-        private static IEnumerator RealSigns(bool mistakes)
+        internal static IEnumerator RealSigns(bool mistakes)
         {
             if (!World.Tuning.Features.RealSigns)
             {
@@ -599,7 +599,7 @@ namespace Thoth.AI.Game.Editor
             return share > 0.15;
         }
 
-        private static IEnumerator Official(Answer answer)
+        internal static IEnumerator Official(Answer answer)
         {
             if (!Story.Official)
             {

@@ -68,6 +68,15 @@ namespace Thoth.AI.Game
             ClosePortrait();
         }
 
+        /// <summary>The player gave this answer before the game was saved.</summary>
+        public void Return(Answer answer, bool isSkipped, StoryLog log)
+        {
+            Trust = TrustModel.From(log, world.Village.Society.Agents.Select(agent => agent.Id));
+            Trust.Hear(answer, world.Village.Society.Agents.Where(agent => agent.OnStrike).Select(agent => agent.Id));
+            Chosen = answer;
+            IsSkipped = isSkipped;
+        }
+
         /// <summary>For the presenter: tells the truth, and then turns the pages.</summary>
         public void SkipOn()
         {

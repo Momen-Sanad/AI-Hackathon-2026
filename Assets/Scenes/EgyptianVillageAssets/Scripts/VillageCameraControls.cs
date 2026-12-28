@@ -40,8 +40,12 @@ namespace EgyptianVillage
 
         private void Update()
         {
-            if (Application.IsPlaying(gameObject) && Mouse.current is { } mouse && gameCamera != null)
-                ReadMouse(mouse);
+            if (Application.IsPlaying(gameObject) && gameCamera != null)
+            {
+                if (Mouse.current is { } mouse)
+                    ReadMouse(mouse);
+                ReadTouch();
+            }
 
             var rotation = Quaternion.Euler(pitch, yaw, 0);
             if (Application.IsPlaying(gameObject))
@@ -92,6 +96,19 @@ namespace EgyptianVillage
                 float steps = Mathf.Sign(scroll) * Mathf.Max(1f, Mathf.Abs(scroll) / 120f);
                 zoom = Mathf.Clamp(zoom - steps * zoomStep, 2.8f, 7f);
             }
+        }
+
+        /// <summary>One finger turns the camera, two fingers bring it nearer.</summary>
+        private void ReadTouch()
+        {
+            if (!VillageTouch.Dragged(out var delta, out float pinch) || DictionaryController.IsAnyOpen)
+                return;
+            Thoth.AI.Game.AIWorld.Instance?.ReleaseMeetingFrame();
+            // The same finger movement turns the village by the same angle on every screen.
+            float scale = 900f / Mathf.Max(1, Screen.height) * degreesPerPixel;
+            yaw = Mathf.Repeat(yaw + delta.x * scale + 180f, 360f) - 180f;
+            pitch = Mathf.Clamp(pitch - delta.y * scale, 28f, 72f);
+            zoom = Mathf.Clamp(zoom / pinch, 2.8f, 7f);
         }
 
         public void RotateBy(float degrees)

@@ -280,6 +280,8 @@ namespace Thoth.AI.Game
             public Transform Target { get; set; }
             private readonly Color tint;
             private readonly Image light;
+            // The image itself forgets its canvas while the open dictionary hides it.
+            private readonly Transform place;
             private readonly ParticleSystem motes;
 
             public float Strength { get; private set; }
@@ -291,6 +293,7 @@ namespace Thoth.AI.Game
                 var canvas = UIKit.WorldCanvas($"Light around {target.name}", parent, Vector2.one * 2, radius);
                 ((RectTransform)canvas.transform).pivot = Vector2.one / 2;
                 canvas.transform.rotation = Quaternion.Euler(90, 0, 0);
+                place = canvas.transform;
                 light = UIKit.Fill(UIKit.Stretch(UIKit.Rect("Ring", canvas.transform)), tint);
                 light.sprite = ring;
                 if (particlesMaterial && !color.HasValue)
@@ -324,7 +327,7 @@ namespace Thoth.AI.Game
                 if (!light.enabled || !Target)
                     return;
                 light.color = new Color(tint.r, tint.g, tint.b, Strength * pulse);
-                light.canvas.transform.position = new Vector3(Target.position.x, Target.position.y + AboveGround, Target.position.z);
+                place.position = new Vector3(Target.position.x, Target.position.y + AboveGround, Target.position.z);
             }
         }
     }

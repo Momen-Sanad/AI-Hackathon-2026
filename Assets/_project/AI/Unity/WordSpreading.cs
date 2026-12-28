@@ -44,6 +44,16 @@ namespace Thoth.AI.Game
                 tuning.Transmission.Seed);
         }
 
+        internal IReadOnlyCollection<string> Variants
+        {
+            get => variants;
+            set
+            {
+                variants.Clear();
+                variants.UnionWith(value);
+            }
+        }
+
         /// <summary>True for a sign that a villager remembered wrongly.</summary>
         public bool IsVariant(string glyphId) => variants.Contains(glyphId);
 

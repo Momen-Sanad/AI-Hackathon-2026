@@ -52,5 +52,18 @@ namespace Thoth.AI
             lexicon.Reset();
             ownSigns.Clear();
         }
+
+        internal void Write(JsonText json)
+        {
+            lexicon.Write(json.Open('{').Name("beliefs"));
+            SaveText.Drawings(json.Name("signs"), ownSigns);
+            json.Close('}');
+        }
+
+        internal void Read(JsonValue json)
+        {
+            lexicon.Read(json["beliefs"]);
+            SaveText.ReadDrawings(json["signs"], ownSigns);
+        }
     }
 }

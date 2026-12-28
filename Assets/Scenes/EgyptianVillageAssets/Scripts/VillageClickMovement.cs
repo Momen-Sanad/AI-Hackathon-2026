@@ -27,6 +27,7 @@ namespace EgyptianVillage
         private IsometricOcclusion occlusion;
         private float lastClickTime = float.NegativeInfinity;
         private Vector2 lastClickPosition;
+        private float touchedAt = float.NegativeInfinity;
 
         private void Awake()
         {
@@ -40,13 +41,16 @@ namespace EgyptianVillage
 
         private void Update()
         {
-            var touch = Touchscreen.current?.primaryTouch;
+            // A finger that slides turns the camera, so a tap only counts when the finger leaves the screen.
+            bool tapped = VillageTouch.Tapped(out var tap);
+            if (VillageTouch.IsTouching || tapped)
+                touchedAt = Time.unscaledTime;
             var mouse = Mouse.current;
-            bool touchPressed = touch != null && touch.press.wasPressedThisFrame;
-            bool touchActive = touch != null && (touch.press.isPressed || touch.press.wasReleasedThisFrame);
-            if (touchPressed || !touchActive && mouse != null && mouse.leftButton.wasPressedThisFrame)
+            // Browsers send a mouse click after a tap, too. It would be a second click, and the student would run.
+            bool clicked = mouse != null && mouse.leftButton.wasPressedThisFrame && Time.unscaledTime - touchedAt > 0.7f;
+            if (tapped || clicked)
             {
-                var pointer = touchPressed ? touch.position.ReadValue() : mouse.position.ReadValue();
+                var pointer = tapped ? tap : mouse.position.ReadValue();
                 if (DictionaryController.IsAnyOpen || VillageInteractionUI.PointerOverUI(pointer))
                     lastClickTime = float.NegativeInfinity;
                 else

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title data-en="Sign in – Thoth &amp; Ma'at" data-ar="ادخل – تحوت وماعت">Sign in – Thoth &amp; Ma'at</title>
+  <meta name="description" content="Sign in to go on with your story."><meta name="theme-color" content="#FBF4E4">
+  <link rel="icon" href="/img/icon-180.png"><link rel="apple-touch-icon" href="/img/icon-180.png">
+  <script src="/js/language.js"></script>
+  <link rel="stylesheet" href="/css/base.css"><link rel="stylesheet" href="/css/app.css">
+</head>
+<body class="wall-page">
+  <a class="skip-link" href="#main"><span lang="en">Skip to content</span><span lang="ar">روح للمحتوى</span></a>
+  <header class="site-header"></header>
+  <main id="main" class="wall">
+    <div class="stela account">
+      <h1><span lang="en">Sign in</span><span lang="ar">ادخل</span></h1>
+      <p class="lead"><span lang="en">Your story waits where you left it.</span><span lang="ar">حكايتك مستنياك من مكان ما وقفت.</span></p>
+      <form id="account" method="post" novalidate>
+        <p class="form-error" id="form-error" role="alert" hidden></p>
+        <div class="field">
+          <label for="username"><span lang="en">Username</span><span lang="ar">اسم المستخدم</span></label>
+          <input id="username" name="username" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" dir="auto" required aria-describedby="username-error">
+          <p class="error" id="username-error" hidden></p>
+        </div>
+        <div class="field">
+          <label for="password"><span lang="en">Password</span><span lang="ar">كلمة السر</span></label>
+          <div class="with-button">
+            <input id="password" name="password" type="password" autocomplete="current-password" maxlength="200" dir="ltr" required aria-describedby="password-error">
+            <button type="button" id="show-password" aria-controls="password"><span class="off"><span lang="en">Show</span><span lang="ar">اظهرها</span></span><span class="on"><span lang="en">Hide</span><span lang="ar">اخفيها</span></span><span class="sr-only"><span lang="en"> password</span><span lang="ar"> كلمة السر</span></span></button>
+          </div>
+          <p class="error" id="password-error" hidden></p>
+        </div>
+        <button class="button large" type="submit"><span lang="en">Sign in</span><span lang="ar">ادخل</span></button>
+      </form>
+      <p class="other"><span lang="en">First time here?</span><span lang="ar">أول مرة تيجي هنا؟</span> <a href="/register" data-keep-next><span lang="en">Make an account</span><span lang="ar">اعمل حساب</span></a></p>
+      <noscript><p class="form-error"><span class="keep">This page needs JavaScript. الصفحة دي محتاجة جافاسكريبت.</span></p></noscript>
+    </div>
+    <div class="ground" aria-hidden="true"><div class="frieze"></div></div>
+  </main>
+  <footer class="site-footer"></footer>
+  <script type="module" src="/js/login.js"></script>
+</body>
+</html>
