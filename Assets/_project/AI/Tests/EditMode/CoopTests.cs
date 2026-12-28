@@ -264,7 +264,7 @@ namespace Thoth.AI.Tests
 
             var got = CoopWorld.Parse(JsonValue.Parse(text));
             Assert.That((got.Ack, got.Chapter, got.Done, got.More, got.Late, got.Passing, got.Answer),
-                Is.EqualTo((3, Chapter.WeAreHungry, Chapter.EmptyBowl, (bool?)false, (bool?)true, (bool?)false, Answer.Truth)));
+                Is.EqualTo((3, (Chapter?)Chapter.WeAreHungry, (Chapter?)Chapter.EmptyBowl, (bool?)false, (bool?)true, (bool?)false, (Answer?)Answer.Truth)));
             Assert.That(got.Variants, Is.EqualTo(new[] { "v_001" }));
             Assert.That(got.Book.Select(page => (page.Concept, page.IsReal, page.Drawing == null)),
                 Is.EqualTo(new[] { ("water", false, false), ("sun", true, true) }));
