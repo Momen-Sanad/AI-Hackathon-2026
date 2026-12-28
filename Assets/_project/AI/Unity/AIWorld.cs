@@ -375,6 +375,9 @@ namespace Thoth.AI.Game
             if (did.N <= heard)
                 return;
             heard = did.N;
+            // A lesson of the old story must not get into a new one that the host has not reached yet.
+            if (Story.HoldsFriendBack)
+                return;
             var villager = minds.Find(mind => mind.Brain.Profile.Id == did.Who);
             if (!villager)
                 return;
@@ -392,7 +395,12 @@ namespace Thoth.AI.Game
             KnowledgeChanged?.Invoke();
             // The friend's lesson counts for the story as the host's own would.
             if (kind == CoopDid.Taught)
+            {
+                Dashboard.Learned(villager);
+                Guide.Understood(villager, did.Concept);
                 Story.Taught(villager, did.Concept);
+                Residents?.Taught(villager);
+            }
             else if (kind == CoopDid.ReadSign)
                 Story.Read(villager, did.Concept);
             Story.Touch();
@@ -680,5 +688,11 @@ namespace Thoth.AI.Game
                 mind.Teacher.Reset();
             }
         }
+    }
+
+    internal sealed partial class StoryMode
+    {
+        /// <summary>True while a save is being restored, or a new story is not yet where it begins: see StoryModeCoop.cs.</summary>
+        internal bool HoldsFriendBack => IsReturning || isAwaited;
     }
 }

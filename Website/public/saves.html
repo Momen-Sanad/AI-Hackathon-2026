@@ -18,7 +18,10 @@
         <h1><span lang="en">My story</span><span lang="ar">حكايتي</span></h1>
         <p id="who" hidden><span lang="en">Signed in as</span><span lang="ar">إنت داخل باسم</span> <bdi id="name"></bdi></p>
       </div>
+      <div class="head-actions">
+      <a class="quiet" href="#join"><span lang="en">Join a friend</span><span lang="ar">ادخل مع صاحبك</span></a>
       <button class="button secondary" id="sign-out" type="button" hidden><span lang="en">Sign out</span><span lang="ar">اخرج</span></button>
+      </div>
     </div>
     <p class="notice" id="notice" role="status" hidden></p>
     <div class="trouble panel" id="trouble" role="alert" hidden>
@@ -34,10 +37,10 @@
       <h2><span lang="en">Join a friend</span><span lang="ar">ادخل مع صاحبك</span></h2>
       <label for="join-code"><span lang="en">The five letters your friend gave you</span><span lang="ar">الخمس حروف اللي صاحبك بعتهملك</span></label>
       <div class="join-row">
-        <input id="join-code" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" dir="ltr">
+        <input id="join-code" autocomplete="off" autocapitalize="characters" spellcheck="false" dir="ltr">
         <button class="button" type="submit"><span lang="en">Join</span><span lang="ar">ادخل</span></button>
       </div>
-      <p class="form-error" id="join-error" role="alert" hidden><span lang="en">A code has five letters.</span><span lang="ar">الكود خمس حروف.</span></p>
+      <p class="form-error" id="join-error" role="alert" hidden><span lang="en">That is not a code. It is five English letters, never I, L or O.</span><span lang="ar">ده مش كود. الكود خمس حروف إنجليزي، ومفيهوش I ولا L ولا O.</span></p>
     </form>
   </main>
   <div class="frieze" aria-hidden="true"></div>

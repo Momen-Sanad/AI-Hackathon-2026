@@ -30,10 +30,12 @@ const RULES = {
 
 const TIMINGS = {
   pingMs: 25_000,
+  beatMs: 20_000,             // a page cannot see pings, so it also gets a message to know that the line is alive
   silenceMs: 60_000,          // no byte from a player for this long: the connection is dead
   graceMs: 10 * 60_000,       // a room without its host lives this long
   perSecond: 60,              // messages of one player
   burst: 120,                 // and after a short stop, so many at once
+  flood: 1200,                // over that, positions are dropped; this many more of anything end the connection
   maxRooms: 500,
   joinsPerAddress: 100        // failed tries of a guest in one window, against guessing of codes
 };
@@ -184,17 +186,23 @@ export function createCoop({ playerOf, trustProxy, log, windowMs = 10 * 60_000, 
   const joins = new RateLimit(set.joinsPerAddress, windowMs);
   let closing = false;
   let lastPing = Date.now();
+  let lastBeat = Date.now();
 
-  const timer = setInterval(tick, Math.max(10, Math.min(5000, set.pingMs, set.silenceMs / 2, set.graceMs / 2)));
+  const timer = setInterval(tick, Math.max(10, Math.min(5000, set.pingMs, set.beatMs, set.silenceMs / 2, set.graceMs / 2)));
   timer.unref();
 
   function tick() {
     const now = Date.now();
     const ping = now - lastPing >= set.pingMs;
     if (ping) lastPing = now;
+    const beat = now - lastBeat >= set.beatMs;
+    if (beat) lastBeat = now;
     for (const player of players) {
       if (now - player.link.lastSeen > set.silenceMs) player.link.destroy();
-      else if (ping) player.link.write(9, Buffer.alloc(0));
+      else {
+        if (ping) player.link.write(9, Buffer.alloc(0));
+        if (beat) player.link.send({ t: 'hb' });
+      }
     }
     for (const room of rooms.values()) if (!room.host && now - room.hostGoneAt > set.graceMs) removeRoom(room);
     joins.sweep();
@@ -254,6 +262,8 @@ export function createCoop({ playerOf, trustProxy, log, windowMs = 10 * 60_000, 
     if ((role !== 'host' && role !== 'guest') || (wanted && !CODE.test(wanted))) return refuse(player, 'no_room');
     if (role === 'host') {
       let room = wanted ? rooms.get(wanted) : hosting.get(user.id);
+      // Asking for a code that is not one's own tells whether it is in use, so it counts like a try of a guest.
+      if (wanted && room?.hostId !== user.id && !joins.take(address)) return refuse(player, 'too_many');
       if (room && room.hostId !== user.id) return refuse(player, 'full');
       if (!room) {
         const before = hosting.get(user.id);
@@ -292,21 +302,24 @@ export function createCoop({ playerOf, trustProxy, log, windowMs = 10 * 60_000, 
     }
     if (type === 'state') player.room.state = Buffer.from(message);
     const friend = friendOf(player);
-    if (!friend || (type === 'pos' && friend.link.waiting > DROP_POS_ABOVE)) return;
+    // An old position is worth nothing: when too many came at once, or when the friend's line is full.
+    if (!friend || (type === 'pos' && (player.hurried() || friend.link.waiting > DROP_POS_ABOVE))) return;
     friend.link.send(message);
   }
 
   function accept(socket, head) {
     let tokens = set.burst, filled = Date.now();
-    const player = { room: null, seat: null, saidBye: false, complaints: new Set() };
+    const player = { room: null, seat: null, saidBye: false, complaints: new Set(), hurried: () => tokens < 0 };
     player.link = createSocket(socket, {
       onGone: () => leave(player),
       onMessage: (message) => { if (player.room) relay(player, message); },
+      // A line that stalls for a moment delivers everything at once afterwards, so a player over the share is not thrown
+      // out at once: only one who goes on far beyond it.
       allow() {
         const now = Date.now();
-        tokens = Math.min(set.burst, tokens + (now - filled) * set.perSecond / 1000);
+        tokens = Math.min(set.burst, tokens + (now - filled) * set.perSecond / 1000) - 1;
         filled = now;
-        if (tokens >= 1) { tokens--; return true; }
+        if (tokens >= -set.flood) return true;
         refuse(player, 'too_many');
         return false;
       }

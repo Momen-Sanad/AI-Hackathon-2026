@@ -53,7 +53,8 @@ namespace Thoth.AI.Game
         internal Button LeaveButton { get; private set; }
         internal string Line { get; private set; } = "";
         internal string SaidLine { get; private set; } = "";
-        internal bool IsPlayed => world.Story.IsStaying || world.Story.IsRunning && world.Story.Now < Chapter.Stone;
+        // A second player has no side quests: they would be lost when the host's village loads again.
+        internal bool IsPlayed => !Coop.IsGuest && (world.Story.IsStaying || world.Story.IsRunning && world.Story.Now < Chapter.Stone);
 
         public static SideQuests Create(AIWorld world)
         {

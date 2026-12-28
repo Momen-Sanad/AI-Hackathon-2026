@@ -244,6 +244,13 @@ namespace Thoth.AI.Game
                 ChaptersButton = StoryUI.Button("Chapters", box, 0, 118, 286, 74, script.Text("chapters"), UIKit.TeachBlue, () => ChaptersAsked?.Invoke(), 24);
             FreeButton = StoryUI.Button("Free play", box, features.ChapterMap ? 294 : 0, 118, features.ChapterMap ? 286 : 580, 74, script.Text(features.FullGame ? "freeDemo" : "free"),
                 UIKit.TeachBlue, () => FreePlay?.Invoke(), 24);
+            // Free play stops the story, and the friend would wait for ever.
+            if (Coop.IsOn)
+            {
+                FreeButton.gameObject.SetActive(false);
+                if (ChaptersButton)
+                    ((RectTransform)ChaptersButton.transform).sizeDelta = new Vector2(580, 74);
+            }
             StoryUI.Button("Quit", box, 0, 34, features.TextSize ? 286 : 580, 70, script.Text("quit"), UIKit.Ink, () =>
             {
                 if (ThothHost.CanLeave)

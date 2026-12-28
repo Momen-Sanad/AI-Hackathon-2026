@@ -95,6 +95,20 @@ namespace Thoth.AI
                 question = Part.Of(json => json.Raw("null"));
         }
 
+        private const string StoryKey = "{\"story\":";
+
+        /// <summary>Writes into a save which story it is, so that a guest sees when the host has begun another. 0 writes nothing.</summary>
+        public static string MarkStory(string save, int story) => story == 0 ? save : StoryKey + story + "," + save.Substring(1);
+
+        /// <summary>The mark of a save, or 0 when it has none.</summary>
+        public static int StoryOf(string save)
+        {
+            if (save == null || !save.StartsWith(StoryKey, StringComparison.Ordinal))
+                return 0;
+            int end = save.IndexOf(',', StoryKey.Length);
+            return end > 0 && int.TryParse(save.Substring(StoryKey.Length, end - StoryKey.Length), out int story) ? story : 0;
+        }
+
         /// <summary>The whole message.</summary>
         public string Write() => Write(new Dictionary<string, string>());
 

@@ -290,5 +290,17 @@ namespace Thoth.AI.Tests
             CoopWorld.Parse(JsonValue.Parse("{\"t\":\"world\",\"question\":null}")).Apply(host.Parts);
             Assert.That(host.Parts.Question, Is.Null, "the host has closed it");
         }
+
+        [Test]
+        public void ASaveSaysWhichStoryItIs()
+        {
+            var host = Striking();
+            string save = new StorySave { Chapter = Chapter.WeAreHungry }.Write(host.Parts);
+            string marked = CoopWorld.MarkStory(save, -123);
+            Assert.That(CoopWorld.StoryOf(marked), Is.EqualTo(-123));
+            Assert.That(StorySave.Parse(marked).Chapter, Is.EqualTo(Chapter.WeAreHungry), "the save reads as before");
+            Assert.That(CoopWorld.MarkStory(save, 0), Is.EqualTo(save), "a game of one has no mark");
+            Assert.That((CoopWorld.StoryOf(save), CoopWorld.StoryOf(null), CoopWorld.StoryOf("")), Is.EqualTo((0, 0, 0)));
+        }
     }
 }

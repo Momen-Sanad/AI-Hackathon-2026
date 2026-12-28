@@ -24,6 +24,10 @@ export function accountForm(path, rules = {}) {
   const show = document.querySelector('#show-password');
 
   for (const link of document.querySelectorAll('[data-keep-next]')) link.search = location.search;
+  const invited = new URL(nextPage()).searchParams.get('join');
+  if (/^[A-Za-z]{5}$/.test(invited ?? '')) document.querySelector('.account .lead').replaceChildren(both(
+    `Your friend invited you to their village (${invited.toUpperCase()}). One account, and you are there.`,
+    `صاحبك عازمك على قريته (${invited.toUpperCase()}). حساب واحد وتبقى معاه هناك.`));
   api('GET', '/me').then(({ user }) => { if (user) location.replace(nextPage()); }).catch(() => {});
 
   const tell = (field, text) => {

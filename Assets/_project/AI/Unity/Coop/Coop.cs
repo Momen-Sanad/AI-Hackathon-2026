@@ -39,6 +39,8 @@ namespace Thoth.AI.Game
         /// <summary>The ID of the villager the friend is busy with, or null.</summary>
         internal string FriendTalksTo { get; private set; }
         internal bool FriendIsBusy { get; private set; }
+        private string leftVillager;
+        private float leftAt;
         /// <summary>What the HUD has not shown yet.</summary>
         internal Queue<StoryText> News { get; } = new();
 
@@ -109,6 +111,12 @@ namespace Thoth.AI.Game
             var message = Message("talk").Name("who").Value(villager).Name("on").Value(on);
             Send(message.Close('}').ToString());
         }
+
+        /// <summary>
+        /// True for a moment after the friend stopped talking with this villager. What they taught may still be on its way, and
+        /// a lesson of the guest would send back a mind without it.
+        /// </summary>
+        internal bool JustTalkedWith(string villager) => leftVillager == villager && Time.unscaledTime - leftAt < 1.5f;
 
         /// <summary>A short line about what the friend did.</summary>
         internal void Say(StoryText news)
@@ -191,7 +199,10 @@ namespace Thoth.AI.Game
                         if (message["on"].AsBool())
                             FriendTalksTo = who;
                         else if (FriendTalksTo == who)
+                        {
                             FriendTalksTo = null;
+                            (leftVillager, leftAt) = (who, Time.unscaledTime);
+                        }
                         Raise(TalkChanged);
                         break;
                     case "no":

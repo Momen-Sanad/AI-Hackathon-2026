@@ -30,10 +30,12 @@
           <p class="amount" id="amount"></p>
           <p class="slow" id="slow" role="status" hidden><span lang="en">It is slow, but still trying. Don't close the page.</span><span lang="ar">النت بطيء، بس لسه بنحاول. ماتقفلش الصفحة.</span></p>
           <button class="button large" id="enter" type="button" hidden><span lang="en">Enter the village</span><span lang="ar">ادخل القرية</span></button>
+          <p class="gate-friend" id="gate-friend" role="status" hidden></p>
           <div id="invite" hidden>
             <p><span lang="en">Your friend joins with this code</span><span lang="ar">صاحبك يدخل بالكود ده</span></p>
             <p class="code" id="invite-code" dir="ltr"></p>
             <button type="button" class="plain" id="invite-copy"><span lang="en">Copy the invite link</span><span lang="ar">انسخ لينك الدعوة</span></button>
+            <p class="how"><span lang="en">Or they open My story and type the code under “Join a friend”.</span><span lang="ar">أو يفتح «حكايتي» ويكتب الكود عند «ادخل مع صاحبك».</span></p>
           </div>
           <div class="fact">
             <p id="fact"></p>
@@ -85,7 +87,7 @@
     <dialog id="sign-in" aria-labelledby="sign-in-title">
       <form id="sign-in-form" method="post" novalidate>
         <h2 id="sign-in-title"><span lang="en">You were signed out</span><span lang="ar">خرجت من حسابك</span></h2>
-        <p><span lang="en">Nothing is lost: your story is kept on this device. Sign in and it is saved.</span><span lang="ar">مفيش حاجة ضاعت: حكايتك محفوظة على الجهاز ده. ادخل وهي تتحفظ.</span></p>
+        <p id="sign-in-text"><span lang="en">Nothing is lost: your story is kept on this device. Sign in and it is saved.</span><span lang="ar">مفيش حاجة ضاعت: حكايتك محفوظة على الجهاز ده. ادخل وهي تتحفظ.</span></p>
         <p class="form-error" id="sign-in-error" role="alert" hidden></p>
         <div class="field"><label for="again-name"><span lang="en">Username</span><span lang="ar">اسم المستخدم</span></label>
           <input id="again-name" name="username" autocomplete="username" readonly dir="auto"></div>

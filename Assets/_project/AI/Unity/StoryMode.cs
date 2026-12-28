@@ -158,8 +158,9 @@ namespace Thoth.AI.Game
         private void Start()
         {
             returning = ThothHost.Take();
-            // A guest is in the host's village, never at a title of their own.
-            if (returning == null && Coop.IsGuest && !cannotFollow && ThothHost.Store != null && Next != Opening.FreePlay)
+            // A guest is in the host's village, never at a title of their own. Their save is read here, together with its mark,
+            // because the host may have sent a newer one while the village loaded.
+            if (Coop.IsGuest && !cannotFollow && ThothHost.Store != null && Next != Opening.FreePlay)
             {
                 ThothHost.Use(ThothHost.Store);
                 returning = ThothHost.Take();
@@ -178,7 +179,8 @@ namespace Thoth.AI.Game
                     world.OpenMoreSigns();
                 return;
             }
-            first = Next == Opening.Story ? nextChapter : Chapter.Title;
+            // Only the host may choose a chapter. The guest is where the host is.
+            first = Next == Opening.Story && !Coop.IsGuest ? nextChapter : Chapter.Title;
             nextChapter = Chapter.Title;
             scribeHome = amennakht.Home;
             waterHome = meryt.Home;
@@ -238,6 +240,8 @@ namespace Thoth.AI.Game
             world.Village.Society.Changed += Restless;
             world.EmptyDictionary();
             Keeper = SaveKeeper.Create(world, this);
+            if (Coop.IsOn)
+                storyMark = returning == null ? System.Guid.NewGuid().GetHashCode() | 1 : CoopWorld.StoryOf(ThothHost.Store?.Load());
             JoinCoop();
             // A saved game needs neither the title nor the film.
             if (Next == Opening.Story)
@@ -371,6 +375,18 @@ namespace Thoth.AI.Game
         private IEnumerator Tell()
         {
             bool goesOn = returning != null;
+            // The guest of a new story waits for its first save, until the host is in the village and in the chosen chapter.
+            isAwaited = !goesOn && Coop.IsHost;
+            if (isAwaited)
+                Keeper.enabled = false;
+            void LetIn()
+            {
+                if (!isAwaited)
+                    return;
+                isAwaited = false;
+                Keeper.enabled = true;
+                SaveForFriend();
+            }
             if (goesOn)
             {
                 // Everybody has to stand in the village first.
@@ -386,8 +402,6 @@ namespace Thoth.AI.Game
                 yield return Stay(true);
                 yield break;
             }
-            if (!goesOn)
-                SaveForFriend();
             if (!goesOn && first <= Chapter.Arrival)
                 yield return world.Learning.AskBefore();
             // The title chapter lasts until the film is over, so the village and its days wait.
@@ -413,6 +427,8 @@ namespace Thoth.AI.Game
                     yield return Introduce();
                 var chapter = Now;
                 Enter(chapter, isPrepared);
+                if (!isPrepared)
+                    LetIn();
                 skip |= isPrepared;
                 bool wasSkipped = isPrepared;
                 var start = new ChapterStart(chapter, Log, Quests ? Quests.Book : null, Trust);
@@ -474,6 +490,7 @@ namespace Thoth.AI.Game
                 world.Sound.Ahead = null;
                 skip = false;
             }
+            LetIn();
             if (Quests)
                 Quests.TakeStone();
             Screen.ShowWork(false);
@@ -900,8 +917,18 @@ namespace Thoth.AI.Game
         /// <summary>The journal asks about the last day once more. A moment passes after each question that was closed.</summary>
         internal void AskAgain()
         {
-            // The guest gets the question of the host's journal.
-            if (Coop.IsGuest || Screen.Asked != null || openQuestion == null && Time.time - goalSince < 2.5f)
+            // The guest gets the question of the host's journal, and can open it again.
+            if (Coop.IsGuest)
+            {
+                if (Screen.Asked == null && theirQuestion is { True: { IsConfirmed: false } } && Time.time - goalSince >= 2.5f)
+                {
+                    goalSince = Time.time;
+                    wasAsked = false;
+                    Screen.Ask(theirQuestion);
+                }
+                return;
+            }
+            if (Screen.Asked != null || openQuestion == null && Time.time - goalSince < 2.5f)
                 return;
             goalSince = Time.time;
             wasAsked = false;

@@ -76,6 +76,9 @@ html[dir="ltr"] .with-button input { padding: .6rem 5.5rem .6rem .9rem; }
 .ask-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); justify-content: flex-end; margin-top: var(--space-5); }
 
 /* Playing together */
+.head-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); }
+.head-actions a.quiet { display: inline-flex; align-items: center; }
+#join { scroll-margin-top: 6rem; }   /* clear of the header */
 .blank a.together { flex: none; min-height: 52px; margin: 0 var(--space-5) var(--space-5); padding: var(--space-2); border: 2px solid var(--malachite); border-radius: var(--radius); color: var(--malachite-deep); font-weight: 600; }
 .blank a.together > span { color: var(--malachite-deep); }
 .join { max-width: 28rem; margin: var(--space-6) auto 0; }

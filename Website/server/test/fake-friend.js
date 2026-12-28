@@ -65,6 +65,7 @@ function came() {
 socket.onmessage = ({ data }) => {
   const message = JSON.parse(data);
   counts[message.t] = (counts[message.t] ?? 0) + 1;
+  if (message.t === 'hb') return;
   if (message.t === 'pos') center ??= [message.x, message.y, message.z];
   else console.log(data.length > 300 ? `${data.slice(0, 300)}... (${data.length} characters)` : data);
   if (message.t === 'room') {

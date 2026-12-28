@@ -63,7 +63,8 @@ namespace Thoth.AI.Game
                 return;
             string id = pending;
             pending = null;
-            StartCoroutine(Prepare(id));
+            if (!Coop.IsGuest)
+                StartCoroutine(Prepare(id));
         }
 
         // ---------------------------------------------------------------- The page
@@ -72,6 +73,9 @@ namespace Thoth.AI.Game
         {
             if (IsOpen)
                 canvas.gameObject.SetActive(false);
+            // Its moments load the village anew with a prepared story, and only the host's game holds the story.
+            else if (Coop.IsGuest)
+                Say(new StoryText("Only the friend who opened the game can use this page.", "صاحبك اللي فتح اللعبة بس هو اللي يقدر يستخدم الصفحة دي."));
             else
                 Open();
         }
@@ -108,6 +112,8 @@ namespace Thoth.AI.Game
 
         internal void Begin(string id)
         {
+            if (Coop.IsGuest)
+                return;
             pending = id;
             // The days of the strike are always the same on Normal.
             world.SetDifficulty(Difficulty.Normal);

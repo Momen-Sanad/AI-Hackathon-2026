@@ -267,7 +267,9 @@ namespace Thoth.AI.Game
                     story.Aim(withMeryt ? null : meryt.transform, null);
                     story.Goal(!withMeryt ? "open" : meryt.Brain.Now.State == MindState.AwaitingConfirm ? "answer" : "ask");
                     return true;
-                case Chapter.WordTravels when next == "passWater" && Away(story.Amennakht.transform.position) >= 9 && !world.Spreading.IsRunning:
+                // A friend who stands there is enough for Meryt to set off.
+                case Chapter.WordTravels when next == "passWater" && Away(story.Amennakht.transform.position) >= 9 && !world.Spreading.IsRunning
+                    && !(Coop.IsHost && Coop.Instance.Friend is { } there && Vector3.Distance(there.position, story.Amennakht.transform.position) < 9):
                     ClosePad();
                     LeadTo(story.Amennakht.transform, "watch");
                     return true;

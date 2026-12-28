@@ -96,8 +96,11 @@ namespace Thoth.AI.Game
 
         private void Update()
         {
-            bool covered = world.Story.CoversGame || world.Maps.IsOpen || world.Dashboard.IsOpen;
-            Say(covered);
+            // A page or the dictionary lies under this canvas, so nothing of it may show over them.
+            bool covered = world.Story.CoversGame || world.Maps.IsOpen || world.Dashboard.IsOpen || DictionaryController.IsAnyOpen
+                || world.Player.TryGetComponent<EgyptianVillage.VillageInteractionUI>(out var pages) && pages.IsReading;
+            // News waits until the drawing pad is closed: the line would lie over it.
+            Say(covered || world.Pad.IsOpen);
             Point(covered || world.Pad.IsOpen);
         }
 
@@ -154,7 +157,7 @@ namespace Thoth.AI.Game
             arrow.gameObject.SetActive(true);
             // Clear of the goal above and the bar below.
             float x = at.x - 0.5f, y = at.y - 0.5f;
-            float share = Mathf.Min(1, 0.38f / Mathf.Max(0.001f, Mathf.Abs(x)), (y > 0 ? 0.16f : 0.26f) / Mathf.Max(0.001f, Mathf.Abs(y)));
+            float share = Mathf.Min(1, 0.30f / Mathf.Max(0.001f, Mathf.Abs(x)), (y > 0 ? 0.16f : 0.26f) / Mathf.Max(0.001f, Mathf.Abs(y)));
             arrow.anchorMin = arrow.anchorMax = new Vector2(0.5f + x * share, 0.5f + y * share);
             arrow.anchoredPosition = Vector2.zero;
             point.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(y * view.pixelHeight, x * view.pixelWidth) * Mathf.Rad2Deg - 90);

@@ -77,7 +77,10 @@ namespace Thoth.AI.Game.Editor
             yield return Until(() => World && Story.Screen && Story.Screen.IsTitleVisible, 30, "the title");
             yield return Wait(2.5f);
             yield return Click(Centre(Story.Screen.BeginButton));
-            yield return Until(() => page.Saves > 0, 5, "it is saved at once, because the friend waits for it");
+            yield return Until(() => World && Story.Screen.IsCardVisible, 30, "the first card");
+            Require(page.Saves == 0, "the friend is not let in before the host is in the village");
+            yield return Skim();
+            yield return Until(() => page.Saves > 0, 5, "then it is saved at once, because the friend waits for it");
 
             Log("== the friend comes and walks");
             yield return Join(link);

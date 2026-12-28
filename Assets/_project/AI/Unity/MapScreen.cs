@@ -293,6 +293,11 @@ namespace Thoth.AI.Game
         /// <summary>The legend of the side quests. Every row is a button, as its mark on the map is.</summary>
         private void ShowSideList()
         {
+            if (Coop.IsGuest && world.Sides)
+            {
+                ShowGuestNote();
+                return;
+            }
             var quests = world.Sides ? world.Sides.OnMap.ToList() : new List<SideQuestText>();
             sideList.gameObject.SetActive(quests.Count > 0);
             if (quests.Count == 0)
@@ -321,6 +326,18 @@ namespace Thoth.AI.Game
                 row.onClick.AddListener(() => ChooseSide(quest.Id));
                 SideRows[quest.Id] = row;
             }
+        }
+
+        private void ShowGuestNote()
+        {
+            sideList.gameObject.SetActive(true);
+            if (sideShown == "guest")
+                return;
+            sideShown = "guest";
+            Clear(sideList);
+            SideRows.Clear();
+            TwoLanguages.Create(UIKit.Box("Guest", sideList, 0, 186, 560, 110), 20, UIKit.Paper, TMPro.TextAlignmentOptions.MidlineLeft)
+                .Show(new StoryText("Side quests are played by the friend who opened the game.", "المهمات الجانبية بيلعبها صاحبك اللي فتح اللعبة."));
         }
 
         private static void Clear(RectTransform box)
@@ -447,6 +464,13 @@ namespace Thoth.AI.Game
             StartButton = null;
             if (isPassing)
                 return;
+            // Only the host's game holds the story, so a second player cannot start a chapter.
+            if (Coop.IsGuest)
+            {
+                TwoLanguages.Create(UIKit.Box("Note", details, 0, 130, 560, 70), 19, UIKit.Amber, TMPro.TextAlignmentOptions.MidlineLeft)
+                    .Show(new StoryText("Your friend chooses the chapter.", "صاحبك هو اللي بيختار الفصل."));
+                return;
+            }
             bool open = CanStart(chapter);
             if (open)
                 StartButton = StoryUI.Button("Start", details, 0, 220, 360, 88, script.Text("chapterStart"), UIKit.Teal,

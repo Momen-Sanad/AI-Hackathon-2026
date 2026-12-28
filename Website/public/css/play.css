@@ -53,10 +53,13 @@ html[dir="rtl"] #progress svg { transform: scaleX(-1); }
 /* Playing together: the code to give away, and whether the friend is there */
 #invite { margin-top: var(--space-4); }
 #invite p { margin: 0; }
+#invite .how { font-size: .9375rem; line-height: 1.5; color: #4A3324; }
+.gate-friend { margin: var(--space-3) 0 0; font-weight: 600; color: var(--malachite-deep); }
 .code { font-weight: 700; letter-spacing: .3em; font-variant-numeric: tabular-nums; -webkit-user-select: all; user-select: all; }
 #invite .code { font-size: 2.2rem; line-height: 1.3; }
+[dir="rtl"] #invite .code { text-align: right; }   /* the letters read left to right, on the side the words are */
 #panel #coop .code { font-size: 1.5rem; text-align: center; color: #F4E7CB; }
-#coop-badge { position: absolute; top: 48px; right: 0; max-width: 8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 .35rem; font-size: .8125rem; line-height: 1.6; background: #140C08cc; border: 1px solid #CDB99355; border-radius: 4px; pointer-events: none; }
+#coop-badge { position: absolute; top: 48px; right: 0; max-width: 4rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 .35rem; font-size: .8125rem; line-height: 1.6; background: #140C08cc; border: 1px solid #CDB99355; border-radius: 4px; pointer-events: none; }
 #coop-badge.is-here { border-color: #6FCF97; color: #BFF0D2; }
 
 /* A phone held upright */
@@ -90,5 +93,10 @@ html[dir="rtl"] #turn h2 { line-height: 1.4; }
   .chapter { margin-bottom: 0; }
   .amount { margin-top: var(--space-1); }
   #progress svg { height: 28px; }
-  #sign-in { padding: var(--space-4); }
+  /* On a short screen a panel with a code in it hangs from the bottom edge: centred on the button it would run off. */
+  #panel:has(#coop-invite:not([hidden])) { top: auto; bottom: calc(30px - 42dvh); transform: none; }
+  #sign-in { padding: var(--space-3) var(--space-4); }
+  #sign-in h2 { margin: 0; font-size: 1.25rem; }
+  #sign-in p { margin: var(--space-1) 0 var(--space-2); font-size: .9375rem; line-height: 1.4; }
+  #sign-in .field { margin-bottom: var(--space-2); }
 }

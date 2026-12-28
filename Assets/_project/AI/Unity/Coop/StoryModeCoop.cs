@@ -24,6 +24,13 @@ namespace Thoth.AI.Game
         private static bool cannotFollow;
 
         private Coop coop;
+        /// <summary>Which story this is, kept in its save. It changes when the host starts one anew. 0 in a game of one.</summary>
+        private int storyMark;
+        /// <summary>
+        /// The host's new story is not yet where it begins: film, cards or the chapters before a chosen one. The guest hears
+        /// nothing of it until its first save is out, and what they still do in the old story is not taken.
+        /// </summary>
+        private bool isAwaited;
         /// <summary>The last chapter whose main part the host has left: its own, or for the guest what the host said.</summary>
         private Chapter mainDone, hostDone;
         /// <summary>The chapter that the host's last world was in.</summary>
@@ -35,6 +42,8 @@ namespace Thoth.AI.Game
         /// <summary>What the guest has been sent, so that only what changed goes again.</summary>
         private readonly Dictionary<string, string> sentParts = new();
         private string heardQuestion, sentStep;
+        /// <summary>The question that is open in the host's journal, for a guest who has closed their card.</summary>
+        private JournalQuestion theirQuestion;
         private float builtAt, againAt, askedAnewAt = -WorldAgain;
         private bool sendNow, answeredByFriend, answeredHere, isCatchingUp;
 
@@ -104,7 +113,7 @@ namespace Thoth.AI.Game
 
         private void SendWorld()
         {
-            if (!coop.FriendIsHere || Now == Chapter.Title || !sendNow && Time.unscaledTime - builtAt < WorldEvery)
+            if (!coop.FriendIsHere || Now == Chapter.Title || isAwaited || !sendNow && Time.unscaledTime - builtAt < WorldEvery)
                 return;
             sendNow = false;
             builtAt = Time.unscaledTime;
@@ -223,7 +232,7 @@ namespace Thoth.AI.Game
                 bool isNew = number != ack;
                 ack = number;
                 sendNow = true;
-                if (!isNew || IsReturning)
+                if (!isNew || IsReturning || isAwaited)
                     return;
                 // The guest's game may differ now from what it was sent, also where the host's did not change.
                 Resend(SmallParts);
@@ -261,8 +270,10 @@ namespace Thoth.AI.Game
         {
             if (isCatchingUp || cannotFollow || ThothHost.Store == null || IsReturning)
                 return;
+            // A host who has started a chapter from the map or the presenter's page tells another story, forwards or back.
+            bool isAnother = CoopWorld.StoryOf(ThothHost.Store.Load()) != storyMark;
             // A world that still waits may say that this chapter is over. Then the story goes on without loading.
-            if (!(theirs > Now + 1 || theirs == Now + 1 && hostDone < Now && !(pending?.Done >= Now) || theirs < Now - 1))
+            if (!isAnother && !(theirs > Now + 1 || theirs == Now + 1 && hostDone < Now && !(pending?.Done >= Now) || theirs < Now - 1))
                 return;
             isCatchingUp = true;
             ThothHost.Use(ThothHost.Store);
@@ -350,6 +361,7 @@ namespace Thoth.AI.Game
         /// <summary>The journal asks both, and it is the host's journal.</summary>
         private void TakeQuestion(JournalQuestion question)
         {
+            theirQuestion = question;
             if (question == null)
             {
                 openQuestion = null;

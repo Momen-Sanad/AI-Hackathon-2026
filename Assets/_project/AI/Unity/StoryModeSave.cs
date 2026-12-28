@@ -49,7 +49,7 @@ namespace Thoth.AI.Game
             parts.Question = Screen.Asked ?? openQuestion;
             if (parts.Question is { True: { IsConfirmed: true } })
                 parts.Question = null;
-            return (save.Write(parts), save.Summary(parts));
+            return (CoopWorld.MarkStory(save.Write(parts), storyMark), save.Summary(parts));
         }
 
         /// <summary>Puts the saved game into the village. False when that is not possible: then a new story begins.</summary>

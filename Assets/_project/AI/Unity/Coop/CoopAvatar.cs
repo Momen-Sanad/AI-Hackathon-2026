@@ -60,7 +60,7 @@ namespace Thoth.AI.Game
                     DestroyImmediate(child.gameObject);
             // Code first: it asks for the parts that go after it.
             Strip(copy, part => part is MonoBehaviour);
-            Strip(copy, part => part is NavMeshAgent or Collider or Rigidbody or AudioSource or AudioListener or Camera);
+            Strip(copy, part => part is NavMeshAgent or NavMeshObstacle or Collider or Rigidbody or AudioSource or AudioListener or Camera);
             foreach (var part in copy.GetComponentsInChildren<Transform>(true))
                 part.gameObject.tag = "Untagged";
             if (copy.GetComponentInChildren<Animator>(true) is { } walk && walk)

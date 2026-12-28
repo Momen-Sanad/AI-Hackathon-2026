@@ -218,7 +218,8 @@ namespace Thoth.AI.Game
         private void OnDestroy() => panelTween?.Kill();
 
         private static bool IsTaken(VillagerMind mind) =>
-            Coop.IsOn && Coop.Instance.FriendTalksTo == mind.Brain.Profile.Id;
+            Coop.IsOn && (Coop.Instance.FriendTalksTo == mind.Brain.Profile.Id
+                || Coop.IsGuest && Coop.Instance.JustTalkedWith(mind.Brain.Profile.Id));
 
         private static void SayTaken(VillagerMind mind)
         {

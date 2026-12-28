@@ -235,7 +235,9 @@ if ($('stones')) {
   addEventListener('online', () => { if (!$('trouble').hidden) load(); });
   $('join').onsubmit = (event) => {
     event.preventDefault();
-    const code = $('join-code').value.replace(/\s/g, '').toUpperCase();
+    // The letters, or the whole invite link pasted in.
+    const typed = $('join-code').value;
+    const code = (typed.match(/join=([A-Za-z]{5})/)?.[1] ?? typed.replace(/[^A-Za-z0-9]/g, '')).toUpperCase();
     const wrong = !/^[ABCDEFGHJKMNPQRSTUVWXYZ]{5}$/.test(code);
     $('join-error').hidden = !wrong;
     $('join-code').setAttribute('aria-invalid', String(wrong));
@@ -245,5 +247,6 @@ if ($('stones')) {
   // Coming back with the browser's Back button must not show old saves.
   addEventListener('pageshow', (event) => { if (event.persisted) load(); });
   setInterval(drawTimes, 30000);
-  load();
+  // The stones push the box down as they arrive.
+  load().then(() => { if (location.hash === '#join') { $('join').scrollIntoView(); $('join-code').focus({ preventScroll: true }); } });
 }

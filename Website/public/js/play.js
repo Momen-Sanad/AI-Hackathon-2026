@@ -13,7 +13,7 @@ let player, unity, saver, entered = false, over = false;
 // Playing together: ?together=1 opens a village for a friend, ?join=ABCDE comes into one.
 const join = (address.searchParams.get('join') || '').trim().toUpperCase();
 const together = !join && address.searchParams.get('together') === '1';
-let coop, friendName = null;
+let coop, friendName = null, coopBefore = {};
 
 // ---------------------------------------------------------------- sound
 // iPhones start sound only inside a tap, so every AudioContext that Unity makes is remembered and woken by the player's taps.
@@ -211,6 +211,7 @@ const states = {
   saved: ['Saved', 'اتحفظت'],
   kept: ['Not saved, kept on this device', 'ماتحفظتش، بس موجودة على الجهاز ده'],
   guest: ["Your friend's game keeps the story", 'الحكاية محفوظة عند صاحبك'],
+  'guest-out': ['You are signed out. Sign in to go on together', 'خرجت من حسابك. ادخل عشان تكمّلوا سوا'],
   lost: ['Not saved. Keep this page open', 'ماتحفظتش. ماتقفلش الصفحة'],
   refused: ['This step is kept on this device only', 'الخطوة دي على الجهاز ده بس'],
   'signed-out': ['You are signed out. Your story is kept on this device', 'خرجت من حسابك. حكايتك موجودة على الجهاز ده']
@@ -224,17 +225,21 @@ function toast(english, arabic, time) {
 }
 function show(state) {
   const corner = $('corner'), before = corner.dataset.state;
+  // A guest keeps no story, so there is nothing of it on this device.
+  const [english, arabic] = states[state === 'signed-out' && !saver ? 'guest-out' : state];
   // Trying again is no news: the warning stays until it works.
   if (state === 'saving' && ['kept', 'lost', 'signed-out'].includes(before)) return;
   corner.dataset.state = state;
-  say($('save-text'), ...states[state]);
+  say($('save-text'), english, arabic);
   $('sign-in-again').hidden = state !== 'signed-out';
   $('save-now').hidden = state === 'signed-out' || state === 'guest';
-  if (state === 'saved') toast(...states[state], 1800);
+  if (state === 'saved') toast(english, arabic, 1800);
   else if (state !== 'saving' && state !== 'idle' && state !== before) {
-    toast(...states[state], 6000);
+    toast(english, arabic, 6000);
     if (state === 'signed-out') fold(true);
   }
+  // What shows of the room depends on being signed in.
+  if ([before, state].includes('signed-out')) drawCoop();
 }
 function fold(open) {
   $('panel').hidden = !open;
@@ -298,6 +303,7 @@ async function keepAwake() {
 
 // ---------------------------------------------------------------- signing in again without leaving the game
 $('sign-in-again').onclick = () => {
+  if (!saver) say($('sign-in-text'), 'Sign in and you are back in the village with your friend.', 'ادخل وهترجع القرية مع صاحبك.');
   $('again-name').value = player;
   $('sign-in-error').hidden = true;
   $('sign-in').showModal();
@@ -353,6 +359,46 @@ function drawProgress(part, bytes) {
   else say($('amount'), `${percent}%`, `${percent}%`);
 }
 
+// ---------------------------------------------------------------- downloading ahead
+// A guest's game can start only when the host's first save is there, which may be long after: the host watches the film first.
+// Its files are fetched meanwhile, kept aside (Unity's own cache cannot be filled from here), and handed to the loader when it asks.
+const AHEAD = 'thoth-ahead';
+const gameFile = (kind, version, end) => `/game/${kind}/Build/${kind}.${end}?v=${encodeURIComponent(version)}`;
+const kept = async (url) => window.caches?.match(url, { cacheName: AHEAD, ignoreVary: true }).catch(() => undefined);
+
+async function fetchAhead(kind, { version }) {
+  let got = 0, shown = -1, quiet;
+  try {
+    const store = await caches.open(AHEAD);       // no `caches` without https: then the game downloads as usual
+    for (const old of await store.keys()) if (!old.url.endsWith('?v=' + encodeURIComponent(version))) await store.delete(old);
+    for (const end of ['data.gz', 'framework.js.gz', 'wasm.gz']) {
+      const url = gameFile(kind, version, end);
+      if (await caches.match(url, { ignoreVary: true })) continue;   // here already, or Unity has it from the last visit
+      const stop = new AbortController();
+      const wait = () => { clearTimeout(quiet); quiet = setTimeout(() => stop.abort(), 60000); };
+      wait();
+      const response = await fetch(url, { signal: stop.signal });
+      if (!response.ok) return say($('amount'), '', '');
+      const counted = response.body.pipeThrough(new TransformStream({
+        transform(chunk, out) {
+          if (over) return stop.abort();
+          wait();
+          out.enqueue(chunk);
+          got += chunk.byteLength;
+          const all = Math.floor(got / 1048576);
+          if (all !== shown) say($('amount'), `Getting the village meanwhile: ${shown = all} MB`, `بنحمّل القرية في الوقت ده: ${all} ميجا`);
+        }
+      }));
+      await store.put(url, new Response(counted, response));
+    }
+    if (got && !over) say($('amount'), 'The village is downloaded', 'القرية اتحمّلت');
+  } catch (error) {
+    console.warn('download ahead', error);   // whatever is missing, the loader fetches
+    if (!over) say($('amount'), '', '');
+  }
+  finally { clearTimeout(quiet); }
+}
+
 /** Unity's loader reports a broken download only to the console, and then waits for ever. This finds out. */
 function watchDownload(folder) {
   const original = { fetch: window.fetch, error: console.error };
@@ -362,7 +408,7 @@ function watchDownload(folder) {
     window.fetch = async (...request) => {
       const ours = String(request[0]?.url || request[0]).includes(folder);
       try {
-        const response = await original.fetch.apply(window, request);
+        const response = (ours && await kept(String(request[0]?.url || request[0]))) || await original.fetch.apply(window, request);
         if (ours && !response.ok) stop(new Error(`${response.status} ${response.url}`));
         return response;
       } catch (error) { if (ours) stop(error); throw error; }
@@ -385,7 +431,7 @@ const script = (source) => new Promise((resolve, reject) => {
 });
 
 async function loadGame(kind, { version, bytes }) {
-  const place = `/game/${kind}/`, file = (end) => `${place}Build/${kind}.${end}?v=${encodeURIComponent(version)}`;
+  const place = `/game/${kind}/`, file = (end) => gameFile(kind, version, end);
   const watch = watchDownload(place + 'Build/');
   let furthest = 0, moved = Date.now();
   const report = (progress) => {
@@ -421,7 +467,11 @@ async function loadGame(kind, { version, bytes }) {
       }
     }, report);
     return await Promise.race([game, watch.broken]);
-  } finally { clearInterval(clock); watch.end(); }
+  } finally {
+    clearInterval(clock);
+    watch.end();
+    window.caches?.delete(AHEAD).catch(() => {});
+  }
 }
 
 // ---------------------------------------------------------------- playing together
@@ -434,22 +484,40 @@ function drawCoop() {
   const hosting = coop.role === 'host', name = coop.friend, here = name !== null;
   if (hosting && coop.code) try { sessionStorage.setItem(roomKey(), coop.code); } catch { /* storage is switched off */ }
   const words = coop.elsewhere ? ['The village is open in another window', 'القرية مفتوحة في شباك تاني']
-    : !coop.connected ? ['Connecting again', 'بنوصل تاني']
-    : !here ? (hosting ? ['Waiting for your friend', 'مستنيين صاحبك'] : ['Your friend is not there. Waiting', 'صاحبك مش موجود. مستنيين'])
+    : !coop.connected ? (coop.joined ? ['No connection. Trying again', 'مفيش اتصال. بنحاول تاني'] : ['Connecting', 'بنوصل'])
+    : !here ? (hosting ? ['Waiting for your friend', 'مستنيين صاحبك']
+      : friendName ? [`${friendName} is not there. The story waits`, `${friendName} مش موجود. الحكاية مستنية`] : ['Your friend is not there yet', 'صاحبك لسه مش موجود'])
       : coop.away ? [`${name} is looking at something else`, `${name} بيبص على حاجة تانية`]
         : [`Playing with ${name}`, `بتلعب مع ${name}`];
   say($('coop-friend'), ...words);
-  $('coop').hidden = false;
+  // Before the game is on screen, the stone says it too.
+  say($('gate-friend'), ...(here && !entered && coop.connected && !coop.away ? [`${name} is in the village`, `${name} في القرية`] : words));
+  // Signed out, nothing is being tried: the line above "Sign in again" says all of it.
+  // A host whose save was refused may still be connected, and keeps the code and the friend.
+  const out = $('corner').dataset.state === 'signed-out' && !coop.connected;
+  $('gate-friend').hidden = out;
+  $('coop').hidden = out;
   $('coop-code').textContent = $('invite-code').textContent = coop.code;
   $('coop-invite').hidden = $('invite').hidden = !hosting || !coop.code;
   $('coop-badge').hidden = !coop.code;
-  $('coop-badge').textContent = here ? name : coop.code;
+  $('coop-badge').textContent = here ? name : hosting ? coop.code : '…';
   $('coop-badge').classList.toggle('is-here', here && coop.connected && !coop.away);
-  if (entered && name !== friendName) {
-    if (here) toast(`${name} is in the village`, `${name} في القرية`, 4000);
-    else toast(`${friendName} is gone`, `${friendName} مشي`, 4000);
-  }
-  friendName = name;
+  if (entered && !out) tell(name, hosting);
+  // Kept when my own line drops, so that the friend is still named.
+  if (here) friendName = name;
+  coopBefore = { connected: coop.connected, here, away: coop.away, elsewhere: coop.elsewhere };
+}
+
+/** What changed, said once beside the game. */
+function tell(name, hosting) {
+  const before = coopBefore, here = name !== null;
+  if (coop.elsewhere) { if (!before.elsewhere) toast('The village is open in another window', 'القرية مفتوحة في شباك تاني', 8000); }
+  else if (!coop.connected) { if (before.connected) toast('No connection. Trying again', 'مفيش اتصال. بنحاول تاني', 6000); }
+  else if (here && (!before.here || !before.connected)) toast(`${name} is in the village`, `${name} في القرية`, 4000);
+  else if (!here && before.here && friendName) {
+    if (coop.why === 'left') toast(`${friendName} left the village`, `${friendName} مشي من القرية`, 6000);
+    else toast(`${friendName} lost the connection`, `النت قطع عند ${friendName}`, 6000);
+  } else if (here && !hosting && coop.away && !before.away) toast(`${name} switched away. The story waits`, `${name} فتح حاجة تانية. الحكاية مستنية`, 6000);
 }
 
 function refused(why) {
@@ -458,14 +526,31 @@ function refused(why) {
     return location.replace('/login?next=' + encodeURIComponent(location.pathname + location.search));
   }
   fail(problems[why] ? why : 'server', { code: why });
+  // A wrong code is typed again where codes are typed.
+  if (join && (why === 'no_room' || why === 'full')) {
+    const back = $('problem').querySelector('a');
+    back.href = '/saves#join';
+    say(back, 'Type another code', 'اكتب كود تاني');
+  }
 }
 
+// A phone sends the link with its own list of apps; a computer copies it.
+const canShare = touchOnly && Boolean(navigator.share);
+const inviteWords = () => (canShare ? ['Send the invite link', 'ابعت لينك الدعوة'] : ['Copy the invite link', 'انسخ لينك الدعوة']);
+for (const button of [$('invite-copy'), $('coop-copy')]) say(button, ...inviteWords());
+let copiedTimer;
 async function copyInvitation() {
+  if (canShare) {
+    try { return await navigator.share({ title: "Thoth & Ma'at", url: invitation() }); }
+    catch (error) { if (error.name === 'AbortError') return; }
+  }
   try {
     await navigator.clipboard.writeText(invitation());
-    if (entered) toast('Link copied', 'اللينك اتنسخ', 2500);
-    else say($('invite-copy'), 'Link copied', 'اللينك اتنسخ');
-  } catch { prompt('', invitation()); }
+    if (entered) return toast('Link copied', 'اللينك اتنسخ', 2500);
+    say($('invite-copy'), 'Link copied', 'اللينك اتنسخ');
+    clearTimeout(copiedTimer);
+    copiedTimer = setTimeout(() => say($('invite-copy'), ...inviteWords()), 2500);
+  } catch { prompt(document.documentElement.lang === 'ar' ? 'انسخ اللينك ده' : 'Copy this link', invitation()); }
 }
 $('invite-copy').onclick = copyInvitation;
 $('coop-copy').onclick = () => { copyInvitation(); fold(false); canvas.focus(); };
@@ -510,9 +595,16 @@ async function start() {
     say($('gate-title'), 'Waiting for your friend to begin', 'مستنيين صاحبك يبدأ');
     $('progress').hidden = true;
     openRoom('guest', join);
-    const { summary } = await coop.firstState();
+    // A host who is already playing answers at once, and then there is nothing to do ahead.
+    let ahead, summary;
+    const early = setTimeout(() => { if (!over) ahead = fetchAhead(kind, builds[kind]); }, 2000);
+    ({ summary } = await coop.firstState());
+    clearTimeout(early);
     if (over) return;
     picture(summary);
+    say($('gate-title'), 'Getting the village ready', 'بنجهّز القرية');
+    await ahead;
+    if (over) return;
     $('progress').hidden = false;
   } else if (together) {
     // A reload keeps the code, so that the friend finds the same village. A new story gets a new one.

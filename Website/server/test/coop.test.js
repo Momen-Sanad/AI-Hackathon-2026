@@ -254,13 +254,40 @@ async function quickServer(coop) {
   };
 }
 
-test('too many messages at once', async () => {
-  const quick = await quickServer({ perSecond: 10, burst: 20 });
+test('a flood of messages ends the connection', async () => {
+  const quick = await quickServer({ perSecond: 10, burst: 20, flood: 30 });
   const player = await signedUp(quick.port, 'Chatty');
   const one = connect(player, 'role=host', { port: quick.port });
   await one.next();
-  for (let i = 0; i < 40; i++) one.send({ t: 'pos' });
+  for (let i = 0; i < 80; i++) one.send({ t: 'talk' });
   await refusedWith(one, 'too_many');
+  await quick.stop();
+});
+
+test('what piled up while the line stalled does not throw a player out; only old positions are dropped', async () => {
+  const [a, b] = await Promise.all([signedUp(server.port, 'Stall_a'), signedUp(server.port, 'Stall_b')]);
+  const { one, two } = await pair(a, b);
+  for (let i = 0; i < 400; i++) one.send({ t: 'pos', i });
+  one.send({ t: 'world', done: 'FirstWord' });
+  let message, positions = 0;
+  while ((message = await two.next()).t === 'pos') positions++;
+  assert.equal(message.done, 'FirstWord', 'what matters still arrives');
+  assert.ok(positions >= 100 && positions < 200, `${positions} positions were passed on`);
+  assert.equal(one.socket.readyState, WebSocket.OPEN);
+  await closeAll(one, two);
+});
+
+test('asking for codes as a host is no way around the limit', async () => {
+  const quick = await quickServer({ joinsPerAddress: 3 });
+  const [owner, spy] = await Promise.all([signedUp(quick.port, 'Owner'), signedUp(quick.port, 'Spy')]);
+  const one = connect(owner, 'role=host', { port: quick.port });
+  const { code } = await one.next();
+  for (let i = 0; i < 3; i++) await refusedWith(connect(spy, `role=host&code=${code}`, { port: quick.port }), 'full');
+  await refusedWith(connect(spy, `role=host&code=${code}`, { port: quick.port }), 'too_many');
+  await refusedWith(connect(spy, 'role=host&code=ZZZZZ', { port: quick.port }), 'too_many');
+  const back = connect(owner, `role=host&code=${code}`, { port: quick.port });
+  assert.equal((await back.next()).code, code, 'the own room is always open');
+  await closeAll(back);
   await quick.stop();
 });
 
@@ -289,6 +316,17 @@ test('pings keep a quiet player, a silent one is dropped, and a room without hos
   await closeAll(one);
   assert.equal((await three.next()).on, false);
   assert.deepEqual(await three.next(), { t: 'no', why: 'no_room' });
+  await quick.stop();
+});
+
+test('every player hears from the server now and then, also alone in a room', async () => {
+  const quick = await quickServer({ beatMs: 50 });
+  const player = await signedUp(quick.port, 'Beating');
+  const one = connect(player, 'role=host', { port: quick.port });
+  await one.next();
+  assert.equal(await one.raw(), '{"t":"hb"}');
+  assert.equal(await one.raw(), '{"t":"hb"}');
+  await closeAll(one);
   await quick.stop();
 });
 

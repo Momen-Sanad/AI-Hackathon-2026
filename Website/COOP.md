@@ -31,7 +31,8 @@ A refusal is `{"t":"no","why":...}` followed by close code `4000`: `no_room`, `f
 
 - Text JSON, and **`"t"` is always the first key**. The server reads only `t` and passes the rest on unchanged.
 - Size caps: `state` 2.4 MB, `world` 1 MB, everything else 64 KB. A message over its cap is dropped (and logged once).
-- At most 60 messages a second, and 120 at once after a pause. More is refused with `too_many`.
+- At most 60 messages a second, and 120 at once after a pause; beyond that `pos` is dropped, and 1200 further messages end
+  the connection with `too_many`.
 - The server pings every 25 s and drops a connection that is silent for 60 s.
 - `pos` is dropped when more than 64 KB wait to be sent to the friend.
 - An unknown `t`, a `t` from the wrong seat, or (in page and game) a parse error: ignore and log. Never throw.
@@ -41,6 +42,7 @@ A refusal is `{"t":"no","why":...}` followed by close code `4000`: `no_room`, `f
 | `room` | server → client, first message | `code, role, me, friend` (name or `null`) |
 | `friend` | server → client | `on, name`, and `why` (`"lost"` or `"left"`) only when `on` is false |
 | `no` | server → client | `why` |
+| `hb` | server → client, every 20 s | none. The page does not pass it on, and connects again after 50 s without any message |
 | `state` | host page → server → guest page | `state, summary`. Kept by the server: sent after `room` to a guest who joins, and on each update |
 | `bye` | page → server | none |
 | `away` | page ↔ page | `on` |
