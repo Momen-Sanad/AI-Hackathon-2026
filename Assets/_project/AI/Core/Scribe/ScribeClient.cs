@@ -42,7 +42,9 @@ namespace Thoth.AI
     public sealed class ScribeClient
     {
         // One for the whole game, as Microsoft advises. The time limit is kept by the caller.
-        private static readonly HttpClient Http = new HttpClient(new HttpClientHandler { UseProxy = false }) { Timeout = Timeout.InfiniteTimeSpan };
+        // Made at the first call: a browser has no such client, and our own small model never needs one.
+        private static HttpClient http;
+        private static HttpClient Http => http ??= new HttpClient(new HttpClientHandler { UseProxy = false }) { Timeout = Timeout.InfiniteTimeSpan };
 
         private static readonly ScribeRequest Practice = new ScribeRequest(new Dictionary<string, string> { ["meryt"] = "Meryt" },
             new[] { new ScribeEvent("e1", 1, "meryt", ScribeEvent.Complains), new ScribeEvent("e2", 2, "village", ScribeEvent.WagesLate) });

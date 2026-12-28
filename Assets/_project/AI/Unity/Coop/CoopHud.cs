@@ -1,0 +1,205 @@
+using System.Linq;
+using TMPro;
+using UnityEngine;
+using UnityEngine.AI;
+using UnityEngine.UI;
+
+namespace Thoth.AI.Game
+{
+    /// <summary>
+    /// What the screen says about the friend: a line under the goal, and, when they are out of view, an arrow at the edge with
+    /// their name and how far they are. A click on it walks there.
+    /// </summary>
+    internal sealed class CoopHud : MonoBehaviour
+    {
+        private const float NewsSeconds = 4, RunSpeed = 6.2f;
+
+        private AIWorld world;
+        private Coop coop;
+        private RectTransform banner, arrow, point;
+        private TwoLanguages words, way;
+        private StoryText news;
+        private float newsUntil;
+        private string bannerKey, wayKey;
+        private bool hadFriend;
+        private Texture2D head;
+
+        internal static CoopHud Create(AIWorld world, Coop coop)
+        {
+            var hud = new GameObject("Friend HUD").AddComponent<CoopHud>();
+            hud.transform.SetParent(world.transform, false);
+            hud.world = world;
+            hud.coop = coop;
+            hud.Build();
+            return hud;
+        }
+
+        /// <summary>A line with the friend's name in both languages.</summary>
+        internal static StoryText Line(string english, string arabic, string name)
+        {
+            // The English font has no Arabic letters.
+            bool isArabic = name != null && name.Any(letter => letter >= '؀' && letter <= 'ۿ');
+            return new StoryText(english, arabic).With(("name",
+                new StoryText(name == null || isArabic ? "Your friend" : name, name ?? "صاحبك")));
+        }
+
+        private void Build()
+        {
+            var canvas = UIKit.Canvas("Friend", transform, 30, clickable: true);
+
+            banner = UIKit.Box("News", canvas.transform, 0, 0, 640, 64);
+            banner.anchorMin = banner.anchorMax = banner.pivot = new Vector2(0.5f, 1);
+            UIKit.Fill(banner, UIKit.Night);
+            words = TwoLanguages.Create(UIKit.Box("Words", banner, 10, 3, 620, 58), 22, UIKit.Paper);
+            banner.gameObject.SetActive(false);
+
+            arrow = UIKit.Box("Go to friend", canvas.transform, 0, 0, 280, 100);
+            arrow.pivot = new Vector2(0.5f, 0.5f);
+            var button = UIKit.Button(arrow, "", UIKit.TeachBlue);
+            button.onClick.AddListener(() =>
+            {
+                world.PlayClick();
+                Walk();
+            });
+            point = UIKit.Box("Point", arrow, 0, 0, 40, 40);
+            point.anchorMin = point.anchorMax = new Vector2(0, 0.5f);
+            point.pivot = new Vector2(0.5f, 0.5f);
+            point.anchoredPosition = new Vector2(34, 0);
+            var image = point.gameObject.AddComponent<RawImage>();
+            image.texture = head = Triangle(64);
+            image.color = UIKit.Paper;
+            image.raycastTarget = false;
+            way = TwoLanguages.Create(UIKit.Box("Way", arrow, 64, 4, 208, 92), 21, UIKit.Paper, share: 0.5f);
+            arrow.gameObject.SetActive(false);
+        }
+
+        /// <summary>A plain arrow head that points up. The fonts have none.</summary>
+        private static Texture2D Triangle(int size)
+        {
+            var picture = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            var colours = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                    colours[y * size + x] = Mathf.Abs(x - (size - 1) / 2f) <= (size - 1 - y) / 2f
+                        ? new Color32(255, 255, 255, 255) : new Color32(255, 255, 255, 0);
+            picture.SetPixels32(colours);
+            picture.Apply();
+            return picture;
+        }
+
+        private void OnDestroy()
+        {
+            if (head)
+                Destroy(head);
+        }
+
+        private void Update()
+        {
+            // A page or the dictionary lies under this canvas, so nothing of it may show over them.
+            bool covered = world.Story.CoversGame || world.Maps.IsOpen || world.Dashboard.IsOpen || DictionaryController.IsAnyOpen
+                || world.Player.TryGetComponent<EgyptianVillage.VillageInteractionUI>(out var pages) && pages.IsReading;
+            // News waits until the drawing pad is closed: the line would lie over it.
+            Say(covered || world.Pad.IsOpen);
+            // A lesson between villagers shows its own panels.
+            Point(covered || world.Pad.IsOpen || world.Spreading.IsRunning);
+        }
+
+        private void Say(bool covered)
+        {
+            hadFriend |= coop.FriendIsHere;
+            if (!covered && Time.unscaledTime >= newsUntil)
+            {
+                news = coop.News.Count > 0 ? coop.News.Dequeue() : null;
+                if (news != null)
+                    newsUntil = Time.unscaledTime + NewsSeconds;
+            }
+            var line = news ?? Standing();
+            bool shown = line != null && !covered;
+            banner.gameObject.SetActive(shown);
+            if (shown)
+            {
+                // A quarter down the screen, and lower when the goal, its hint or the day's line reach that far.
+                float above = Mathf.Max(world.Story.Screen ? world.Story.Screen.GoalBottom : 0, world.Village.StripBottom);
+                float usual = 0.245f * ((RectTransform)banner.parent).rect.height - banner.sizeDelta.y / 2;
+                banner.anchoredPosition = new Vector2(0, -Mathf.Max(usual, above + 6));
+            }
+            if (shown && line.English != bannerKey)
+            {
+                bannerKey = line.English;
+                words.Show(line);
+            }
+        }
+
+        /// <summary>What holds as long as it is so, or null.</summary>
+        private StoryText Standing()
+        {
+            string name = coop.FriendName;
+            if (!coop.FriendIsHere)
+                return hadFriend && Coop.IsGuest ? Line("The story waits for {name}", "الحكاية مستنية {name}", name) : null;
+            if (coop.FriendIsAway)
+                return Line("{name} is away for a moment", "{name} بعيد عن اللعبة شوية", name);
+            var villager = world.Minds.FirstOrDefault(mind => mind.Brain.Profile.Id == coop.FriendTalksTo);
+            if (!villager)
+                return null;
+            string other = villager.Brain.Profile.Name;
+            return Line("{name} is talking with {villager}", "{name} بيتكلم مع {villager}", name)
+                .With(("villager", new StoryText(other, other)));
+        }
+
+        private void Point(bool hidden)
+        {
+            var friend = coop.Friend;
+            var view = world.View;
+            if (hidden || !friend || !view)
+            {
+                arrow.gameObject.SetActive(false);
+                return;
+            }
+            var at = view.WorldToViewportPoint(friend.position + Vector3.up);
+            if (at.x is > 0.03f and < 0.97f && at.y is > 0.14f and < 0.82f)
+            {
+                arrow.gameObject.SetActive(false);
+                return;
+            }
+            arrow.gameObject.SetActive(true);
+            // Clear of the goal above, the quests and the journal on the left, the map, the meters and the bar below.
+            float x = at.x - 0.5f, y = at.y - 0.5f;
+            float share = Mathf.Min(1, (x < 0 ? 0.16f : 0.22f) / Mathf.Max(0.001f, Mathf.Abs(x)), (y > 0 ? 0.16f : 0.15f) / Mathf.Max(0.001f, Mathf.Abs(y)));
+            var place = new Vector2(x * share, y * share);
+            // A side quest's card takes the middle of the right side. The arrow goes above it, and not onto the player.
+            if (place.x > 0.07f && world.Sides && world.Sides.IsPanelVisible)
+                place.y = 0.16f;
+            // And it stays under the friend's news while that is up.
+            if (banner.gameObject.activeSelf)
+                place.y = Mathf.Min(place.y, 0.5f + (banner.anchoredPosition.y - banner.sizeDelta.y - arrow.sizeDelta.y / 2 - 4)
+                    / ((RectTransform)banner.parent).rect.height);
+            arrow.anchorMin = arrow.anchorMax = new Vector2(0.5f, 0.5f) + place;
+            arrow.anchoredPosition = Vector2.zero;
+            point.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(y * view.pixelHeight, x * view.pixelWidth) * Mathf.Rad2Deg - 90);
+            int metres = Mathf.RoundToInt(Vector3.ProjectOnPlane(friend.position - world.Player.position, Vector3.up).magnitude);
+            string key = coop.FriendName + metres;
+            if (key == wayKey)
+                return;
+            wayKey = key;
+            string far = metres.ToString();
+            way.Show(Line("Go to {name}\n{metres} m", "روح عند {name}\n{metres} متر", coop.FriendName)
+                .With(("metres", new StoryText(far, far))));
+        }
+
+        private void Walk()
+        {
+            var friend = coop.Friend;
+            if (!friend || !world.Player.TryGetComponent<NavMeshAgent>(out var agent) || !agent.isOnNavMesh)
+                return;
+            // A step short of them, and not inside them.
+            var back = Vector3.ProjectOnPlane(world.Player.position - friend.position, Vector3.up).normalized;
+            var path = new NavMeshPath();
+            if (!NavMesh.SamplePosition(friend.position + back * 1.2f, out var spot, 2, agent.areaMask)
+                || !agent.CalculatePath(spot.position, path) || path.status != NavMeshPathStatus.PathComplete)
+                return;
+            agent.speed = RunSpeed;
+            if (agent.SetPath(path))
+                world.MarkDestination(spot.position);
+        }
+    }
+}

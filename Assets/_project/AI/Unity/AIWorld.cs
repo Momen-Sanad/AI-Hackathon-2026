@@ -111,6 +111,10 @@ namespace Thoth.AI.Game
         /// <summary>The player may be able to read more now.</summary>
         internal event System.Action KnowledgeChanged;
 
+        private Coop joined;
+        /// <summary>The number of the friend's last lesson that is in this village.</summary>
+        private int heard;
+
         private void Awake()
         {
             Instance = this;
@@ -130,6 +134,7 @@ namespace Thoth.AI.Game
             Places = AIData.LoadPlaces();
             profiles = AIData.LoadVillagers();
             Recognizer = new PDollarRecognizer(Tuning.Recognizer, AIData.LoadTemplates());
+            OwnSignIds();
             Lines = new VillagerLines(AIData.LoadLines(), Tuning.Speech.Seed);
             if (arabicFont)
                 ArabicFont = TMP_FontAsset.CreateFontAsset(arabicFont);
@@ -235,8 +240,170 @@ namespace Thoth.AI.Game
 
         private void OnDestroy()
         {
+            Join(null);
             if (Instance == this)
                 Instance = null;
+        }
+
+        private void Update()
+        {
+            if (!ReferenceEquals(Coop.Instance, joined))
+                Join(Coop.Instance);
+        }
+
+        private void Join(Coop coop)
+        {
+            if (!ReferenceEquals(joined, null))
+            {
+                joined.Received -= FromFriend;
+                joined.FriendCame -= HearAnew;
+            }
+            joined = coop;
+            if (!coop)
+                return;
+            coop.Received += FromFriend;
+            coop.FriendCame += HearAnew;
+            OwnSignIds();
+            HearAnew();
+        }
+
+        private void HearAnew() => heard = 0;
+
+        /// <summary>The two games must never invent the same ID for two different signs.</summary>
+        internal void OwnSignIds()
+        {
+            if (Coop.IsOn)
+                Recognizer.InventedPrefix = Coop.IsGuest ? "q_" : "p_";
+        }
+
+        /// <summary>
+        /// A sign that the friend taught a villager. It does not change the villager's mind: that comes afterwards, with
+        /// <see cref="CoopDid.ApplyMind"/>.
+        /// </summary>
+        /// <param name="drawing">Null for a sign that both games have already.</param>
+        /// <param name="friend">Null while the friend is not shown.</param>
+        internal void WordFromFriend(string villagerId, string conceptId, string signId,
+            IReadOnlyList<IReadOnlyList<Point>> drawing, Transform friend)
+        {
+            var concept = Concept(conceptId);
+            if (drawing != null)
+                SignFromFriend(signId, drawing);
+            var sign = drawing ?? DisplayDrawing(signId);
+            var by = minds.Find(mind => mind.Brain.Profile.Id == villagerId);
+            if (by)
+            {
+                lastTaught = by;
+                lastWord = conceptId;
+            }
+            dictionary.Remember(concept, sign, friend);
+            if (!friend || !by)
+                return;
+            Sound.Cue("understood");
+            Effects.Transfer(friend, by.transform, sign);
+        }
+
+        private void SignFromFriend(string signId, IReadOnlyList<IReadOnlyList<Point>> drawing)
+        {
+            Recognizer.Adopt(signId, drawing);
+            RememberDrawing(signId, drawing);
+        }
+
+        // For the story, which sends the village to the guest and takes it over there.
+
+        /// <summary>The signs that have been used, with how each was drawn last.</summary>
+        internal IReadOnlyDictionary<string, IReadOnlyList<IReadOnlyList<Point>>> Signs => drawings;
+
+        internal void TakeSigns(IEnumerable<KeyValuePair<string, IReadOnlyList<IReadOnlyList<Point>>>> signs,
+            IEnumerable<string> variants)
+        {
+            if (signs != null)
+                foreach (var sign in signs)
+                    SignFromFriend(sign.Key, sign.Value);
+            if (variants != null)
+                Spreading.Variants = Spreading.Variants.Union(variants).ToList();
+        }
+
+        /// <summary>The pages that the game wrote. One without a drawing shows the real hieroglyph.</summary>
+        internal IReadOnlyList<SavedPage> BookPages() => dictionary.Write().Where(page => page.Concept != null).ToList();
+
+        /// <summary>A page of the friend's book. Nothing happens when this book has it already.</summary>
+        /// <param name="drawing">Null for the real hieroglyph.</param>
+        internal void TakePage(string conceptId, IReadOnlyList<IReadOnlyList<Point>> drawing)
+        {
+            var from = Coop.IsOn ? Coop.Instance.Friend : null;
+            if (drawing == null)
+                dictionary.RememberHieroglyph(Concept(conceptId), from);
+            else
+                dictionary.Remember(Concept(conceptId), drawing, from);
+        }
+
+        /// <summary>
+        /// Tells the friend what an answer did to a villager. The host's game takes over the guest's lessons, the guest
+        /// only hears of the host's.
+        /// </summary>
+        /// <param name="kind">"taught", "missed" or "read".</param>
+        internal void TellFriend(string kind, VillagerMind mind, string conceptId = null, string signId = null,
+            IReadOnlyList<IReadOnlyList<Point>> drawing = null)
+        {
+            if (!Coop.IsOn)
+                return;
+            var did = new CoopDid
+            {
+                N = CoopNumber.Next(), Kind = kind, Who = mind.Brain.Profile.Id, Concept = conceptId, Sign = signId,
+                Drawing = drawing, Mind = Coop.IsGuest ? CoopDid.MindOf(mind.Teacher) : null
+            };
+            Coop.Instance.Send(did.Write());
+        }
+
+        private void FromFriend(JsonValue message)
+        {
+            string type = message["t"].AsString();
+            if (type == "scene" && Coop.IsGuest && message["what"].AsString() == "spread")
+            {
+                string from = message["from"].AsString(), to = message["to"].AsString();
+                Spreading.Show(minds.Find(mind => mind.Brain.Profile.Id == from),
+                    minds.Find(mind => mind.Brain.Profile.Id == to), message["concept"].AsString());
+            }
+            if (type != "did" || !Coop.IsHost)
+                return;
+            string kind = message["kind"].AsString();
+            // Quests and the journal are the story's.
+            if (kind != CoopDid.Taught && kind != CoopDid.Missed && kind != CoopDid.ReadSign)
+                return;
+            // Read it all before anything changes, so a broken message changes nothing.
+            var did = CoopDid.Parse(message);
+            if (did.N <= heard)
+                return;
+            heard = did.N;
+            // A lesson of the old story must not get into a new one that the host has not reached yet.
+            if (Story.HoldsFriendBack)
+                return;
+            var villager = minds.Find(mind => mind.Brain.Profile.Id == did.Who);
+            if (!villager)
+                return;
+            var friend = Coop.Instance.Friend;
+            if (kind == CoopDid.Taught)
+                WordFromFriend(did.Who, did.Concept, did.Sign, did.Drawing, friend);
+            else if (did.Sign != null && did.Drawing != null)
+                SignFromFriend(did.Sign, did.Drawing);
+            if (kind == CoopDid.ReadSign)
+            {
+                Sound.Cue("hieroglyph_revealed");
+                dictionary.RememberHieroglyph(Concept(did.Concept), villager.transform);
+            }
+            did.ApplyMind(villager.Teacher);
+            KnowledgeChanged?.Invoke();
+            // The friend's lesson counts for the story as the host's own would.
+            if (kind == CoopDid.Taught)
+            {
+                Dashboard.Learned(villager, did.Concept);
+                Guide.Understood(villager, did.Concept);
+                Story.Taught(villager, did.Concept);
+                Residents?.Taught(villager);
+            }
+            else if (kind == CoopDid.ReadSign)
+                Story.Read(villager, did.Concept);
+            Story.Touch();
         }
 
         /// <summary>From the next decision on. What villagers know already and the days that passed stay as they are.</summary>
@@ -366,6 +533,32 @@ namespace Thoth.AI.Game
             Story.Read(teacher, lesson.Concept.Id);
         }
 
+        internal IReadOnlyList<Teacher> Teachers => teachers;
+
+        /// <summary>What a save has to know about the player's words, beside what the villagers know.</summary>
+        internal void Write(StorySave save)
+        {
+            save.LastTaught = lastTaught ? lastTaught.Brain.Profile.Id : null;
+            save.LastWord = lastWord;
+            save.Met = met.ToList();
+            save.Variants = Spreading.Variants.ToList();
+            save.Drawings = drawings;
+            save.Dictionary = dictionary.Write();
+        }
+
+        internal void Read(StorySave save)
+        {
+            lastTaught = minds.Find(mind => mind.Brain.Profile.Id == save.LastTaught);
+            lastWord = save.LastWord;
+            met.Clear();
+            met.UnionWith(save.Met);
+            Spreading.Variants = save.Variants.ToList();
+            drawings.Clear();
+            foreach (var sign in save.Drawings)
+                drawings.Add(sign.Key, sign.Value);
+            dictionary.Read(save.Dictionary, Concept);
+        }
+
         /// <summary>A new game starts with an empty dictionary.</summary>
         internal void EmptyDictionary()
         {
@@ -488,11 +681,18 @@ namespace Thoth.AI.Game
             Village.Restart();
             Dashboard.Clear();
             Recognizer = new PDollarRecognizer(Tuning.Recognizer, Templates());
+            OwnSignIds();
             foreach (var mind in minds)
             {
                 mind.Brain.Reset();
                 mind.Teacher.Reset();
             }
         }
+    }
+
+    internal sealed partial class StoryMode
+    {
+        /// <summary>True while a save is being restored, or a new story is not yet where it begins: see StoryModeCoop.cs.</summary>
+        internal bool HoldsFriendBack => IsReturning || isAwaited;
     }
 }

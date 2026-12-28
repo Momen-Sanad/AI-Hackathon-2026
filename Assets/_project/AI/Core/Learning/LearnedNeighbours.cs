@@ -34,6 +34,33 @@ namespace Thoth.AI
 
         public void Reset() => last.Clear();
 
+        /// <summary>Kept with the saved village, so that the two can still be compared after the game was closed.</summary>
+        internal void Write(JsonText json)
+        {
+            json.Open('{');
+            foreach (var choice in last.Values)
+                json.Name(choice.Villager).Open('{').Name("day").Value(choice.Day).Name("ours").Value((int)choice.Ours)
+                    .Name("learned").Value(choice.Learned is { } action ? (int)action : -1).Close('}');
+            json.Close('}');
+        }
+
+        /// <param name="json">Null in a save without it.</param>
+        internal void Read(JsonValue json)
+        {
+            last.Clear();
+            if (json == null)
+                return;
+            foreach (var entry in json.Members)
+            {
+                int learned = entry.Value["learned"].AsInt();
+                last[entry.Key] = new LearnedChoice
+                {
+                    Villager = entry.Key, Day = entry.Value["day"].AsInt(), Ours = (AgentAction)entry.Value["ours"].AsInt(),
+                    Learned = learned < 0 ? (AgentAction?)null : (AgentAction)learned
+                };
+            }
+        }
+
         /// <param name="options">What our villager weighed up, best first.</param>
         /// <returns>The place in the list of what the villager does.</returns>
         internal int Look(VillageSociety village, Agent agent, IReadOnlyList<ActionOption> options)

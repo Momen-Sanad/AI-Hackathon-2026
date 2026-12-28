@@ -617,7 +617,13 @@ namespace Thoth.AI.Game
             x += canStay ? 290 : 320;
             SourcesButton = StoryUI.Button("Sources", buttons, x, 0, canStay ? 270 : 300, 84, script.Text("sources"), UIKit.TeachBlue, () => SourcesAsked?.Invoke(), 27);
             x += canStay ? 290 : 320;
-            StoryUI.Button("Quit", buttons, x, 0, canStay ? 270 : 300, 84, script.Text("quit"), UIKit.Ink, Application.Quit, 27);
+            StoryUI.Button("Quit", buttons, x, 0, canStay ? 270 : 300, 84, script.Text("quit"), UIKit.Ink, () =>
+            {
+                if (ThothHost.CanLeave)
+                    ThothHost.Leave();
+                else
+                    Application.Quit();
+            }, 27);
         }
 
         /// <summary>The team's name, from team.txt beside the game if there is one: English, then Arabic on the second line.</summary>

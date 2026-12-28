@@ -53,11 +53,17 @@ namespace Thoth.AI.Game
         /// <summary>The furthest chapter of any game on this computer. It is not the player's words, so it can be kept.</summary>
         internal static Chapter Reached
         {
-            get => (Chapter)Mathf.Clamp(PlayerPrefs.GetInt(ReachedKey, (int)Chapter.Arrival), (int)Chapter.Arrival, (int)Chapter.Stone);
+            get => ThothHost.Store != null ? ThothHost.Reached : (Chapter)Mathf.Clamp(PlayerPrefs.GetInt(ReachedKey, (int)Chapter.Arrival), (int)Chapter.Arrival, (int)Chapter.Stone);
             set
             {
                 if (value <= Reached)
                     return;
+                // A browser may have more than one player. The save knows which one this is.
+                if (ThothHost.Store != null)
+                {
+                    ThothHost.Reached = value;
+                    return;
+                }
                 PlayerPrefs.SetInt(ReachedKey, (int)value);
                 PlayerPrefs.Save();
             }
@@ -287,6 +293,11 @@ namespace Thoth.AI.Game
         /// <summary>The legend of the side quests. Every row is a button, as its mark on the map is.</summary>
         private void ShowSideList()
         {
+            if (Coop.IsGuest && world.Sides)
+            {
+                ShowGuestNote();
+                return;
+            }
             var quests = world.Sides ? world.Sides.OnMap.ToList() : new List<SideQuestText>();
             sideList.gameObject.SetActive(quests.Count > 0);
             if (quests.Count == 0)
@@ -315,6 +326,18 @@ namespace Thoth.AI.Game
                 row.onClick.AddListener(() => ChooseSide(quest.Id));
                 SideRows[quest.Id] = row;
             }
+        }
+
+        private void ShowGuestNote()
+        {
+            sideList.gameObject.SetActive(true);
+            if (sideShown == "guest")
+                return;
+            sideShown = "guest";
+            Clear(sideList);
+            SideRows.Clear();
+            TwoLanguages.Create(UIKit.Box("Guest", sideList, 0, 186, 560, 110), 20, UIKit.Paper, TMPro.TextAlignmentOptions.MidlineLeft)
+                .Show(new StoryText("Side quests are played by the friend who opened the game.", "المهمات الجانبية بيلعبها صاحبك اللي فتح اللعبة."));
         }
 
         private static void Clear(RectTransform box)
@@ -359,7 +382,7 @@ namespace Thoth.AI.Game
             var open = known.All.First(quest => quest.Id == bookOpen);
             bookPage = UIKit.Box("Open page", book, 500, Low, 1060, 700);
             UIKit.Fill(bookPage, UIKit.Paper);
-            var lines = known.StateOf(open.Id) == SideState.Finished ? known.RunOf(open.Id).Card : new[] { texts.Text("bookEmpty") };
+            var lines = known.StateOf(open.Id) == SideState.Finished ? known.CardOf(open.Id) : new[] { texts.Text("bookEmpty") };
             bool isFull = known.StateOf(open.Id) == SideState.Finished;
             if (isFull)
                 TwoLanguages.Create(UIKit.Box("Name", bookPage, 40, 600, 980, 84), 34, UIKit.Ink, TMPro.TextAlignmentOptions.MidlineLeft).Show(open.Name);
@@ -441,6 +464,13 @@ namespace Thoth.AI.Game
             StartButton = null;
             if (isPassing)
                 return;
+            // Only the host's game holds the story, so a second player cannot start a chapter.
+            if (Coop.IsGuest)
+            {
+                TwoLanguages.Create(UIKit.Box("Note", details, 0, 130, 560, 70), 19, UIKit.Amber, TMPro.TextAlignmentOptions.MidlineLeft)
+                    .Show(new StoryText("Your friend chooses the chapter.", "صاحبك هو اللي بيختار الفصل."));
+                return;
+            }
             bool open = CanStart(chapter);
             if (open)
                 StartButton = StoryUI.Button("Start", details, 0, 220, 360, 88, script.Text("chapterStart"), UIKit.Teal,
@@ -471,15 +501,15 @@ namespace Thoth.AI.Game
         {
             if (IsOpen && !ShowsChapters && !ShowsBook)
                 ShowSideList();
-            if (Keyboard.current is not { } keys)
-                return;
-            if (keys.tabKey.wasPressedThisFrame && !isPassing)
+            // A phone has none.
+            var keys = Keyboard.current;
+            if (keys != null && keys.tabKey.wasPressedThisFrame && !isPassing)
                 Toggle();
-            else if (keys.escapeKey.wasPressedThisFrame)
+            else if (keys != null && keys.escapeKey.wasPressedThisFrame)
                 Close();
             if (!ShowsChapters)
                 return;
-            if (!isPassing && keys.ctrlKey.isPressed && keys.rightArrowKey.wasPressedThisFrame)
+            if (keys != null && !isPassing && keys.ctrlKey.isPressed && keys.rightArrowKey.wasPressedThisFrame)
             {
                 opensAll = true;
                 Select(Selected);

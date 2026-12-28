@@ -39,6 +39,17 @@ namespace Thoth.AI.Tests
             Assert.That(second.Lines.Select(line => line.English), Is.EqualTo(first.Lines.Select(line => line.English)));
         }
 
+        /// <summary>A browser has no other threads.</summary>
+        [Test]
+        public async Task WithoutThreadsItWritesTheSame()
+        {
+            var game = ScribeTests.RealGames(1).First();
+            var other = await new ScribeWriter(Load()).Write(game);
+            var record = await new ScribeWriter(Load(), false).Write(game);
+            Assert.That(record.Problem, Is.Null);
+            Assert.That(record.Lines.Select(line => line.English), Is.EqualTo(other.Lines.Select(line => line.English)));
+        }
+
         [Test]
         public void NotesItCannotReadGiveNoLine()
         {

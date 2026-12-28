@@ -151,6 +151,11 @@ namespace Thoth.AI.Game
                 hintText.Show(hint);
         }
 
+        /// <summary>How far down from the top the goal and its hint reach, in canvas units, or 0 without a goal.</summary>
+        internal float GoalBottom => !goalCanvas.gameObject.activeSelf ? 0
+            : hintBox.gameObject.activeSelf ? hintBox.sizeDelta.y - hintBox.anchoredPosition.y
+            : goalBox.sizeDelta.y - goalBox.anchoredPosition.y;
+
         public void ShowSkipped() => skippedUntil = Time.unscaledTime + 4;
 
         /// <summary>What the player did in quests. The journal shows it between the other lines.</summary>
@@ -244,7 +249,20 @@ namespace Thoth.AI.Game
                 ChaptersButton = StoryUI.Button("Chapters", box, 0, 118, 286, 74, script.Text("chapters"), UIKit.TeachBlue, () => ChaptersAsked?.Invoke(), 24);
             FreeButton = StoryUI.Button("Free play", box, features.ChapterMap ? 294 : 0, 118, features.ChapterMap ? 286 : 580, 74, script.Text(features.FullGame ? "freeDemo" : "free"),
                 UIKit.TeachBlue, () => FreePlay?.Invoke(), 24);
-            StoryUI.Button("Quit", box, 0, 34, features.TextSize ? 286 : 580, 70, script.Text("quit"), UIKit.Ink, Application.Quit, 24);
+            // Free play stops the story, and the friend would wait for ever.
+            if (Coop.IsOn)
+            {
+                FreeButton.gameObject.SetActive(false);
+                if (ChaptersButton)
+                    ((RectTransform)ChaptersButton.transform).sizeDelta = new Vector2(580, 74);
+            }
+            StoryUI.Button("Quit", box, 0, 34, features.TextSize ? 286 : 580, 70, script.Text("quit"), UIKit.Ink, () =>
+            {
+                if (ThothHost.CanLeave)
+                    ThothHost.Leave();
+                else
+                    Application.Quit();
+            }, 24);
             if (features.TextSize)
                 SizeButton = StoryUI.SizeButton(box, 294, 34, 286, 70, script);
             titleCanvas.gameObject.SetActive(false);
@@ -309,7 +327,7 @@ namespace Thoth.AI.Game
         {
             workCanvas = UIKit.Canvas("Story journal", transform, 32, true);
             // It lets clicks through, because the way to Meryt can lie behind it.
-            const float above = BottomBar.Height + 8;
+            float above = BottomBar.Height + 8;
             journal = UIKit.Box("Journal", workCanvas.transform, 14, above, 450, 144);
             UIKit.Fill(journal, UIKit.Night);
             Header(journal, 106, script.Text("journal"), 178, 210);

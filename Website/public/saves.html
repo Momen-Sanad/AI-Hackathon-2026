@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title data-en="My story – Thoth &amp; Ma'at" data-ar="حكايتي – تحوت وماعت">My story – Thoth &amp; Ma'at</title>
+  <meta name="description" content="Your three saved stories."><meta name="theme-color" content="#FBF4E4">
+  <link rel="icon" href="/img/icon-180.png"><link rel="apple-touch-icon" href="/img/icon-180.png">
+  <script src="/js/language.js"></script>
+  <link rel="stylesheet" href="/css/base.css"><link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <a class="skip-link" href="#main"><span lang="en">Skip to content</span><span lang="ar">روح للمحتوى</span></a>
+  <header class="site-header"></header>
+  <main id="main" class="wrap section stories">
+    <div class="stories-head">
+      <div>
+        <h1><span lang="en">My story</span><span lang="ar">حكايتي</span></h1>
+        <p id="who" hidden><span lang="en">Signed in as</span><span lang="ar">إنت داخل باسم</span> <bdi id="name"></bdi></p>
+      </div>
+      <div class="head-actions">
+      <a class="quiet" href="#join"><span lang="en">Join a friend</span><span lang="ar">ادخل مع صاحبك</span></a>
+      <button class="button secondary" id="sign-out" type="button" hidden><span lang="en">Sign out</span><span lang="ar">اخرج</span></button>
+      </div>
+    </div>
+    <p class="notice" id="notice" role="status" hidden></p>
+    <div class="trouble panel" id="trouble" role="alert" hidden>
+      <h2><span lang="en">Your stories did not load</span><span lang="ar">حكاياتك ماتحمّلتش</span></h2>
+      <p id="trouble-text"></p>
+      <button class="button" id="again" type="button"><span lang="en">Try again</span><span lang="ar">جرّب تاني</span></button>
+    </div>
+    <p class="sr-only" id="loading" role="status"><span lang="en">Loading your stories</span><span lang="ar">بنحمّل حكاياتك</span></p>
+    <ol class="stones" id="stones" aria-busy="true">
+      <li class="stone waiting"></li><li class="stone waiting"></li><li class="stone waiting"></li>
+    </ol>
+    <form class="join panel field" id="join" novalidate>
+      <h2><span lang="en">Join a friend</span><span lang="ar">ادخل مع صاحبك</span></h2>
+      <label for="join-code"><span lang="en">The five letters your friend gave you</span><span lang="ar">الخمس حروف اللي صاحبك بعتهملك</span></label>
+      <div class="join-row">
+        <input id="join-code" autocomplete="off" autocapitalize="characters" spellcheck="false" dir="ltr">
+        <button class="button" type="submit"><span lang="en">Join</span><span lang="ar">ادخل</span></button>
+      </div>
+      <p class="form-error" id="join-error" role="alert" hidden><span lang="en">That is not a code. It is five English letters, never I, L or O.</span><span lang="ar">ده مش كود. الكود خمس حروف إنجليزي، ومفيهوش I ولا L ولا O.</span></p>
+    </form>
+  </main>
+  <div class="frieze" aria-hidden="true"></div>
+  <dialog class="ask" id="ask" aria-labelledby="ask-title" aria-describedby="ask-text">
+    <h2 id="ask-title"></h2>
+    <p id="ask-text"></p>
+    <p class="form-error" id="ask-error" role="alert" hidden></p>
+    <div class="ask-actions">
+      <button class="button secondary" id="ask-no" type="button"><span lang="en">Keep it</span><span lang="ar">سيبها</span></button>
+      <button class="button danger" id="ask-yes" type="button"></button>
+    </div>
+  </dialog>
+  <footer class="site-footer"></footer>
+  <script type="module" src="/js/saves.js"></script>
+</body>
+</html>

@@ -23,6 +23,22 @@ namespace Thoth.AI
             Utility = terms.Sum(term => term.value);
             Reason = terms.OrderByDescending(term => term.value).First().reason;
         }
+
+        internal ActionOption(JsonValue json)
+        {
+            Action = SaveText.ReadName<AgentAction>(json["action"]);
+            Target = json.Find("target")?.AsString();
+            Utility = json["utility"].AsDouble();
+            Reason = json["reason"].AsString();
+        }
+
+        internal void Write(JsonText json)
+        {
+            json.Open('{').Name("action").Value(Action.ToString()).Name("utility").Value(Utility).Name("reason").Value(Reason);
+            if (Target != null)
+                json.Name("target").Value(Target);
+            json.Close('}');
+        }
     }
 
     /// <summary>One villager in the simulation. Everything here can change from day to day.</summary>
@@ -67,6 +83,37 @@ namespace Thoth.AI
             HeardComplaints.Clear();
             KnownStrikers.Clear();
         }
+
+        internal void Write(JsonText json)
+        {
+            json.Open('{').Name("hunger").Value(Hunger).Name("food").Value(Food).Name("onStrike").Value(OnStrike).Name("joinedOn").Value(JoinedOn);
+            SaveText.Names(json.Name("complaints"), HeardComplaints);
+            SaveText.Names(json.Name("strikers"), KnownStrikers);
+            json.Name("chosen").Value(Options.ToList().IndexOf(Chosen)).Name("options").Open('[');
+            foreach (var option in Options)
+                option.Write(json);
+            json.Close(']');
+            Mind.Lexicon.Write(json.Name("lexicon"));
+            Mind.Places.Write(json.Name("places"));
+            json.Close('}');
+        }
+
+        internal void Read(JsonValue json)
+        {
+            Hunger = json["hunger"].AsDouble();
+            Food = json["food"].AsDouble();
+            OnStrike = json["onStrike"].AsBool();
+            JoinedOn = json["joinedOn"].AsInt();
+            HeardComplaints.Clear();
+            HeardComplaints.UnionWith(json["complaints"].Items.Select(item => item.AsString()));
+            KnownStrikers.Clear();
+            KnownStrikers.UnionWith(json["strikers"].Items.Select(item => item.AsString()));
+            Options = json["options"].Items.Select(option => new ActionOption(option)).ToList();
+            int chosen = json["chosen"].AsInt();
+            Chosen = chosen < 0 ? null : Options.ElementAtOrDefault(chosen) ?? throw new AIDataException($"The save has no choice {chosen}.");
+            Mind.Lexicon.Read(json["lexicon"]);
+            Mind.Places.Read(json["places"]);
+        }
     }
 
     /// <summary>A word that went from one villager to another during a day.</summary>
@@ -107,6 +154,8 @@ namespace Thoth.AI
         private readonly SocietyTuning tuning;
         private readonly Transmission words;
         private Random random;
+        /// <summary>How many random numbers were used, so that a saved village goes on with the same luck.</summary>
+        private int draws;
 
         public IReadOnlyList<Agent> Agents { get; }
         public int Day { get; private set; }
@@ -142,6 +191,7 @@ namespace Thoth.AI
         public void Reset()
         {
             random = new Random(tuning.Seed);
+            draws = 0;
             Day = DaysLate = 0;
             Last = null;
             foreach (var agent in Agents)
@@ -162,7 +212,7 @@ namespace Thoth.AI
             // Everybody decides with what they knew in the morning, so the order of the list does not matter.
             foreach (var agent in Agents)
             {
-                agent.Options = Weigh(agent).Select(option => (option, luck: tuning.Noise * (2 * random.NextDouble() - 1)))
+                agent.Options = Weigh(agent).Select(option => (option, luck: tuning.Noise * (2 * Draw() - 1)))
                     .OrderByDescending(item => item.option.Utility + item.luck).Select(item => item.option).ToList();
                 agent.Chosen = agent.Options[Learned?.Look(this, agent, agent.Options) ?? 0];
             }
@@ -174,6 +224,42 @@ namespace Thoth.AI
             Changed?.Invoke();
             return Last;
         }
+
+        private double Draw()
+        {
+            draws++;
+            return random.NextDouble();
+        }
+
+        /// <summary>The whole village as it is now. The next day after <see cref="Read"/> is the same as without it.</summary>
+        internal void Write(JsonText json)
+        {
+            json.Open('{').Name("day").Value(Day).Name("late").Value(DaysLate).Name("draws").Value(draws).Name("villagers").Open('{');
+            foreach (var agent in Agents)
+                agent.Write(json.Name(agent.Id));
+            json.Close('}');
+            Learned?.Write(json.Name("learned"));
+            json.Close('}');
+        }
+
+        internal void Read(JsonValue json)
+        {
+            int used = json["draws"].AsInt();
+            if (used < 0 || used > MaxDraws)
+                throw new AIDataException($"The save has used {used} random numbers.");
+            foreach (var agent in Agents)
+                agent.Read(json["villagers"][agent.Id]);
+            Day = json["day"].AsInt();
+            DaysLate = json["late"].AsInt();
+            Last = null;
+            Learned?.Read(json.Find("learned"));
+            random = new Random(tuning.Seed);
+            for (draws = 0; draws < used;)
+                Draw();
+            Changed?.Invoke();
+        }
+
+        private const int MaxDraws = 1000000;
 
         /// <summary>0 when the house is full and the villager is well fed, 1 when both are at their worst.</summary>
         public double Need(Agent agent) =>

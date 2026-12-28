@@ -10,6 +10,27 @@ namespace Thoth.AI.Tests
     {
         private static readonly string[] Ids = { "quarrel", "basket", "whoTold", "baker", "water", "record", "delivery", "doors" };
 
+        [Test]
+        public void ASavedBookKeepsWhatWasFoundAndFinished()
+        {
+            var old = new Game();
+            old.Book.Load(new[]
+            {
+                new SavedSide { Id = "quarrel", State = SideState.Finished, Card = new[] { new StoryText("a", "b") } },
+                new SavedSide { Id = "water", State = SideState.Active },
+                new SavedSide { Id = "unknown", State = SideState.Found }
+            });
+            var copy = new Game();
+            copy.Book.Load(old.Book.Save());
+            Assert.That(copy.State("quarrel"), Is.EqualTo(SideState.Finished));
+            Assert.That(copy.Book.CardOf("quarrel").Single().English, Is.EqualTo("a"));
+            Assert.That(copy.State("water"), Is.EqualTo(SideState.Found), "a running one starts again");
+            // Open in every chapter from here on.
+            copy.Book.IsAfterStory = true;
+            Assert.That(copy.Book.Follow("water"), Is.True);
+            Assert.That(copy.Book.FinishedCount, Is.EqualTo(1));
+        }
+
         private sealed class Game
         {
             public LifeSimulation Life;

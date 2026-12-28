@@ -139,7 +139,7 @@ namespace EgyptianVillage
 
             var button = Button(target.DisplayName, nameLabels, target.DisplayName, Paper, Ink);
             var label = (RectTransform)button.transform;
-            label.sizeDelta = new Vector2(244f, 42f);
+            label.sizeDelta = new Vector2(244f, Application.isMobilePlatform ? 64f : 42f);
             label.localScale = Vector3.one;
             button.onClick.AddListener(() => target.TryInteract(this));
             labels.Add(target, label);

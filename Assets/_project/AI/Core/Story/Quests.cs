@@ -142,6 +142,13 @@ namespace Thoth.AI
             return true;
         }
 
+        /// <summary>
+        /// What the other player did: one step, or with no step the whole quest. A quest that this game does not know, or
+        /// whose turn it is not, changes nothing.
+        /// </summary>
+        public bool Accept(string id, string step) =>
+            entries.Any(entry => entry.Text.Id == id) && (step == null ? Complete(id) : Step(id, step));
+
         /// <summary>The whole quest is done. Returns false when it was not its turn.</summary>
         public bool Complete(string id) => IsReady(id) && Set(Find(id), QuestState.Done);
 
@@ -189,5 +196,42 @@ namespace Thoth.AI
 
         /// <param name="events">How many events the story has written down so far.</param>
         public void Note(StoryText text, int events) => notes.Add(new QuestNote(text, events));
+
+        public void Write(JsonText json)
+        {
+            json.Open('{').Name("quests").Open('{');
+            foreach (var entry in entries)
+            {
+                json.Name(entry.Text.Id).Open('{').Name("state").Value(entry.State.ToString());
+                SaveText.Names(json.Name("steps"), entry.Steps);
+                json.Close('}');
+            }
+            json.Close('}').Name("pieces");
+            SaveText.Names(json, pieces.OrderBy(chapter => chapter).Select(chapter => chapter.ToString()));
+            json.Name("notes").Open('[');
+            foreach (var note in notes)
+                json.Open('[').Value(note.Text.English).Value(note.Text.Arabic).Value(note.Events).Close(']');
+            json.Close(']').Close('}');
+        }
+
+        /// <summary>Quests that this game does not know are passed over, and what it cannot have stays left out.</summary>
+        public void Read(JsonValue json)
+        {
+            foreach (var saved in json["quests"].Members)
+            {
+                var entry = entries.FirstOrDefault(item => item.Text.Id == saved.Key);
+                if (entry == null)
+                    continue;
+                if (entry.State != QuestState.LeftOut)
+                    entry.State = SaveText.ReadName<QuestState>(saved.Value["state"]);
+                entry.Steps.Clear();
+                entry.Steps.AddRange(saved.Value["steps"].Items.Select(step => step.AsString()));
+            }
+            pieces.Clear();
+            pieces.UnionWith(json["pieces"].Items.Select(SaveText.ReadName<Chapter>));
+            notes.Clear();
+            notes.AddRange(json["notes"].Items.Select(note => note.Items.ToList())
+                .Select(note => new QuestNote(new StoryText(note[0].AsString(), note[1].AsString()), note[2].AsInt())));
+        }
     }
 }

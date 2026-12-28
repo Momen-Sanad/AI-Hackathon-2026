@@ -52,13 +52,19 @@ namespace Thoth.AI
     /// </summary>
     public sealed class PDollarRecognizer
     {
-        private const string InventedPrefix = "p_";
-
         private readonly RecognizerTuning tuning;
         private readonly Dictionary<string, List<Gesture>> glyphs = new Dictionary<string, List<Gesture>>();
         private readonly Dictionary<string, Queue<Gesture>> learned = new Dictionary<string, Queue<Gesture>>();
+        /// <summary>The signs that came up in this game, in order, each with the drawing it began with.</summary>
+        private readonly List<string> invented = new List<string>();
 
         public IReadOnlyCollection<string> GlyphIds => glyphs.Keys;
+
+        /// <summary>
+        /// What the IDs of new signs begin with. With two players, the guest's game takes another one, so that the two
+        /// never give one ID to two signs.
+        /// </summary>
+        public string InventedPrefix { get; set; } = "p_";
 
         public PDollarRecognizer(RecognizerTuning tuning, IEnumerable<GlyphTemplates> templates = null)
         {
@@ -81,6 +87,18 @@ namespace Thoth.AI
             if (!glyphs.TryGetValue(glyphId, out var examples))
                 glyphs.Add(glyphId, examples = new List<Gesture>());
             examples.Add(gesture);
+            return true;
+        }
+
+        /// <summary>
+        /// A sign that came up in the other player's game. It is listed with the signs of this game, so that a save keeps
+        /// it. Returns false when the sign is known already, or the drawing has no usable ink.
+        /// </summary>
+        public bool Adopt(string id, IReadOnlyList<IReadOnlyList<Point>> strokes)
+        {
+            if (id != null && glyphs.ContainsKey(id) || !AddTemplate(id, strokes))
+                return false;
+            invented.Add(id);
             return true;
         }
 
@@ -131,9 +149,55 @@ namespace Thoth.AI
                     : RecognitionLevel.Unsure, ranked[0].GlyphId, ranked);
 
             string id = NextInventedId();
-            return AddTemplate(id, strokes)
-                ? new Recognition(RecognitionLevel.NewGlyph, id, ranked)
-                : new Recognition(RecognitionLevel.NoInk, null, ranked);
+            if (!AddTemplate(id, strokes))
+                return new Recognition(RecognitionLevel.NoInk, null, ranked);
+            invented.Add(id);
+            return new Recognition(RecognitionLevel.NewGlyph, id, ranked);
+        }
+
+        /// <summary>What this game added to the templates, for <see cref="StorySave"/>.</summary>
+        internal void Write(JsonText json)
+        {
+            json.Open('{').Name("invented").Open('{');
+            foreach (string id in invented)
+                SaveText.Points(json.Name(id), glyphs[id][0].Samples);
+            json.Close('}').Name("learned").Open('{');
+            foreach (var sign in learned)
+            {
+                json.Name(sign.Key).Open('[');
+                foreach (var gesture in sign.Value)
+                    SaveText.Points(json, gesture.Samples);
+                json.Close(']');
+            }
+            json.Close('}').Close('}');
+        }
+
+        /// <summary>Only for a recognizer that has seen nothing yet.</summary>
+        internal void Read(JsonValue json)
+        {
+            foreach (var sign in json["invented"].Members)
+            {
+                if (glyphs.ContainsKey(sign.Key))
+                    throw new AIDataException($"The save invents the sign \"{sign.Key}\" twice.");
+                glyphs.Add(sign.Key, new List<Gesture> { ReadGesture(sign.Value) });
+                invented.Add(sign.Key);
+            }
+            foreach (var sign in json["learned"].Members)
+            {
+                if (!glyphs.TryGetValue(sign.Key, out var examples))
+                    throw new AIDataException($"The save has learned the unknown sign \"{sign.Key}\".");
+                var recent = new Queue<Gesture>(sign.Value.Items.Select(ReadGesture));
+                learned.Add(sign.Key, recent);
+                examples.AddRange(recent);
+            }
+        }
+
+        private Gesture ReadGesture(JsonValue json)
+        {
+            var points = SaveText.ReadPoints(json);
+            // Matching compares point by point, so another number of points cannot be used.
+            return points.Count == tuning.SampleCount ? Gesture.FromSamples(points)
+                : throw new AIDataException($"The save has a drawing of {points.Count} points.");
         }
 
         private string NextInventedId()

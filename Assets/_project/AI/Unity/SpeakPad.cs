@@ -74,6 +74,12 @@ namespace Thoth.AI.Game
 
         public void Open(VillagerMind mind, VillageInteractionUI from)
         {
+            // One player for each villager.
+            if (IsTaken(mind))
+            {
+                SayTaken(mind);
+                return;
+            }
             if (villager)
                 Close();
             DictionaryController.CloseOpen();
@@ -82,6 +88,8 @@ namespace Thoth.AI.Game
             world.Village.ReleaseFrame();
             villager = mind;
             player = from;
+            if (Coop.IsOn)
+                Coop.Instance.Talk(mind.Brain.Profile.Id, true);
             villager.Brain.Changed += Follow;
             villager.Teacher.Changed += Follow;
             if (player.TryGetComponent<NavMeshAgent>(out var agent) && agent.isOnNavMesh)
@@ -114,6 +122,8 @@ namespace Thoth.AI.Game
             mind.Brain.Changed -= Follow;
             mind.Teacher.Changed -= Follow;
             mind.Leave();
+            if (Coop.IsOn)
+                Coop.Instance.Talk(mind.Brain.Profile.Id, false);
             pointer.Show(null, UIKit.Teal);
             card.Hide();
             lessonCamera.Release();
@@ -143,6 +153,7 @@ namespace Thoth.AI.Game
 
         private void Speak(IReadOnlyList<IReadOnlyList<Point>> drawing)
         {
+            world.OwnSignIds();
             var sign = world.Recognizer.Identify(drawing);
             if (sign.Level == RecognitionLevel.NoInk)
                 return;
@@ -206,8 +217,25 @@ namespace Thoth.AI.Game
 
         private void OnDestroy() => panelTween?.Kill();
 
+        private static bool IsTaken(VillagerMind mind) =>
+            Coop.IsOn && (Coop.Instance.FriendTalksTo == mind.Brain.Profile.Id
+                || Coop.IsGuest && Coop.Instance.JustTalkedWith(mind.Brain.Profile.Id));
+
+        private static void SayTaken(VillagerMind mind)
+        {
+            string name = mind.Brain.Profile.Name;
+            Coop.Instance.Say(CoopHud.Line("{name} is talking with {villager}", "{name} بيتكلم مع {villager}", Coop.Instance.FriendName)
+                .With(("villager", new StoryText(name, name))));
+        }
+
         private void Update()
         {
+            // Both opened the pad at the same moment: the host stays.
+            if (villager && Coop.IsGuest && IsTaken(villager))
+            {
+                SayTaken(villager);
+                Close();
+            }
             if (!villager || Keyboard.current is not { } keys)
                 return;
             if (keys.escapeKey.wasPressedThisFrame)
@@ -391,6 +419,12 @@ namespace Thoth.AI.Game
             panel.anchorMin = panel.anchorMax = panel.pivot = new Vector2(0, 0.5f);
             // A little below the middle, so it does not touch Rana's day panel.
             panel.anchoredPosition += Vector2.down * 14;
+            if (Application.isMobilePlatform)
+            {
+                // The bar is taller there, so the pad stands on it.
+                panel.anchorMin = panel.anchorMax = panel.pivot = Vector2.zero;
+                panel.anchoredPosition = new Vector2(40, BottomBar.Height + 4);
+            }
             UIKit.Fill(panel, UIKit.Paper, blocksClicks: true);
             panelFade = panel.gameObject.AddComponent<CanvasGroup>();
 

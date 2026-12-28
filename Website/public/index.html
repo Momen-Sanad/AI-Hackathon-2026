@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title data-en="Thoth &amp; Ma'at – draw a language in ancient Egypt" data-ar="تحوت وماعت – ارسم لغة في مصر القديمة">Thoth &amp; Ma'at – draw a language in ancient Egypt</title>
+  <meta name="description" content="A browser game. You wake up in an ancient Egyptian village where nobody speaks your language. You draw signs, and the villagers, who are AI, learn what they mean.">
+  <meta name="theme-color" content="#FBF4E4">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Thoth &amp; Ma'at">
+  <meta property="og:title" content="Thoth &amp; Ma'at: draw a language in ancient Egypt">
+  <meta property="og:description" content="You wake up in an ancient Egyptian village and nobody speaks your language. Draw signs. The AI villagers learn them. Play in the browser.">
+  <meta property="og:image" content="https://thoth.shandis-eg.com/img/share.jpg">
+  <meta property="og:locale" content="en_GB">
+  <meta property="og:locale:alternate" content="ar_EG">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/img/icon-180.png"><link rel="apple-touch-icon" href="/img/icon-180.png">
+  <script src="/js/language.js"></script>
+  <link rel="preload" as="image" href="/img/home-stela.webp" type="image/webp" fetchpriority="high">
+  <link rel="preload" as="image" href="/img/temple-wall-small.webp" type="image/webp" media="(max-width: 859px)">
+  <link rel="preload" as="image" href="/img/home-wall.webp" type="image/webp" media="(min-width: 860px)">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="/css/base.css"><link rel="stylesheet" href="/css/home.css">
+</head>
+<body>
+  <a class="skip-link" href="#main"><span lang="en">Skip to content</span><span lang="ar">روح للمحتوى</span></a>
+  <header class="site-header"></header>
+
+  <main id="main">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-scene">
+        <picture class="hero-wall">
+          <source media="(min-width: 860px)" srcset="/img/home-wall.webp" width="1360" height="870">
+          <img src="/img/temple-wall-small.webp" width="900" height="600" alt="">
+        </picture>
+        <img class="hero-stela" src="/img/home-stela.webp" width="640" height="672" fetchpriority="high"
+          data-alt-en="A stone with an arched top. Carved on it: an ibis with a feather, and the name Thoth &amp; Ma'at."
+          data-alt-ar="حجر مقوّس من فوق، منقوش عليه طائر أبو منجل وريشة، واسم اللعبة: تحوت وماعت."
+          alt="A stone with an arched top. Carved on it: an ibis with a feather, and the name Thoth &amp; Ma'at.">
+      </div>
+      <hr class="frieze">
+      <div class="hero-text wrap">
+        <h1 id="hero-title"><span lang="en">You wake up in ancient Egypt. Nobody speaks your language.</span><span lang="ar">صحيت لقيت نفسك في مصر القديمة، ومحدش بيتكلم لغتك.</span></h1>
+        <p><span lang="en">So you draw signs. The villagers are AI and really learn them. Your words will carry the first strike in recorded history.</span><span lang="ar">فبترسم علامات. أهل القرية ذكاء اصطناعي، وبيتعلموها بجد. وكلماتك هي اللي هتوصّل أول إضراب اتسجّل في التاريخ.</span></p>
+        <div class="hero-actions">
+          <a class="button large" data-play href="/register?next=/saves"><span lang="en">Play</span><span lang="ar">العب</span></a>
+          <a class="button secondary large" href="/guide"><span lang="en">How it works</span><span lang="ar">بتتلعب إزاي؟</span></a>
+        </div>
+      </div>
+    </section>
+
+    <section class="lesson-band section" aria-labelledby="lesson-title">
+      <div class="wrap">
+        <div class="lesson-intro">
+          <h2 id="lesson-title"><span lang="en">Teach Meryt a word</span><span lang="ar">علّم ميريت كلمة</span></h2>
+          <p><span lang="en">Meryt is the first person you meet. Draw her your own sign for water. Any shape will do, if you can draw it a second time.</span><span lang="ar">ميريت أول واحدة هتقابلها. ارسملها علامتك إنت للمية. أي شكل ينفع، المهم تعرف ترسمه مرة تانية.</span></p>
+        </div>
+
+        <noscript><p class="panel">This small lesson needs JavaScript, and so does the game. <span class="keep" lang="ar" dir="rtl">الدرس ده محتاج JavaScript، واللعبة كمان.</span></p></noscript>
+
+        <div class="lesson" id="lesson" hidden>
+          <div class="scene" dir="ltr">
+            <img src="/img/home-well.webp" width="680" height="372" loading="lazy"
+              data-alt-en="The village in the game: Meryt in a white dress beside the well, loaves on a table, and the sun as a yellow ball."
+              data-alt-ar="القرية في اللعبة: ميريت بفستان أبيض جنب البير، وعيش على ترابيزة، والشمس كورة صفرا."
+              alt="The village in the game: Meryt in a white dress beside the well, loaves on a table, and the sun as a yellow ball.">
+            <span class="look" id="look" aria-hidden="true"></span>
+          </div>
+
+          <div class="says">
+            <p class="says-name"><span lang="en">Meryt</span><span lang="ar">ميريت</span><span class="real" id="real" aria-hidden="true" hidden></span></p>
+            <div id="says" role="status" aria-live="polite" aria-atomic="true"></div>
+          </div>
+
+          <div class="pad">
+            <p class="task" id="task"></p>
+            <div class="sheet">
+              <canvas id="pad" role="img" data-label-en="Papyrus to draw on, with a finger or the mouse. There are ready signs below." data-label-ar="بردية ترسم عليها بصباعك أو بالماوس. وفيه علامات جاهزة تحت." aria-label="Papyrus to draw on, with a finger or the mouse. There are ready signs below."></canvas>
+              <span class="sheet-hint" id="sheet-hint" aria-hidden="true"><span lang="en">Draw here</span><span lang="ar">ارسم هنا</span></span>
+            </div>
+            <div class="pad-actions" id="drawing-actions">
+              <button type="button" class="button" id="show" disabled><span lang="en">Show Meryt</span><span lang="ar">ورّي ميريت</span></button>
+              <button type="button" class="button secondary" id="clear" disabled><span lang="en">Clear</span><span lang="ar">امسح</span></button>
+            </div>
+            <div class="pad-actions" id="answer-actions" hidden>
+              <button type="button" class="button yes" id="yes" aria-describedby="says"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13l5 5L20 6" fill="none" stroke="currentColor" stroke-width="3"/></svg><span lang="en">Yes</span><span lang="ar">أيوه</span></button>
+              <button type="button" class="button no" id="no" aria-describedby="says"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" fill="none" stroke="currentColor" stroke-width="3"/></svg><span lang="en">No</span><span lang="ar">لأ</span></button>
+            </div>
+          </div>
+
+          <div class="mind">
+            <h3 id="mind-title"><span lang="en">What she thinks your sign means</span><span lang="ar">هي فاكرة علامتك معناها إيه</span></h3>
+            <ul id="bars" aria-labelledby="mind-title"></ul>
+            <p class="mind-note" id="note"></p>
+          </div>
+
+          <div class="samples">
+            <p id="samples-title"><span lang="en">Rather not draw? Show her a ready sign:</span><span lang="ar">مش عايز ترسم؟ ورّيها علامة جاهزة:</span></p>
+            <div id="samples" role="group" aria-labelledby="samples-title"></div>
+          </div>
+
+          <div class="words">
+            <h3><span lang="en">Words she knows from you</span><span lang="ar">كلمات اتعلمتها منك</span></h3>
+            <ul id="words"></ul>
+            <button type="button" class="again" id="restart" hidden><span lang="en">Start again</span><span lang="ar">ابدأ من الأول</span></button>
+          </div>
+        </div>
+
+        <p class="lesson-foot muted"><span lang="en">This is a small version of the real thing, and it runs on this page only. In the game every villager learns for themselves, looks at what you point to, and teaches the words to the others.</span><span lang="ar">دي نسخة صغيرة من اللي في اللعبة، وشغالة في الصفحة دي بس. في اللعبة كل واحد في القرية بيتعلم لوحده، وبيبص على اللي بتشاور عليه، وبيعلّم الكلمات للباقيين.</span></p>
+      </div>
+    </section>
+
+    <section class="story section" aria-labelledby="story-title">
+      <div class="wrap">
+        <h2 id="story-title"><span lang="en">What becomes of your words</span><span lang="ar">كلماتك هتروح لحد فين</span></h2>
+
+        <article class="beat beat-first">
+          <img src="/img/home-word.webp" width="1280" height="672" loading="lazy"
+            data-alt-en="In the game: the player has drawn a wave. Meryt asks whether it means water." data-alt-ar="من اللعبة: اللاعب رسم موجة، وميريت بتسأل: قصدك مية؟"
+            alt="In the game: the player has drawn a wave. Meryt asks whether it means water.">
+          <div>
+            <h3><span lang="en">The first word</span><span lang="ar">أول كلمة</span></h3>
+            <p><span lang="en">A woman stands at the well. You draw a sign, she guesses, you nod or shake your head. Water is the first word you share.</span><span lang="ar">فيه ست واقفة عند البير. بترسم علامة، وهي تخمّن، وإنت تقول أيوه أو لأ. والمية أول كلمة بينكم.</span></p>
+          </div>
+        </article>
+
+        <div class="beat-pair">
+          <article class="beat">
+            <img src="/img/home-travel.webp" width="746" height="470" loading="lazy"
+              data-alt-en="In the game: Meryt teaches Amennakht the wave that she learned from the player." data-alt-ar="من اللعبة: ميريت بتعلّم أمون نخت الموجة اللي اتعلمتها من اللاعب."
+              alt="In the game: Meryt teaches Amennakht the wave that she learned from the player.">
+            <h3><span lang="en">The word travels</span><span lang="ar">الكلمة بتسافر</span></h3>
+            <p><span lang="en">Meryt shows your sign to Amennakht, the scribe. Soon people you have never spoken to are using it.</span><span lang="ar">ميريت بتورّي علامتك لأمون نخت الكاتب. وبعد شوية ناس عمرك ما كلمتهم بيستعملوها.</span></p>
+          </article>
+          <article class="beat">
+            <img src="/img/home-night.webp" width="660" height="450" loading="lazy"
+              data-alt-en="In the game: villagers by lamplight at night." data-alt-ar="من اللعبة: أهل القرية بالليل على نور القناديل."
+              alt="In the game: villagers by lamplight at night.">
+            <h3><span lang="en">The empty bowl</span><span lang="ar">الطبق الفاضي</span></h3>
+            <p><span lang="en">The workers are paid in grain, and the grain is late. Nobody dares to say so aloud. But no official can read your signs.</span><span lang="ar">العمال مرتبهم قمح، والقمح اتأخر. محدش بيتجرأ يقولها بصوت عالي. بس مفيش مسؤول يعرف يقرا علاماتك.</span></p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="strike on-dark" aria-labelledby="strike-title">
+      <div class="wrap">
+        <img src="/img/home-strike.webp" width="940" height="400" loading="lazy"
+          data-alt-en="In the game, at night: the water carrier, the tomb worker and Meryt are on strike. Above each stand the two signs for many and hungry." data-alt-ar="من اللعبة بالليل: السقّا وعامل المقابر وميريت مضربين. فوق كل واحد علامتين: كتير وجعان."
+          alt="In the game, at night: the water carrier, the tomb worker and Meryt are on strike. Above each stand the two signs for many and hungry.">
+        <div class="strike-text">
+          <h3 id="strike-title"><span lang="en">“We are hungry”</span><span lang="ar">«إحنا جعانين»</span></h3>
+          <p><span lang="en">You taught them “many” and “hungry”. They put the two together. Then, one after the other, each villager decides whether to stop work. You can only watch.</span><span lang="ar">إنت علّمتهم «كتير» و«جعان»، وهم حطّوا الاتنين جنب بعض. وبعدها كل واحد بيقرر لوحده يقف عن الشغل ولا لأ. وإنت بتتفرج بس.</span></p>
+          <p><span lang="en">An official comes and asks who began it. You have four answers, and each one costs something.</span><span lang="ar">وييجي مسؤول يسأل مين اللي بدأ. قدامك أربع إجابات، وكل واحدة ليها تمن.</span></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="history section" aria-labelledby="history-title">
+      <div class="wrap">
+        <h2 id="history-title"><span lang="en">What is history, and what we imagined</span><span lang="ar">إيه الحقيقي، وإيه اللي تخيّلناه</span></h2>
+        <dl class="ledger">
+          <div>
+            <dt><span lang="en">History</span><span lang="ar">حقيقي</span></dt>
+            <dd><span lang="en">In Deir el-Medina, in year 29 of Ramesses III (around 1157 BCE), the grain wages came late. The workers stopped work and sat down at the temples.</span><span lang="ar">في دير المدينة، سنة 29 من حكم رمسيس التالت (حوالي 1157 قبل الميلاد)، القمح اللي هو مرتب العمال اتأخر. فوقفوا الشغل وقعدوا عند المعابد.</span></dd>
+            <dd><span lang="en">It was written down at the time, on <a href="https://collezionepapiri.museoegizio.it/en-GB/section/Papyrus-Collection/History-and-content/Highlights-Turin-Strike-Papyrus/" rel="noopener">a papyrus that is now in Turin</a>.</span><span lang="ar">وده اتكتب وقتها على <a href="https://collezionepapiri.museoegizio.it/en-GB/section/Papyrus-Collection/History-and-content/Highlights-Turin-Strike-Papyrus/" rel="noopener">بردية موجودة دلوقتي في تورينو</a>.</span></dd>
+            <dd><span lang="en">The workers had marks of their own, beside the real writing.</span><span lang="ar">العمال كان ليهم علامات خاصة بيهم، جنب الكتابة الحقيقية.</span></dd>
+          </div>
+          <div>
+            <dt><span lang="en">Imagined</span><span lang="ar">متخيّل</span></dt>
+            <dd><span lang="en">You, your signs, the official and his question, and everything the villagers say.</span><span lang="ar">إنت، وعلاماتك، والمسؤول وسؤاله، وكل كلام أهل القرية.</span></dd>
+            <dd><span lang="en">The well. The real village had none: its water was carried in.</span><span lang="ar">البير. القرية الحقيقية ماكانش فيها بير، والمية كانت بتيجي من برّه.</span></dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+
+    <hr class="frieze">
+    <section class="ending section" aria-labelledby="ending-title">
+      <div class="wrap">
+        <div class="stela">
+          <h2 id="ending-title"><span lang="en">The stone is still empty</span><span lang="ar">الحجر لسه فاضي</span></h2>
+          <ul class="carved" id="carved" hidden></ul>
+          <p><span lang="en">The story begins and ends in front of it. What it says at the end depends on you.</span><span lang="ar">الحكاية بتبدأ وبتخلص قدامه. واللي هيتكتب عليه في الآخر على حسب اللي هتعمله.</span></p>
+          <a class="button large" data-play href="/register?next=/saves"><span lang="en">Play</span><span lang="ar">العب</span></a>
+        </div>
+        <div class="needs">
+          <h3><span lang="en">What you need</span><span lang="ar">محتاج إيه</span></h3>
+          <p><span lang="en">A browser, on a phone or a laptop. There is nothing to install.</span><span lang="ar">متصفح، على الموبايل أو اللابتوب. مفيش حاجة تتسطّب.</span></p>
+          <h3><span lang="en">Your story is kept</span><span lang="ar">حكايتك بتتحفظ</span></h3>
+          <p><span lang="en">Make an account with a username and a password. Your story is saved as you play, and you can go on later, also on another device.</span><span lang="ar">اعمل حساب باسم مستخدم وكلمة سر. حكايتك بتتحفظ وإنت بتلعب، وتقدر تكمّل بعدين، حتى من جهاز تاني.</span></p>
+          <p><span lang="en">We don't ask for an e-mail. So keep your password safe: it can't be reset.</span><span lang="ar">مش بنطلب إيميل. فخلّي بالك من كلمة السر، عشان مش هينفع ترجع.</span></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer"></footer>
+  <script type="module" src="/js/home.js"></script>
+</body>
+</html>

@@ -26,7 +26,7 @@ namespace Thoth.AI.Game
         /// <summary>Beside the well, and with the places of the chapters in front of the temple.</summary>
         private static readonly Vector3 AtTheWell = new(-0.2f, 0, -2.6f), AtTheTemple = new(-0.6f, 0, 6.4f);
         private const float RingRadius = 1.8f;
-        private const float CloseSize = 4.8f;
+        private const float CloseSize = 4.8f, AwayFromVillage = 25;
         private const float DaySeconds = 3;
         private const float TitleSeconds = 9;
         private const float MetresPerPixel = 0.0085f;
@@ -50,6 +50,8 @@ namespace Thoth.AI.Game
 
         internal VillageSociety Society { get; private set; }
         internal string StripText => strip.gameObject.activeSelf ? stripText.text : "";
+        /// <summary>How far down from the top the day's line reaches, in canvas units, or 0 while it is hidden.</summary>
+        internal float StripBottom => strip.gameObject.activeSelf ? stripBox.sizeDelta.y - stripBox.anchoredPosition.y : 0;
         internal bool IsTitleVisible => title.alpha > 0.5f;
         internal bool Arrived => members.Where(member => member.Agent.OnStrike && member.Body)
             .All(member => !member.Body.IsWalking);
@@ -66,6 +68,17 @@ namespace Thoth.AI.Game
                 Society.Learned.Decide = value;
                 strip.gameObject.SetActive(true);
                 Refresh();
+            }
+        }
+
+        /// <summary>The hour on the clock, as a share of the day. -1 without a clock. A guest takes the host's.</summary>
+        internal float Hour
+        {
+            get => clock ? clock.NormalizedDayProgress : -1;
+            set
+            {
+                if (clock)
+                    clock.SetDayProgress(value);
             }
         }
 
@@ -159,6 +172,17 @@ namespace Thoth.AI.Game
         /// <summary>Where a villager of the simulation is in the village, or null.</summary>
         internal Transform BodyOf(Agent agent) => members.FirstOrDefault(member => member.Agent == agent)?.Place;
 
+        /// <summary>True while a saved game comes back. Then everybody is at once where they were.</summary>
+        private bool settles;
+
+        /// <summary>Those who are on strike stand together already.</summary>
+        internal void Settle(System.Action restore)
+        {
+            settles = true;
+            restore();
+            settles = false;
+        }
+
         /// <summary>The team's two meters show the simulation. They never change it.</summary>
         private void ShowMeters()
         {
@@ -250,10 +274,10 @@ namespace Thoth.AI.Game
         }
 
         /// <summary>After the story: the grain comes again, and the days pass until nobody has a reason to sit at the temple.</summary>
-        internal void PayWages()
+        internal void PayWages(int atLeast = 3)
         {
             late = prepared = hasEnded = false;
-            for (int day = 0; day < 14 && (day < 3 || Society.Joined > 0); day++)
+            for (int day = 0; day < 14 && (day < atLeast || Society.Joined > 0); day++)
                 Society.NextDay(true);
             if (clock)
             {
@@ -340,12 +364,16 @@ namespace Thoth.AI.Game
         {
             if (world.Pad.IsOpen || world.Spreading.IsRunning)
                 return;
+            var places = members.Where(member => member.Place).Select(member => member.Home).Append(gatheringPoint).ToList();
+            // Whoever is far off, as in the residential district, would lose sight of themselves.
+            if (world.Player && places.All(place => Vector3.Distance(place, world.Player.position) > AwayFromVillage))
+                return;
             IsFraming = true;
             framedAt = world.Player ? world.Player.position : Vector3.zero;
             // In the story the name of whoever stands beside the player would cover what the others do.
             if (world.Story.IsRunning)
                 ShowNames(false);
-            world.Pad.FramePlaces(members.Where(member => member.Place).Select(member => member.Home).Append(gatheringPoint));
+            world.Pad.FramePlaces(places);
         }
 
         internal bool IsFraming { get; private set; }
@@ -492,7 +520,7 @@ namespace Thoth.AI.Game
             if (agent.OnStrike == member.Gathers || !member.Body)
                 return;
             member.Gathers = agent.OnStrike;
-            if (agent.OnStrike)
+            if (agent.OnStrike && !settles)
                 world.Sound.CueInTurn("joins_strike");
             var goal = member.Home;
             if (agent.OnStrike)
@@ -503,7 +531,10 @@ namespace Thoth.AI.Game
             if (member.Mind)
                 member.Mind.Home = goal;
             member.Body.LookAt = agent.OnStrike ? middle : null;
-            member.Body.WalkTo(goal, 0);
+            if (settles)
+                member.Body.Warp(goal);
+            else
+                member.Body.WalkTo(goal, 0);
         }
 
         private void LateUpdate()

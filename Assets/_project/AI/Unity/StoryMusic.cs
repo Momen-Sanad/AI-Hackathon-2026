@@ -218,7 +218,9 @@ namespace Thoth.AI.Game
                 place = layer.timeSamples;
                 placeSeconds = layer.time;
                 heardAt = Time.unscaledTime;
-                tries = 0;
+                // A dead output can seem to play for a moment.
+                if (Time.unscaledTime >= retryAt)
+                    tries = 0;
                 return;
             }
             // A new output can leave a clip without its data.

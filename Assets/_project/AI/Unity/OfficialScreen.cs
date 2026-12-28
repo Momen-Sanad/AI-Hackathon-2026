@@ -38,6 +38,8 @@ namespace Thoth.AI.Game
         public bool IsEnding { get; private set; }
         public IReadOnlyList<Button> Choices => choices;
         public Button NextButton { get; private set; }
+        /// <summary>True when a choice goes elsewhere first, in a game of two. Then it does not count here yet.</summary>
+        internal Func<Answer, bool> Chooser { get; set; }
         /// <summary>His picture, for the checks.</summary>
         internal RenderTexture Picture => picture;
 
@@ -57,7 +59,15 @@ namespace Thoth.AI.Game
         {
             Trust = TrustModel.From(log, world.Village.Society.Agents.Select(agent => agent.Id));
             canvas.gameObject.SetActive(true);
+            next = false;
             Question();
+            // The friend answered before this page was reached. The question is read first, and their answer goes on.
+            if (Chosen is { } given)
+            {
+                choices[(int)given].targetGraphic.color = UIKit.Gold;
+                while (!next)
+                    yield return null;
+            }
             while (Chosen == null)
                 yield return null;
             yield return Outcome(Chosen.Value);
@@ -67,6 +77,18 @@ namespace Thoth.AI.Game
             canvas.gameObject.SetActive(false);
             ClosePortrait();
         }
+
+        /// <summary>The player gave this answer before the game was saved.</summary>
+        public void Return(Answer answer, bool isSkipped, StoryLog log)
+        {
+            Trust = TrustModel.From(log, world.Village.Society.Agents.Select(agent => agent.Id));
+            Trust.Hear(answer, world.Village.Society.Agents.Where(agent => agent.OnStrike).Select(agent => agent.Id));
+            Chosen = answer;
+            IsSkipped = isSkipped;
+        }
+
+        /// <summary>The first answer counts, also when the friend gave it.</summary>
+        internal void Decide(Answer answer) => Chosen ??= answer;
 
         /// <summary>For the presenter: tells the truth, and then turns the pages.</summary>
         public void SkipOn()
@@ -108,10 +130,18 @@ namespace Thoth.AI.Game
             StoryUI.Sign(wall, 14, 14, 98, UIKit.Ink, world.OwnSignFor("hungry") is { } own ? GlyphTemplateFile.FitToBox(own)
                 : GlyphTemplateFile.FitToBox(AIData.LoadTemplates().First(item => item.Id == SeedGlyphs.Figure).Drawings[0]), 6);
             TwoLanguages.Create(UIKit.Box("Question", page, 684, 690, 836, 96), 26, UIKit.Paper, TextAlignmentOptions.MidlineLeft).Show(script.Text("officialAsks"));
-            TwoLanguages.Create(UIKit.Box("How", page, 684, 640, 836, 46), 17, UIKit.Amber, TextAlignmentOptions.MidlineLeft).Show(script.Text("officialHow"));
+            TwoLanguages.Create(UIKit.Box("How", page, 684, 640, 836, 46), 17, UIKit.Amber, TextAlignmentOptions.MidlineLeft).Show(Chosen != null && Coop.IsOn
+                ? CoopHud.Line("This is {name}'s answer. Press it to go on.", "دي إجابة {name}. دوس عليها عشان تكمّل.", Coop.Instance.FriendName)
+                : script.Text("officialHow"));
             foreach (Answer answer in Enum.GetValues(typeof(Answer)))
                 choices.Add(StoryUI.Button(answer.ToString(), page, 90 + 715 * ((int)answer % 2), BottomBar.Height + 128 - 112 * ((int)answer / 2), 700, 100,
-                    script.Text("official" + answer), UIKit.Teal, () => Chosen ??= answer, 24));
+                    script.Text("official" + answer), UIKit.Teal, () =>
+                    {
+                        if (Chosen != null)
+                            next = true;
+                        else if (Chooser?.Invoke(answer) != true)
+                            Decide(answer);
+                    }, 24));
 
             TwoLanguages.Create(UIKit.Box("Trust", page, 540, 570, 560, 56), 22, UIKit.Gold, TextAlignmentOptions.MidlineLeft).Show(script.Text("trustTitle"));
             for (int i = 0; i < Trust.Villagers.Count; i++)

@@ -240,6 +240,36 @@ namespace Thoth.AI
         };
     }
 
+    /// <summary>What a saved game keeps of one side quest. A quest that was not finished starts again from its first step.</summary>
+    public sealed class SavedSide
+    {
+        public string Id { get; set; }
+        public SideState State { get; set; }
+        /// <summary>The page of the village book. Empty until the quest is finished.</summary>
+        public IReadOnlyList<StoryText> Card { get; set; } = Array.Empty<StoryText>();
+
+        internal static void Write(JsonText json, IReadOnlyList<SavedSide> sides)
+        {
+            json.Open('[');
+            foreach (var side in sides)
+            {
+                json.Open('{').Name("id").Value(side.Id).Name("state").Value(side.State.ToString()).Name("card").Open('[');
+                foreach (var line in side.Card)
+                    json.Open('[').Value(line.English).Value(line.Arabic).Close(']');
+                json.Close(']').Close('}');
+            }
+            json.Close(']');
+        }
+
+        /// <summary>A save from before the side quests has none.</summary>
+        internal static IReadOnlyList<SavedSide> Read(JsonValue json) => json == null ? new List<SavedSide>() : json.Items.Select(side => new SavedSide
+        {
+            Id = side["id"].AsString(),
+            State = SaveText.ReadName<SideState>(side["state"]),
+            Card = side["card"].Items.Select(line => line.Items.ToList()).Select(line => new StoryText(line[0].AsString(), line[1].AsString())).ToList()
+        }).ToList();
+    }
+
     /// <summary>
     /// The side quests of one game. They are never needed: no chapter waits for them, and what was not finished is never shown
     /// as if it had happened. One is followed at a time, and one that was left goes on where it stopped.
@@ -251,6 +281,8 @@ namespace Thoth.AI
             public SideQuestText Text;
             public SideState State;
             public SideRun Run;
+            /// <summary>The page of a quest that was finished before the game was saved.</summary>
+            public IReadOnlyList<StoryText> Card;
         }
 
         private readonly SideWorld world;
@@ -273,6 +305,30 @@ namespace Thoth.AI
         public SideRun RunOf(string id) => Find(id).Run;
         public SideQuestText Followed { get; private set; }
         public SideRun Run => Followed == null ? null : Find(Followed.Id).Run;
+        /// <summary>The page of a finished quest.</summary>
+        public IReadOnlyList<StoryText> CardOf(string id) => Find(id) is var entry && entry.Run != null ? entry.Run.Card : entry.Card ?? Array.Empty<StoryText>();
+
+        /// <summary>Every quest that the player has found.</summary>
+        public IReadOnlyList<SavedSide> Save() => entries.Where(entry => entry.State is SideState.Found or SideState.Active or SideState.Finished)
+            .Select(entry => new SavedSide
+            {
+                Id = entry.Text.Id, State = entry.State,
+                Card = entry.State == SideState.Finished ? CardOf(entry.Text.Id) : Array.Empty<StoryText>()
+            }).ToList();
+
+        /// <summary>Puts a saved game into a new book. Unknown quests are passed over.</summary>
+        public void Load(IEnumerable<SavedSide> saved)
+        {
+            foreach (var side in saved)
+            {
+                var entry = entries.FirstOrDefault(item => item.Text.Id == side.Id);
+                if (entry == null || entry.State == SideState.LeftOut)
+                    continue;
+                entry.State = side.State == SideState.Finished ? SideState.Finished : SideState.Found;
+                entry.Card = side.State == SideState.Finished ? side.Card : null;
+            }
+        }
+
         public int FinishedCount => entries.Count(entry => entry.State == SideState.Finished);
 
         /// <summary>For a game that has no way to its place.</summary>

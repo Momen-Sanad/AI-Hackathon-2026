@@ -30,6 +30,8 @@ namespace Thoth.AI
         public static JsonValue Parse(string text, string name = "json") => new Reader(text, name).ReadDocument();
 
         public bool IsNull => value == null;
+        /// <summary>True for "true" and "false".</summary>
+        internal bool IsFlag => value is bool;
 
         public JsonValue this[string key] =>
             Find(key) ?? throw new AIDataException($"{path}.{key} is missing.");

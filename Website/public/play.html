@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title data-en="Play – Thoth &amp; Ma'at" data-ar="العب – تحوت وماعت">Play – Thoth &amp; Ma'at</title>
+  <meta name="description" content="Play Thoth and Ma'at in the browser."><meta name="theme-color" content="#140C08">
+  <link rel="icon" href="/img/icon-180.png"><link rel="apple-touch-icon" href="/img/icon-180.png">
+  <script src="/js/language.js"></script>
+  <link rel="stylesheet" href="/css/base.css"><link rel="stylesheet" href="/css/play.css">
+</head>
+<body>
+  <main id="main">
+    <h1 class="sr-only"><span lang="en">Thoth &amp; Ma'at</span><span lang="ar">تحوت وماعت</span></h1>
+    <div id="stage"><canvas id="game" tabindex="-1" data-label-en="The game" data-label-ar="اللعبة"></canvas></div>
+
+    <section id="gate" aria-live="off">
+      <div class="gate-picture" id="picture" aria-hidden="true"></div>
+      <div class="gate-text">
+        <div id="loading">
+          <p class="chapter" id="chapter"></p>
+          <h2 id="gate-title" tabindex="-1"><span lang="en">Looking for your story</span><span lang="ar">بندوّر على حكايتك</span></h2>
+          <div id="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-labelledby="gate-title">
+            <!-- The player's own first sign: a wave for water. It is drawn as the game arrives. -->
+            <svg viewBox="0 0 600 60" preserveAspectRatio="none" aria-hidden="true">
+              <path class="carved" d="M6 30 q24.5 -44 49 0 t49 0 t49 0 t49 0 t49 0 t49 0 t49 0 t49 0 t49 0 t49 0 t49 0 t49 0"/>
+              <path class="drawn" id="wave" pathLength="100" d="M6 30 q24.5 -44 49 0 t49 0 t49 0 t49 0 t49 0 t49 0 t49 0 t49 0 t49 0 t49 0 t49 0 t49 0"/>
+            </svg>
+          </div>
+          <p class="amount" id="amount"></p>
+          <p class="slow" id="slow" role="status" hidden><span lang="en">It is slow, but still trying. Don't close the page.</span><span lang="ar">النت بطيء، بس لسه بنحاول. ماتقفلش الصفحة.</span></p>
+          <button class="button large" id="enter" type="button" hidden><span lang="en">Enter the village</span><span lang="ar">ادخل القرية</span></button>
+          <p class="gate-friend" id="gate-friend" role="status" hidden></p>
+          <div id="invite" hidden>
+            <p><span lang="en">Your friend joins with this code</span><span lang="ar">صاحبك يدخل بالكود ده</span></p>
+            <p class="code" id="invite-code" dir="ltr"></p>
+            <button type="button" class="plain" id="invite-copy"><span lang="en">Copy the invite link</span><span lang="ar">انسخ لينك الدعوة</span></button>
+            <p class="how"><span lang="en">Or they open My story and type the code under “Join a friend”.</span><span lang="ar">أو يفتح «حكايتي» ويكتب الكود عند «ادخل مع صاحبك».</span></p>
+          </div>
+          <div class="fact">
+            <p id="fact"></p>
+            <button type="button" class="plain" id="next-fact"><span lang="en">Tell me another</span><span lang="ar">قول حاجة تانية</span></button>
+          </div>
+        </div>
+        <div id="problem" role="alert" hidden>
+          <h2 id="problem-title" tabindex="-1"></h2>
+          <p id="problem-text"></p>
+          <p class="kept" id="problem-kept" hidden><span lang="en">Your story is safe up to the last save.</span><span lang="ar">حكايتك محفوظة لحد آخر حفظ.</span></p>
+          <div class="row"><button class="button" id="retry" type="button"><span lang="en">Try again</span><span lang="ar">جرّب تاني</span></button>
+            <a class="button secondary" href="/saves"><span lang="en">Back to my stories</span><span lang="ar">ارجع لحكاياتي</span></a></div>
+        </div>
+        <a class="plain back" id="gate-back" href="/saves"><span lang="en">Back to my stories</span><span lang="ar">ارجع لحكاياتي</span></a>
+      </div>
+    </section>
+
+    <div id="corner" data-state="idle" hidden>
+      <div id="panel" hidden>
+        <p id="save-text"></p>
+        <div id="coop" hidden>
+          <p id="coop-friend" role="status"></p>
+          <div id="coop-invite" hidden>
+            <p class="code" id="coop-code" dir="ltr"></p>
+            <button type="button" id="coop-copy"><span lang="en">Copy the invite link</span><span lang="ar">انسخ لينك الدعوة</span></button>
+          </div>
+        </div>
+        <button type="button" id="save-now"><span lang="en">Save now</span><span lang="ar">احفظ دلوقتي</span></button>
+        <button type="button" id="sign-in-again" hidden><span lang="en">Sign in again</span><span lang="ar">ادخل تاني</span></button>
+        <button type="button" id="full"><span class="off"><span lang="en">Full screen</span><span lang="ar">شاشة كاملة</span></span><span class="on"><span lang="en">Leave full screen</span><span lang="ar">اخرج من الشاشة الكاملة</span></span></button>
+        <button type="button" id="leave"><span lang="en">Back to my stories</span><span lang="ar">ارجع لحكاياتي</span></button>
+      </div>
+      <p id="toast" role="status"></p>
+      <button type="button" id="fold" aria-expanded="false" aria-controls="panel" data-label-en="Saving and screen" data-label-ar="الحفظ والشاشة">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M5 21V10a7 7 0 0 1 14 0v11z"/><path class="ok" d="m9 13.5 2.2 2.2L15.2 11"/><path class="wait" d="M9 14h.01M12 14h.01M15 14h.01"/><path class="bad" d="M12 9.5v4.5M12 17.2h.01"/>
+        </svg>
+      </button>
+      <span id="coop-badge" dir="auto" hidden></span>
+    </div>
+
+    <div id="turn">
+      <svg viewBox="0 0 120 120" width="112" height="112" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect class="phone" x="40" y="22" width="40" height="76" rx="6"/><path d="M94 30a46 46 0 0 1 10 30m-8-6 8 8 8-8"/></svg>
+      <h2><span lang="en">Turn your phone</span><span lang="ar">لف الموبايل</span></h2>
+      <p><span lang="en">The village is wide. If the picture stays upright, switch off the rotation lock.</span><span lang="ar">القرية عريضة. لو الصورة فضلت واقفة، اقفل قفل الدوران من الموبايل.</span></p>
+      <a href="/saves" class="plain" id="turn-back"><span lang="en">Back to my stories</span><span lang="ar">ارجع لحكاياتي</span></a>
+    </div>
+
+    <dialog id="sign-in" aria-labelledby="sign-in-title">
+      <form id="sign-in-form" method="post" novalidate>
+        <h2 id="sign-in-title"><span lang="en">You were signed out</span><span lang="ar">خرجت من حسابك</span></h2>
+        <p id="sign-in-text"><span lang="en">Nothing is lost: your story is kept on this device. Sign in and it is saved.</span><span lang="ar">مفيش حاجة ضاعت: حكايتك محفوظة على الجهاز ده. ادخل وهي تتحفظ.</span></p>
+        <p class="form-error" id="sign-in-error" role="alert" hidden></p>
+        <div class="field"><label for="again-name"><span lang="en">Username</span><span lang="ar">اسم المستخدم</span></label>
+          <input id="again-name" name="username" autocomplete="username" readonly dir="auto"></div>
+        <div class="field"><label for="again-password"><span lang="en">Password</span><span lang="ar">كلمة السر</span></label>
+          <input id="again-password" name="password" type="password" autocomplete="current-password" dir="ltr" required></div>
+        <div class="row"><button class="button" type="submit" id="sign-in-go"><span lang="en">Sign in</span><span lang="ar">ادخل</span></button>
+          <button class="button secondary" type="button" id="sign-in-later"><span lang="en">Later</span><span lang="ar">بعدين</span></button></div>
+      </form>
+    </dialog>
+    <noscript><p class="keep">The game needs JavaScript. اللعبة محتاجة جافاسكريبت.</p></noscript>
+  </main>
+  <script type="module" src="/js/play.js"></script>
+</body>
+</html>

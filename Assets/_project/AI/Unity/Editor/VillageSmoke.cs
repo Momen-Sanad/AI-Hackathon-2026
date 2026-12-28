@@ -20,7 +20,7 @@ namespace Thoth.AI.Game.Editor
     public static class VillageSmoke
     {
         private static readonly Vector3 BesideMeryt = new(1.0f, 0, -2.8f);
-        private static readonly Vector3 BesideAmennakht = new(4.5f, 0, 0.6f);
+        private static readonly Vector3 BesideAmennakht = new(4.9f, 0, 0.6f);
 
         /// <summary>The word that Amennakht taught the player.</summary>
         private static string learned;
@@ -109,7 +109,7 @@ namespace Thoth.AI.Game.Editor
             yield return Scroll(middle, -120);
             yield return Wait(1);
             Require(Mathf.Abs(Mathf.DeltaAngle(yaw, view.transform.eulerAngles.y)) < 1
-                && Mathf.Abs(view.orthographicSize - zoom) < 0.05f, "and back");
+                && Mathf.Abs(view.orthographicSize - zoom) < 0.05f, $"and back: from {yaw:0.0} degrees and {zoom:0.00} to {view.transform.eulerAngles.y:0.0} and {view.orthographicSize:0.00}");
         }
 
         /// <summary>A house in front of the player turns see-through, and comes back when they walk on.</summary>

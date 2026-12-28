@@ -30,6 +30,8 @@ namespace Thoth.AI.Game
         private Transform partner;
         private Vector3 home;
         private bool wasRefused;
+        /// <summary>True while the villager faces the friend, who talks with them.</summary>
+        private bool attends;
 
         internal void MoveHome(Vector3 point)
         {
@@ -115,10 +117,12 @@ namespace Thoth.AI.Game
             bool wasConfident = Brain.Now.IsConfident;
             wasRefused |= !correct;
             Brain.Answer(correct);
+            world.Story.Touch();
             if (!correct && Brain.Now.State != MindState.Confused)
                 world.PlayFailure();
             if (Brain.Now.State == MindState.Guessing)
             {
+                world.TellFriend("missed", this, signId: glyph, drawing: drawing);
                 acting = StartCoroutine(ShowGuess());
                 return;
             }
@@ -132,7 +136,10 @@ namespace Thoth.AI.Game
                 world.PlayFailure();
             }
             if (Brain.Now.State != MindState.Understood)
+            {
+                world.TellFriend("missed", this, signId: glyph, drawing: drawing);
                 return;
+            }
             // A confident villager already said so while walking there.
             if (!wasConfident)
                 Say(guess, SpeechEvent.Understood);
@@ -140,6 +147,7 @@ namespace Thoth.AI.Game
             world.Dashboard.Learned(this);
             world.Help.Success(Teacher.Player.Probability(glyph, guess), !wasRefused);
             Teacher.SawSign(glyph, guess, drawing);
+            world.TellFriend("taught", this, guess, glyph, drawing);
         }
 
         /// <summary>The player asks to be taught. Does nothing when this villager has no word left for them.</summary>
@@ -163,12 +171,15 @@ namespace Thoth.AI.Game
             var asked = Teacher.Now;
             double believed = Teacher.Player.Probability(asked.Sign.Sign, asked.Concept.Id);
             Teacher.Answer(conceptId);
+            world.Story.Touch();
             var lesson = Teacher.Now;
             if (lesson.State == LessonState.Correct)
                 world.Help.Success(believed, asked.Try == 1);
             else
                 world.Help.Mistake();
             body.LookAt = partner;
+            world.TellFriend(lesson.State == LessonState.Correct ? "read" : "missed", this,
+                lesson.State == LessonState.Correct ? lesson.Concept.Id : null);
             switch (lesson.State)
             {
                 case LessonState.Showing:
@@ -346,10 +357,42 @@ namespace Thoth.AI.Game
             Brain.WaitForAnswer();
         }
 
+        /// <summary>Turns to the friend, who talks with this villager.</summary>
+        internal void Attend(Transform friend)
+        {
+            attends = true;
+            Bubble.Hide();
+            body.LookAt = friend;
+            StartCoroutine(body.Turn());
+        }
+
+        private void WatchFriend()
+        {
+            var friend = Coop.IsOn && Coop.Instance.FriendTalksTo == Brain.Profile.Id ? Coop.Instance.Friend : null;
+            bool isBusyHere = world.Pad.Villager == this
+                || world.Spreading.IsRunning && (world.Spreading.Teacher == this || world.Spreading.Learner == this);
+            if (friend && !isBusyHere)
+            {
+                if (!attends)
+                    Attend(friend);
+            }
+            else if (attends)
+            {
+                attends = false;
+                if (!isBusyHere)
+                    body.LookAt = null;
+            }
+        }
+
         /// <summary>The way the villager looks.</summary>
         internal Vector3 Facing => body.Facing;
 
-        private void Update() => body.IsPuzzled = Brain.Now.State == MindState.Confused || !Brain.Now.IsConfident
-            && Brain.Now.State is MindState.Guessing or MindState.AwaitingConfirm;
+        private void Update()
+        {
+            if (Coop.IsOn || attends)
+                WatchFriend();
+            body.IsPuzzled = Brain.Now.State == MindState.Confused || !Brain.Now.IsConfident
+                && Brain.Now.State is MindState.Guessing or MindState.AwaitingConfirm;
+        }
     }
 }

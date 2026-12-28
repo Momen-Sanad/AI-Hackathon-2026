@@ -46,14 +46,17 @@ namespace Thoth.AI.Game
         internal bool IsPanelVisible => canvas && canvas.gameObject.activeSelf;
         internal RectTransform Panel => box;
         /// <summary>How much of the right side the panel takes, or 0.</summary>
-        internal float RoomAtRight => IsPanelVisible ? Width + 14 : 0;
+        internal float RoomAtRight => IsPanelVisible ? Width + FromRight : 0;
+        /// <summary>In a browser the page has its own button at the middle of the right edge, over where the card would end.</summary>
+        private static float FromRight => Application.platform == RuntimePlatform.WebGLPlayer ? 130 : 14;
         internal readonly List<Button> Choices = new();
         internal Button YesButton { get; private set; }
         internal Button NoButton { get; private set; }
         internal Button LeaveButton { get; private set; }
         internal string Line { get; private set; } = "";
         internal string SaidLine { get; private set; } = "";
-        internal bool IsPlayed => world.Story.IsStaying || world.Story.IsRunning && world.Story.Now < Chapter.Stone;
+        // A second player has no side quests: they would be lost when the host's village loads again.
+        internal bool IsPlayed => !Coop.IsGuest && (world.Story.IsStaying || world.Story.IsRunning && world.Story.Now < Chapter.Stone);
 
         public static SideQuests Create(AIWorld world)
         {
@@ -83,9 +86,27 @@ namespace Thoth.AI.Game
                     Debug.LogWarning($"Nobody can walk to \"{quest.Spot}\", so there is no side quest \"{quest.Id}\".");
                     book.LeaveOut(quest.Id);
                 }
+            // Before the events, so that nothing sounds or moves the clock again.
+            book.Load(pending);
+            book.IsAfterStory = world.Story.IsStaying;
             book.Changed += Changed;
+            book.Changed += _ => world.Story.Touch();
             Build();
             Book = book;
+        }
+
+        /// <summary>A saved game that waits until the people of the village are there.</summary>
+        private IReadOnlyList<SavedSide> pending = System.Array.Empty<SavedSide>();
+
+        internal IReadOnlyList<SavedSide> Saved() => IsReady ? Book.Save() : pending;
+
+        internal void Restore(IReadOnlyList<SavedSide> saved)
+        {
+            pending = saved;
+            if (!IsReady)
+                return;
+            Book.Load(saved);
+            Book.IsAfterStory = world.Story.IsStaying;
         }
 
         // ---------------------------------------------------------------- Places
@@ -271,7 +292,7 @@ namespace Thoth.AI.Game
         private void Build()
         {
             canvas = UIKit.Canvas("Side quest", transform, 25, true);
-            box = UIKit.Box("Panel", canvas.transform, -14, -FromTop, Width, 100);
+            box = UIKit.Box("Panel", canvas.transform, -FromRight, -FromTop, Width, 100);
             box.anchorMin = box.anchorMax = box.pivot = Vector2.one;
             UIKit.Fill(box, UIKit.Night);
             canvas.gameObject.SetActive(false);

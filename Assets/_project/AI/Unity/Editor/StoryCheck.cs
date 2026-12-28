@@ -18,7 +18,7 @@ namespace Thoth.AI.Game.Editor
     internal static class StoryCheck
     {
         private static readonly Vector3 BesideMeryt = new(1.0f, 0, -2.8f);
-        private static readonly Vector3 BesideAmennakht = new(4.5f, 0, 0.6f);
+        private static readonly Vector3 BesideAmennakht = new(4.9f, 0, 0.6f);
 
         public static void Run() => Begin("story", VillageMenu.ScenePath);
 
@@ -295,7 +295,7 @@ namespace Thoth.AI.Game.Editor
         }
 
         /// <summary>Goes through the film. Nothing of the village may happen meanwhile.</summary>
-        private static IEnumerator PassFilm(string way)
+        internal static IEnumerator PassFilm(string way)
         {
             var film = Story.Film;
             Require(film, "there is a film");
@@ -373,9 +373,27 @@ namespace Thoth.AI.Game.Editor
         /// <summary>The difficulty that belongs to the name of the check, for "storyeasy", "storynormal" and "storyhard".</summary>
         private static Difficulty? Level() => Enum.TryParse(Name.Substring("story".Length), true, out Difficulty level) ? level : null;
 
-        /// <summary>Waits for the chapter, clicks its cards away and lets the camera settle.</summary>
-        private static IEnumerator Opens(Chapter chapter, string picture = null)
+        /// <summary>Skips the page about the chapter before, for a check that does not look at it.</summary>
+        internal static IEnumerator PassEnding(Chapter next)
         {
+            var ends = Story.Endings;
+            if (!ends)
+                yield break;
+            yield return Until(() => ends.Now != ChapterEndScreen.Phase.None || Story.Now == next, 40, $"on the way to {next}");
+            // It goes dark first, and then has its buttons.
+            for (int i = 0; i < 20 && ends.Now != ChapterEndScreen.Phase.None; i++)
+            {
+                yield return Wait(1.2f);
+                if (ends.Now is ChapterEndScreen.Phase.Summary or ChapterEndScreen.Phase.Trailer && ends.SkipButton)
+                    yield return Click(Centre(ends.SkipButton));
+            }
+            yield return Until(() => ends.Now == ChapterEndScreen.Phase.None, 30, "the page is gone");
+        }
+
+        /// <summary>Waits for the chapter, clicks its cards away and lets the camera settle.</summary>
+        internal static IEnumerator Opens(Chapter chapter, string picture = null)
+        {
+            yield return PassEnding(chapter);
             yield return Until(() => Story.Now == chapter && Story.Screen.IsCardVisible, 40, $"the card of {chapter}");
             Require(World.Sound.Loop == StoryScore.LoopFor(chapter, false), $"the music of {chapter}: {World.Sound.Loop}");
             Require(World.Sound.Drift < 0.15f, $"it goes on at the place of the last one, {World.Sound.Drift:0.000} s apart, at {World.Sound.Position:0.0} s");
@@ -400,7 +418,7 @@ namespace Thoth.AI.Game.Editor
             yield return WalkTo(World, Player, place);
         }
 
-        private static IEnumerator Arrival()
+        internal static IEnumerator Arrival()
         {
             yield return Until(() => Story.Now == Chapter.Arrival && Story.Screen.IsCardVisible, 5, "the first chapter begins");
             yield return Wait(0.6f);
@@ -428,7 +446,7 @@ namespace Thoth.AI.Game.Editor
         }
 
         /// <summary>The market and one more place. Meryt waits until then.</summary>
-        private static IEnumerator Sights()
+        internal static IEnumerator Sights()
         {
             fullMarket = Rising ? Rising.PiecesShown : 0;
             if (Rising && World.Residents)
@@ -441,6 +459,11 @@ namespace Thoth.AI.Game.Editor
             Require(Story.Screen.Goal.StartsWith("Speak to the healer"), "the goal: " + Story.Screen.Goal);
             yield return Capture("1-market");
             yield return Travel(World, Player, Quests.PlaceOf("houses"), () => Quests.AskButton.isActiveAndEnabled);
+            // The button floats beside somebody: it is clicked when the player and the view stand still, not while both move.
+            yield return Wait(0.8f);
+            if (!Quests.AskButton.isActiveAndEnabled)
+                yield return Travel(World, Player, Quests.PlaceOf("houses"), () => Quests.AskButton.isActiveAndEnabled);
+            Require(Quests.AskButton.isActiveAndEnabled, "a button beside the healer");
             yield return Click(Centre(Quests.AskButton));
             Require(IsDone("place"), "the healer gave directions");
             yield return Wait(0.3f);
@@ -470,7 +493,7 @@ namespace Thoth.AI.Game.Editor
             Log("ok: the list covers no other panel");
         }
 
-        private static IEnumerator FirstWord(bool mistakes)
+        internal static IEnumerator FirstWord(bool mistakes)
         {
             yield return Opens(Chapter.FirstWord);
             Require(Story.Screen.Goal.StartsWith("Click Meryt"), "the goal: " + Story.Screen.Goal);
@@ -544,7 +567,7 @@ namespace Thoth.AI.Game.Editor
 
         private static double Belief(string word) => SharedLanguage.Belief(Mind("meryt").Brain, word);
 
-        private static IEnumerator Teach(VillagerMind villager, string word, Func<float, Vector2>[] sign, string picture)
+        internal static IEnumerator Teach(VillagerMind villager, string word, Func<float, Vector2>[] sign, string picture)
         {
             yield return Click(World.View.WorldToScreenPoint(World.FindObject(word, villager.transform.position).Middle));
             foreach (var stroke in sign)
@@ -589,7 +612,7 @@ namespace Thoth.AI.Game.Editor
         }
 
         /// <summary>The sack of somebody who would rather leave the job, by their own learned weights.</summary>
-        private static IEnumerator CarryGrain()
+        internal static IEnumerator CarryGrain()
         {
             yield return Until(() => Quests.SackPlace != null || !World.Residents, 60, "a sack stands ready");
             if (Quests.SackPlace is not { } place)
@@ -612,7 +635,7 @@ namespace Thoth.AI.Game.Editor
         }
 
         /// <summary>Two people, and both answer with what the simulation knows about them.</summary>
-        private static IEnumerator AskAboutGrain()
+        internal static IEnumerator AskAboutGrain()
         {
             for (int i = 0; i < 2; i++)
             {
@@ -637,7 +660,7 @@ namespace Thoth.AI.Game.Editor
         }
 
         /// <summary>The page of AI Mind with our villagers and the RL villagers side by side.</summary>
-        private static IEnumerator Compare()
+        internal static IEnumerator Compare()
         {
             yield return Until(() => Story.Screen.Goal.StartsWith("Open AI Mind"), 20, "the goal: open AI Mind");
             yield return Capture("6-goal-mind");
@@ -651,7 +674,7 @@ namespace Thoth.AI.Game.Editor
             Require(!World.Dashboard.IsOpen, "F9 closes it");
         }
 
-        private static IEnumerator Scribe(bool mistakes)
+        internal static IEnumerator Scribe(bool mistakes)
         {
             yield return Opens(Chapter.Scribe);
             if (Rising && World.Residents)
@@ -660,7 +683,8 @@ namespace Thoth.AI.Game.Editor
                 yield return Wait(0.6f);
                 yield return Capture("4-first-sign");
             }
-            yield return Beside(BesideAmennakht);
+            // For this chapter the scribe sits where the quests put him, in the House of Life.
+            yield return Beside(Quests ? Mind("amennakht").transform.position + Vector3.right * 1.3f : BesideAmennakht);
             yield return OpenPad(World, Player, "Amennakht");
             var amennakht = Mind("amennakht");
             // The last click of the way may have opened the pad. Then he may have finished drawing and waits for the answer.
@@ -792,7 +816,7 @@ namespace Thoth.AI.Game.Editor
         }
 
         /// <summary>Amennakht asks for the real hieroglyphs of the two words. With mistakes the first one is never read.</summary>
-        private static IEnumerator RealSigns(bool mistakes)
+        internal static IEnumerator RealSigns(bool mistakes)
         {
             if (!World.Tuning.Features.RealSigns)
             {
@@ -838,6 +862,24 @@ namespace Thoth.AI.Game.Editor
         }
 
         /// <param name="closes">Every question of the journal is closed without an answer.</param>
+        /// <summary>Two households, and then the temple, where the days can pass.</summary>
+        internal static IEnumerator Gather()
+        {
+            int asked = Quests.Book.StepsOf("households");
+            foreach (var door in new[] { "baker", "potter" })
+            {
+                yield return Travel(World, Player, Quests.PlaceOf(door), () => Quests.AskButton.isActiveAndEnabled);
+                yield return Wait(0.8f);
+                if (!Quests.AskButton.isActiveAndEnabled)
+                    yield return Travel(World, Player, Quests.PlaceOf(door), () => Quests.AskButton.isActiveAndEnabled);
+                Require(Quests.AskButton.isActiveAndEnabled, $"a button at the door of the {door}");
+                yield return Click(Centre(Quests.AskButton));
+                yield return Wait(0.3f);
+                Require(Quests.Book.StepsOf("households") > asked++, $"the {door} answered");
+            }
+            yield return Travel(World, Player, World.Village.GatheringPoint, () => Story.Screen.DayButton.isActiveAndEnabled);
+        }
+
         private static IEnumerator Hungry(bool mistakes, bool closes = false)
         {
             yield return Opens(Chapter.WeAreHungry);
@@ -859,15 +901,7 @@ namespace Thoth.AI.Game.Editor
             if (Rising)
                 Require(World.Village.AllLabelsAreApart, "no label covers another one");
             if (Quests)
-            {
-                foreach (var door in new[] { "baker", "potter" })
-                {
-                    yield return Travel(World, Player, Quests.PlaceOf(door), () => Quests.AskButton.isActiveAndEnabled);
-                    yield return Click(Centre(Quests.AskButton));
-                    yield return Wait(0.3f);
-                }
-                yield return Travel(World, Player, World.Village.GatheringPoint, () => screen.DayButton.isActiveAndEnabled);
-            }
+                yield return Gather();
             int clicks = 0, questions = 0;
             var suns = new HashSet<string>();
             bool Over() => Story.Now != Chapter.WeAreHungry || Story.IsWithOfficial;
@@ -986,7 +1020,7 @@ namespace Thoth.AI.Game.Editor
             return share > 0.15;
         }
 
-        private static IEnumerator Official(Answer answer)
+        internal static IEnumerator Official(Answer answer)
         {
             if (!Story.Official)
             {

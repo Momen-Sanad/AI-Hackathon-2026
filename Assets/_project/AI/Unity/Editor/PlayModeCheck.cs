@@ -41,7 +41,7 @@ namespace Thoth.AI.Game.Editor
             if (!SessionState.GetBool(Running, false))
                 return;
             EditorApplication.update += Step;
-            StoryMode.Next = Name.StartsWith("story") ? StoryMode.Opening.Title : StoryMode.Opening.FreePlay;
+            StoryMode.Next = Name.StartsWith("story") || Name == "save" ? StoryMode.Opening.Title : StoryMode.Opening.FreePlay;
         }
 
         /// <param name="name">"aitest" or "village". The report and the pictures start with it.</param>
@@ -87,12 +87,14 @@ namespace Thoth.AI.Game.Editor
                     "storyend" => StoryCheck.CheckEnding(),
                     "storyfilm" => StoryCheck.CheckFilm(),
                     "storywrong" => StoryCheck.CheckMistakes(),
+                    "save" => SaveCheck.Check(),
                     "storyfrom" => StoryCheck.CheckStarts(),
                     "storyside" => SideQuestCheck.Check(),
                     "storybasket" => SideQuestCheck.CheckBasket(),
                     "storyshow" => PresenterCheck.Check(),
                     "storystay" => StayCheck.Check(),
                     "moresigns" => MoreSignsCheck.Check(),
+                    "storycoop" => CoopCheck.Check(),
                     _ => AITestSmoke.Check()
                 });
                 Steps.Push(UseVirtualInput());
@@ -107,7 +109,7 @@ namespace Thoth.AI.Game.Editor
             try
             {
                 // The whole story takes longer since it has quests, endings and trailers.
-                if (Time.realtimeSinceStartup - startedAt > (Name.StartsWith("story") ? 1800 : 900))
+                if (Time.realtimeSinceStartup - startedAt > (Name == "save" ? 2400 : Name.StartsWith("story") ? 1800 : 900))
                     throw new TimeoutException("The check took too long.");
                 if (Name != "aitest" && AIWorld.Instance && Time.frameCount % 5 == 0)
                     LanguageCheck.Scan();
@@ -292,9 +294,26 @@ namespace Thoth.AI.Game.Editor
         }
 
         public static void RequireOnGround(Transform who) =>
-            Require(who.position.y < (IsOn("Rug Display", who.position, out float top) || IsOn("Oasis Water and Stone Bank", who.position, out top) ? top : 0.2f), $"{who.name} stands on the ground, at {who.position.y:0.00} m");
+            Require(who.position.y < (IsOn("Rug Display", who.position, out float top) || IsOn("Oasis Water and Stone Bank", who.position, out top) ? top
+                : IsOn("Walkable Stone Entrance", who.position, out top) ? top + 0.1f : IsInLibrary(who.position, out top) ? top : 0.2f), $"{who.name} stands on the ground, at {who.position.y:0.00} m");
 
-        /// <summary>One can walk over the pile of rugs beside the well and along the stone bank of the water, but nobody may be higher than their top. Everywhere else 0.2 m is too high.</summary>
+        /// <summary>The library's floor is raised. Its height is where the runner lies, and its walls are those of the reading room.</summary>
+        private static bool IsInLibrary(Vector3 place, out float top)
+        {
+            top = 0;
+            if (GameObject.Find("Library Runner") is not { } runner || !runner.TryGetComponent<Renderer>(out var cloth))
+                return false;
+            var room = cloth.bounds;
+            foreach (var part in runner.transform.parent.GetComponentsInChildren<Renderer>())
+                room.Encapsulate(part.bounds);
+            top = cloth.bounds.max.y + 0.1f;
+            return room.Contains(new Vector3(place.x, room.center.y, place.z));
+        }
+
+        /// <summary>
+        /// One can walk over the pile of rugs beside the well and along the stone bank of the water, but nobody may be higher than their top.
+        /// The library has a raised stone floor, and the walking surface lies a little above it. Everywhere else 0.2 m is too high.
+        /// </summary>
         private static bool IsOn(string name, Vector3 place, out float top)
         {
             var pile = GameObject.Find(name) is { } rugs ? rugs.GetComponent<Renderer>() : null;

@@ -101,7 +101,8 @@ namespace Thoth.AI.Game
         {
             // The width counts at the full normal size, also for large letters: they keep their lines and grow into the room that is
             // left. When there are too many lines, all of them shrink together.
-            float Wide(string line) => arabic.GetPreferredValues(line).x * 0.9f * size / Mathf.Max(1, arabic.fontSize);
+            // TextMesh Pro measures at the largest size when it may shrink letters, not at the size they have now.
+            float Wide(string line) => arabic.GetPreferredValues(line).x * 0.9f * size / Mathf.Max(1, arabic.enableAutoSizing ? arabic.fontSizeMax : arabic.fontSize);
             return string.Join("\n", text.Split('\n').SelectMany(line => ArabicText.ToVisualLines(line, width, visual => Wide(visual))));
         }
     }

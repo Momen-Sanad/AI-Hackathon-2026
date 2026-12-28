@@ -86,6 +86,11 @@ namespace Thoth.AI
 
         public void Reset() => weights.Clear();
 
+        /// <summary>Every weight, exactly, for <see cref="StorySave"/>.</summary>
+        internal void Write(JsonText json) => SaveText.Table(json, weights);
+
+        internal void Read(JsonValue json) => SaveText.ReadTable(json, weights, concepts);
+
         /// <summary>P(c | g) for every sign this villager has experienced, one row for each sign.</summary>
         public string ToTable()
         {

@@ -66,6 +66,27 @@ namespace Thoth.AI
             order = All.OrderBy(_ => random.Next()).ToList();
         }
 
+        internal void Write(JsonText json)
+        {
+            json.Open('[');
+            for (int i = 0; i < tries.Length; i++)
+                json.Value(tries[i]).Value(rewards[i]);
+            json.Close(']');
+        }
+
+        internal void Read(JsonValue json)
+        {
+            if (json.Items.Count != 2 * tries.Length)
+                throw new AIDataException("The save has other ways of helping.");
+            for (int i = 0; i < tries.Length; i++)
+            {
+                tries[i] = json.Items[2 * i].AsInt();
+                rewards[i] = json.Items[2 * i + 1].AsDouble();
+                if (tries[i] < 0 || rewards[i] < 0 || rewards[i] > tries[i])
+                    throw new AIDataException("The save has an impossible number of tries.");
+            }
+        }
+
         private double Score(TeachingStrategy strategy) => Tries(strategy) == 0
             ? double.PositiveInfinity
             : SuccessRate(strategy) + exploration * Math.Sqrt(2 * Math.Log(tries.Sum()) / Tries(strategy));

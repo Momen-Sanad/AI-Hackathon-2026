@@ -495,7 +495,8 @@ namespace Thoth.AI
             {
                 foreach (var seller in People.Where(other => person.Purse > 0 && other != person && other.Goods > 0 && other.Shift.Sells && other.Doing == Doing.Work && !other.IsWalking))
                     options.Add((Doing.Buy, seller, 0.95 * person.Hunger + 0.15 * person.Bond(seller) - 0.008 * person.Place.To(seller.Place)));
-                foreach (var other in People.Where(other => other != person && CanJoin(other) && person.RanFrom != other && HasNews(person, other)))
+                foreach (var other in People.Where(other => other != person && CanJoin(other) && person.RanFrom != other && HasNews(person, other)
+                    && person.Place.To(other.Place) <= TalkWithin))
                     options.Add((Doing.Talk, other, 0.8 * person.Lonely + 0.3 * person.Bond(other) - 0.06 * Math.Abs(who.Rank - other.Profile.Rank)
                                                     - 0.012 * person.Place.To(other.Place)));
             }
@@ -523,6 +524,12 @@ namespace Thoth.AI
         }
 
         private const double Urgent = 0.9;
+
+        /// <summary>
+        /// Nobody sets out across the village for a chat. Somebody who learned to decide stops telling distances apart at 25 steps
+        /// (see <see cref="LifeSenses"/>), so this holds for them, too.
+        /// </summary>
+        private const double TalkWithin = 30;
 
         /// <summary>Right after a talk the two have nothing new to say to each other.</summary>
         private bool HasNews(Person person, Person other) => !person.Spoke.TryGetValue(other, out double last) || Time - last > 50;

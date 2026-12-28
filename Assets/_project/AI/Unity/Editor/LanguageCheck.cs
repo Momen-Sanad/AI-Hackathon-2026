@@ -48,7 +48,8 @@ namespace Thoth.AI.Game.Editor
 
         private static bool IsInterface(TMP_Text text)
         {
-            if (text.GetComponentInParent<MindOverlay>() || text.GetComponentInParent<SpeechBubble>() || text.GetComponentInParent<LifeBubbles>()
+            // The name over the friend's head is what that player calls themselves, not something of the village.
+            if (text.GetComponentInParent<CoopAvatar>() || text.GetComponentInParent<MindOverlay>() || text.GetComponentInParent<SpeechBubble>() || text.GetComponentInParent<LifeBubbles>()
                 // The museum is in our time, where people read English and Arabic.
                 || text.GetComponentInParent<VillageLife>() || text.GetComponentInParent<MuseumHall>())
                 return true;
@@ -56,6 +57,9 @@ namespace Thoth.AI.Game.Editor
                 && button == AIWorld.Instance.Scroll.CloseButton)
                 return true;
             var canvas = text.canvas ? text.canvas.rootCanvas : null;
+            // While a scene is opened or left, a text can be there without a canvas that draws it. Nobody sees it.
+            if (!canvas && text is TextMeshProUGUI)
+                return true;
             return canvas && canvas.renderMode != RenderMode.WorldSpace
                 && !canvas.GetComponentInParent<VillageInteractionUI>() && !canvas.GetComponentInParent<GlyphPanel>();
         }

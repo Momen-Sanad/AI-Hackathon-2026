@@ -1,0 +1,11 @@
+{
+  "name": "thoth-server",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning index.js",
+    "test": "node --disable-warning=ExperimentalWarning --test \"test/*.test.js\"",
+    "load": "node --disable-warning=ExperimentalWarning test/load.js"
+  }
+}

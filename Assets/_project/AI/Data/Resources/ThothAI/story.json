@@ -1006,6 +1006,14 @@
       "english": "Leave this game and go back to the title?",
       "arabic": "تسيب اللعبة دي وترجع للبداية؟"
     },
+    "barLeaveTip": {
+      "english": "Saves the game and leaves it.",
+      "arabic": "بيحفظ اللعبة ويخرج منها."
+    },
+    "barLeaveAsk": {
+      "english": "Save the game and leave?",
+      "arabic": "تحفظ اللعبة وتخرج؟"
+    },
     "barNext": {
       "english": "Next chapter",
       "arabic": "الفصل الجاي"
@@ -2171,6 +2179,10 @@
     },
     "fisherman": {
       "english": "Fisherman",
+      "arabic": "الصياد"
+    },
+    "theFisherman": {
+      "english": "the fisherman",
       "arabic": "الصياد"
     }
   },

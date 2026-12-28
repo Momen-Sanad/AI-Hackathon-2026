@@ -152,7 +152,7 @@ namespace Thoth.AI.Game
         private AIWorld world;
         private VillageMap map;
         private float scale;
-        private RectTransform sheet, player, target, people, lesson;
+        private RectTransform sheet, player, target, people, lesson, friend;
         private readonly List<RectTransform> upright = new();
         private readonly List<(Agent agent, RectTransform box, Image rest, Image known, HieroglyphRenderer knows, HieroglyphRenderer strikes)> dots = new();
 
@@ -185,6 +185,8 @@ namespace Thoth.AI.Game
             foreach (var dot in dots)
                 dot.box.localScale = Vector3.one / value;
             player.localScale = Vector3.one / value;
+            if (friend)
+                friend.localScale = Vector3.one / value;
             ShowSides();
         }
         private readonly Dictionary<string, SideSpot> sideSpots = new();
@@ -327,6 +329,27 @@ namespace Thoth.AI.Game
             player.SetAsLastSibling();
         }
 
+        /// <summary>The second player, in the blue of their clothes.</summary>
+        private void ShowFriend()
+        {
+            var body = Coop.IsOn ? Coop.Instance.Friend : null;
+            if (!body)
+            {
+                if (friend)
+                    friend.gameObject.SetActive(false);
+                return;
+            }
+            if (!friend)
+            {
+                friend = Mark("Friend", people, compact ? 12 : 24);
+                friend.localScale = Vector3.one / zoom;
+                Spot(friend, Color.white, 0);
+                Spot(friend, UIKit.TeachBlue, compact ? 2 : 4);
+            }
+            friend.gameObject.SetActive(true);
+            friend.anchoredPosition = At(body.position);
+        }
+
         private void LateUpdate()
         {
             if (world.Village.Society == null)
@@ -343,6 +366,7 @@ namespace Thoth.AI.Game
                 player.anchoredPosition = At(world.Player.position);
                 player.localRotation = Quaternion.Euler(0, 0, -world.Player.eulerAngles.y);
             }
+            ShowFriend();
             var goal = world.Waypoint.Target;
             target.gameObject.SetActive(ShowsTarget && goal.HasValue);
             if (goal is { } place)

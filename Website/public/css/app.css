@@ -1,0 +1,96 @@
+/* Accounts, saved stories, and the page that does not exist. */
+
+/* One stone standing before the temple wall */
+.wall { position: relative; display: grid; place-items: end center; padding: clamp(2rem, 6vh, 4.5rem) var(--space-5) 0; isolation: isolate;
+  background: #C99A55 url('/img/temple-wall.webp') 60% 30% / cover; }
+.wall .stela { position: relative; z-index: 1; width: min(100%, 29rem); border-end-start-radius: 0; border-end-end-radius: 0; box-shadow: 0 0 0 7px #E6C685, 0 0 0 9px var(--sandstone-deep), 0 0 60px 10px #24150d80; }
+.ground { position: absolute; inset: auto 0 0; }
+.wall .stela { margin-bottom: 18px; }
+.account h1 { font-size: clamp(2rem, 1.7rem + 1.4vw, 2.6rem); text-align: center; margin-bottom: var(--space-2); }
+.account .lead { text-align: center; margin-inline: auto; margin-bottom: var(--space-5); }
+.account .button { width: 100%; }
+.account a:not(.button) { color: var(--malachite-deep); font-weight: 600; display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; }
+.account .field { margin-bottom: var(--space-4); }
+.account .field .hint { color: #4A3324; }
+.account .field .error { color: #7A1212; }
+.account .field input[aria-invalid="true"] { border-color: #7A1212; }
+.account .other { text-align: center; margin: var(--space-4) auto 0; }
+.write-down { border-inline-start: 4px solid var(--ochre); padding-inline-start: var(--space-4); font-size: 1rem; line-height: 1.55; margin-bottom: var(--space-5); }
+.with-button { position: relative; }
+.with-button input { padding-inline-end: 5.5rem; }
+html[dir="rtl"] .with-button input { padding: .6rem .9rem .6rem 5.5rem; text-align: right; }
+html[dir="ltr"] .with-button input { padding: .6rem 5.5rem .6rem .9rem; }
+.with-button button { position: absolute; inset-block: 3px; inset-inline-end: 3px; min-width: 4.6rem; border: 0; border-radius: 4px; background: transparent; color: var(--malachite); font: 600 1rem/1 var(--font-body); cursor: pointer; }
+.with-button button:hover { background: var(--papyrus); }
+.with-button button .on, .with-button button.is-on .off { display: none; }
+.with-button button.is-on .on { display: inline; }
+
+.lost { text-align: center; padding-block: 6rem 3.5rem; margin-top: 8vh; }
+.lost-links { display: grid; gap: var(--space-3); margin-top: var(--space-5); }
+.lost .button.secondary { color: var(--malachite-deep); border-color: var(--malachite-deep); }
+.lost .button.secondary:hover { color: #F9F1DD; background: var(--malachite-deep); }
+
+/* Three stones side by side */
+.stories { padding-block: clamp(2rem, 1.5rem + 2vw, 3.5rem) 9px; }
+.stories-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-4); margin-bottom: var(--space-6); }
+.stories-head h1 { font-size: clamp(2.2rem, 1.7rem + 2vw, 3.3rem); margin-bottom: var(--space-1); }
+.stories-head p { margin: 0; min-height: 1.65em; }
+#name { font-weight: 600; }
+.notice { background: #E3EBDD; border: 1px solid var(--malachite-soft); border-radius: var(--radius); padding: .7rem 1rem; max-width: none; }
+.trouble { max-width: 40rem; }
+.trouble h2 { font-size: 1.6rem; }
+
+.stones { list-style: none; margin: 0; padding: 9px 9px 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(1.75rem, 3.4vw, 3rem); }
+.stone { position: relative; display: flex; flex-direction: column; min-height: 30rem; border-radius: 50% 50% 0 0 / 6rem 6rem 0 0;
+  background: linear-gradient(#EBCF95, #DDB46B); box-shadow: 0 0 0 2px var(--sandstone-deep), 0 0 0 7px #E6C685, 0 0 0 9px var(--sandstone-deep); }
+.stone.newest { box-shadow: 0 0 0 2px var(--malachite-deep), 0 0 0 7px var(--malachite), 0 0 0 9px var(--malachite-deep); }
+.stone.waiting { opacity: .55; animation: waiting 1.5s ease-in-out infinite alternate; }
+@keyframes waiting { to { opacity: .8; } }
+.scene { height: 11.5rem; border-radius: inherit; border-bottom: 2px solid var(--sandstone-deep); background-size: 210%; background-color: var(--sandstone); }
+.stone-text { flex: 1; display: flex; flex-direction: column; padding: var(--space-4) var(--space-5) var(--space-5); }
+.stone .badge { position: absolute; inset-block-start: 11.5rem; inset-inline: 0; margin: 0 auto; width: max-content; transform: translateY(-50%); background: var(--malachite); color: #F9F1DD; padding: .3rem .9rem; font: 600 .9375rem/1.4 var(--font-body); border-radius: 3px; }
+.stone.newest .stone-text { padding-top: var(--space-5); }
+.stone .number { margin: 0; font-weight: 500; color: #4A3324; }
+.stone h2 { font-size: 1.75rem; margin-bottom: var(--space-3); }
+.facts { margin: 0 0 var(--space-5); font-size: 1rem; }
+.facts div { display: flex; justify-content: space-between; gap: var(--space-3); padding: .32rem 0; border-bottom: 1px solid #A8712A66; }
+.facts dt { color: #4A3324; }
+.facts dd { margin: 0; font-weight: 600; text-align: end; }
+.stone-actions { margin-top: auto; display: flex; flex-wrap: wrap; gap: 0 var(--space-3); justify-content: space-between; }
+.stone-actions .button { width: 100%; margin-bottom: var(--space-2); }
+.quiet { min-height: 44px; padding: 0 .4rem; border: 0; background: none; color: var(--malachite-deep); font: 500 1rem/1.2 var(--font-body); text-decoration: underline; text-underline-offset: .25em; cursor: pointer; }
+.quiet:hover { color: var(--ochre-deep); }
+.quiet.delete { color: #7A1212; }
+
+/* Nothing carved yet */
+.stone.blank { background: linear-gradient(#F0DCB2, #E5C68A); }
+.blank a { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-3); padding: var(--space-6) var(--space-5); border-radius: inherit; text-align: center; color: var(--carbon); text-decoration: none; }
+.blank a > strong { font: 700 1.9rem/1.2 var(--font-display); border-bottom: 3px solid var(--ochre); padding-bottom: .2rem; }
+.blank a:hover { background: #FBF4E480; color: var(--carbon); }
+.blank a:hover > strong { color: var(--ochre-deep); }
+.blank a > span { color: #4A3324; }
+
+.ask { width: min(100% - 2rem, 30rem); border: 2px solid var(--carbon); border-radius: var(--radius); background: var(--gypsum); color: var(--carbon); padding: var(--space-5); box-shadow: 0 30px 80px -20px #000a; }
+.ask::backdrop { background: #140C08b3; }
+.ask h2 { font-size: 1.6rem; }
+.ask-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); justify-content: flex-end; margin-top: var(--space-5); }
+
+/* Playing together */
+.head-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); }
+.head-actions a.quiet { display: inline-flex; align-items: center; }
+#join { scroll-margin-top: 6rem; }   /* clear of the header */
+.blank a.together { flex: none; min-height: 52px; margin: 0 var(--space-5) var(--space-5); padding: var(--space-2); border: 2px solid var(--malachite); border-radius: var(--radius); color: var(--malachite-deep); font-weight: 600; }
+.blank a.together > span { color: var(--malachite-deep); }
+.join { max-width: 28rem; margin: var(--space-6) auto 0; }
+.join h2 { font-size: 1.6rem; }
+.join-row { display: flex; gap: var(--space-3); }
+.join .join-row input { flex: 1; min-width: 0; text-transform: uppercase; letter-spacing: .3em; font-weight: 700; }
+.join .form-error { margin: var(--space-3) 0 0; }
+
+@media (max-width: 860px) {
+  .stones { grid-template-columns: minmax(0, 26rem); justify-content: center; gap: 2.5rem; }
+  .stone { min-height: 0; }
+  .stone.waiting { min-height: 24rem; }
+  .stone.blank { min-height: 13rem; }
+  .wall { padding-inline: 1.6rem; }
+}

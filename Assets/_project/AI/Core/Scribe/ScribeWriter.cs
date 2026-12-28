@@ -15,9 +15,15 @@ namespace Thoth.AI
     {
         private readonly ScribeClient client;
         private readonly LittleScribe little;
+        private readonly bool hasThreads = true;
 
         /// <summary>Our own small model writes. This is what the game uses.</summary>
-        public ScribeWriter(LittleScribe little) => this.little = little ?? throw new ArgumentNullException(nameof(little));
+        /// <param name="hasThreads">False in a browser, where a task on another thread would never run. Then one line is written per frame.</param>
+        public ScribeWriter(LittleScribe little, bool hasThreads = true)
+        {
+            this.little = little ?? throw new ArgumentNullException(nameof(little));
+            this.hasThreads = hasThreads;
+        }
 
         /// <summary>A large model behind Ollama writes. Only Tools/ScribeBench still uses it, to compare the two.</summary>
         public ScribeWriter(ScribeSettings settings = null) => client = new ScribeClient(settings);
@@ -41,8 +47,10 @@ namespace Thoth.AI
                 return new ScribeRecord(lines, null, clock.Elapsed.TotalSeconds, "nothing happened that can be told");
             try
             {
-                var written = little != null ? await Task.Run(() => Write(little, request, chosen, cancel), cancel).ConfigureAwait(false)
-                    : await client.Ask(request, chosen, cancel).ConfigureAwait(false);
+                // Without threads the rest has to come back to the caller's own thread, so no ConfigureAwait there.
+                var written = little == null ? await client.Ask(request, chosen, cancel).ConfigureAwait(false)
+                    : hasThreads ? await Task.Run(() => Write(little, request, chosen, cancel), cancel).ConfigureAwait(false)
+                    : await WriteSlowly(little, request, chosen, cancel);
                 lines = Judge(request, chosen, lines, written);
             }
             catch (OperationCanceledException)
@@ -64,11 +72,28 @@ namespace Thoth.AI
             foreach (var events in chosen)
             {
                 cancel.ThrowIfCancellationRequested();
-                lines.Add(new ModelLine(little.Write(ScribeClient.Notes(request, events), 0.3, random) ?? "", null,
-                    events.Select(item => item.Id).ToList()));
+                lines.Add(Line(little, request, events, random));
             }
             return lines;
         }
+
+        /// <summary>The same lines on the caller's own thread, with a frame between them.</summary>
+        private static async Task<List<ModelLine>> WriteSlowly(LittleScribe little, ScribeRequest request,
+            IReadOnlyList<IReadOnlyList<ScribeEvent>> chosen, CancellationToken cancel)
+        {
+            var random = new Random(29);
+            var lines = new List<ModelLine>();
+            foreach (var events in chosen)
+            {
+                await Task.Yield();
+                cancel.ThrowIfCancellationRequested();
+                lines.Add(Line(little, request, events, random));
+            }
+            return lines;
+        }
+
+        private static ModelLine Line(LittleScribe little, ScribeRequest request, IReadOnlyList<ScribeEvent> events, Random random) =>
+            new ModelLine(little.Write(ScribeClient.Notes(request, events), 0.3, random) ?? "", null, events.Select(item => item.Id).ToList());
 
         /// <summary>Lets Ma'at choose between each line of the model and its template.</summary>
         internal static List<ScribeLine> Judge(ScribeRequest request, IReadOnlyList<IReadOnlyList<ScribeEvent>> chosen,

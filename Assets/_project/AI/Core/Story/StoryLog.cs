@@ -41,6 +41,50 @@ namespace Thoth.AI
 
         internal bool SaysTheSame(StoryEvent other) => Kind == other.Kind && Day == other.Day && Who == other.Who
             && Target == other.Target && Concept == other.Concept && (Kind != StoryEventKind.Choice || Action == other.Action);
+
+        /// <summary>Takes what <see cref="SaysTheSame"/> does not look at from the same event of another game.</summary>
+        internal void Update(StoryEvent other)
+        {
+            Action = other.Action;
+            Reason = other.Reason;
+            Count = other.Count;
+            DaysLate = other.DaysLate;
+            IsSkipped = other.IsSkipped;
+            IsConfirmed = other.IsConfirmed;
+        }
+
+        internal void Write(JsonText json)
+        {
+            json.Open('{').Name("kind").Value(Kind.ToString()).Name("day").Value(Day);
+            if (Who != null)
+                json.Name("who").Value(Who);
+            if (Target != null)
+                json.Name("target").Value(Target);
+            if (Concept != null)
+                json.Name("concept").Value(Concept);
+            if (Kind == StoryEventKind.Choice)
+                json.Name("action").Value(Action.ToString());
+            if (Reason != null)
+                json.Name("reason").Value(Reason);
+            if (Count != 0)
+                json.Name("count").Value(Count);
+            if (DaysLate != 0)
+                json.Name("late").Value(DaysLate);
+            if (IsSkipped)
+                json.Name("skipped").Value(true);
+            if (IsConfirmed)
+                json.Name("confirmed").Value(true);
+            json.Close('}');
+        }
+
+        internal static StoryEvent Read(JsonValue json) => new StoryEvent
+        {
+            Kind = SaveText.ReadName<StoryEventKind>(json["kind"]), Day = json["day"].AsInt(), Who = json.Find("who")?.AsString(),
+            Target = json.Find("target")?.AsString(), Concept = json.Find("concept")?.AsString(),
+            Action = json.Find("action") is { } action ? SaveText.ReadName<AgentAction>(action) : default,
+            Reason = json.Find("reason")?.AsString(), Count = json.Find("count")?.AsInt() ?? 0, DaysLate = json.Find("late")?.AsInt() ?? 0,
+            IsSkipped = json.Find("skipped")?.AsBool() ?? false, IsConfirmed = json.Find("confirmed")?.AsBool() ?? false
+        };
     }
 
     /// <summary>
@@ -113,6 +157,42 @@ namespace Thoth.AI
             item.IsConfirmed = true;
         }
 
+        internal void Write(JsonText json)
+        {
+            json.Open('[');
+            foreach (var item in events)
+                item.Write(json);
+            json.Close(']');
+        }
+
+        internal void Read(JsonValue json)
+        {
+            events.Clear();
+            events.AddRange(json.Items.Select(StoryEvent.Read));
+        }
+
+        /// <summary>
+        /// Takes the other player's log, in its order. An event that was here already stays the same object, so that an
+        /// open question of the journal still points into the log.
+        /// </summary>
+        public void Sync(JsonValue json)
+        {
+            // Read all of it first, so that a damaged message changes nothing.
+            var incoming = json.Items.Select(StoryEvent.Read).ToList();
+            var spare = events.ToList();
+            events.Clear();
+            foreach (var item in incoming)
+            {
+                var old = spare.FirstOrDefault(item.SaysTheSame);
+                if (old != null)
+                {
+                    spare.Remove(old);
+                    old.Update(item);
+                }
+                events.Add(old ?? item);
+            }
+        }
+
         /// <summary>True when this really happened in this game.</summary>
         public bool Happened(StoryEvent item) => events.Any(item.SaysTheSame);
 
@@ -147,6 +227,27 @@ namespace Thoth.AI
             Villager = truth.Who;
             Day = truth.Day;
             Choices = choices;
+        }
+
+        /// <summary>The true line is a part of the log, so only its place there is written.</summary>
+        internal void Write(JsonText json, StoryLog log)
+        {
+            json.Open('{').Name("true").Value(log.Events.ToList().IndexOf(True)).Name("lines").Open('[');
+            foreach (var line in Choices)
+                if (line == True)
+                    json.Value(true);
+                else
+                    line.Write(json);
+            json.Close(']').Close('}');
+        }
+
+        internal static JournalQuestion Read(JsonValue json, StoryLog log)
+        {
+            int place = json["true"].AsInt();
+            if (place < 0 || place >= log.Events.Count || json["lines"].Items.Count != Lines)
+                throw new AIDataException("The save has a question about nothing.");
+            var truth = log.Events[place];
+            return new JournalQuestion(truth, json["lines"].Items.Select(line => line.IsFlag ? truth : StoryEvent.Read(line)).ToList());
         }
 
         /// <summary>

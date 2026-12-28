@@ -122,7 +122,13 @@ namespace Thoth.AI.Game.Editor
             yield return Until(() => villager.Teacher.Now.State == LessonState.AwaitingAnswer, 15, "the player may answer");
             yield return Wait(1.2f);
             var view = AIWorld.Instance.View;
-            foreach (var thing in AIWorld.Instance.NearestThings(villager.transform.position))
+            var near = AIWorld.Instance.NearestThings(villager.transform.position)
+                .Where(thing => Vector3.Distance(thing.transform.position, villager.transform.position) < LessonCamera.FarAway).ToList();
+            // What is asked for must be there to click. In the House of Life the market is far, and only what stands close counts.
+            var lesson = villager.Teacher.Now.Concept;
+            if (!lesson.IsGesture && near.All(thing => AIWorld.Instance.MeaningOf(thing) != lesson.Id))
+                Require(false, $"a thing that means {lesson.English} is near {villager.Brain.Profile.Name}");
+            foreach (var thing in near)
             {
                 var at = view.WorldToViewportPoint(thing.Middle);
                 if (at.x < AIWorld.Instance.Pad.FreeFrom || at.x > 0.98f || at.y < 0.03f || at.y > 0.97f)
