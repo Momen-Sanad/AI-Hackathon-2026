@@ -139,7 +139,9 @@ namespace Thoth.AI
         /// <summary>The nearest ground that people can walk to.</summary>
         public Func<Spot, Spot> Ground = spot => spot;
 
-        public Spot At(string spot) => Ground(Spots.First(item => item.Id == spot).At(Life));
+        public Func<Spot> ScribePlace;
+        public Spot At(string spot) => Ground(spot == "archive" && ScribePlace != null
+            ? ScribePlace() : Spots.First(item => item.Id == spot).At(Life));
         public StoryText NameOf(string spot) => Spots.First(item => item.Id == spot).Name;
     }
 
@@ -155,6 +157,7 @@ namespace Thoth.AI
         public double Within;
         /// <summary>A question above the buttons, or null.</summary>
         public StoryText Question;
+        public string Hieroglyph;
         public IReadOnlyList<StoryText> Choices = Array.Empty<StoryText>();
     }
 
@@ -232,6 +235,7 @@ namespace Thoth.AI
             "whoTold" => new WhoToldRun(world, quest),
             "baker" => new BakerRun(world, quest),
             "water" => new WaterRun(world, quest),
+            "record" or "delivery" or "doors" => new VillageVisitRun(world, quest),
             _ => throw new AIDataException($"side_quests has the unknown quest \"{quest.Id}\".")
         };
     }
@@ -384,6 +388,95 @@ namespace Thoth.AI
     /// that happened by itself comes first. When there is none for a while, two people who are likely to quarrel anyway bump
     /// into each other, by the simulation's own rules (<see cref="LifeSimulation.StartBump"/>).
     /// </summary>
+    internal sealed class VillageVisitRun : SideRun
+    {
+        private static readonly string[] Homes = { "homeA", "homeB", "homeC" };
+        private static readonly string[] Residents = { "baker", "healer", "potter" };
+        private readonly List<StoryText> findings = new List<StoryText>();
+        private bool IsRecord => Quest.Id == "record";
+        private bool IsHousehold => Quest.Id == "doors";
+
+        public VillageVisitRun(SideWorld world, SideQuestText quest) : base(world, quest) { }
+
+        protected override void Look(double seconds)
+        {
+            Goal = new SideGoal { Line = Quest.Steps[Step], Within = 3 };
+            if (IsHousehold)
+            {
+                if (Step < Homes.Length)
+                {
+                    Goal.Place = World.At(Homes[Step]);
+                    Goal.Choices = new[] { Text("checkHome") };
+                }
+                else
+                {
+                    Goal.Within = 0;
+                    Goal.Choices = new[] { Text("reflect") };
+                }
+                return;
+            }
+            if (Step < 2)
+            {
+                Goal.Place = World.At(IsRecord ? (Step == 0 ? "recordA" : "recordB") : (Step == 0 ? "boat" : "cargo"));
+                Goal.Choices = new[] { Text("inspect") };
+            }
+            else if (Step == 2)
+            {
+                Goal.Place = World.At(IsRecord ? "recordB" : "dockTalk");
+                Goal.Hieroglyph = IsRecord ? "water" : "hungry";
+                Goal.Question = Text("readSign");
+                Goal.Choices = new[] { Text("yesBread"), Text("yesWater"), Text("yesHungry") };
+            }
+            else
+            {
+                Goal.Place = World.At("archive");
+                Goal.Choices = new[] { Text("report") };
+            }
+        }
+
+        public override void Choose(int choice)
+        {
+            if (Goal.Place is { } place && Away(place) > Goal.Within)
+                return;
+            if (IsHousehold)
+            {
+                if (Step == Homes.Length)
+                {
+                    findings.Add(Text(World.Society.DaysLate > 0 || Life.DaysLate > 0 ? "homeCrisis" : "homeEnd"));
+                    Finish(findings.ToArray());
+                    return;
+                }
+                var who = Life[Residents[Step]];
+                var need = Text(who.Hunger > 0.6 ? "homeHungry" : who.Purse <= 2 ? "homeLow" : "homeEnough");
+                var memory = Life.Memory?.Of(who).LastOrDefault();
+                var line = Join(need, memory == null ? World.People.Say(who) : World.People.Story(memory));
+                Say(who, line);
+                findings.Add(Join(who.Profile.Name, need));
+            }
+            else if (Step < 2)
+            {
+                var line = Text(IsRecord ? (Step == 0 ? "westRecord" : "eastRecord") : (Step == 0 ? "boatLook" : "cargoLook"));
+                Say(null, line);
+                findings.Add(line);
+            }
+            else if (Step == 2 && choice != (IsRecord ? 1 : 2))
+            {
+                Say(null, Text("tryAgain"));
+                return;
+            }
+            else if (IsRecord || Step == 3)
+            {
+                findings.Add(Text(IsRecord ? "recordResult" : "deliveryResult"));
+                Finish(findings.ToArray());
+                return;
+            }
+            else
+                Say(null, Text("deliveryResult"));
+            Step++;
+            Look(0);
+        }
+    }
+
     internal sealed class QuarrelRun : SideRun
     {
         private const double RealFirst = 12, Near = 3.2, Angry = -0.15, Fond = 0.15, NearMarket = 16;

@@ -331,6 +331,203 @@
         "english": "Attested: water carriers with donkeys. Inferred: where they filled their jars. A simplification of ours: the well.",
         "arabic": "حقيقي: السقّايين والحمير. مستنتج: كانوا بيملوا الجرار منين. تبسيط من عندنا: البير."
       }
+    },
+    {
+      "id": "record",
+      "name": {
+        "english": "The Forgotten Record",
+        "arabic": "السجل المنسي"
+      },
+      "from": "Scribe",
+      "until": "WeAreHungry",
+      "spot": "archive",
+      "colour": [
+        0.4,
+        0.81,
+        0.95
+      ],
+      "sign": [
+        [
+          10,
+          20,
+          10,
+          80,
+          90,
+          80,
+          90,
+          20,
+          10,
+          20
+        ],
+        [
+          25,
+          35,
+          75,
+          35
+        ],
+        [
+          25,
+          55,
+          75,
+          55
+        ]
+      ],
+      "invite": {
+        "english": "Amennakht asks you to compare two records in the grand library. Which one mentions water?",
+        "arabic": "أمون نخت عايزك تقارن سجلين في المكتبة الكبيرة. أنهي واحد فيه علامة المية؟"
+      },
+      "steps": [
+        {
+          "english": "Read the west table",
+          "arabic": "افحص الترابيزة الغربية"
+        },
+        {
+          "english": "Read the east table",
+          "arabic": "افحص الترابيزة الشرقية"
+        },
+        {
+          "english": "What does the second sign mean?",
+          "arabic": "العلامة التانية معناها إيه؟"
+        }
+      ],
+      "truth": {
+        "english": "Imagined records. The signs use the village’s hieroglyph lessons.",
+        "arabic": "السجلين من الخيال. العلامات من دروس الهيروغليفية في القرية."
+      }
+    },
+    {
+      "id": "delivery",
+      "name": {
+        "english": "The Missing Delivery",
+        "arabic": "الشحنة المفقودة"
+      },
+      "from": "WordTravels",
+      "until": "WeAreHungry",
+      "spot": "dockTalk",
+      "colour": [
+        0.4,
+        0.86,
+        0.69
+      ],
+      "sign": [
+        [
+          5,
+          55,
+          25,
+          25,
+          75,
+          25,
+          95,
+          55,
+          5,
+          55
+        ],
+        [
+          50,
+          55,
+          50,
+          90,
+          80,
+          60
+        ]
+      ],
+      "invite": {
+        "english": "The fisherman asks you to check the boat and baskets. What is missing?",
+        "arabic": "الصياد عايزك تفحص المركب والقفف. إيه اللي ناقص؟"
+      },
+      "steps": [
+        {
+          "english": "Inspect the reed boat",
+          "arabic": "افحص مركب البوص"
+        },
+        {
+          "english": "Check the baskets",
+          "arabic": "افحص القفف"
+        },
+        {
+          "english": "Read the fisherman’s sign",
+          "arabic": "اقرا علامة الصياد"
+        },
+        {
+          "english": "Report to Amennakht",
+          "arabic": "قول لأمون نخت"
+        }
+      ],
+      "truth": {
+        "english": "Imagined conversation. The workers’ wages were grain from the state.",
+        "arabic": "المحادثة من الخيال. أجر العمال كان قمح من الدولة."
+      }
+    },
+    {
+      "id": "doors",
+      "name": {
+        "english": "Behind Closed Doors",
+        "arabic": "ورا الأبواب المقفولة"
+      },
+      "from": "WordTravels",
+      "until": "WeAreHungry",
+      "spot": "homeA",
+      "colour": [
+        0.98,
+        0.7,
+        0.43
+      ],
+      "sign": [
+        [
+          10,
+          45,
+          50,
+          90,
+          90,
+          45
+        ],
+        [
+          20,
+          55,
+          20,
+          10,
+          80,
+          10,
+          80,
+          55
+        ],
+        [
+          40,
+          10,
+          40,
+          38,
+          60,
+          38,
+          60,
+          10
+        ]
+      ],
+      "invite": {
+        "english": "The baker asks you to check on three households.",
+        "arabic": "الخبّازة بتطلب منك تطمّن على تلات بيوت."
+      },
+      "steps": [
+        {
+          "english": "Visit the baker’s door",
+          "arabic": "زور باب الخبّازة"
+        },
+        {
+          "english": "Visit the healer’s door",
+          "arabic": "زور باب المعالجة"
+        },
+        {
+          "english": "Visit the potter’s door",
+          "arabic": "زور باب الفخّار"
+        },
+        {
+          "english": "Reflect on the visits",
+          "arabic": "فكّر في اللي عرفته"
+        }
+      ],
+      "truth": {
+        "english": "Imagined households. Their needs come from this village’s daily life.",
+        "arabic": "البيوت من الخيال. احتياجاتهم من الحياة اليومية في القرية دي."
+      }
     }
   ],
   "texts": {
@@ -869,6 +1066,86 @@
     "stuck": {
       "english": "Follow the arrow with this symbol, or open the map (Tab)",
       "arabic": "امشي ورا السهم اللي عليه الرمز ده، أو افتح الخريطة (Tab)"
+    },
+    "inspect": {
+      "english": "Inspect",
+      "arabic": "افحص"
+    },
+    "checkHome": {
+      "english": "Check on household",
+      "arabic": "اطمّن على البيت"
+    },
+    "report": {
+      "english": "Report",
+      "arabic": "بلّغ"
+    },
+    "reflect": {
+      "english": "Finish visits",
+      "arabic": "خلّص الزيارات"
+    },
+    "westRecord": {
+      "english": "The west record shows the sign for bread.",
+      "arabic": "السجل الغربي فيه علامة العيش."
+    },
+    "eastRecord": {
+      "english": "Compare the sign on the east table.",
+      "arabic": "قارن العلامة على الترابيزة الشرقية."
+    },
+    "recordResult": {
+      "english": "The east record mentions water.",
+      "arabic": "السجل الشرقي فيه علامة المية."
+    },
+    "boatLook": {
+      "english": "The boat brought a catch from the Nile.",
+      "arabic": "المركب جاب صيد من النيل."
+    },
+    "cargoLook": {
+      "english": "There are local supplies in the baskets.",
+      "arabic": "فيه مؤن من القرية في القفف."
+    },
+    "deliveryResult": {
+      "english": "The catch is local. The missing grain wages are due from the state.",
+      "arabic": "الصيد من هنا. أجر القمح المتأخر المفروض ييجي من الدولة."
+    },
+    "readSign": {
+      "english": "What does this sign mean?",
+      "arabic": "العلامة دي معناها إيه؟"
+    },
+    "yesWater": {
+      "english": "Water",
+      "arabic": "مية"
+    },
+    "yesBread": {
+      "english": "Bread",
+      "arabic": "عيش"
+    },
+    "yesHungry": {
+      "english": "Hungry",
+      "arabic": "جعان"
+    },
+    "tryAgain": {
+      "english": "Look at the sign again.",
+      "arabic": "بص على العلامة تاني."
+    },
+    "homeHungry": {
+      "english": "Hunger is high at this door.",
+      "arabic": "الجوع شديد في البيت ده."
+    },
+    "homeLow": {
+      "english": "Little food remains.",
+      "arabic": "الأكل الباقي قليل."
+    },
+    "homeEnough": {
+      "english": "There is food for now.",
+      "arabic": "فيه أكل دلوقتي."
+    },
+    "homeEnd": {
+      "english": "Each household had its own needs.",
+      "arabic": "كل بيت كان ليه احتياجاته."
+    },
+    "homeCrisis": {
+      "english": "The late grain affects each home differently.",
+      "arabic": "تأخير القمح بيأثر على كل بيت بشكل مختلف."
     }
   }
 }

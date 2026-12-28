@@ -124,6 +124,69 @@
       "arabic": "النيل",
       "x": 94,
       "z": 34
+    },
+    {
+      "id": "archive",
+      "english": "Amennakht at the House of Life",
+      "arabic": "أمون نخت في بيت الحياة",
+      "x": -32,
+      "z": 6
+    },
+    {
+      "id": "recordA",
+      "english": "the western papyrus table",
+      "arabic": "ترابيزة البردي الغربية",
+      "x": 61,
+      "z": 57
+    },
+    {
+      "id": "recordB",
+      "english": "the eastern papyrus table",
+      "arabic": "ترابيزة البردي الشرقية",
+      "x": 65,
+      "z": 57
+    },
+    {
+      "id": "dockTalk",
+      "english": "the fisherman",
+      "arabic": "الصياد",
+      "x": 98,
+      "z": 35
+    },
+    {
+      "id": "boat",
+      "english": "the reed boat",
+      "arabic": "مركب البوص",
+      "x": 103,
+      "z": 31
+    },
+    {
+      "id": "cargo",
+      "english": "the baskets",
+      "arabic": "القفف",
+      "x": 95,
+      "z": 33
+    },
+    {
+      "id": "homeA",
+      "english": "the baker’s door",
+      "arabic": "باب الخبّازة",
+      "x": 44,
+      "z": -21
+    },
+    {
+      "id": "homeB",
+      "english": "the healer’s door",
+      "arabic": "باب المعالجة",
+      "x": 49,
+      "z": -20
+    },
+    {
+      "id": "homeC",
+      "english": "the potter’s door",
+      "arabic": "باب الفخّار",
+      "x": 56,
+      "z": -20
     }
   ],
   "things": [

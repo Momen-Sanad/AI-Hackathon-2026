@@ -5,10 +5,10 @@ using NUnit.Framework;
 
 namespace Thoth.AI.Tests
 {
-    /// <summary>The five side quests, each played by a player who walks to what the goal says and presses a button.</summary>
+    /// <summary>The eight side quests, each played by a player who walks to what the goal says and presses a button.</summary>
     public sealed class SideQuestTests
     {
-        private static readonly string[] Ids = { "quarrel", "basket", "whoTold", "baker", "water" };
+        private static readonly string[] Ids = { "quarrel", "basket", "whoTold", "baker", "water", "record", "delivery", "doors" };
 
         private sealed class Game
         {
@@ -80,17 +80,45 @@ namespace Thoth.AI.Tests
             return new VillageSociety(tuning, VillagerProfile.ParseFile(TestData.Read("villagers.json")).Select(profile => new VillagerBrain(tuning, profile, concepts)));
         }
 
-        private static Chapter ChapterOf(string id) => id == "basket" ? Chapter.EmptyBowl : id == "water" ? Chapter.Scribe : Chapter.WordTravels;
+        private static Chapter ChapterOf(string id) => id == "basket" ? Chapter.EmptyBowl : id is "water" or "record" ? Chapter.Scribe : Chapter.WordTravels;
 
         /// <summary>Picks what is right where there is a right one.</summary>
         private static int Right(SideWorld world, SideGoal goal)
         {
-            var right = new[] { "reasonLate", "reasonFood", "reasonWord", "reasonDecide", "reasonStrike", "waterDonkeys" }.Select(key => world.Script.Text(key).English).ToList();
+            var right = new[] { "reasonLate", "reasonFood", "reasonWord", "reasonDecide", "reasonStrike", "waterDonkeys", goal.Hieroglyph == "water" ? "yesWater" : "yesHungry" }.Select(key => world.Script.Text(key).English).ToList();
             foreach (string one in right)
                 for (int i = 0; i < goal.Choices.Count; i++)
                     if (goal.Choices[i].English == one)
                         return i;
             return 0;
+        }
+
+        [TestCase("record")]
+        [TestCase("delivery")]
+        [TestCase("doors")]
+        public void RegionalVisitsRequireTheirStopsAndCanResume(string id)
+        {
+            var game = Started(id);
+            game.Book.Go(game.Player, 0);
+            game.Book.Choose(0);
+            Assert.That(game.Book.Run.Step, Is.Zero);
+            game.Play(300, () => game.Book.Run.Step == 1);
+            game.Book.Leave();
+            Assert.That(game.Book.Follow(id));
+            game.Play(300, () => game.Book.Run.Step == 2);
+            if (id != "doors")
+            {
+                game.Book.Go(game.Book.Run.Goal.Place.Value, 0);
+                game.Book.Choose(0);
+                Assert.That(game.Book.Run.Step, Is.EqualTo(2));
+            }
+            PlayToTheEnd(game, id);
+            Assert.That(game.State(id), Is.EqualTo(SideState.Finished));
+            Assert.That(game.Book.RunOf(id).Card.Count, Is.InRange(3, 4));
+            var after = new Game { Chapter = Chapter.Stone };
+            Assert.That(after.Book.Follow(id), Is.False);
+            after.Book.IsAfterStory = true;
+            Assert.That(after.Book.Follow(id));
         }
 
         private static Game Started(string id, int seed = 5)
@@ -284,7 +312,7 @@ namespace Thoth.AI.Tests
         {
             var game = new Game(memory: false);
             Assert.That(game.State("whoTold"), Is.EqualTo(SideState.LeftOut));
-            Assert.That(game.Book.All.Count, Is.EqualTo(4));
+            Assert.That(game.Book.All.Count, Is.EqualTo(Ids.Length - 1));
         }
 
         [Test]

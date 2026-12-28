@@ -72,6 +72,7 @@ namespace Thoth.AI.Game
             side = new SideWorld
             {
                 Life = life, People = AIData.LoadLife(), Script = script, Spots = AIData.LoadQuestSpots(), Society = world.Village.Society, Chapter = () => world.Story.Now, Ground = Ground,
+                ScribePlace = () => new Spot(world.Story.Amennakht.transform.position.x, world.Story.Amennakht.transform.position.z),
                 Baskets = () => world.Story.Rising ? (world.Story.Rising.PiecesShown, 7 * world.Story.Rising.BasketCount) : (0, 0),
                 MoveClock = share => { if (clock) clock.SetDayProgress((float)share); else life.MoveClock(share); }
             };
@@ -288,7 +289,8 @@ namespace Thoth.AI.Game
             if (!on)
                 return;
             var goal = Invited != null || run == null ? null : run.Goal;
-            bool isNear = goal != null && (goal.Within <= 0 || goal.Person != null && Away(world.Residents.BodyOf(goal.Person).position) < goal.Within + 0.4f);
+            bool isNear = goal != null && (goal.Within <= 0 || goal.Person != null && Away(world.Residents.BodyOf(goal.Person).position) < goal.Within + 0.4f
+                || goal.Place is { } at && Away(At(at)) <= goal.Within);
             bool says = Invited == null && run != null && run == saidBy && Time.time < saidUntil && run.SaidCount > 0;
             stuck = run != null && !isNear && Time.time - stepSince > StuckSeconds;
             if (run != null && $"{quest.Id} {run.Step}" is { } step && step != stepNow)
@@ -354,8 +356,14 @@ namespace Thoth.AI.Game
                 LeaveButton.onClick.AddListener(() => { world.PlayClick(); declined.Add(quest.Id); Book.Leave(); });
                 var choices = goal != null && isNear ? goal.Choices : System.Array.Empty<StoryText>();
                 // The words get the room that the goal and the buttons leave.
-                bool hasMany = choices.Count > 3, showsGoal = goal != null && (!says || choices.Count < 3);
+                bool hasMany = choices.Count > 3, showsGoal = goal != null && (!says || choices.Count < 3 || goal.Hieroglyph != null);
                 float high = hasMany ? 36 : 42, tall = hasMany ? 44 : 48;
+                if (goal?.Hieroglyph != null && isNear)
+                {
+                    var sign = Part("Recognition", 52);
+                    StoryUI.Sign(sign, (inside - 50) / 2, 2, 48, UIKit.Gold, world.Concept(goal.Hieroglyph).Hieroglyph, 3);
+                    says = false;
+                }
                 if (says)
                 {
                     SaidLine = run.Said.text.English;

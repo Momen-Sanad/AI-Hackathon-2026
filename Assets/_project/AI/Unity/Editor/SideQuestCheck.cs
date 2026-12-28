@@ -30,9 +30,10 @@ namespace Thoth.AI.Game.Editor
             yield return Until(() => World && Story.Screen, 20, "the game opens");
             yield return StartFrom(Chapter.WordTravels);
             Require(Sides && Sides.IsReady, "there are side quests");
-            Require(Book.All.Count == 5, "five of them have a place that people can walk to");
+            Require(Book.All.Count == 8, "eight of them have a place that people can walk to");
             foreach (var quest in Book.All)
                 Require(Sides.CanReach(new Spot(Sides.PlaceOf(quest.Id).x, Sides.PlaceOf(quest.Id).z)), $"there is a way to \"{quest.Id}\"");
+            yield return Travel(World, Player, Story.Quests.PlaceOf("houses"), () => World.Spreading.IsRunning);
             yield return Until(() => !World.Spreading.IsRunning && Story.Quests.SackPlace != null, 60, "Amennakht has learned the word");
             yield return OnTheMap();
             yield return Baker();
