@@ -27,11 +27,12 @@ namespace Thoth.AI.Game.Editor
         private static readonly List<string> Errors = new();
         private static int lastFrame;
         private static float startedAt;
+        private static string failure;
         private static Mouse mouse;
         private static Keyboard keyboard;
         private static Touchscreen touchscreen;
 
-        private static string Name => SessionState.GetString(CheckName, "aitest");
+        internal static string Name => SessionState.GetString(CheckName, "aitest");
         private static string Report => $"Logs/{Name}-smoke.txt";
 
         static PlayModeCheck()
@@ -82,11 +83,16 @@ namespace Thoth.AI.Game.Editor
                     "museum" => MuseumCheck.Check(),
                     "life" => LifeCheck.Check(),
                     "lifeday" => LifeCheck.CheckDay(),
-                    "story" => StoryCheck.Check(),
+                    "story" or "storyeasy" or "storynormal" or "storyhard" => StoryCheck.Check(),
                     "storyend" => StoryCheck.CheckEnding(),
                     "storyfilm" => StoryCheck.CheckFilm(),
                     "storywrong" => StoryCheck.CheckMistakes(),
                     "storyfrom" => StoryCheck.CheckStarts(),
+                    "storyside" => SideQuestCheck.Check(),
+                    "storybasket" => SideQuestCheck.CheckBasket(),
+                    "storyshow" => PresenterCheck.Check(),
+                    "storystay" => StayCheck.Check(),
+                    "moresigns" => MoreSignsCheck.Check(),
                     _ => AITestSmoke.Check()
                 });
                 Steps.Push(UseVirtualInput());
@@ -111,13 +117,26 @@ namespace Thoth.AI.Game.Editor
                     Steps.Push(inner);
                 if (Steps.Count > 0)
                     return;
+                if (failure != null)
+                {
+                    Finish(1);
+                    return;
+                }
                 Require(Errors.Count == 0, "no errors in the console" + string.Concat(Errors.Select(text => "\n  " + text)));
                 Log("PASSED");
                 Finish(0);
             }
             catch (Exception exception)
             {
-                Log("FAILED " + exception);
+                if (failure == null)
+                {
+                    // One picture of how it looked, and then the end.
+                    failure = "FAILED " + exception;
+                    Log(failure);
+                    Steps.Clear();
+                    Steps.Push(Capture("failed"));
+                    return;
+                }
                 Finish(1);
             }
         }
@@ -161,7 +180,10 @@ namespace Thoth.AI.Game.Editor
 
         public static IEnumerator WalkTo(AIWorld world, VillageInteractionUI player, Vector3 place)
         {
-            Vector2 At() => world.View.WorldToScreenPoint(place);
+            // The label of somebody who stands there can cover the middle of the place. Then the click goes right beside it.
+            var beside = new[] { Vector3.zero, Vector3.back, Vector3.left, Vector3.right, Vector3.forward }.Select(way => place + 0.35f * way).ToList();
+            Vector2 At() => world.View.WorldToScreenPoint(beside.FirstOrDefault(spot => !VillageInteractionUI.PointerOverUI(world.View.WorldToScreenPoint(spot))) is var free
+                && free != default ? free : place);
             // The name label of a villager who walks past can cover the place. A player would wait for it, too.
             if (VillageInteractionUI.PointerOverUI(At()))
             {
@@ -257,11 +279,12 @@ namespace Thoth.AI.Game.Editor
             yield return null;
         }
 
-        public static IEnumerator PressCtrl(Key key)
+        /// <param name="with">Another key that is held, too.</param>
+        public static IEnumerator PressCtrl(Key key, Key with = Key.LeftCtrl)
         {
-            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.LeftCtrl));
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.LeftCtrl, with));
             yield return null;
-            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.LeftCtrl, key));
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.LeftCtrl, with, key));
             yield return null;
             InputSystem.QueueStateEvent(keyboard, new KeyboardState());
             yield return null;
@@ -269,11 +292,15 @@ namespace Thoth.AI.Game.Editor
         }
 
         public static void RequireOnGround(Transform who) =>
-            Require(who.position.y < (IsOnTheRugs(who.position) ? 0.3f : 0.2f), $"{who.name} stands on the ground, at {who.position.y:0.00} m");
+            Require(who.position.y < (IsOn("Rug Display", who.position, out float top) || IsOn("Oasis Water and Stone Bank", who.position, out top) ? top : 0.2f), $"{who.name} stands on the ground, at {who.position.y:0.00} m");
 
-        /// <summary>The pile of rugs beside the well is 0.24 m high, and one can walk over it. Everywhere else 0.2 m is too high.</summary>
-        private static bool IsOnTheRugs(Vector3 place) => GameObject.Find("Rug Display") is { } rugs && rugs.GetComponent<Renderer>() is { } pile
-            && pile.bounds.Contains(new Vector3(place.x, pile.bounds.center.y, place.z));
+        /// <summary>One can walk over the pile of rugs beside the well and along the stone bank of the water, but nobody may be higher than their top. Everywhere else 0.2 m is too high.</summary>
+        private static bool IsOn(string name, Vector3 place, out float top)
+        {
+            var pile = GameObject.Find(name) is { } rugs ? rugs.GetComponent<Renderer>() : null;
+            top = pile ? pile.bounds.max.y : 0;
+            return pile && pile.bounds.Contains(new Vector3(place.x, pile.bounds.center.y, place.z));
+        }
 
         public static float AngleTo(VillagerMind from, VillagerMind to) =>
             Vector3.Angle(from.Facing, Vector3.ProjectOnPlane(to.transform.position - from.transform.position, Vector3.up));

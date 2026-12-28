@@ -65,11 +65,19 @@ namespace Thoth.AI
             this.tuning = tuning.Teaching;
             this.concepts = concepts;
             Villager = villager;
-            Player = new PlayerModel(tuning.Lexicon, concepts.Select(concept => concept.Id));
+            Player = new PlayerModel(tuning.Lexicon, concepts.Where(concept => !concept.IsLater).Select(concept => concept.Id));
             Speaker = new Speaker(tuning, villager, Player, concepts);
+            Extend(concepts.Where(concept => concept.IsLater).ToList());
             // Two villagers do not start with the same habits. string.GetHashCode differs between runs.
             int seed = villager.Profile.Id.Aggregate(this.tuning.Seed, (sum, letter) => unchecked(sum * 31 + letter));
             Strategies = new TeachingStrategyBandit(this.tuning.Exploration, seed);
+        }
+
+        /// <summary>More words to teach the player. The caller adds them to the list that this teacher was made with.</summary>
+        public void Extend(IReadOnlyList<Concept> more)
+        {
+            Player.Extend(more.Select(concept => concept.Id));
+            Speaker.Extend(more);
         }
 
         /// <summary>True when there is a word left that the player has not just learned.</summary>

@@ -35,6 +35,7 @@ namespace Thoth.AI.Game
 
         public Button BeginButton { get; private set; }
         public Button FreeButton { get; private set; }
+        internal Button SizeButton { get; private set; }
         /// <summary>The bar at the bottom has these two.</summary>
         public Button DayButton => AIWorld.Instance.Bar["day"].Button;
         public Button CloseQuestion { get; private set; }
@@ -144,7 +145,7 @@ namespace Thoth.AI.Game
             if (goalText.English != goal.English)
                 goalText.Show(goal);
             goalBox.anchoredPosition = new Vector2(aside ? 200 : 0, -64);
-            hintBox.anchoredPosition = new Vector2(aside ? 200 : 0, low ? -180 : -134);
+            hintBox.anchoredPosition = new Vector2(aside ? 200 : 0, (low ? -180 : -134) - TextSize.UnderGoal);
             hintBox.gameObject.SetActive(hint != null);
             if (hint != null && hintText.English != hint.English)
                 hintText.Show(hint);
@@ -235,15 +236,17 @@ namespace Thoth.AI.Game
                 .Show(script.Text("title"));
             TwoLanguages.Create(UIKit.Box("Subtitle", box, 0, 446, 580, 92), 24, UIKit.Paper, TextAlignmentOptions.TopLeft, 0.62f)
                 .Show(script.Text("subtitle"));
-            BeginButton = StoryUI.Button("Begin the story", box, 0, 206, 580, 90, script.Text("begin"), UIKit.Teal, () => Begun?.Invoke(), 30);
+            BeginButton = StoryUI.Button("Begin the story", box, 0, 206, 580, 90, script.Text(AIWorld.Instance.Tuning.Features.FullGame ? "beginFull" : "begin"), UIKit.Teal, () => Begun?.Invoke(), 30);
             var features = AIWorld.Instance.Tuning.Features;
             if (features.Difficulty)
                 Levels = DifficultyPicker.Create(AIWorld.Instance, UIKit.Box("Levels", box, 0, 312, 580, 112), 21);
             if (features.ChapterMap)
                 ChaptersButton = StoryUI.Button("Chapters", box, 0, 118, 286, 74, script.Text("chapters"), UIKit.TeachBlue, () => ChaptersAsked?.Invoke(), 24);
-            FreeButton = StoryUI.Button("Free play", box, features.ChapterMap ? 294 : 0, 118, features.ChapterMap ? 286 : 580, 74, script.Text("free"),
+            FreeButton = StoryUI.Button("Free play", box, features.ChapterMap ? 294 : 0, 118, features.ChapterMap ? 286 : 580, 74, script.Text(features.FullGame ? "freeDemo" : "free"),
                 UIKit.TeachBlue, () => FreePlay?.Invoke(), 24);
-            StoryUI.Button("Quit", box, 0, 34, 580, 70, script.Text("quit"), UIKit.Ink, Application.Quit, 24);
+            StoryUI.Button("Quit", box, 0, 34, features.TextSize ? 286 : 580, 70, script.Text("quit"), UIKit.Ink, Application.Quit, 24);
+            if (features.TextSize)
+                SizeButton = StoryUI.SizeButton(box, 294, 34, 286, 70, script);
             titleCanvas.gameObject.SetActive(false);
         }
 
@@ -269,7 +272,8 @@ namespace Thoth.AI.Game
             goalCanvas = UIKit.Canvas("Story goal", transform, 35, false);
             goalBox = StoryUI.FromTop("Goal", goalCanvas.transform, 64, 780, 66);
             UIKit.Fill(goalBox, UIKit.Night);
-            UIKit.Fill(UIKit.Box("Mark", goalBox, 0, 0, 6, 66), UIKit.Gold);
+            goalMark = UIKit.Box("Mark", goalBox, 0, 0, 6, 66);
+            UIKit.Fill(goalMark, UIKit.Gold);
             goalText = TwoLanguages.Create(UIKit.Box("Text", goalBox, 16, 4, 748, 58), 25, UIKit.Gold);
             hintBox = StoryUI.FromTop("Hint", goalCanvas.transform, 134, 780, 54);
             UIKit.Fill(hintBox, UIKit.Night);
@@ -282,6 +286,23 @@ namespace Thoth.AI.Game
             skippedText.Show(script.Text("skipped"));
             skipped.gameObject.SetActive(false);
             goalCanvas.gameObject.SetActive(false);
+            FitGoal();
+            TextSize.Changed += FitGoal;
+        }
+
+        private void OnDestroy() => TextSize.Changed -= FitGoal;
+
+        private RectTransform goalMark;
+
+        /// <summary>Large letters need a higher line for the goal and for the hint under it.</summary>
+        private void FitGoal()
+        {
+            float goal = 66 + TextSize.UnderGoal, hint = TextSize.IsLarge ? 66 : 54;
+            goalBox.sizeDelta = new Vector2(goalBox.sizeDelta.x, goal);
+            goalMark.sizeDelta = new Vector2(6, goal);
+            goalText.Raise(goal - 8);
+            hintBox.sizeDelta = new Vector2(hintBox.sizeDelta.x, hint);
+            hintText.Raise(hint - 6);
         }
 
         private void BuildWork()

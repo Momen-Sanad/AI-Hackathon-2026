@@ -1,13 +1,138 @@
 {
-  "note": "Zones on the ground of EgyptianVillage.unity, in metres. The House of Life is the library. pretrained is what the debug key F10 loads.",
+  "note": "Zones on the ground of EgyptianVillage.unity, in metres. The House of Life is the library. pretrained is what the debug key F10 loads. spots are where the side quests happen: a point, or where a person works. The game goes to the nearest ground to walk on, so a bigger village only needs other numbers. things are the ones for the words after the story.",
   "places": [
-    {"id": "well", "english": "Well", "x": 3.6, "z": -0.8, "radius": 3.2},
-    {"id": "market", "english": "Market", "x": 7.0, "z": 2.5, "radius": 5.0},
-    {"id": "houses", "english": "Houses", "x": -5.5, "z": -5.5, "radius": 6.0},
-    {"id": "house_of_life", "english": "House of Life", "x": -34.0, "z": 6.5, "radius": 13.0}
+    {
+      "id": "well",
+      "english": "Well",
+      "x": 3.6,
+      "z": -0.8,
+      "radius": 3.2
+    },
+    {
+      "id": "market",
+      "english": "Market",
+      "x": 7.0,
+      "z": 2.5,
+      "radius": 5.0
+    },
+    {
+      "id": "houses",
+      "english": "Houses",
+      "x": -5.5,
+      "z": -5.5,
+      "radius": 6.0
+    },
+    {
+      "id": "house_of_life",
+      "english": "House of Life",
+      "x": -34.0,
+      "z": 6.5,
+      "radius": 13.0
+    }
   ],
   "pretrained": [
-    {"place": "well", "concept": "water", "times": 4},
-    {"place": "house_of_life", "concept": "book", "times": 4}
+    {
+      "place": "well",
+      "concept": "water",
+      "times": 4
+    },
+    {
+      "place": "house_of_life",
+      "concept": "book",
+      "times": 4
+    }
+  ],
+  "spots": [
+    {
+      "id": "market",
+      "english": "the market",
+      "arabic": "السوق",
+      "x": 7.0,
+      "z": 2.5
+    },
+    {
+      "id": "stall",
+      "english": "the trader's stall",
+      "arabic": "فرشة التاجر",
+      "person": "trader"
+    },
+    {
+      "id": "house",
+      "english": "the home of the water carrier",
+      "arabic": "بيت السقّا",
+      "x": -8.5,
+      "z": -3.2
+    },
+    {
+      "id": "temple",
+      "english": "the temple",
+      "arabic": "المعبد",
+      "x": 0.0,
+      "z": 9.4
+    },
+    {
+      "id": "meeting",
+      "english": "the open place",
+      "arabic": "الساحة",
+      "x": -2.6,
+      "z": 0.6
+    },
+    {
+      "id": "baker",
+      "english": "the baker",
+      "arabic": "الخبّازة",
+      "person": "baker"
+    },
+    {
+      "id": "well",
+      "english": "the well",
+      "arabic": "البير",
+      "x": 3.6,
+      "z": -0.8
+    },
+    {
+      "id": "nile",
+      "english": "the water",
+      "arabic": "المية",
+      "x": -6.5,
+      "z": 1.0
+    }
+  ],
+  "things": [
+    {
+      "object": "young_tree",
+      "x": -1.3,
+      "z": -6.0
+    },
+    {
+      "object": "stone_block",
+      "x": 0.9,
+      "z": 6.3
+    },
+    {
+      "object": "brazier",
+      "x": -4.9,
+      "z": 0.1
+    },
+    {
+      "object": "channel",
+      "x": -4.3,
+      "z": -1.9
+    },
+    {
+      "object": "night_panel",
+      "x": -1.9,
+      "z": 6.3
+    },
+    {
+      "object": "carrying_pole",
+      "x": 2.2,
+      "z": -6.3
+    },
+    {
+      "object": "village_model",
+      "x": -2.9,
+      "z": -4.4
+    }
   ]
 }

@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><LangVersion>9.0</LangVersion><RollForward>Major</RollForward>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems><ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <!-- The results of a build stay out of the project. -->
+    <OutputPath>$([System.IO.Path]::GetTempPath())thoth-scale/bin/</OutputPath>
+  </PropertyGroup>
+  <ItemGroup><Compile Include="Program.cs" /><Compile Include="../../Assets/_project/AI/Core/**/*.cs" /></ItemGroup>
+</Project>

@@ -174,6 +174,9 @@ namespace Thoth.AI.Game
         private void Hush()
         {
             hushed.Clear();
+            // What the presenter has hidden has to come back afterwards, too.
+            if (world.Presenter)
+                world.Presenter.ShowAgain();
             hushed.AddRange(FindObjectsByType<Canvas>(FindObjectsSortMode.None).Where(item => item.isRootCanvas && item.enabled && item != canvas));
             foreach (var item in hushed)
                 item.enabled = false;

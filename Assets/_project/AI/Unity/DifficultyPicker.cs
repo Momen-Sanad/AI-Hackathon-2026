@@ -13,7 +13,7 @@ namespace Thoth.AI.Game
 
         private AIWorld world;
         private TwoLanguages about;
-        private readonly List<(Difficulty level, Button button, TwoLanguages caption)> choices = new();
+        private readonly List<(Difficulty level, Button button, TwoLanguages caption, GameObject line)> choices = new();
         private Difficulty? shown;
 
         /// <summary>The order of <see cref="Difficulty"/>.</summary>
@@ -33,7 +33,10 @@ namespace Thoth.AI.Game
                         world.SetDifficulty(level);
                         chosen?.Invoke();
                     }, size);
-                picker.choices.Add((level, button, button.GetComponentInChildren<TwoLanguages>()));
+                // The chosen one also has a line under its name, for whoever does not see the colour.
+                var chosenLine = UIKit.Box("Chosen", button.transform, 8, 2, width - 16, 4);
+                UIKit.Fill(chosenLine, UIKit.Ink);
+                picker.choices.Add((level, button, button.GetComponentInChildren<TwoLanguages>(), chosenLine.gameObject));
             }
             picker.about = TwoLanguages.Create(UIKit.Box("About", box, 0, 0, box.sizeDelta.x, line), 16, UIKit.Paper);
             picker.LateUpdate();
@@ -45,8 +48,9 @@ namespace Thoth.AI.Game
             if (shown == world.Help.Difficulty)
                 return;
             shown = world.Help.Difficulty;
-            foreach (var (level, button, caption) in choices)
+            foreach (var (level, button, caption, line) in choices)
             {
+                line.SetActive(level == shown);
                 button.targetGraphic.color = level == shown ? UIKit.Gold : UIKit.Ink;
                 caption.Tint(level == shown ? UIKit.Ink : UIKit.Paper);
             }

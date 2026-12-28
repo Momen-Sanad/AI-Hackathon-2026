@@ -197,6 +197,18 @@ namespace Thoth.AI.Game.Editor
                 Require(level is Difficulty.Easy or Difficulty.Hard || World.Tuning.Brain.ActThreshold == normal, "Adaptive and Normal keep the numbers of the file");
             }
             World.SetDifficulty(before);
+            // Large letters: at once, everywhere, and back.
+            var texts = Object.FindObjectsByType<TwoLanguages>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            float small = texts.Average(text => text.Shown);
+            yield return Press("difficulty");
+            yield return Click(Centre(Bar.SizeButton));
+            yield return Wait(0.5f);
+            texts = Object.FindObjectsByType<TwoLanguages>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            Require(TextSize.IsLarge && texts.Average(text => text.Shown) > small * 1.05f, $"large letters: {small:0.0} to {texts.Average(text => text.Shown):0.0}");
+            yield return Capture("large-text");
+            yield return Click(Centre(Bar.SizeButton));
+            Require(!TextSize.IsLarge, "and normal again");
+            yield return Press("difficulty");
         }
 
         private static IEnumerator InStory()

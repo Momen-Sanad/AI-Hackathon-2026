@@ -25,10 +25,13 @@ namespace Thoth.AI.Game
 
         private AIWorld world;
         private Canvas canvas;
-        private RectTransform page, mapSide, chapterSide, way, tabs, details;
+        private RectTransform page, mapSide, chapterSide, way, tabs, details, sideList, book, bookPage;
+        private string sideShown, bookOpen;
+        internal readonly Dictionary<string, Button> SideRows = new();
+        internal MapSheet Sheet => sheet;
         private MapSheet sheet;
         private TwoLanguages title;
-        private readonly List<(ChapterStop stop, Button button, Image face)> stops = new();
+        private readonly List<(ChapterStop stop, Button button, Image face, GameObject check)> stops = new();
         private bool isPassing, passClicked;
 
         /// <summary>True for the short look between two chapters.</summary>
@@ -39,6 +42,8 @@ namespace Thoth.AI.Game
         internal Chapter Selected { get; private set; } = Chapter.Arrival;
         internal Button StartButton { get; private set; }
         internal Button CloseButton { get; private set; }
+        internal Button BookButton { get; private set; }
+        internal bool ShowsBook => IsOpen && book && book.gameObject.activeSelf;
         internal Button StopButton(Chapter chapter) => stops.First(item => item.stop.Chapter == chapter).button;
 
         /// <summary>The furthest chapter of any game on this computer. It is not the player's words, so it can be kept.</summary>
@@ -79,6 +84,8 @@ namespace Thoth.AI.Game
             StoryUI.Button("Map", tabs, 1000, 800, 230, 64, script.Text("map"), UIKit.TeachBlue, OpenMap, 22);
             if (world.Tuning.Features.ChapterMap)
                 StoryUI.Button("Chapters", tabs, 1240, 800, 230, 64, script.Text("chapters"), UIKit.TeachBlue, OpenChapters, 22);
+            if (world.Tuning.Features.SideQuests && world.Residents)
+                BookButton = StoryUI.Button("Village book", tabs, 760, 800, 230, 64, AIData.LoadSideQuests().Text("book"), UIKit.TeachBlue, () => OpenBook(null), 22);
             CloseButton = UIKit.Button(UIKit.Box("Close", tabs, 1490, 800, 64, 64), "X", UIKit.Ink);
             CloseButton.onClick.AddListener(() => { world.PlayClick(); Close(); });
 
@@ -96,6 +103,10 @@ namespace Thoth.AI.Game
             BuildLegend();
             chapterSide = UIKit.Box("Chapter", page, 1000, Low, 560, 730);
             BuildWay();
+            sideList = UIKit.Box("Side quests", mapSide, 0, 0, 560, 312);
+            book = UIKit.Box("Book", page, 0, 0, 1600, 764);
+            UIKit.Fill(book, new Color(0.07f, 0.045f, 0.03f, 1), true);
+            book.gameObject.SetActive(false);
             canvas.gameObject.SetActive(false);
         }
 
@@ -126,6 +137,11 @@ namespace Thoth.AI.Game
         private void ClickMap(PointerEventData click)
         {
             passClicked = true;
+            if (!isPassing && !ShowsChapters && world.Sides && RectTransformUtility.ScreenPointToLocalPointInRectangle(sheet.Sheet, click.position, null, out var here) && sheet.SideAt(here) is { } quest)
+            {
+                ChooseSide(quest);
+                return;
+            }
             if (isPassing || ShowsChapters || world.Story.IsRunning || world.Story.CoversGame
                 || !RectTransformUtility.ScreenPointToLocalPointInRectangle(sheet.Sheet, click.position, null, out var at))
                 return;
@@ -141,7 +157,7 @@ namespace Thoth.AI.Game
             if (IsOpen)
                 Close();
             // Not over a lesson, a card or the dictionary.
-            else if (world.Tuning.Features.Minimap && world.Bar.Now is BottomBar.Mode.Story or BottomBar.Mode.Free)
+            else if (world.Tuning.Features.Minimap && world.Bar.Now is BottomBar.Mode.Story or BottomBar.Mode.Free or BottomBar.Mode.Stay)
                 OpenMap();
         }
 
@@ -153,7 +169,7 @@ namespace Thoth.AI.Game
             var word = world.Concept(world.Story.Word);
             var line = script.Text("mapWord");
             wordLine.Show(new StoryText(line.English.Replace("{word}", word.English), line.Arabic.Replace("{word}", word.Arabic)));
-            clickLine.Show(world.Story.IsRunning ? null : script.Text("mapClick"));
+            clickLine.Show(world.Story.IsRunning || world.Story.IsStaying ? null : script.Text("mapClick"));
         }
 
         internal void Close()
@@ -175,6 +191,99 @@ namespace Thoth.AI.Game
             mapSide.gameObject.SetActive(!chapters);
             chapterSide.gameObject.SetActive(chapters);
             way.gameObject.SetActive(chapters);
+            book.gameObject.SetActive(false);
+            if (BookButton)
+                BookButton.gameObject.SetActive(world.Sides && world.Sides.IsReady && world.Sides.IsPlayed);
+            sideShown = null;
+            ShowSideList();
+        }
+
+        // ---------------------------------------------------------------- The side quests
+
+        /// <summary>The legend of the side quests. Every row is a button, as its mark on the map is.</summary>
+        private void ShowSideList()
+        {
+            var quests = world.Sides ? world.Sides.OnMap.ToList() : new List<SideQuestText>();
+            sideList.gameObject.SetActive(quests.Count > 0);
+            if (quests.Count == 0)
+                return;
+            var known = world.Sides.Book;
+            string now = string.Join(" ", quests.Select(quest => $"{quest.Id}{known.StateOf(quest.Id)}{world.Sides.Leading == quest}"));
+            if (now == sideShown)
+                return;
+            sideShown = now;
+            Clear(sideList);
+            SideRows.Clear();
+            var texts = world.Sides.Script;
+            TwoLanguages.Create(UIKit.Box("Head", sideList, 0, 258, 560, 48), 20, UIKit.Gold, TMPro.TextAlignmentOptions.MidlineLeft).Show(texts.Text("sideTitle"));
+            for (int i = 0; i < quests.Count; i++)
+            {
+                var quest = quests[i];
+                var state = known.StateOf(quest.Id);
+                bool isUnknown = state == SideState.NotFound;
+                var row = UIKit.Button(UIKit.Box("Row " + quest.Id, sideList, 0, 206 - 51 * i, 560, 48), "", new Color(0.22f, 0.15f, 0.10f, 0.95f));
+                MapSheet.SideMark(row.transform, 5, 5, 38, quest, state);
+                TwoLanguages.Create(UIKit.Box("Name", row.transform, 54, 2, 290, 44), 18, isUnknown ? UIKit.Grey : SideQuests.ColourOf(quest), TMPro.TextAlignmentOptions.MidlineLeft)
+                    .Show(isUnknown ? world.Sides.HintOf(quest) : quest.Name);
+                string word = world.Sides.Leading == quest ? "stateFollowed" : isUnknown ? "stateUnknown" : state == SideState.Finished ? "stateFinished" : "stateFound";
+                TwoLanguages.Create(UIKit.Box("State", row.transform, 350, 2, 204, 44), 16, UIKit.Paper, TMPro.TextAlignmentOptions.MidlineLeft).Show(texts.Text(word));
+                row.onClick.AddListener(() => ChooseSide(quest.Id));
+                SideRows[quest.Id] = row;
+            }
+        }
+
+        private static void Clear(RectTransform box)
+        {
+            for (int i = box.childCount - 1; i >= 0; i--)
+            {
+                box.GetChild(i).gameObject.SetActive(false);
+                Destroy(box.GetChild(i).gameObject);
+            }
+        }
+
+        private void ChooseSide(string id)
+        {
+            if (world.Sides.Book.StateOf(id) == SideState.Finished)
+                OpenBook(id);
+            else
+                world.Sides.Choose(id);
+        }
+
+        internal string BookText { get; private set; } = "";
+
+        /// <summary>The village book: what the player found out in each side quest, with the numbers of this game.</summary>
+        internal void OpenBook(string id)
+        {
+            Show(false);
+            book.gameObject.SetActive(true);
+            var texts = world.Sides.Script;
+            var known = world.Sides.Book;
+            title.Show(texts.Text("book"));
+            bookOpen = id ?? (known.All.FirstOrDefault(quest => known.StateOf(quest.Id) == SideState.Finished) ?? known.All[0]).Id;
+            Clear(book);
+            for (int i = 0; i < known.All.Count; i++)
+            {
+                var quest = known.All[i];
+                bool isDone = known.StateOf(quest.Id) == SideState.Finished;
+                var button = UIKit.Button(UIKit.Box("Page " + quest.Id, book, Left, 640 - 92 * i, 420, 82), "", quest.Id == bookOpen ? UIKit.TeachBlue : new Color(0.22f, 0.15f, 0.10f, 1));
+                MapSheet.SideMark(button.transform, 10, 11, 60, quest, isDone ? SideState.Finished : known.StateOf(quest.Id));
+                TwoLanguages.Create(UIKit.Box("Name", button.transform, 84, 6, 328, 70), 23, isDone ? SideQuests.ColourOf(quest) : UIKit.Grey, TMPro.TextAlignmentOptions.MidlineLeft)
+                    .Show(isDone || known.StateOf(quest.Id) != SideState.NotFound ? quest.Name : world.Sides.HintOf(quest));
+                button.onClick.AddListener(() => { world.PlayClick(); OpenBook(quest.Id); });
+            }
+            var open = known.All.First(quest => quest.Id == bookOpen);
+            bookPage = UIKit.Box("Open page", book, 500, Low, 1060, 700);
+            UIKit.Fill(bookPage, UIKit.Paper);
+            var lines = known.StateOf(open.Id) == SideState.Finished ? known.RunOf(open.Id).Card : new[] { texts.Text("bookEmpty") };
+            bool isFull = known.StateOf(open.Id) == SideState.Finished;
+            if (isFull)
+                TwoLanguages.Create(UIKit.Box("Name", bookPage, 40, 600, 980, 84), 34, UIKit.Ink, TMPro.TextAlignmentOptions.MidlineLeft).Show(open.Name);
+            float tall = Mathf.Min(106, 460f / Mathf.Max(1, lines.Count));
+            for (int i = 0; i < lines.Count; i++)
+                TwoLanguages.Create(UIKit.Box("Line", bookPage, 40, 590 - tall * (i + 1), 980, tall - 6), 23, UIKit.Ink, TMPro.TextAlignmentOptions.MidlineLeft).Show(lines[i]);
+            if (isFull)
+                TwoLanguages.Create(UIKit.Box("Truth", bookPage, 40, 24, 980, 92), 19, new Color(0.45f, 0.24f, 0.08f), TMPro.TextAlignmentOptions.MidlineLeft).Show(open.Truth);
+            BookText = string.Join("\n", lines.Select(line => line.English));
         }
 
         // ---------------------------------------------------------------- The chapters
@@ -216,7 +325,11 @@ namespace Thoth.AI.Game
                     world.PlayClick();
                     Select(stop.Chapter);
                 });
-                stops.Add((stop, button, face));
+                // A chapter that can be opened has a check mark, so its colour is not the only difference.
+                var check = UIKit.Box("Open", button.transform, 40, -4, 26, 26);
+                UIKit.Fill(check, UIKit.Ink).sprite = MapPicture.Disc;
+                StoryUI.Sign(check, 5, 5, 16, Color.white, MapSheet.CheckMark, 2.6f);
+                stops.Add((stop, button, face, check.gameObject));
             }
         }
 
@@ -277,6 +390,8 @@ namespace Thoth.AI.Game
                 Toggle();
             else if (keys.escapeKey.wasPressedThisFrame)
                 Close();
+            if (IsOpen && !ShowsChapters && !ShowsBook)
+                ShowSideList();
             if (!ShowsChapters)
                 return;
             if (!isPassing && keys.ctrlKey.isPressed && keys.rightArrowKey.wasPressedThisFrame)
@@ -285,11 +400,12 @@ namespace Thoth.AI.Game
                 Select(Selected);
             }
             var now = world.Story.Now;
-            foreach (var (stop, button, face) in stops)
+            foreach (var (stop, button, face, check) in stops)
             {
                 bool isNow = stop.Chapter == now, isOpen = isPassing ? stop.Chapter < now : CanStart(stop.Chapter);
                 float pulse = 0.5f + 0.5f * Mathf.Sin(4 * Time.unscaledTime);
                 face.color = isNow ? Color.Lerp(UIKit.Teal, new Color(0.55f, 0.95f, 0.85f), pulse) : isOpen ? Done : Locked;
+                check.SetActive(isOpen && !isNow);
                 button.targetGraphic.color = stop.Chapter == Selected ? Color.white : UIKit.Ink;
                 button.transform.localScale = Vector3.one * (isNow ? 1.15f + 0.08f * pulse : stop.Chapter == Selected ? 1.12f : 1);
             }

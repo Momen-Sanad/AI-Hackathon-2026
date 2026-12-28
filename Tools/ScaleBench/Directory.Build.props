@@ -1,0 +1,1 @@
+<Project><PropertyGroup><BaseIntermediateOutputPath>$([System.IO.Path]::GetTempPath())thoth-scale/obj/</BaseIntermediateOutputPath></PropertyGroup></Project>

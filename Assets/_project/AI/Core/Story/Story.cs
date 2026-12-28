@@ -30,6 +30,9 @@ namespace Thoth.AI
             return text;
         }
 
+        /// <summary>All the "texts" of a data file, by their names.</summary>
+        public static IReadOnlyDictionary<string, StoryText> ParseTexts(string json) => JsonValue.Parse(json)["texts"].Members.ToDictionary(item => item.Key, item => Parse(item.Value));
+
         /// <summary>Puts values in place of {name}.</summary>
         public StoryText With(params (string name, StoryText value)[] values) => new StoryText(
             values.Aggregate(English, (line, item) => line.Replace("{" + item.name + "}", item.value.English)),

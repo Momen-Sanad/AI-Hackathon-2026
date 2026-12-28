@@ -9,7 +9,9 @@ namespace Thoth.AI
     {
         Helped, Taught, PassedBy,
         /// <summary>Carried something for somebody.</summary>
-        Carried
+        Carried,
+        /// <summary>Helped two people to make up after a quarrel.</summary>
+        MadePeace
     }
 
     public enum Doing
@@ -54,6 +56,29 @@ namespace Thoth.AI
             B = b?.Profile;
             About = about;
         }
+    }
+
+    /// <summary>A quarrel as it was: who and why, how the two felt, who saw it and how it ended. Only a record, it decides nothing.</summary>
+    public sealed class QuarrelRecord
+    {
+        /// <summary>The one who came, or walked into the other.</summary>
+        public Person A { get; internal set; }
+        public Person B { get; internal set; }
+        /// <summary>"bump", "knock", or the number of the cause in life.json.</summary>
+        public string Cause { get; internal set; }
+        /// <summary>What the two were doing before it.</summary>
+        public Doing WasDoing { get; internal set; }
+        public Doing OtherWasDoing { get; internal set; }
+        public bool OtherWalked { get; internal set; }
+        /// <summary>How they felt about each other before and right after it began, from -1 to 1.</summary>
+        public double BondBefore { get; internal set; }
+        public double BondAfter { get; internal set; }
+        public IReadOnlyList<Person> Witnesses { get; internal set; }
+        public bool IsOver { get; internal set; }
+        /// <summary>Who calmed them down, or null when they walked off.</summary>
+        public Person Judge { get; internal set; }
+        /// <summary>True when a side quest let the two bump into each other, because nobody had quarrelled by themselves.</summary>
+        public bool WasStarted { get; internal set; }
     }
 
     /// <summary>One person on one day: what they need, what they do now, and what they think of the others and of the player.</summary>
@@ -188,6 +213,12 @@ namespace Thoth.AI
         }
 
         public event Action<LifeEvent> Happened;
+
+        private const int MostQuarrels = 20;
+        private const double SeesQuarrel = 9;
+        private readonly List<QuarrelRecord> quarrels = new List<QuarrelRecord>();
+        /// <summary>The last quarrels, oldest first.</summary>
+        public IReadOnlyList<QuarrelRecord> PastQuarrels => quarrels;
 
         public Person this[string id] => People.First(person => person.Id == id);
 
@@ -593,6 +624,14 @@ namespace Thoth.AI
         private void StartQuarrel(Person person, Person other, StoryText cause)
         {
             lastIncident = Time;
+            var record = new QuarrelRecord
+            {
+                A = person, B = other, Cause = script.KeyOf(cause), WasDoing = person.Doing, OtherWasDoing = other.Doing, OtherWalked = other.IsWalking,
+                BondBefore = person.Bond(other), Witnesses = Near(person, SeesQuarrel).Where(item => item != other).ToList()
+            };
+            quarrels.Add(record);
+            if (quarrels.Count > MostQuarrels)
+                quarrels.RemoveAt(0);
             foreach (var (one, two) in new[] { (person, other), (other, person) })
             {
                 one.Doing = Doing.Quarrel;
@@ -603,6 +642,7 @@ namespace Thoth.AI
             }
             other.Left = 17.5;
             Like(person, other, -0.22);
+            record.BondAfter = person.Bond(other);
             Tell(LifeEventKind.Quarrel, person, other, cause);
             // The one with the highest rank who is near steps in, and a kind heart counts, too.
             var judge = Near(person, rules.CalmWithin).Where(item => item != other && item.Profile.Lives && item.IsFree)
@@ -619,6 +659,11 @@ namespace Thoth.AI
             var other = person.Partner;
             if (person.Doing != Doing.Quarrel || other == null || other.Doing != Doing.Quarrel)
                 return;
+            if (quarrels.LastOrDefault(item => !item.IsOver && (item.A == person && item.B == other || item.A == other && item.B == person)) is { } record)
+            {
+                record.IsOver = true;
+                record.Judge = judge;
+            }
             if (judge == null)
                 Tell(LifeEventKind.WalkedOff, person, other);
             else
@@ -636,6 +681,67 @@ namespace Thoth.AI
                 Start(one, Doing.Work, null, one.Shift.Place);
                 one.RanFrom = from;
             }
+        }
+
+        // ---------------------------------------------------------------- For the side quests
+
+        // These use no random number of the village's days, and the five of the story are never hungrier or braver for them.
+
+        /// <summary>True when somebody is awake and does nothing that must not be interrupted.</summary>
+        public bool CanCome(Person person) => person.Profile.Lives && person.IsFree;
+
+        /// <summary>
+        /// Somebody walks over to talk, as they would by themselves when it is worth most to them. False when one of the two has
+        /// no time.
+        /// </summary>
+        public bool Bring(Person person, Person other)
+        {
+            if (IsQuiet || person == other || !CanCome(person) || !CanJoin(other))
+                return false;
+            Start(person, Doing.Talk, other, other.Place);
+            return true;
+        }
+
+        /// <summary>Somebody goes shopping now. The trade itself follows the usual rules. False when there is nothing to buy or to pay with.</summary>
+        public bool SendToBuy(Person buyer, Person seller)
+        {
+            if (IsQuiet || !CanCome(buyer) || buyer == seller || buyer.Purse == 0 || seller.Goods == 0 || !(seller.Shift?.Sells ?? false)
+                || seller.Doing != Doing.Work || seller.IsWalking || seller.Sleeps)
+                return false;
+            Start(buyer, Doing.Buy, seller, seller.Place);
+            return true;
+        }
+
+        /// <summary>
+        /// Two people who stand close bump into each other, and it becomes a quarrel. The quarrel, who sees it and how it ends
+        /// are what they always are; only that it happens now is not by chance.
+        /// </summary>
+        public bool StartBump(Person person, Person other)
+        {
+            if (IsQuiet || !person.Profile.Lives || !other.Profile.Lives || person.Sleeps || other.Sleeps || person.Place.To(other.Place) > 2.2
+                || !(person.IsFree || person.Doing == Doing.Talk && person.Partner == other) || !(other.IsFree || other.Doing == Doing.Talk && other.Partner == person))
+                return false;
+            lastBump = Time;
+            StartQuarrel(person, other, script.Text("bump"));
+            quarrels[quarrels.Count - 1].WasStarted = true;
+            return true;
+        }
+
+        /// <summary>How much better two people feel about each other when somebody makes peace. The same as after a judge.</summary>
+        public const double PeaceCounts = 0.12;
+
+        /// <summary>The player helped two people to make up. Both know it, and so does everybody near, who can tell others.</summary>
+        public void PeaceByPlayer(Person person, Person other)
+        {
+            bool wereAngry = person.Bond(other) < -0.15;
+            Like(person, other, PeaceCounts);
+            int deed = Remember(DeedKind.MadePeace);
+            foreach (var one in new[] { person, other })
+                Learn(one, deed, 2);
+            foreach (var witness in Near(person, 9).Where(item => item != other))
+                Learn(witness, deed, 1);
+            if (wereAngry && person.Bond(other) >= -0.15)
+                Tell(LifeEventKind.MadeUp, person, other);
         }
 
         // ---------------------------------------------------------------- Trouble

@@ -19,6 +19,20 @@ namespace Thoth.AI.Game
         public static LifeScript LoadLife() => LifeScript.Parse(Read("life"));
         /// <summary>How the people of life.json decide, trained by Tools/LifeTraining.</summary>
         internal static LearnedLife LoadLearnedLife() => LearnedLife.Parse(Read("learned_life"));
+        internal static SideQuestScript LoadSideQuests() => SideQuestScript.Parse(Read("side_quests"));
+        internal static List<QuestSpot> LoadQuestSpots() => QuestSpot.ParseFile(Read("places"));
+        internal static IReadOnlyList<PresenterMoment> LoadPresenter(out IReadOnlyDictionary<string, StoryText> texts)
+        {
+            string file = Read("presenter");
+            texts = StoryText.ParseTexts(file);
+            return PresenterMoment.ParseFile(file);
+        }
+        internal static IReadOnlyList<LearningQuestion> LoadLearning(out IReadOnlyDictionary<string, StoryText> texts)
+        {
+            string file = Read("learning");
+            texts = StoryText.ParseTexts(file);
+            return LearningQuestion.Parse(file);
+        }
         public static LineCache LoadLines() => LineCache.Parse(Read("lines_cache"));
         public static StoryScript LoadStory() => StoryScript.Parse(Read("story"));
         /// <summary>The zones for the learned places, and the lessons that the debug key loads.</summary>
@@ -47,6 +61,15 @@ namespace Thoth.AI.Game
         internal static FilmReel LoadFilm() => Resources.Load<FilmReel>(Folder + "intro_film");
 
         public static List<GlyphTemplates> LoadTemplates() => GlyphTemplateFile.Parse(Read(TemplatesFile));
+        /// <summary>The words, drawings and things that come after the story.</summary>
+        internal static List<Concept> LoadLaterConcepts() => Concept.ParseLater(Read("concepts"));
+        internal static List<GlyphTemplates> LoadMoreTemplates() => GlyphTemplateFile.Parse(Read("more_glyphs"));
+        internal static List<ThingSpot> LoadThingSpots() => ThingSpot.ParseFile(Read("places"));
+        internal static GameObject LoadMoreThings()
+        {
+            var things = Resources.Load<GameObject>(Folder + "MoreThings");
+            return things ? things : throw new AIDataException($"Resources/{Folder}MoreThings.prefab was not found.");
+        }
 
         private static string Read(string file)
         {

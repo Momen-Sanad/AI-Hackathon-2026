@@ -16,7 +16,7 @@ namespace Thoth.AI.Game
     [DefaultExecutionOrder(200)]
     internal sealed class BottomBar : MonoBehaviour
     {
-        internal enum Mode { Hidden, Story, Official, Pad, Free }
+        internal enum Mode { Hidden, Story, Official, Pad, Free, Stay }
 
         /// <summary>In the units of the canvas, which is 900 high. That is 72 pixels on a screen of 1080.</summary>
         internal const float Height = 60;
@@ -34,6 +34,8 @@ namespace Thoth.AI.Game
             public TwoLanguages Caption;
             public HieroglyphRenderer Icon;
             public TMP_Text Key;
+            /// <summary>A light line on top of a button that is on. The colour alone would not tell everybody.</summary>
+            public GameObject OnLine;
             public StoryText Tip;
             public Color Colour = UIKit.Teal;
             public bool IsGold;
@@ -59,6 +61,7 @@ namespace Thoth.AI.Game
         internal float Top => !IsVisible ? 0 : hasMore && mode == Mode.Free ? 2 * Height + 2 : Height;
         internal Button YesButton { get; private set; }
         internal Button NoButton { get; private set; }
+        internal Button SizeButton { get; private set; }
         internal bool IsAsking => ask.gameObject.activeSelf;
         internal bool IsTipVisible => tip.gameObject.activeSelf;
         internal IEnumerable<Choice> Shown => items.Where(item => item.Button.gameObject.activeInHierarchy);
@@ -123,9 +126,12 @@ namespace Thoth.AI.Game
             NoButton = StoryUI.Button("No", ask, 220, 8, 198, 50, world.StoryTexts.Text("no"), UIKit.Ink, () => Answer(false), 19);
             ask.gameObject.SetActive(false);
 
-            levels = UIKit.Box("Levels", canvas.transform, 0, 0, 600, 122);
+            bool hasSizes = world.Tuning.Features.TextSize;
+            levels = UIKit.Box("Levels", canvas.transform, 0, 0, 600, hasSizes ? 178 : 122);
             UIKit.Fill(levels, new Color(0.05f, 0.03f, 0.02f, 0.97f), true);
             Levels = DifficultyPicker.Create(world, UIKit.Box("Choice", levels, 10, 8, 580, 106), 20, () => levels.gameObject.SetActive(false));
+            if (hasSizes)
+                SizeButton = StoryUI.SizeButton(levels, 10, 122, 580, 48, world.StoryTexts);
             levels.gameObject.SetActive(false);
             canvas.gameObject.SetActive(false);
         }
@@ -171,6 +177,12 @@ namespace Thoth.AI.Game
                 item.Key = UIKit.Text(UIKit.Box("Key", box, 0, 1, box.sizeDelta.x - 6, 15), 12, KeyColour, TextAlignmentOptions.MidlineRight);
                 item.Key.text = key;
             }
+            var line = UIKit.Box("On", box, 4, Height - 12, box.sizeDelta.x - 8, 3);
+            line.anchorMax = new Vector2(1, 0);
+            line.sizeDelta = new Vector2(-8, 3);
+            UIKit.Fill(line, UIKit.Paper);
+            line.gameObject.SetActive(false);
+            item.OnLine = line.gameObject;
             var hover = box.GetComponent<EventTrigger>();
             void When(EventTriggerType kind, Action what)
             {
@@ -277,7 +289,7 @@ namespace Thoth.AI.Game
                 return Mode.Official;
             if (story.CoversGame)
                 return Mode.Hidden;
-            return world.Pad.IsOpen ? Mode.Pad : story.IsRunning ? Mode.Story : Mode.Free;
+            return world.Pad.IsOpen ? Mode.Pad : story.IsRunning ? Mode.Story : story.IsStaying ? Mode.Stay : Mode.Free;
         }
 
         private void LateUpdate()
@@ -302,6 +314,8 @@ namespace Thoth.AI.Game
                 bool active = item.IsActive?.Invoke() == true;
                 if (item.IsReady != null)
                     item.Button.interactable = item.IsReady();
+                if (item.OnLine.activeSelf != active)
+                    item.OnLine.SetActive(active);
                 var back = item.IsGold ? UIKit.Gold : active ? UIKit.Teal : Rest;
                 if (item.Button.targetGraphic.color == back)
                     continue;
@@ -341,6 +355,10 @@ namespace Thoth.AI.Game
                         float wide = Mathf.Min(this["day"].Width, room);
                         Place(this["day"], from + (room - wide) / 2, wide);
                     }
+                    break;
+                case Mode.Stay:
+                    Put(6, "mind", "map");
+                    Put(width - 6 - Wide(new[] { "difficulty", "sound", "menu" }), "difficulty", "sound", "menu");
                     break;
                 case Mode.Official:
                     Put(width - 6 - 140 - 130 - 160 - 2 * Gap, "sound", "menu", "next");

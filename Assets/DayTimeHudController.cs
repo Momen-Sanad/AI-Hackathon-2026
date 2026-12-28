@@ -63,9 +63,18 @@ public class DayTimeHudController : MonoBehaviour
             NextDay();
     }
 
+    /// <summary>After the story the days go on without an end, and the label only counts them.</summary>
+    public void GoOnForever()
+    {
+        hasNoEnd = true;
+        RefreshUI();
+    }
+
+    private bool hasNoEnd;
+
     public void SetDayAndTime(int day, float progress)
     {
-        currentDay = Mathf.Clamp(day, 1, Mathf.Max(1, totalDays));
+        currentDay = hasNoEnd ? Mathf.Max(1, day) : Mathf.Clamp(day, 1, Mathf.Max(1, totalDays));
         normalizedDayProgress = Mathf.Clamp01(progress);
         RefreshUI();
     }
@@ -82,7 +91,7 @@ public class DayTimeHudController : MonoBehaviour
         if (next >= 1f)
         {
             normalizedDayProgress = next - Mathf.Floor(next);
-            if (currentDay < totalDays)
+            if (hasNoEnd || currentDay < totalDays)
                 currentDay++;
             else
                 normalizedDayProgress = 1f;
@@ -96,7 +105,7 @@ public class DayTimeHudController : MonoBehaviour
 
     public void NextDay()
     {
-        if (currentDay < totalDays)
+        if (hasNoEnd || currentDay < totalDays)
             currentDay++;
         normalizedDayProgress = 0.08f;
         RefreshUI();
@@ -105,7 +114,7 @@ public class DayTimeHudController : MonoBehaviour
     private void RefreshUI()
     {
         if (dayText)
-            dayText.text = $"Day {currentDay} / {totalDays}";
+            dayText.text = hasNoEnd ? $"Day {currentDay}" : $"Day {currentDay} / {totalDays}";
 
         if (periodText)
             periodText.text = GetDayPeriod(normalizedDayProgress);

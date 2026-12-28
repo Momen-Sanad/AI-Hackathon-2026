@@ -147,7 +147,7 @@ namespace Thoth.AI.Game
 
         private void UpdateHud()
         {
-            hud.gameObject.SetActive(!IsReading && !world.Story.IsRunning && !world.Story.CoversGame);
+            hud.gameObject.SetActive(!IsReading && !world.Story.IsRunning && !world.Story.IsStaying && !world.Story.CoversGame);
             if (!hud.gameObject.activeSelf)
                 return;
             bool speaking = world.Pad.IsOpen;
@@ -212,7 +212,7 @@ namespace Thoth.AI.Game
             UpdateHud();
             UpdateCounter();
             float pulse = 0.45f + 0.2f * Mathf.Sin(2.5f * Time.time);
-            if (world.Story.IsRunning || world.Story.CoversGame)
+            if (world.Story.IsRunning || world.Story.IsStaying || world.Story.CoversGame)
             {
                 FollowStory(pulse);
                 return;

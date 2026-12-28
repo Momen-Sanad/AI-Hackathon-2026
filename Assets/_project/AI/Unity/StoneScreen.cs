@@ -61,6 +61,8 @@ namespace Thoth.AI.Game
         public IReadOnlyList<string> RealSigns { get; private set; } = Array.Empty<string>();
         public Button NextButton { get; private set; }
         public Button AgainButton { get; private set; }
+        /// <summary>Null without the feature.</summary>
+        public Button StayButton { get; private set; }
 
         public event Action Again, SourcesAsked;
 
@@ -95,6 +97,8 @@ namespace Thoth.AI.Game
             LastPage = pages.Count;
             foreach (var show in pages)
             {
+                if (Page == LastPage - 1)
+                    yield return world.Learning.AskAfter(log);
                 Turn();
                 // The real record is the same after every ending, and so is its music.
                 if (Page > 1)
@@ -112,6 +116,7 @@ namespace Thoth.AI.Game
                 if (Film && Page == HomePage + 1)
                     Destroy(Film.gameObject);
             }
+            canvas.gameObject.SetActive(false);
         }
 
         /// <summary>The first click finishes the carving, the second one turns the page.</summary>
@@ -579,6 +584,9 @@ namespace Thoth.AI.Game
                 var all = quests.Book.All.Where(quest => quests.Book.StateOf(quest.Id) != QuestState.LeftOut).ToList();
                 lines.Add(script.Text("journeyQuests").With(("n", Count(all.Count(quest => quests.Book.StateOf(quest.Id) == QuestState.Done))), ("all", Count(all.Count))));
             }
+            if (world.Sides && world.Sides.IsReady && world.Sides.Book.FinishedCount > 0)
+                lines.Add(world.Sides.Script.Text("journeySides").With(("n", new StoryText(world.Sides.Book.FinishedCount.ToString(), world.Sides.Book.FinishedCount.ToString())),
+                    ("all", new StoryText(world.Sides.Book.All.Count.ToString(), world.Sides.Book.All.Count.ToString()))));
             for (int i = 0; i < lines.Count; i++)
                 TwoLanguages.Create(UIKit.Box("Line", choices, 0, 124 - 62 * i, 1160, 60), 23, UIKit.Paper, TextAlignmentOptions.MidlineLeft).Show(lines[i]);
         }
@@ -598,9 +606,18 @@ namespace Thoth.AI.Game
                     played.English.Replace("{level}", level.English), played.Arabic.Replace("{level}", level.Arabic)));
             }
             var buttons = Part("Buttons", 0, 120, 1600, 90);
-            AgainButton = StoryUI.Button("Play again", buttons, 330, 0, 300, 84, script.Text("again"), UIKit.Teal, () => Again?.Invoke(), 27);
-            SourcesButton = StoryUI.Button("Sources", buttons, 650, 0, 300, 84, script.Text("sources"), UIKit.TeachBlue, () => SourcesAsked?.Invoke(), 27);
-            StoryUI.Button("Quit", buttons, 970, 0, 300, 84, script.Text("quit"), UIKit.Ink, Application.Quit, 27);
+            bool canStay = world.Tuning.Features.FullGame;
+            float x = canStay ? 180 : 330;
+            if (canStay)
+            {
+                StayButton = StoryUI.Button("Stay", buttons, x, 0, 340, 84, script.Text("stay"), UIKit.Teal, () => next = true, 27);
+                x += 360;
+            }
+            AgainButton = StoryUI.Button("Play again", buttons, x, 0, canStay ? 270 : 300, 84, script.Text("again"), canStay ? UIKit.TeachBlue : UIKit.Teal, () => Again?.Invoke(), 27);
+            x += canStay ? 290 : 320;
+            SourcesButton = StoryUI.Button("Sources", buttons, x, 0, canStay ? 270 : 300, 84, script.Text("sources"), UIKit.TeachBlue, () => SourcesAsked?.Invoke(), 27);
+            x += canStay ? 290 : 320;
+            StoryUI.Button("Quit", buttons, x, 0, canStay ? 270 : 300, 84, script.Text("quit"), UIKit.Ink, Application.Quit, 27);
         }
 
         /// <summary>The team's name, from team.txt beside the game if there is one: English, then Arabic on the second line.</summary>

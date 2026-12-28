@@ -843,6 +843,10 @@
     "Carried": {
       "english": "you carried a heavy sack for somebody",
       "arabic": "إنك شلت شوال تقيل عن حد"
+    },
+    "MadePeace": {
+      "english": "you helped two people to make up",
+      "arabic": "إنك صالحت اتنين كانوا متخانقين"
     }
   },
   "quarrels": [
@@ -1462,6 +1466,21 @@
             "who": "b",
             "english": "Nobody told them to? That is kind.",
             "arabic": "ومن غير ما حد يقوله؟ ده طيب."
+          }
+        ]
+      },
+      {
+        "when": "MadePeace",
+        "lines": [
+          {
+            "who": "a",
+            "english": "Two people quarrelled, and the stranger brought them back together.",
+            "arabic": "اتنين اتخانقوا، والغريب صالحهم على بعض."
+          },
+          {
+            "who": "b",
+            "english": "Good. We have to stand together.",
+            "arabic": "كويس. إحنا محتاجين نبقى إيد واحدة."
           }
         ]
       }

@@ -1,0 +1,874 @@
+{
+  "note": "The side quests. They are never needed. sign is the symbol on the maps in a box of 100 by 100, spot is in places.json, and the steps are what the map shows.",
+  "quests": [
+    {
+      "id": "quarrel",
+      "name": {
+        "english": "The quarrel",
+        "arabic": "الخناقة"
+      },
+      "from": "WordTravels",
+      "until": "EmptyBowl",
+      "spot": "market",
+      "colour": [
+        0.95,
+        0.45,
+        0.36
+      ],
+      "sign": [
+        [
+          18,
+          82,
+          46,
+          50,
+          18,
+          18
+        ],
+        [
+          82,
+          82,
+          54,
+          50,
+          82,
+          18
+        ]
+      ],
+      "invite": {
+        "english": "People quarrel in this market. Will you listen to both sides?",
+        "arabic": "الناس بتتخانق في السوق ده. تسمع الطرفين؟"
+      },
+      "steps": [
+        {
+          "english": "Find two who quarrelled",
+          "arabic": "لاقي اتنين اتخانقوا"
+        },
+        {
+          "english": "Hear both sides",
+          "arabic": "اسمع الطرفين"
+        },
+        {
+          "english": "Ask somebody who saw it",
+          "arabic": "اسأل حد شاف"
+        },
+        {
+          "english": "Decide what to do",
+          "arabic": "قرر تعمل إيه"
+        }
+      ],
+      "truth": {
+        "english": "Imagined: this quarrel comes from the rules of the game. Attested: the village had a court of its own for quarrels.",
+        "arabic": "متخيّل: الخناقة دي جت من قواعد اللعبة. حقيقي: القرية كان ليها محكمة بتاعتها للخناقات."
+      }
+    },
+    {
+      "id": "basket",
+      "name": {
+        "english": "The empty basket",
+        "arabic": "القفة الفاضية"
+      },
+      "from": "EmptyBowl",
+      "until": "WeAreHungry",
+      "spot": "stall",
+      "colour": [
+        0.35,
+        0.8,
+        0.55
+      ],
+      "sign": [
+        [
+          12,
+          56,
+          88,
+          56,
+          74,
+          14,
+          26,
+          14,
+          12,
+          56
+        ],
+        [
+          30,
+          56,
+          38,
+          84,
+          62,
+          84,
+          70,
+          56
+        ]
+      ],
+      "invite": {
+        "english": "This basket was fuller before. Will you find out what the late grain changes?",
+        "arabic": "القفة دي كانت مليانة أكتر. تيجي تعرف القمح المتأخر بيغيّر إيه؟"
+      },
+      "steps": [
+        {
+          "english": "See three places now",
+          "arabic": "شوف تلات أماكن دلوقتي"
+        },
+        {
+          "english": "See them again, near the strike",
+          "arabic": "شوفهم تاني قرب الإضراب"
+        },
+        {
+          "english": "Put the reasons in order",
+          "arabic": "رتّب الأسباب"
+        }
+      ],
+      "truth": {
+        "english": "Attested: the grain was their wages, it was late, and the men stopped working. Imagined: the numbers of this village.",
+        "arabic": "حقيقي: القمح كان مرتبهم، واتأخر، والرجالة وقفوا الشغل. متخيّل: أرقام القرية دي."
+      }
+    },
+    {
+      "id": "whoTold",
+      "name": {
+        "english": "Who told you?",
+        "arabic": "مين قالك؟"
+      },
+      "from": "WordTravels",
+      "until": "EmptyBowl",
+      "spot": "meeting",
+      "colour": [
+        0.74,
+        0.56,
+        0.98
+      ],
+      "sign": [
+        [
+          12,
+          82,
+          88,
+          82,
+          88,
+          38,
+          48,
+          38,
+          28,
+          16,
+          28,
+          38,
+          12,
+          38,
+          12,
+          82
+        ],
+        [
+          30,
+          60,
+          70,
+          60
+        ]
+      ],
+      "invite": {
+        "english": "People stand here and talk. Will you follow one story from mouth to mouth?",
+        "arabic": "الناس بتقف هنا وتحكي. تيجي نمشي ورا حكاية من بق لبق؟"
+      },
+      "steps": [
+        {
+          "english": "Wait for a story",
+          "arabic": "استنى حكاية"
+        },
+        {
+          "english": "Find who told it first",
+          "arabic": "لاقي أول واحد حكاها"
+        },
+        {
+          "english": "Ask who heard it",
+          "arabic": "اسأل اللي سمعوها"
+        },
+        {
+          "english": "Who knows it best?",
+          "arabic": "مين عارفها أحسن؟"
+        }
+      ],
+      "truth": {
+        "english": "Imagined: the story is made by the game. The numbers are the ones with which these villagers really learn.",
+        "arabic": "متخيّل: الحكاية من اللعبة. والأرقام هي اللي أهل القرية دي بيتعلموا بيها فعلًا."
+      }
+    },
+    {
+      "id": "baker",
+      "name": {
+        "english": "A day with the baker",
+        "arabic": "يوم مع الخبّازة"
+      },
+      "from": "FirstWord",
+      "until": "EmptyBowl",
+      "spot": "baker",
+      "colour": [
+        1.0,
+        0.62,
+        0.3
+      ],
+      "sign": [
+        [
+          12,
+          26,
+          88,
+          26,
+          84,
+          50,
+          68,
+          66,
+          50,
+          72,
+          32,
+          66,
+          16,
+          50,
+          12,
+          26
+        ],
+        [
+          38,
+          58,
+          32,
+          40
+        ],
+        [
+          56,
+          60,
+          50,
+          40
+        ]
+      ],
+      "invite": {
+        "english": "It smells of fresh bread. Will you spend a day with the baker?",
+        "arabic": "ريحة عيش طازة. تقضّي يوم مع الخبّازة؟"
+      },
+      "steps": [
+        {
+          "english": "Watch her work",
+          "arabic": "اتفرج عليها وهي بتشتغل"
+        },
+        {
+          "english": "See somebody buy bread",
+          "arabic": "شوف حد بيشتري عيش"
+        },
+        {
+          "english": "See whom she talks to",
+          "arabic": "شوف بتتكلم مع مين"
+        },
+        {
+          "english": "Go to her house at night",
+          "arabic": "روح بيتها بالليل"
+        }
+      ],
+      "truth": {
+        "english": "Attested: women of the village ground grain, baked, brewed and wove. Imagined: this baker, her friends and her day.",
+        "arabic": "حقيقي: ستات القرية كانت بتطحن وتخبز وتعمل بيرة وتنسج. متخيّل: الخبّازة دي وأصحابها ويومها."
+      }
+    },
+    {
+      "id": "water",
+      "name": {
+        "english": "Where does the water come from?",
+        "arabic": "المية بتيجي منين؟"
+      },
+      "from": "Scribe",
+      "until": "EmptyBowl",
+      "spot": "well",
+      "colour": [
+        0.4,
+        0.72,
+        1.0
+      ],
+      "sign": [
+        [
+          36,
+          88,
+          64,
+          88
+        ],
+        [
+          42,
+          88,
+          42,
+          72,
+          24,
+          52,
+          27,
+          26,
+          42,
+          12,
+          58,
+          12,
+          73,
+          26,
+          76,
+          52,
+          58,
+          72,
+          58,
+          88
+        ]
+      ],
+      "invite": {
+        "english": "A well in the desert? Will you find out where their water really came from?",
+        "arabic": "بير في الصحرا؟ تيجي نعرف ميتهم كانت بتيجي منين بجد؟"
+      },
+      "steps": [
+        {
+          "english": "Look at the well",
+          "arabic": "بص على البير"
+        },
+        {
+          "english": "Ask the water carrier",
+          "arabic": "اسأل السقّا"
+        },
+        {
+          "english": "Go to the water",
+          "arabic": "روح عند المية"
+        },
+        {
+          "english": "How did it reach the village?",
+          "arabic": "كانت بتوصل القرية إزاي؟"
+        }
+      ],
+      "truth": {
+        "english": "Attested: water carriers with donkeys. Inferred: where they filled their jars. A simplification of ours: the well.",
+        "arabic": "حقيقي: السقّايين والحمير. مستنتج: كانوا بيملوا الجرار منين. تبسيط من عندنا: البير."
+      }
+    }
+  ],
+  "texts": {
+    "waitMorning": {
+      "english": "Wait until the morning",
+      "arabic": "استنى لحد الصبح"
+    },
+    "sleeps": {
+      "english": "{a} is asleep. Come back in the morning",
+      "arabic": "{a} {a:نايم|نايمة}. ارجع الصبح"
+    },
+    "inviteYes": {
+      "english": "Yes, let's go",
+      "arabic": "أيوه، يلا"
+    },
+    "inviteNo": {
+      "english": "Not now",
+      "arabic": "مش دلوقتي"
+    },
+    "finished": {
+      "english": "Finished. It has a page in the village book.",
+      "arabic": "خلصت. وليها صفحة في كتاب القرية."
+    },
+    "openBook": {
+      "english": "Open the village book",
+      "arabic": "افتح كتاب القرية"
+    },
+    "book": {
+      "english": "Village book",
+      "arabic": "كتاب القرية"
+    },
+    "bookEmpty": {
+      "english": "This page is still empty. You find side quests by walking through the village.",
+      "arabic": "الصفحة دي لسه فاضية. المهام الجانبية بتلاقيها وإنت ماشي في القرية."
+    },
+    "sideTitle": {
+      "english": "Side quests. Click one to follow it. You never have to",
+      "arabic": "مهام جانبية. دوس على واحدة تمشي وراها. مش لازم"
+    },
+    "unknown": {
+      "english": "Something waits near {place}",
+      "arabic": "فيه حاجة مستنية عند {place}"
+    },
+    "stateUnknown": {
+      "english": "not found yet",
+      "arabic": "لسه مالقيتهاش"
+    },
+    "stateFound": {
+      "english": "found",
+      "arabic": "لقيتها"
+    },
+    "stateFollowed": {
+      "english": "active: you follow it",
+      "arabic": "شغالة: ماشي وراها"
+    },
+    "stateFinished": {
+      "english": "finished",
+      "arabic": "خلصت"
+    },
+    "journeySides": {
+      "english": "Side quests: {n} of {all}",
+      "arabic": "المهام الجانبية: {n} من {all}"
+    },
+    "quarrelWait": {
+      "english": "Stay near the market and keep your eyes open",
+      "arabic": "خليك قريب من السوق وفتّح عينك"
+    },
+    "quarrelNight": {
+      "english": "Everybody sleeps now",
+      "arabic": "الكل نايم دلوقتي"
+    },
+    "quarrelWatch": {
+      "english": "Look: {a} and {b} are quarrelling",
+      "arabic": "بص: {a} و{b} بيتخانقوا"
+    },
+    "quarrelHear": {
+      "english": "Go to {a} and listen",
+      "arabic": "روح لـ{a} واسمع"
+    },
+    "quarrelAsk": {
+      "english": "What happened?",
+      "arabic": "إيه اللي حصل؟"
+    },
+    "quarrelWitness": {
+      "english": "{a} saw it. Go and ask",
+      "arabic": "{a} {a:شاف|شافت} اللي حصل. روح اسأل"
+    },
+    "quarrelSaw": {
+      "english": "What did you see?",
+      "arabic": "شفت إيه؟"
+    },
+    "wasWork": {
+      "english": "I was on my way to work.",
+      "arabic": "كنت {a:رايح|رايحة} الشغل."
+    },
+    "wasRest": {
+      "english": "I was going home to rest.",
+      "arabic": "كنت {a:مروّح|مروّحة} أرتاح."
+    },
+    "wasBuy": {
+      "english": "I was going to buy something.",
+      "arabic": "كنت {a:رايح|رايحة} أشتري حاجة."
+    },
+    "wasPray": {
+      "english": "I was on my way to the temple.",
+      "arabic": "كنت {a:رايح|رايحة} المعبد."
+    },
+    "wasTalk": {
+      "english": "I wanted to talk to somebody.",
+      "arabic": "كنت {a:عايز|عايزة} أتكلم مع حد."
+    },
+    "wasFetch": {
+      "english": "I was going to get water.",
+      "arabic": "كنت {a:رايح|رايحة} أجيب مية."
+    },
+    "wasRead": {
+      "english": "I was on my way to the House of Life.",
+      "arabic": "كنت {a:رايح|رايحة} بيت الحياة."
+    },
+    "wasWalking": {
+      "english": "I was just walking along.",
+      "arabic": "كنت {a:ماشي|ماشية} في حالي."
+    },
+    "quarrelIWalked": {
+      "english": "I walked into {b}, and we both got loud.",
+      "arabic": "خبطت في {b}، وصوتنا علي."
+    },
+    "quarrelTheyWalked": {
+      "english": "{b} walked into me, and we both got loud.",
+      "arabic": "{b} {b:خبط|خبطت} فيّا، وصوتنا علي."
+    },
+    "quarrelKnock": {
+      "english": "Somebody was knocked over, and we got loud.",
+      "arabic": "حد وقع من الخبطة، وصوتنا علي."
+    },
+    "quarrelJudge": {
+      "english": "{b} came and calmed us down.",
+      "arabic": "{b} {b:جه وهدّانا|جت وهدّتنا}."
+    },
+    "quarrelWalkedOff": {
+      "english": "Nobody came to calm us down.",
+      "arabic": "محدش جه يهدّينا."
+    },
+    "bondAngry": {
+      "english": "I am still angry with {b}.",
+      "arabic": "لسه {a:زعلان|زعلانة} من {b}."
+    },
+    "bondCool": {
+      "english": "{b} means little to me.",
+      "arabic": "{b} مش قريب{b:|ة} مني قوي."
+    },
+    "bondFond": {
+      "english": "But I like {b}. It was only a bump.",
+      "arabic": "بس أنا بحب {b}. دي كانت خبطة وخلاص."
+    },
+    "quarrelWitnessSays": {
+      "english": "{a} and {b} bumped into each other and shouted.",
+      "arabic": "{a} و{b} خبطوا في بعض وزعقوا."
+    },
+    "quarrelNeither": {
+      "english": "I do not take a side.",
+      "arabic": "أنا مش مع حد فيهم."
+    },
+    "quarrelLikes": {
+      "english": "But I like {b} more than the other.",
+      "arabic": "بس أنا بحب {b} أكتر من التاني."
+    },
+    "quarrelDecide": {
+      "english": "You heard them. What will you do?",
+      "arabic": "سمعتهم. هتعمل إيه؟"
+    },
+    "quarrelWhat": {
+      "english": "{a} and {b}: what will you do?",
+      "arabic": "{a} و{b}: هتعمل إيه؟"
+    },
+    "quarrelApology": {
+      "english": "Carry an apology to {b}",
+      "arabic": "وصّل اعتذار لـ{b}"
+    },
+    "quarrelTogether": {
+      "english": "Bring the two together",
+      "arabic": "اجمع الاتنين سوا"
+    },
+    "quarrelAlone": {
+      "english": "Leave them alone",
+      "arabic": "سيبهم في حالهم"
+    },
+    "quarrelCarry": {
+      "english": "Bring the apology of {a} to {b}",
+      "arabic": "وصّل اعتذار {a} لـ{b}"
+    },
+    "quarrelGive": {
+      "english": "\"{a} is sorry.\"",
+      "arabic": "«{a} {a:آسف|آسفة}.»"
+    },
+    "quarrelMeet": {
+      "english": "{a} and {b} go to meet. Watch them",
+      "arabic": "{a} و{b} رايحين يتقابلوا. اتفرج عليهم"
+    },
+    "quarrelThanks": {
+      "english": "Then I am sorry too. Thank you.",
+      "arabic": "يبقى أنا كمان {a:آسف|آسفة}. شكرًا ليك."
+    },
+    "quarrelCard": {
+      "english": "{a} walked into {b}, and they quarrelled.",
+      "arabic": "{a} {a:خبط|خبطت} في {b}، واتخانقوا."
+    },
+    "quarrelCardKnock": {
+      "english": "{a} and {b} quarrelled after somebody was knocked over.",
+      "arabic": "{a} و{b} اتخانقوا بعد ما حد وقع من خبطة."
+    },
+    "quarrelApologyDone": {
+      "english": "You carried an apology.",
+      "arabic": "إنت وصّلت اعتذار."
+    },
+    "quarrelTogetherDone": {
+      "english": "You brought them together, and they talked.",
+      "arabic": "إنت جمعتهم، واتكلموا."
+    },
+    "quarrelAloneDone": {
+      "english": "You left them alone. That was your choice.",
+      "arabic": "إنت سبتهم في حالهم. ده كان اختيارك."
+    },
+    "quarrelFeeling": {
+      "english": "How {a} feels about {b}, from -100 to 100: {before} before, {after} after the quarrel, {now} now.",
+      "arabic": "إحساس {a} ناحية {b}، من -100 لـ 100: {before} قبلها، {after} بعد الخناقة، {now} دلوقتي."
+    },
+    "quarrelReal": {
+      "english": "They quarrelled by themselves.",
+      "arabic": "اتخانقوا لوحدهم."
+    },
+    "quarrelStarted": {
+      "english": "Nobody quarrelled for a while, so the game let these two bump into each other. All the rest followed the usual rules.",
+      "arabic": "محدش اتخانق فترة، فاللعبة خلت الاتنين دول يخبطوا في بعض. والباقي مشي بالقواعد العادية."
+    },
+    "quarrelSpread": {
+      "english": "Others saw it, and may tell it on.",
+      "arabic": "ناس تانية شافت، وممكن تحكي."
+    },
+    "basketFirst": {
+      "english": "The wages are late. See {place} ({n} of {all})",
+      "arabic": "المرتبات اتأخرت. شوف {place} ({n} من {all})"
+    },
+    "basketAgain": {
+      "english": "The strike is near. See {place} again ({n} of {all})",
+      "arabic": "الإضراب قرّب. شوف {place} تاني ({n} من {all})"
+    },
+    "basketLater": {
+      "english": "Go on with the main story. This quest wakes up again near the strike",
+      "arabic": "كمّل القصة. المهمة دي هترجع قرب الإضراب"
+    },
+    "basketMarket": {
+      "english": "The market: {n} of {all} things lie in the baskets. The sellers still have {goods} to sell.",
+      "arabic": "السوق: {n} من {all} حاجة في القفف. والبياعين لسه معاهم {goods} للبيع."
+    },
+    "basketHouse": {
+      "english": "The home of {a}. Days of grain left: {food}. Hunger: {hunger}%.",
+      "arabic": "بيت {a}. أيام القمح اللي فاضلة: {food}. الجوع: {hunger}%."
+    },
+    "basketTemple": {
+      "english": "The temple. People here: {n}. How much people miss a prayer: {need}%.",
+      "arabic": "المعبد. اللي هنا: {n}. قد إيه الناس محتاجة تصلي: {need}%."
+    },
+    "basketOrder": {
+      "english": "Put the reasons in order ({n} of {all})",
+      "arabic": "رتّب الأسباب ({n} من {all})"
+    },
+    "basketWhatFirst": {
+      "english": "What came first?",
+      "arabic": "إيه اللي حصل الأول؟"
+    },
+    "basketWhatNext": {
+      "english": "And then?",
+      "arabic": "وبعدها؟"
+    },
+    "reasonLate": {
+      "english": "The wages are late",
+      "arabic": "المرتبات اتأخرت"
+    },
+    "reasonFood": {
+      "english": "There is less food at home",
+      "arabic": "الأكل في البيت بيقل"
+    },
+    "reasonWord": {
+      "english": "People share the word \"hungry\"",
+      "arabic": "الناس بتشارك كلمة «جعان»"
+    },
+    "reasonDecide": {
+      "english": "Each one decides alone",
+      "arabic": "كل واحد بيقرر لوحده"
+    },
+    "reasonStrike": {
+      "english": "The strike",
+      "arabic": "الإضراب"
+    },
+    "basketWrong": {
+      "english": "Not yet. Something had to happen before that.",
+      "arabic": "لسه. فيه حاجة لازم تحصل قبلها."
+    },
+    "basketRight": {
+      "english": "Yes.",
+      "arabic": "أيوه."
+    },
+    "basketCardMarket": {
+      "english": "Things in the market baskets: first {a}, later {b}, of {all}.",
+      "arabic": "حاجات قفف السوق: الأول {a}، وبعدين {b}، من {all}."
+    },
+    "basketCardHouse": {
+      "english": "The home of {a}. Days of grain left: {a1}, then {b1}. Hunger: {c1}%, then {d1}%.",
+      "arabic": "بيت {a}. أيام القمح اللي فاضلة: {a1}، وبعدين {b1}. الجوع: {c1}%، وبعدين {d1}%."
+    },
+    "basketCardTemple": {
+      "english": "People at the temple when you came: {a}, then {b}.",
+      "arabic": "الناس في المعبد لما جيت: {a}، وبعدين {b}."
+    },
+    "basketCardWhy": {
+      "english": "Late wages, less food, a shared word, a decision of each one, the strike.",
+      "arabic": "مرتبات متأخرة، أكل أقل، كلمة مشتركة، كل واحد يقرر، وبعدها الإضراب."
+    },
+    "toldWait": {
+      "english": "Stay near the people who talk",
+      "arabic": "خليك قريب من اللي بيتكلموا"
+    },
+    "toldFirst": {
+      "english": "A story goes round. It began with {a}",
+      "arabic": "فيه حكاية بتلف. بدأت من {a}"
+    },
+    "toldNext": {
+      "english": "{a} heard it too. Go and ask",
+      "arabic": "{a} {a:سمعها|سمعتها} كمان. روح اسأل"
+    },
+    "toldWhat": {
+      "english": "What do you tell people?",
+      "arabic": "بتحكي للناس إيه؟"
+    },
+    "toldWho": {
+      "english": "Who told you?",
+      "arabic": "مين قالك؟"
+    },
+    "toldLived": {
+      "english": "It happened to me: {c}.",
+      "arabic": "ده حصل معايا أنا: {c}."
+    },
+    "toldSaw": {
+      "english": "I saw {b} with my own eyes: {c}.",
+      "arabic": "شفته بعيني. {b}: {c}."
+    },
+    "toldHeard": {
+      "english": "{b} told me: {c}.",
+      "arabic": "{b} {b:قال لي|قالت لي}: {c}."
+    },
+    "toldTrusts": {
+      "english": "I trust {b}.",
+      "arabic": "أنا بثق في {b}."
+    },
+    "toldKnows": {
+      "english": "I know {b} a little.",
+      "arabic": "أعرف {b} شوية."
+    },
+    "toldHardly": {
+      "english": "I hardly know {b}.",
+      "arabic": "ماعرفش {b} كويس."
+    },
+    "toldCounts": {
+      "english": "For me it counts {n}%.",
+      "arabic": "بتفرق معايا {n}%."
+    },
+    "toldGuess": {
+      "english": "You followed the story to its end",
+      "arabic": "مشيت ورا الحكاية لآخرها"
+    },
+    "toldQuestion": {
+      "english": "Who learned most from what happened?",
+      "arabic": "مين اتعلم أكتر من اللي حصل؟"
+    },
+    "toldWrong": {
+      "english": "Think of who was there when it happened.",
+      "arabic": "فكّر مين كان هناك ساعتها."
+    },
+    "toldWrongAgain": {
+      "english": "A story gets weaker with every mouth. Who stands at its beginning?",
+      "arabic": "الحكاية بتضعف مع كل بق. مين في أولها؟"
+    },
+    "toldCardFirst": {
+      "english": "{a} lived it: {c}. That counts 100%.",
+      "arabic": "{a} {a:عاشها|عاشتها}: {c}. ودي بتفرق 100%."
+    },
+    "toldCardSaw": {
+      "english": "{a} saw {b}: {c}. What you only see counts 60%.",
+      "arabic": "{a} {a:شافها|شافتها}. {b}: {c}. اللي بتشوفه بس بيفرق 60%."
+    },
+    "toldCard": {
+      "english": "{a} heard it from {b}. Trust {trust}%, so it counts {n}%.",
+      "arabic": "{a} {a:سمعها|سمعتها} من {b}. الثقة {trust}%، فبتفرق {n}%."
+    },
+    "bakerSleeps": {
+      "english": "The baker is asleep. Bread begins in the morning",
+      "arabic": "الخبّازة نايمة. العيش بيبدأ الصبح"
+    },
+    "bakerWork": {
+      "english": "Find the baker at her work",
+      "arabic": "لاقي الخبّازة في شغلها"
+    },
+    "bakerGoods": {
+      "english": "Bread to sell: {n}. Grain in her purse: {grain}.",
+      "arabic": "العيش اللي للبيع: {n}. القمح في كيسها: {grain}."
+    },
+    "bakerTrade": {
+      "english": "Stay near her until somebody buys bread",
+      "arabic": "خليك جنبها لحد ما حد يشتري عيش"
+    },
+    "bakerTraded": {
+      "english": "{a} bought {c}, and paid with grain. Left to sell: {n}.",
+      "arabic": "{a} {a:اشترى|اشترت} {c}، {a:ودفع|ودفعت} قمح. اللي فاضل للبيع: {n}."
+    },
+    "bakerTalk": {
+      "english": "Stay near her until she talks to somebody",
+      "arabic": "خليك جنبها لحد ما تتكلم مع حد"
+    },
+    "bakerFriend": {
+      "english": "She talks to {b}. They like each other.",
+      "arabic": "بتتكلم مع {b}. بيحبوا بعض."
+    },
+    "bakerNeighbour": {
+      "english": "She talks to {b}. They are neighbours, not more.",
+      "arabic": "بتتكلم مع {b}. جيران وبس."
+    },
+    "bakerAngry": {
+      "english": "She talks to {b}, but she is still a little angry.",
+      "arabic": "بتتكلم مع {b}، بس لسه زعلانة شوية."
+    },
+    "bakerPass": {
+      "english": "Pass some of the day",
+      "arabic": "عدّي شوية من اليوم"
+    },
+    "bakerNight": {
+      "english": "The day is done. Go to her house",
+      "arabic": "اليوم خلص. روح بيتها"
+    },
+    "bakerPassNight": {
+      "english": "Pass the time until the night",
+      "arabic": "عدّي الوقت لحد الليل"
+    },
+    "bakerHome": {
+      "english": "It is night. Go to her house",
+      "arabic": "الليل جه. روح بيتها"
+    },
+    "bakerCardWork": {
+      "english": "She baked. Bread sold while you were with her: {n}.",
+      "arabic": "خبزت. العيش اللي اتباع وإنت معاها: {n}."
+    },
+    "bakerCardTrade": {
+      "english": "{a} bought {c} from her, for grain. There was no money.",
+      "arabic": "{a} {a:اشترى|اشترت} منها {c} بقمح. ماكانش فيه فلوس."
+    },
+    "bakerCardTalk": {
+      "english": "She talked to {b}.",
+      "arabic": "اتكلمت مع {b}."
+    },
+    "bakerCardSleeps": {
+      "english": "At night she slept at home.",
+      "arabic": "وبالليل نامت في بيتها."
+    },
+    "bakerCardAwake": {
+      "english": "At night she was not asleep yet.",
+      "arabic": "وبالليل كانت لسه صاحية."
+    },
+    "waterLook": {
+      "english": "Go to the well and look at it",
+      "arabic": "روح عند البير وبص عليه"
+    },
+    "waterSeen": {
+      "english": "The real village had no well. Ours is a simplification, because your first word needed one.",
+      "arabic": "القرية الحقيقية ماكانش عندها بير. بتاعنا تبسيط، عشان أول كلمة كانت محتاجاه."
+    },
+    "waterAskLine": {
+      "english": "Ask the water carrier",
+      "arabic": "اسأل السقّا"
+    },
+    "waterAsk": {
+      "english": "Where do you fill your jars?",
+      "arabic": "بتملا جرارك منين؟"
+    },
+    "waterSays": {
+      "english": "Down near the river, far from here. A donkey carries the jars. It is not mine: I rent it from a workman.",
+      "arabic": "تحت جنب النهر، بعيد عن هنا. الحمار بيشيل الجرار. وهو مش بتاعي: بأجّره من واحد من العمال."
+    },
+    "waterGo": {
+      "english": "Go to the water at the edge of the village",
+      "arabic": "روح عند المية اللي على طرف القرية"
+    },
+    "waterNile": {
+      "english": "This water stands for the Nile. The real river was much further away, behind the fields.",
+      "arabic": "المية دي مكان النيل. النهر الحقيقي كان أبعد بكتير، ورا الغيطان."
+    },
+    "waterChoose": {
+      "english": "You saw both. One question",
+      "arabic": "شفت الاتنين. سؤال واحد"
+    },
+    "waterQuestion": {
+      "english": "How did the water reach the real village?",
+      "arabic": "المية كانت بتوصل القرية الحقيقية إزاي؟"
+    },
+    "waterRain": {
+      "english": "It rained enough",
+      "arabic": "كانت بتمطّر كفاية"
+    },
+    "waterDonkeys": {
+      "english": "Water carriers brought it, with donkeys",
+      "arabic": "السقّايين كانوا بيجيبوها على حمير"
+    },
+    "waterWell": {
+      "english": "From a well in the village",
+      "arabic": "من بير جوه القرية"
+    },
+    "waterWrong": {
+      "english": "Think of what the water carrier said.",
+      "arabic": "فكّر في كلام السقّا."
+    },
+    "waterCardHow": {
+      "english": "Attested: water carriers brought it with donkeys. Many rented the donkey from a workman.",
+      "arabic": "حقيقي: السقّايين كانوا بيجيبوها على حمير. وكتير منهم كان بيأجّر الحمار من عامل."
+    },
+    "waterCardWhere": {
+      "english": "It stood in a shared tank outside the north gate. Inferred: it came from a canal or a well near the fields.",
+      "arabic": "كانت بتتخزن في حوض مشترك برّه البوابة الشمالية. مستنتج: كانت بتيجي من ترعة أو بير جنب الغيطان."
+    },
+    "waterCardPit": {
+      "english": "They dug a pit about 52 metres deep. Most scholars think it never reached water.",
+      "arabic": "حفروا حفرة عمقها حوالي 52 متر. وأغلب الباحثين شايفين إنها ماوصلتش لمية."
+    },
+    "waterCardGame": {
+      "english": "The well in our village is a simplification.",
+      "arabic": "البير اللي في قريتنا تبسيط."
+    },
+    "stuck": {
+      "english": "Follow the arrow with this symbol, or open the map (Tab)",
+      "arabic": "امشي ورا السهم اللي عليه الرمز ده، أو افتح الخريطة (Tab)"
+    }
+  }
+}

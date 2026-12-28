@@ -28,7 +28,7 @@ namespace Thoth.AI.Game
                 Commands.Mind(world);
             if (keys.f6Key.wasPressedThisFrame)
                 Commands.PlayerModel(world);
-            if (world.Story.IsRunning || world.Story.CoversGame)
+            if (world.Story.IsRunning || world.Story.IsStaying || world.Story.CoversGame)
                 return;
             if (keys.f2Key.wasPressedThisFrame)
                 world.ForgetEverything();

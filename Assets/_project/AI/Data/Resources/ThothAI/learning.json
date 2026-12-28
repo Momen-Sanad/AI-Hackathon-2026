@@ -1,0 +1,150 @@
+{
+  "note": "The learning check. The same three questions before and after the story. The answers go to a file on this computer, without names.",
+  "questions": [
+    {
+      "id": "paid",
+      "english": "How were the workers of Deir el-Medina paid?",
+      "arabic": "عمال دير المدينة كانوا بياخدوا أجرهم إيه؟",
+      "right": "grain",
+      "answers": [
+        {
+          "id": "coins",
+          "english": "With gold coins",
+          "arabic": "عملات دهب"
+        },
+        {
+          "id": "grain",
+          "english": "With grain",
+          "arabic": "قمح وحبوب"
+        },
+        {
+          "id": "land",
+          "english": "With land",
+          "arabic": "أرض"
+        },
+        {
+          "id": "nothing",
+          "english": "They got nothing",
+          "arabic": "ماكانوش بياخدوا حاجة"
+        },
+        {
+          "id": "unknown",
+          "english": "I don't know",
+          "arabic": "مش عارف"
+        }
+      ]
+    },
+    {
+      "id": "stopped",
+      "english": "Why did they stop working?",
+      "arabic": "ليه وقفوا الشغل؟",
+      "right": "late",
+      "answers": [
+        {
+          "id": "war",
+          "english": "There was a war",
+          "arabic": "كان فيه حرب"
+        },
+        {
+          "id": "done",
+          "english": "The work was finished",
+          "arabic": "الشغل كان خلص"
+        },
+        {
+          "id": "feast",
+          "english": "They wanted a feast day",
+          "arabic": "كانوا عايزين يوم عيد"
+        },
+        {
+          "id": "late",
+          "english": "Their wages were late, and they were hungry",
+          "arabic": "أجورهم اتأخرت وكانوا جعانين"
+        },
+        {
+          "id": "unknown",
+          "english": "I don't know",
+          "arabic": "مش عارف"
+        }
+      ]
+    },
+    {
+      "id": "maat",
+      "english": "What does Ma'at mean?",
+      "arabic": "يعني إيه ماعت؟",
+      "right": "truth",
+      "answers": [
+        {
+          "id": "truth",
+          "english": "Truth, balance and justice",
+          "arabic": "الحق والتوازن والعدل"
+        },
+        {
+          "id": "bread",
+          "english": "A kind of bread",
+          "arabic": "نوع من العيش"
+        },
+        {
+          "id": "village",
+          "english": "The name of the village",
+          "arabic": "اسم القرية"
+        },
+        {
+          "id": "tool",
+          "english": "A tool for writing",
+          "arabic": "أداة للكتابة"
+        },
+        {
+          "id": "unknown",
+          "english": "I don't know",
+          "arabic": "مش عارف"
+        }
+      ]
+    }
+  ],
+  "texts": {
+    "askBefore": {
+      "english": "Three short questions before the story",
+      "arabic": "تلات أسئلة صغيرة قبل القصة"
+    },
+    "askAfter": {
+      "english": "The same three questions again",
+      "arabic": "نفس التلات أسئلة تاني"
+    },
+    "about": {
+      "english": "Only your answers and the time are saved, on this computer. No name, no internet.",
+      "arabic": "بيتحفظ إجاباتك والوقت بس، على الجهاز ده. من غير اسم ولا إنترنت."
+    },
+    "decline": {
+      "english": "Skip the questions",
+      "arabic": "عدّي الأسئلة"
+    },
+    "resultsTitle": {
+      "english": "What players knew before and after the story",
+      "arabic": "اللعيبة كانوا عارفين إيه قبل القصة وبعدها"
+    },
+    "noResults": {
+      "english": "No results yet. Nobody has answered both times.",
+      "arabic": "مفيش نتايج لسه. محدش جاوب قبل وبعد."
+    },
+    "players": {
+      "english": "Players who answered both times: {n}. Answered only once, so not counted: {m}.",
+      "arabic": "جاوبوا قبل وبعد: {n}. جاوبوا مرة واحدة ومش محسوبين: {m}."
+    },
+    "before": {
+      "english": "before: {n} of {all} right",
+      "arabic": "قبل: {n} من {all} صح"
+    },
+    "after": {
+      "english": "after: {n} of {all} right",
+      "arabic": "بعد: {n} من {all} صح"
+    },
+    "small": {
+      "english": "A small group shows a direction. It does not prove anything.",
+      "arabic": "مجموعة صغيرة بتوري اتجاه، ومابتثبتش حاجة."
+    },
+    "file": {
+      "english": "The answers are in this file:",
+      "arabic": "الإجابات في الملف ده:"
+    }
+  }
+}

@@ -74,7 +74,7 @@ namespace Thoth.AI.Game
             world.Story.PlayFreely();
             yield return new WaitForSeconds(3);
             string report = $"{Screen.width} by {Screen.height}, {world.Concepts.Count} words, {world.Minds.Count} villagers who learn\n";
-            var examples = AIData.LoadTemplates().SelectMany(sign => sign.Drawings.Select(drawing => (sign.Id, drawing))).ToList();
+            var examples = AIData.LoadTemplates().Concat(world.HasMoreSigns ? AIData.LoadMoreTemplates() : new List<GlyphTemplates>()).SelectMany(sign => sign.Drawings.Select(drawing => (sign.Id, drawing))).ToList();
             int right = examples.Count(example => world.Recognizer.Recognize(example.drawing)[0].GlyphId == example.Id);
             report += $"{right} of {examples.Count} example drawings recognized\n";
             yield return Picture("1-start");

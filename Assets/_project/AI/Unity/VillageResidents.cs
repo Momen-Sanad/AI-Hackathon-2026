@@ -412,7 +412,7 @@ namespace Thoth.AI.Game
             resident.Turned = body;
         }
 
-        private Transform BodyOf(Person person) => person.Profile.Lives ? BodyOf(person.Id) : world.Village.BodyOf(world.Village.Society.Find(person.Id));
+        internal Transform BodyOf(Person person) => person.Profile.Lives ? BodyOf(person.Id) : world.Village.BodyOf(world.Village.Society.Find(person.Id));
 
         private const Doing Asleep = (Doing)100;
         private static readonly Dictionary<Doing, (Point[][] sign, Color colour)> Icons = new()
@@ -478,7 +478,7 @@ namespace Thoth.AI.Game
         }
 
         /// <summary>True while nothing else needs the screen.</summary>
-        private bool IsVillageInView => !world.Story.CoversGame && (world.Bar.Now is BottomBar.Mode.Free or BottomBar.Mode.Story) && !world.Pad.IsOpen
+        private bool IsVillageInView => !world.Story.CoversGame && (world.Bar.Now is BottomBar.Mode.Free or BottomBar.Mode.Story or BottomBar.Mode.Stay) && !world.Pad.IsOpen
             && !world.Maps.IsOpen && !world.Dashboard.IsOpen && !world.Village.IsFraming;
 
         // ---------------------------------------------------------------- Beside the player

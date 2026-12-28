@@ -12,7 +12,7 @@ namespace Thoth.AI.Game
     {
         private TMP_Text english;
         private TMP_Text arabic;
-        private float width;
+        private float width, size, share;
 
         public string English => english.text;
 
@@ -23,6 +23,7 @@ namespace Thoth.AI.Game
             var text = box.gameObject.AddComponent<TwoLanguages>();
             var tall = box.sizeDelta;
             text.width = tall.x;
+            (text.size, text.share) = (size, share);
             text.english = Part(box, tall.y * (1 - share), tall.y * share, size, color, align);
             // The Arabic font has tall lines, so its box reaches a little further than it looks.
             float room = tall.y * (1 - share);
@@ -30,6 +31,8 @@ namespace Thoth.AI.Game
             text.arabic.textWrappingMode = TextWrappingModes.NoWrap;
             if (AIWorld.Instance.ArabicFont)
                 text.arabic.font = AIWorld.Instance.ArabicFont;
+            text.Rescale();
+            TextSize.Changed += text.Rescale;
             return text;
         }
 
@@ -41,6 +44,32 @@ namespace Thoth.AI.Game
             part.fontSizeMax = size;
             part.fontSizeMin = Mathf.Max(11, size * 0.55f);
             return part;
+        }
+
+        private void OnDestroy() => TextSize.Changed -= Rescale;
+
+        /// <summary>Large letters grow up to the edge of the box. They are never smaller than the normal ones.</summary>
+        private void Rescale()
+        {
+            // The lines are counted at the full size, so both begin there and shrink only if they must.
+            english.fontSize = english.fontSizeMax = size * TextSize.Scale;
+            arabic.fontSize = arabic.fontSizeMax = 0.9f * size * TextSize.Scale;
+            if (last != null)
+                Show(last);
+        }
+
+        /// <summary>The letters on the screen right now, for the check.</summary>
+        internal float Shown => english.fontSize;
+
+        /// <summary>Another height for the same box.</summary>
+        public void Raise(float tall)
+        {
+            float room = tall * (1 - share);
+            english.rectTransform.anchoredPosition = new Vector2(0, room);
+            english.rectTransform.sizeDelta = new Vector2(width, tall * share);
+            arabic.rectTransform.anchoredPosition = new Vector2(0, -0.14f * room);
+            arabic.rectTransform.sizeDelta = new Vector2(width, room * 1.28f);
+            ((RectTransform)transform).sizeDelta = new Vector2(width, tall);
         }
 
         public void Tint(Color color) => english.color = arabic.color = color;
@@ -70,8 +99,9 @@ namespace Thoth.AI.Game
 
         private string Shape(string text)
         {
-            // The width counts at the full size. When there are too many lines, all of them shrink together.
-            float Wide(string line) => arabic.GetPreferredValues(line).x * arabic.fontSizeMax / Mathf.Max(1, arabic.fontSize);
+            // The width counts at the full normal size, also for large letters: they keep their lines and grow into the room that is
+            // left. When there are too many lines, all of them shrink together.
+            float Wide(string line) => arabic.GetPreferredValues(line).x * 0.9f * size / Mathf.Max(1, arabic.fontSize);
             return string.Join("\n", text.Split('\n').SelectMany(line => ArabicText.ToVisualLines(line, width, visual => Wide(visual))));
         }
     }
@@ -120,6 +150,20 @@ namespace Thoth.AI.Game
             sign.raycastTarget = false;
             sign.Show(HieroglyphRenderer.Centred(strokes), thickness);
             return sign;
+        }
+
+        /// <summary>Changes between normal and large letters, and says which it is now.</summary>
+        public static Button SizeButton(Transform parent, float x, float y, float width, float height, StoryScript script)
+        {
+            Button button = null;
+            void Say() => button.GetComponentInChildren<TwoLanguages>().Show(script.Text(TextSize.IsLarge ? "textLarge" : "textNormal"));
+            button = Button("Text size", parent, x, y, width, height, script.Text("textNormal"), UIKit.Ink, () =>
+            {
+                TextSize.IsLarge = !TextSize.IsLarge;
+                Say();
+            }, 20);
+            Say();
+            return button;
         }
 
         public static Button Button(string name, Transform parent, float x, float y, float width, float height, StoryText caption,

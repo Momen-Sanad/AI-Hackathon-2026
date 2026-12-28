@@ -49,14 +49,15 @@ namespace Thoth.AI.Game
 
         private void Update()
         {
-            if (!story.IsRunning)
+            if (!story.IsRunning && !story.IsStaying)
                 return;
             if (story.Now != seen)
             {
                 seen = story.Now;
                 chapterSince = Time.time;
             }
-            Mood = RisingStory.Of(story.Now, world.Village.Society.Day + 1);
+            // Whoever stays sees the market as it was before the grain was late.
+            Mood = story.IsStaying ? RisingStory.Of(Chapter.Arrival, 1) : RisingStory.Of(story.Now, world.Village.Society.Day + 1);
             if (Life == null || story.CoversGame)
                 return;
             if (baskets.Count == 0)

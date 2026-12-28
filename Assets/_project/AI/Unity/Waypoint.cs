@@ -19,6 +19,9 @@ namespace Thoth.AI.Game
         private static readonly Color Bright = new(1, 0.78f, 0.12f);
 
         private AIWorld world;
+        private bool isSide;
+        private SideQuestText shownQuest;
+        private RectTransform badge;
         private Canvas canvas, ground;
         private RectTransform mark, turned;
         private TwoLanguages metres;
@@ -32,17 +35,19 @@ namespace Thoth.AI.Game
         /// <summary>What the player chose on the map in free play.</summary>
         internal Vector3? Chosen { get; set; }
         /// <summary>Where the way leads. The map shows it, too, on every difficulty.</summary>
-        internal Vector3? Target => world.Story.IsRunning || world.Story.CoversGame || !Chosen.HasValue
+        internal Vector3? Target => isSide ? world.Sides.Target : world.Story.IsRunning || world.Story.CoversGame || !Chosen.HasValue
             ? world.Guide.Target ? world.Guide.Target.position : (Vector3?)null : Chosen;
         internal bool IsMarkVisible => canvas.gameObject.activeSelf;
         internal bool IsAtEdge { get; private set; }
         internal bool ShowsPrints => ground.gameObject.activeSelf;
 
-        public static Waypoint Create(AIWorld world)
+        /// <param name="side">A second one for the side quest, in its colour and with its symbol, and without footprints.</param>
+        public static Waypoint Create(AIWorld world, bool side = false)
         {
-            var waypoint = new GameObject("Waypoint").AddComponent<Waypoint>();
+            var waypoint = new GameObject(side ? "Side waypoint" : "Waypoint").AddComponent<Waypoint>();
             waypoint.transform.SetParent(world.transform, false);
             waypoint.world = world;
+            waypoint.isSide = side;
             waypoint.Build();
             return waypoint;
         }
@@ -50,7 +55,7 @@ namespace Thoth.AI.Game
         private void Build()
         {
             path = new NavMeshPath();
-            canvas = UIKit.Canvas("Waypoint", transform, 26, false);
+            canvas = UIKit.Canvas(isSide ? "Side waypoint" : "Waypoint", transform, isSide ? 27 : 26, false);
             mark = UIKit.Box("Mark", canvas.transform, 0, 0, 84, 84);
             mark.pivot = Vector2.one / 2;
             var plate = UIKit.Box("Plate", mark, 6, 0, 72, 42);
@@ -81,19 +86,36 @@ namespace Thoth.AI.Game
 
         private void LateUpdate()
         {
-            bool rests = !world.Player || world.Village.Society == null || world.Bar.Now is not (BottomBar.Mode.Story or BottomBar.Mode.Free)
+            bool rests = !world.Player || world.Village.Society == null || world.Bar.Now is not (BottomBar.Mode.Story or BottomBar.Mode.Free or BottomBar.Mode.Stay)
                 || world.Spreading.IsRunning || world.Village.IsFraming || world.Maps.IsOpen || world.Dashboard.IsOpen;
             var target = rests || !world.Tuning.Features.Waypoint ? null : Target;
             float away = target is { } place ? Vector3.ProjectOnPlane(place - world.Player.position, Vector3.up).magnitude : 0;
             if (target.HasValue && Chosen == target && away < 1)
                 Chosen = target = null;
-            bool shows = target.HasValue && away > Near;
-            Switch(canvas, shows && world.Help.ShowsWaypoint);
-            Switch(ground, shows && world.Help.ShowsFootprints);
+            bool shows = target.HasValue && away > Near && !(isSide && !world.Sides.IsPlayed);
+            Switch(canvas, shows && (isSide || world.Help.ShowsWaypoint));
+            Switch(ground, shows && !isSide && world.Help.ShowsFootprints);
+            if (isSide && shows)
+                Paint(world.Sides.Leading);
             if (canvas.gameObject.activeSelf)
                 Point(target.Value, Mathf.RoundToInt(away));
             if (ground.gameObject.activeSelf)
                 Walk(target.Value);
+        }
+
+        /// <summary>The colour and the symbol of the quest, so that nobody takes it for the main goal.</summary>
+        private void Paint(SideQuestText quest)
+        {
+            if (quest == shownQuest || quest == null)
+                return;
+            shownQuest = quest;
+            var colour = SideQuests.ColourOf(quest);
+            metres.Tint(colour);
+            arrow.color = colour;
+            if (badge)
+                Destroy(badge.gameObject);
+            badge = UIKit.Box("Badge", mark, -32, 2, 36, 36);
+            MapSheet.SideMark(badge, 0, 0, 36, quest, world.Sides.Book.StateOf(quest.Id), true);
         }
 
         private static void Switch(Canvas canvas, bool on)
@@ -116,6 +138,8 @@ namespace Thoth.AI.Game
             Vector2 at = Vector2.Scale(seen, screen), feet = Vector2.Scale(foot, screen);
             // Inside of these the goal, the journal, the small map and the bar don't cover it.
             Vector2 low = new(70, world.Bar.Top + 60), high = new(screen.x - (world.Tuning.Features.Minimap ? 310 : 70), screen.y - 215);
+            if (world.Sides && world.Sides.RoomAtRight > 0)
+                high.x = Mathf.Min(high.x, screen.x - world.Sides.RoomAtRight - 60);
             // The list of the quests stands on the left. What is behind it gets its arrow beside it.
             float list = world.Story.Quests ? world.Story.Quests.Height : 0, beside = StoryQuests.Left + StoryQuests.Width + 50;
             bool IsBehindList(Vector2 place) => list > 0 && place.x < beside && place.y > screen.y - 116 - list - 60;
@@ -139,6 +163,9 @@ namespace Thoth.AI.Game
                 at.y = Mathf.Min(at.y, high.y) + 5 * Mathf.Sin(3 * Time.time);
                 turned.localRotation = Quaternion.identity;
             }
+            // The one of the main goal keeps its place, and the other one makes room.
+            if (isSide && world.Waypoint.IsMarkVisible && world.Waypoint.mark.anchoredPosition is var main && Mathf.Abs(at.x - main.x) < 130 && Mathf.Abs(at.y - main.y) < 112)
+                at.y = main.y - 112 > low.y ? main.y - 112 : main.y + 112;
             // The arrow stands under the metres when it points down, and above them at the edge.
             turned.anchoredPosition = new Vector2(42, IsAtEdge ? 64 : -18);
             mark.anchoredPosition = at;

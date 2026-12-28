@@ -148,6 +148,18 @@ namespace Thoth.AI
         public bool ChapterEndings { get; }
         /// <summary>Light, sounds, market and talk follow the story from warm to hungry, with short looks at the strike.</summary>
         public bool RisingStory { get; }
+        /// <summary>Five small quests on the map that nobody has to do, and the village book with what was found out.</summary>
+        public bool SideQuests { get; }
+        /// <summary>The page with the prepared moments, and the key that hides everything on the screen.</summary>
+        public bool Presenter { get; }
+        /// <summary>Three questions before and after the story. The presenter can switch it on in the game, too.</summary>
+        public bool LearningCheck { get; }
+        /// <summary>After the last page the player can stay in the village with everything of this game. Free play is the AI demo.</summary>
+        public bool FullGame { get; }
+        /// <summary>Seven more signs in the village after the story and in the AI demo.</summary>
+        public bool MoreSigns { get; }
+        /// <summary>A button for large letters.</summary>
+        public bool TextSize { get; }
         /// <summary>For a presenter: every chapter can be started.</summary>
         public bool AllChapters { get; }
 
@@ -173,6 +185,12 @@ namespace Thoth.AI
             Quests = json["quests"].AsBool();
             ChapterEndings = json["chapterEndings"].AsBool();
             RisingStory = json["risingStory"].AsBool();
+            SideQuests = json["sideQuests"].AsBool();
+            Presenter = json["presenter"].AsBool();
+            LearningCheck = json["learningCheck"].AsBool();
+            FullGame = json["fullGame"].AsBool();
+            MoreSigns = json["moreSigns"].AsBool();
+            TextSize = json["textSize"].AsBool();
             AllChapters = json["allChapters"].AsBool();
         }
     }

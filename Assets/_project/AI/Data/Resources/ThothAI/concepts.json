@@ -69,13 +69,14 @@
     {
       "id": "carry",
       "learnable": false,
+      "later": true,
       "english": "carry",
       "arabic": "شيل",
       "arabicTransliteration": "shīl",
       "egyptian": "f3i",
       "gardiner": "A9",
       "note": "Simplified person with a load on the head.",
-      "objects": [],
+      "objects": ["carrying_pole"],
       "hieroglyph": [[24, 96, 30, 78, 70, 78, 76, 96, 24, 96], [50, 76, 45.5, 74.8, 42.2, 71.5, 41, 67, 42.2, 62.5, 45.5, 59.2, 50, 58, 54.5, 59.2, 57.8, 62.5, 59, 67, 57.8, 71.5, 54.5, 74.8, 50, 76], [48, 58, 44, 26, 74, 30, 76, 3], [47, 50, 72, 54, 70, 78]]
     },
     {
@@ -116,37 +117,40 @@
     {
       "id": "village",
       "learnable": false,
+      "later": true,
       "english": "village",
       "arabic": "بلد",
       "arabicTransliteration": "balad",
       "egyptian": "niwt",
       "gardiner": "O49",
       "note": "A settlement with two crossing streets.",
-      "objects": [],
+      "objects": ["village_model"],
       "hieroglyph": [[83.2, 83.2, 73.5, 90.7, 62.2, 95.4, 50, 97, 37.8, 95.4, 26.5, 90.7, 16.8, 83.2, 9.3, 73.5, 4.6, 62.2, 3, 50, 4.6, 37.8, 9.3, 26.5, 16.8, 16.8, 26.5, 9.3, 37.8, 4.6, 50, 3, 62.2, 4.6, 73.5, 9.3, 83.2, 16.8, 90.7, 26.5, 95.4, 37.8, 97, 50, 95.4, 62.2, 90.7, 73.5, 83.2, 83.2], [17, 17, 83, 83], [17, 83, 83, 17]]
     },
     {
       "id": "fire",
       "learnable": false,
+      "later": true,
       "english": "fire",
       "arabic": "نار",
       "arabicTransliteration": "nār",
       "egyptian": "ḫt",
       "gardiner": "Q7",
       "note": "A brazier with a flame.",
-      "objects": [],
+      "objects": ["brazier"],
       "hieroglyph": [[26, 4, 74, 4], [50, 4, 50, 26], [18, 46, 19.1, 40.8, 22.3, 36, 27.4, 31.9, 34, 28.7, 41.7, 26.7, 50, 26, 58.3, 26.7, 66, 28.7, 72.6, 31.9, 77.7, 36, 80.9, 40.8, 82, 46, 18, 46], [40, 46, 32, 62, 42, 78, 52, 97, 56, 80, 66, 64, 60, 46]]
     },
     {
       "id": "night",
       "learnable": false,
+      "later": true,
       "english": "night",
       "arabic": "ليل",
       "arabicTransliteration": "leil",
       "egyptian": "grḥ",
       "gardiner": "N2",
       "note": "The sky with a broken sceptre hanging from it. Simplified.",
-      "objects": [],
+      "objects": ["night_panel"],
       "hieroglyph": [[2, 72, 12, 82, 88, 82, 98, 72, 98, 96, 2, 96, 2, 72], [50, 82, 50, 56, 38, 48, 60, 38, 50, 30, 50, 14], [42, 3, 50, 14, 58, 3]]
     },
     {
@@ -262,13 +266,14 @@
     {
       "id": "canal",
       "learnable": false,
+      "later": true,
       "english": "canal",
       "arabic": "ترعة",
       "arabicTransliteration": "tirʿa",
       "egyptian": "mr",
       "gardiner": "N36",
       "note": "A channel filled with water.",
-      "objects": [],
+      "objects": ["channel"],
       "hieroglyph": [[90, 38, 94, 39.6, 96.9, 44, 98, 50, 96.9, 56, 94, 60.4, 90, 62, 10, 62, 6, 60.4, 3.1, 56, 2, 50, 3.1, 44, 6, 39.6, 10, 38, 90, 38], [14, 50, 86, 50]]
     },
     {
@@ -285,25 +290,27 @@
     {
       "id": "stone",
       "learnable": false,
+      "later": true,
       "english": "stone",
       "arabic": "حجر",
       "arabicTransliteration": "ḥagar",
       "egyptian": "inr",
       "gardiner": "O39",
       "note": "A block of stone.",
-      "objects": [],
+      "objects": ["stone_block"],
       "hieroglyph": [[16, 32, 16, 68, 84, 68, 84, 32, 16, 32]]
     },
     {
       "id": "tree",
       "learnable": false,
+      "later": true,
       "english": "tree",
       "arabic": "شجرة",
       "arabicTransliteration": "shagara",
       "egyptian": "nht",
       "gardiner": "M1",
       "note": "A tree.",
-      "objects": [],
+      "objects": ["young_tree"],
       "hieroglyph": [[42, 3, 47, 34], [58, 3, 53, 34], [47, 34, 26, 40, 18, 58, 26, 80, 50, 97, 74, 80, 82, 58, 74, 40, 53, 34], [50, 34, 50, 74]]
     },
     {

@@ -69,6 +69,15 @@ namespace Thoth.AI.Game.Editor
             yield return Ends(Chapter.WeAreHungry, "watch");
             yield return Stone("water", "hungry", "many");
             Log($"ok: from the title to the last line in {Time.time - start:0} seconds of play");
+            string days = string.Join(" ", World.Village.Society.Agents.Where(agent => agent.OnStrike).Select(agent => agent.JoinedOn + 1).OrderBy(day => day));
+            Log($"ok: on {World.Help.Difficulty} they joined the strike on day {days}");
+            int By(int day) => World.Village.Society.Agents.Count(agent => agent.OnStrike && agent.JoinedOn + 1 <= day);
+            Require(World.Help.Difficulty is Difficulty.Easy or Difficulty.Hard || By(4) == 0 && By(5) == 1 && By(6) == 3 && By(7) < 5 && By(8) == 5, "one on day 5, three by day 6 and all five by day 8");
+            if (Level() is { } level)
+            {
+                Require(World.Help.Difficulty == level, "the story was played on " + level);
+                yield break;
+            }
 
             var before = World;
             yield return Click(Centre(Story.Stone.AgainButton));
@@ -346,8 +355,23 @@ namespace Thoth.AI.Game.Editor
             yield return Click(new Vector2(1200, 400));
             yield return Wait(0.5f);
             Require(Vector3.Distance(at, Player.transform.position) < 0.1f, "a click beside the buttons does not move the player");
+            if (Level() is { } level)
+            {
+                yield return Click(Centre(Story.Screen.Levels.Buttons[(int)level]));
+                Require(World.Help.Difficulty == level, level + " is chosen on the title");
+                // One of the three is played with large letters.
+                if (level == Difficulty.Easy)
+                {
+                    yield return Click(Centre(Story.Screen.SizeButton));
+                    Require(TextSize.IsLarge, "large letters are chosen on the title");
+                    yield return Capture("0-large");
+                }
+            }
             yield return Click(Centre(Story.Screen.BeginButton));
         }
+
+        /// <summary>The difficulty that belongs to the name of the check, for "storyeasy", "storynormal" and "storyhard".</summary>
+        private static Difficulty? Level() => Enum.TryParse(Name.Substring("story".Length), true, out Difficulty level) ? level : null;
 
         /// <summary>Waits for the chapter, clicks its cards away and lets the camera settle.</summary>
         private static IEnumerator Opens(Chapter chapter, string picture = null)
@@ -680,8 +704,8 @@ namespace Thoth.AI.Game.Editor
             {
                 yield return Until(() => Story.IsOnTheWay, 15, "the way to the House of Life");
                 yield return Wait(1);
-                Require(Story.Screen.Goal.StartsWith("Go to the House of Life") && World.Waypoint.IsMarkVisible && World.Waypoint.IsAtEdge,
-                    "an arrow at the edge shows where it is");
+                Require(Story.Screen.Goal.StartsWith("Go to the House of Life") && (World.Help.ShowsWaypoint ? World.Waypoint.IsMarkVisible && World.Waypoint.IsAtEdge : !World.Waypoint.IsMarkVisible),
+                    World.Help.ShowsWaypoint ? "an arrow at the edge shows where it is" : "on Hard there is no arrow, only the goal and the map");
                 yield return Capture("4-way");
                 Player.GetComponent<UnityEngine.AI.NavMeshAgent>().SetDestination(house);
                 yield return Until(() => !Story.IsOnTheWay, 30, "the player gets there");
@@ -1192,5 +1216,21 @@ namespace Thoth.AI.Game.Editor
     internal static class StoryMistakes
     {
         public static void Run() => Begin("storywrong", VillageMenu.ScenePath);
+    }
+
+    /// <summary>The whole story on one difficulty: Unity -batchmode -executeMethod Thoth.AI.Game.Editor.StoryEasy.Run</summary>
+    internal static class StoryEasy
+    {
+        public static void Run() => Begin("storyeasy", VillageMenu.ScenePath);
+    }
+
+    internal static class StoryNormal
+    {
+        public static void Run() => Begin("storynormal", VillageMenu.ScenePath);
+    }
+
+    internal static class StoryHard
+    {
+        public static void Run() => Begin("storyhard", VillageMenu.ScenePath);
     }
 }

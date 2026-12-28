@@ -46,6 +46,8 @@ namespace Thoth.AI
         private readonly IReadOnlyList<Teacher> villagers;
         private readonly HashSet<string> dictionary = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
+        private readonly HashSet<string> opened = new HashSet<string>(StringComparer.Ordinal);
+
         /// <param name="villagers">The caller may add to this list later.</param>
         public PlayerVocabulary(TeachingTuning tuning, IReadOnlyList<Teacher> villagers)
         {
@@ -60,7 +62,10 @@ namespace Thoth.AI
             dictionary.UnionWith(translations.Where(word => !string.IsNullOrWhiteSpace(word)).Select(word => word.Trim()));
         }
 
-        public bool Knows(Concept concept) => concept.IsLearnable
+        /// <summary>Words that can be learned from now on.</summary>
+        public void Open(IEnumerable<Concept> more) => opened.UnionWith(more.Select(concept => concept.Id));
+
+        public bool Knows(Concept concept) => (concept.IsLearnable || opened.Contains(concept.Id))
             && (dictionary.Contains(concept.English) || dictionary.Contains(concept.Arabic)
                 || villagers.Any(villager => villager.Speaker.PlayerKnows(concept) >= threshold));
 

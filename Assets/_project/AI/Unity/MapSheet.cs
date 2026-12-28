@@ -149,8 +149,29 @@ namespace Thoth.AI.Game
         private float scale;
         private RectTransform sheet, player, target, people, lesson;
         private readonly List<RectTransform> upright = new();
-        private readonly List<(Agent agent, RectTransform box, Image rest, Image known)> dots = new();
+        private readonly List<(Agent agent, RectTransform box, Image rest, Image known, HieroglyphRenderer knows, HieroglyphRenderer strikes)> dots = new();
+
+        internal static readonly IReadOnlyList<IReadOnlyList<Point>> CheckMark = new[] { new[] { new Point(14, 52), new Point(40, 22), new Point(88, 82) } };
+        private static readonly IReadOnlyList<IReadOnlyList<Point>> Cross = new[] { new[] { new Point(18, 18), new Point(82, 82) }, new[] { new Point(18, 82), new Point(82, 18) } };
+        private static readonly IReadOnlyList<IReadOnlyList<Point>> Arrow = new[] { new[] { new Point(16, 10), new Point(50, 92), new Point(84, 10), new Point(50, 34), new Point(16, 10) } };
+
+        /// <summary>The sign in a dot, so that nobody has to see its colour: a check mark for a word they know, a cross for the strike.</summary>
+        private static HieroglyphRenderer DotSign(RectTransform box, IReadOnlyList<IReadOnlyList<Point>> strokes, Color colour)
+        {
+            float size = box.sizeDelta.x;
+            return StoryUI.Sign(box, size * 0.24f, size * 0.24f, size * 0.52f, colour, strokes, Mathf.Max(1.8f, size * 0.09f));
+        }
         private float lookAt;
+        private RectTransform sides;
+        private float turned;
+        private readonly Dictionary<string, SideSpot> sideSpots = new();
+
+        private sealed class SideSpot
+        {
+            public RectTransform Box;
+            public string State;
+            public Vector2 Moved;
+        }
 
         public RectTransform Sheet => sheet;
         /// <summary>The marks of people and places. The page of the chapters hides them.</summary>
@@ -203,6 +224,7 @@ namespace Thoth.AI.Game
             Spot(target, Outline, 0);
             Spot(target, new Color(1, 0.78f, 0.12f), 3);
             Spot(target, Outline, 7);
+            sides = UIKit.Stretch(UIKit.Rect("Side quests", people));
             player = Mark("Player", people, 30);
             Spot(player, new Color(1, 1, 1, 0.9f), 2);
             var arrow = UIKit.Stretch(UIKit.Rect("Arrow", player), 5).gameObject.AddComponent<HieroglyphRenderer>();
@@ -237,6 +259,7 @@ namespace Thoth.AI.Game
         /// <summary>Turns the sheet, so that up on the map is up on the screen. The names stay level.</summary>
         public void Turn(float degrees)
         {
+            turned = degrees;
             sheet.localRotation = Quaternion.Euler(0, 0, degrees);
             foreach (var box in upright)
                 box.localRotation = Quaternion.Euler(0, 0, -degrees);
@@ -255,7 +278,9 @@ namespace Thoth.AI.Game
                 var known = Spot(box, UIKit.Gold, 3);
                 known.type = Image.Type.Filled;
                 known.fillMethod = Image.FillMethod.Vertical;
-                dots.Add((agent, box, rest, known));
+                var (knows, strikes) = (DotSign(box, CheckMark, UIKit.Ink), DotSign(box, Cross, Color.white));
+                knows.enabled = strikes.enabled = false;
+                dots.Add((agent, box, rest, known, knows, strikes));
                 if (scale > 12)
                 {
                     var name = UIKit.Text(UIKit.Box("Name", box, -40, 19, 100, 20), 14, UIKit.Ink, TextAlignmentOptions.Center);
@@ -286,6 +311,7 @@ namespace Thoth.AI.Game
                 target.anchoredPosition = At(place);
                 target.localScale = Vector3.one * (1 + 0.15f * Mathf.Sin(4 * Time.unscaledTime));
             }
+            ShowSides();
             ShowLesson();
             if (Time.unscaledTime < lookAt)
                 return;
@@ -293,10 +319,151 @@ namespace Thoth.AI.Game
             foreach (var dot in dots)
             {
                 double belief = SharedLanguage.Belief(dot.agent.Mind, world.Story.Word);
-                dot.known.fillAmount = dot.agent.OnStrike || belief >= world.Tuning.SharedLanguage.Belief ? 1 : belief >= Idea ? 0.5f : 0;
+                bool knows = belief >= world.Tuning.SharedLanguage.Belief;
+                dot.known.fillAmount = dot.agent.OnStrike || knows ? 1 : belief >= Idea ? 0.5f : 0;
+                dot.knows.enabled = knows && !dot.agent.OnStrike;
+                dot.strikes.enabled = dot.agent.OnStrike;
                 dot.known.color = dot.agent.OnStrike ? new Color(0.80f, 0.16f, 0.10f) : UIKit.Gold;
             }
         }
+
+        // ---------------------------------------------------------------- Side quests
+
+        /// <summary>The size of a mark. On the big map the player clicks it.</summary>
+        private float SideSize => scale > 12 ? 40 : 25;
+
+        /// <summary>
+        /// The mark of a side quest: a square on its corner, while the main goal is round. A question mark says that the
+        /// player has not been there, the symbol that they know it, a white edge that they follow it, and a check mark that
+        /// it is finished. So nobody has to see its colour.
+        /// </summary>
+        internal static RectTransform SideMark(Transform parent, float x, float y, float size, SideQuestText quest, SideState state, bool showsSymbol = false)
+        {
+            var box = UIKit.Box("Side " + quest.Id, parent, x, y, size, size);
+            RectTransform Corner(float inset, Color paint)
+            {
+                var square = UIKit.Box("Square", box, size / 2, size / 2, (size - 2 * inset) * 0.74f, (size - 2 * inset) * 0.74f);
+                square.pivot = Vector2.one / 2;
+                square.localRotation = Quaternion.Euler(0, 0, 45);
+                UIKit.Fill(square, paint);
+                return square;
+            }
+            bool isUnknown = state == SideState.NotFound && !showsSymbol;
+            Corner(0, state == SideState.Active ? Color.white : Outline);
+            if (state == SideState.Active)
+                Corner(size * 0.07f, Outline);
+            Corner(size * (state == SideState.Active ? 0.11f : 0.07f), isUnknown ? new Color(0.62f, 0.58f, 0.52f)
+                : state == SideState.Finished ? Color.Lerp(SideQuests.ColourOf(quest), new Color(0.75f, 0.7f, 0.62f), 0.45f) : SideQuests.ColourOf(quest));
+            if (isUnknown)
+            {
+                var ask = UIKit.Text(UIKit.Stretch(UIKit.Rect("Unknown", box)), size * 0.6f, Outline, TextAlignmentOptions.Center);
+                ask.text = "<b>?</b>";
+            }
+            else
+                StoryUI.Sign(box, size * 0.23f, size * 0.23f, size * 0.54f, Outline, quest.Sign, Mathf.Max(1.6f, size * 0.06f));
+            if (state == SideState.Finished)
+            {
+                var badge = UIKit.Box("Finished", box, size * 0.56f, -size * 0.06f, size * 0.5f, size * 0.5f);
+                Spot(badge, Outline, 0);
+                Spot(badge, UIKit.Teal, size * 0.04f);
+                StoryUI.Sign(badge, size * 0.1f, size * 0.1f, size * 0.3f, Color.white, CheckMark, Mathf.Max(1.6f, size * 0.06f));
+            }
+            return box;
+        }
+
+        private Vector2 OnScreen(Vector2 onSheet) => Quaternion.Euler(0, 0, turned) * onSheet;
+
+        /// <summary>What a mark must not cover: the names of the places, the main goal and the five of the story.</summary>
+        private List<Rect> Taken()
+        {
+            var taken = new List<Rect>();
+            foreach (var box in upright.Where(item => item.name.StartsWith("Place ")))
+                taken.Add(Around(OnScreen(box.anchoredPosition), box.sizeDelta));
+            if (world.Waypoint.Target is { } goal)
+                taken.Add(Around(OnScreen(At(goal)), Vector2.one * 25));
+            foreach (var dot in dots)
+            {
+                var at = OnScreen(dot.box.anchoredPosition);
+                taken.Add(Around(at, Vector2.one * 20));
+                if (scale > 12)
+                    taken.Add(Around(at + Vector2.up * 19, new Vector2(70, 18)));
+            }
+            return taken;
+        }
+
+        private static Rect Around(Vector2 middle, Vector2 size) => new(middle - size / 2, size);
+
+        private void ShowSides()
+        {
+            var quests = world.Sides ? world.Sides.OnMap.ToList() : new List<SideQuestText>();
+            foreach (var pair in sideSpots.Where(pair => pair.Value.Box && quests.All(quest => quest.Id != pair.Key)))
+                pair.Value.Box.gameObject.SetActive(false);
+            if (quests.Count == 0)
+                return;
+            var taken = Taken();
+            var book = world.Sides.Book;
+            foreach (var quest in quests.OrderBy(quest => quest == world.Sides.Leading ? 0 : 1))
+            {
+                if (!sideSpots.TryGetValue(quest.Id, out var spot))
+                    sideSpots[quest.Id] = spot = new SideSpot();
+                var state = book.StateOf(quest.Id);
+                if (spot.State != state.ToString() || !spot.Box)
+                {
+                    if (spot.Box)
+                    {
+                        upright.Remove(spot.Box);
+                        Destroy(spot.Box.gameObject);
+                    }
+                    spot.State = state.ToString();
+                    spot.Box = SideMark(sides, 0, 0, SideSize, quest, state);
+                    spot.Box.pivot = Vector2.one / 2;
+                    spot.Box.localRotation = Quaternion.Euler(0, 0, -turned);
+                    upright.Add(spot.Box);
+                }
+                spot.Box.gameObject.SetActive(true);
+                var wanted = OnScreen(At(world.Sides.PlaceOf(quest.Id)));
+                var size = Vector2.one * SideSize;
+                bool IsFree(Vector2 moved) => !taken.Any(other => other.Overlaps(Around(wanted + moved, size)));
+                // It stays where it is as long as it can, so that it does not jump about.
+                if (!IsFree(spot.Moved) || spot.Moved != Vector2.zero && IsFree(Vector2.zero))
+                    spot.Moved = Steps(SideSize).FirstOrDefault(IsFree);
+                spot.Box.anchoredPosition = Quaternion.Euler(0, 0, -turned) * (wanted + spot.Moved);
+                taken.Add(Around(wanted + spot.Moved, size));
+                spot.Box.localScale = Vector3.one * (quest == world.Sides.Leading ? 1 + 0.06f * Mathf.Sin(4 * Time.unscaledTime) : 1);
+            }
+        }
+
+        private static IEnumerable<Vector2> Steps(float size)
+        {
+            yield return Vector2.zero;
+            for (int ring = 1; ring <= 8; ring++)
+                for (int i = 0; i < 12; i++)
+                    yield return Quaternion.Euler(0, 0, 30 * i) * Vector2.right * (ring * size * 0.4f);
+        }
+
+        /// <summary>For the check: every mark that covers another one, a name or a villager of the story.</summary>
+        internal string CoveredMarks()
+        {
+            var taken = Taken();
+            var found = new List<string>();
+            foreach (var pair in sideSpots.Where(pair => pair.Value.Box && pair.Value.Box.gameObject.activeSelf))
+            {
+                // A little less, because a mark breathes.
+                var mine = Around(OnScreen(pair.Value.Box.anchoredPosition), Vector2.one * (SideSize - 1));
+                if (taken.Any(other => other.Overlaps(mine)))
+                    found.Add(pair.Key);
+                taken.Add(mine);
+            }
+            return string.Join(", ", found);
+        }
+
+        internal int SideMarkCount => sideSpots.Count(pair => pair.Value.Box && pair.Value.Box.gameObject.activeSelf);
+
+        /// <summary>The side quest under a point of the sheet, or null.</summary>
+        internal string SideAt(Vector2 point) => sideSpots.Where(pair => pair.Value.Box && pair.Value.Box.gameObject.activeInHierarchy && (pair.Value.Box.anchoredPosition - point).magnitude < SideSize * 0.62f)
+            .OrderBy(pair => (pair.Value.Box.anchoredPosition - point).magnitude).Select(pair => pair.Key).FirstOrDefault();
+
+        internal RectTransform SideBox(string id) => sideSpots.TryGetValue(id, out var spot) ? spot.Box : null;
 
         /// <summary>A line from the villager who teaches a word to the one who learns it.</summary>
         private void ShowLesson()
@@ -320,6 +487,8 @@ namespace Thoth.AI.Game
             known.type = Image.Type.Filled;
             known.fillMethod = Image.FillMethod.Vertical;
             known.fillAmount = fill;
+            if (fill >= 1)
+                DotSign(box, colour == UIKit.Gold ? CheckMark : colour == UIKit.TeachBlue ? Arrow : Cross, colour == UIKit.Gold ? UIKit.Ink : Color.white);
             TwoLanguages.Create(UIKit.Box("Text", parent, x + 40, y, width - 40, 46), 19, UIKit.Paper, TextAlignmentOptions.MidlineLeft).Show(text);
         }
     }
@@ -331,8 +500,10 @@ namespace Thoth.AI.Game
 
         private AIWorld world;
         private Canvas canvas;
-        private RectTransform pointer;
+        private RectTransform pointer, sidePointer;
+        private SideQuestText pointedAt;
         private MapSheet sheet;
+        internal MapSheet Sheet => sheet;
 
         internal bool IsVisible => canvas.gameObject.activeSelf;
         internal Button Button { get; private set; }
@@ -369,7 +540,7 @@ namespace Thoth.AI.Game
 
         private void LateUpdate()
         {
-            bool on = world.Player && world.Bar.Now is BottomBar.Mode.Story or BottomBar.Mode.Free && !world.Maps.IsOpen;
+            bool on = world.Player && world.Bar.Now is BottomBar.Mode.Story or BottomBar.Mode.Free or BottomBar.Mode.Stay && !world.Maps.IsOpen;
             if (canvas.gameObject.activeSelf != on)
                 canvas.gameObject.SetActive(on);
             if (!on)
@@ -380,6 +551,7 @@ namespace Thoth.AI.Game
             box.pivot = middle / box.sizeDelta;
             box.anchoredPosition = Vector2.zero;
             sheet.Turn(turn);
+            ShowSidePointer(turn, middle);
             pointer.gameObject.SetActive(world.Waypoint.Target.HasValue);
             if (world.Waypoint.Target is not { } target)
                 return;
@@ -387,6 +559,42 @@ namespace Thoth.AI.Game
             Vector2 way = Quaternion.Euler(0, 0, turn) * (sheet.At(target) - middle);
             float shrink = Mathf.Min(1, (Width / 2 - 18) / Mathf.Max(1, Mathf.Abs(way.x)), (Height / 2 - 18) / Mathf.Max(1, Mathf.Abs(way.y)));
             pointer.anchoredPosition = way * shrink;
+        }
+
+        /// <summary>The side quest that is followed waits at the edge, too, when it is too far away. Otherwise its mark is on the map.</summary>
+        private void ShowSidePointer(float turn, Vector2 middle)
+        {
+            var quest = world.Sides && world.Sides.Target.HasValue ? world.Sides.Leading : null;
+            Vector2 way = quest == null ? Vector2.zero : Quaternion.Euler(0, 0, turn) * (sheet.At(world.Sides.Target.Value) - middle);
+            var room = new Vector2(Width / 2 - 18, Height / 2 - 18);
+            bool isOutside = quest != null && (Mathf.Abs(way.x) > room.x || Mathf.Abs(way.y) > room.y);
+            if (quest != pointedAt || quest != null && !sidePointer)
+            {
+                if (sidePointer)
+                    Destroy(sidePointer.gameObject);
+                sidePointer = null;
+                pointedAt = quest;
+                if (quest != null)
+                {
+                    sidePointer = MapSheet.SideMark(pointer.parent, 0, 0, 25, quest, world.Sides.Book.StateOf(quest.Id));
+                    sidePointer.anchorMin = sidePointer.anchorMax = sidePointer.pivot = Vector2.one / 2;
+                }
+            }
+            if (!sidePointer)
+                return;
+            sidePointer.gameObject.SetActive(isOutside);
+            if (!isOutside)
+                return;
+            float shrink = Mathf.Min(room.x / Mathf.Max(1, Mathf.Abs(way.x)), room.y / Mathf.Max(1, Mathf.Abs(way.y)));
+            var at = way * shrink;
+            // Beside the one of the main goal, not on it.
+            if (world.Waypoint.Target.HasValue && (at - pointer.anchoredPosition).magnitude < 27)
+            {
+                bool isOnTheSide = Mathf.Abs(at.x) > room.x - 1;
+                var step = isOnTheSide ? new Vector2(0, at.y > 0 ? -28 : 28) : new Vector2(at.x > 0 ? -28 : 28, 0);
+                at = pointer.anchoredPosition + step;
+            }
+            sidePointer.anchoredPosition = at;
         }
     }
 }

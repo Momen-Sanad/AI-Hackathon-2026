@@ -16,7 +16,8 @@ namespace Thoth.AI
     {
         private readonly LexiconTuning tuning;
         private readonly double learningRate;
-        private readonly string[] concepts;
+        private string[] concepts;
+        private double prior;
         private readonly Dictionary<string, Dictionary<string, double>> weights =
             new Dictionary<string, Dictionary<string, double>>(StringComparer.Ordinal);
 
@@ -28,6 +29,18 @@ namespace Thoth.AI
             this.tuning = tuning;
             this.learningRate = learningRate;
             this.concepts = concepts.ToArray();
+            prior = tuning.Prior;
+        }
+
+        /// <summary>
+        /// More words can be learned from now on. What was learned stays. All the words together keep the same share of
+        /// doubt, so one lesson counts about as much as before.
+        /// </summary>
+        public void Extend(IEnumerable<string> more)
+        {
+            int before = concepts.Length;
+            concepts = concepts.Union(more).ToArray();
+            prior *= (double)before / concepts.Length;
         }
 
         public double Weight(string glyph, string concept) =>
@@ -36,7 +49,7 @@ namespace Thoth.AI
         public double Probability(string glyph, string concept)
         {
             Check(glyph, concept);
-            return (Weight(glyph, concept) + tuning.Prior) / concepts.Sum(other => Weight(glyph, other) + tuning.Prior);
+            return (Weight(glyph, concept) + prior) / concepts.Sum(other => Weight(glyph, other) + prior);
         }
 
         /// <summary>The player confirmed this meaning.</summary>

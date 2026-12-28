@@ -249,6 +249,22 @@ namespace Thoth.AI.Game
             return new VillageSociety(world.Tuning, brains.ToList());
         }
 
+        /// <summary>After the story: the grain comes again, and the days pass until nobody has a reason to sit at the temple.</summary>
+        internal void PayWages()
+        {
+            late = prepared = hasEnded = false;
+            for (int day = 0; day < 14 && (day < 3 || Society.Joined > 0); day++)
+                Society.NextDay(true);
+            if (clock)
+            {
+                clock.GoOnForever();
+                clock.SetDayAndTime(Society.Day + 1, 0.08f);
+            }
+            clockDay = clock ? clock.CurrentDay : 0;
+            ReleaseFrame();
+            strip.gameObject.SetActive(false);
+        }
+
         internal void Restart()
         {
             if (Society == null)
@@ -273,13 +289,14 @@ namespace Thoth.AI.Game
 
         private void Live(bool byItself = false)
         {
-            strip.gameObject.SetActive(true);
+            // Whoever stays after the story lives there. The numbers belong to the demo.
+            strip.gameObject.SetActive(!world.Story.IsStaying);
             Society.NextDay(!late);
             // Paid again: the next strike gets its own ending.
             hasEnded &= Society.Joined > 0;
             if (Society.IsStrike && !hasEnded && ending == null)
                 ending = StartCoroutine(FollowStrike());
-            else if (ending == null && !byItself)
+            else if (ending == null && !byItself && !world.Story.IsStaying)
                 FrameVillage();
         }
 
@@ -504,7 +521,7 @@ namespace Thoth.AI.Game
                     Live();
             }
             // The story has its goal where the strip usually is.
-            stripBox.anchoredPosition = new Vector2(0, world.Story.IsRunning ? -134 : -102);
+            stripBox.anchoredPosition = new Vector2(0, world.Story.IsRunning ? -134 - TextSize.UnderGoal : -102);
             stripBox.sizeDelta = new Vector2(860, LearnedDecide ? 64 : 40);
             strip.enabled = !world.Story.CoversGame && !(world.Story.IsRunning && world.Pad.IsOpen);
             foreach (var member in members)

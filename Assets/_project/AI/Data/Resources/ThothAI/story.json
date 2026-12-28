@@ -2078,6 +2078,38 @@
     "journeyNoSigns": {
       "english": "In this game you taught no sign yourself.",
       "arabic": "في اللعبة دي ماعلّمتش علامة بنفسك."
+    },
+    "beginFull": {
+      "english": "Start the full game",
+      "arabic": "ابدأ اللعبة كاملة"
+    },
+    "freeDemo": {
+      "english": "AI demo",
+      "arabic": "عرض الذكاء الاصطناعي"
+    },
+    "stay": {
+      "english": "Stay in the village",
+      "arabic": "خليك في القرية"
+    },
+    "stayCard": {
+      "english": "You close your eyes in front of the stone.\nWhen you open them, you are back in the village.",
+      "arabic": "غمّضت عينك قدام الحجر.\nفتحتها لقيت نفسك في القرية تاني."
+    },
+    "stayGrain": {
+      "english": "Some time has passed. The grain has come at last,\nand people work again.",
+      "arabic": "عدّى شوية وقت. القمح وصل أخيرًا،\nوالناس رجعت تشتغل."
+    },
+    "stayGoal": {
+      "english": "The village is yours. Walk, talk, and open the map",
+      "arabic": "القرية بقت بتاعتك. اتمشى واتكلم وافتح الخريطة"
+    },
+    "textNormal": {
+      "english": "Text size: normal",
+      "arabic": "حجم الكلام: عادي"
+    },
+    "textLarge": {
+      "english": "Text size: large",
+      "arabic": "حجم الكلام: كبير"
     }
   },
   "people": {

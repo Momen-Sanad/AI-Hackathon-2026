@@ -74,11 +74,21 @@ namespace Thoth.AI
         {
             this.tuning = tuning.Brain;
             Profile = profile;
-            Lexicon = new Lexicon(tuning.Lexicon, profile.LearningRate, concepts.Select(concept => concept.Id));
-            Places = new PlaceModel(tuning.Places, concepts.Select(concept => concept.Id));
+            var first = concepts.Where(concept => !concept.IsLater).Select(concept => concept.Id).ToList();
+            Lexicon = new Lexicon(tuning.Lexicon, profile.LearningRate, first);
+            Places = new PlaceModel(tuning.Places, first);
+            // Somebody who comes when there are more words already must be like the others.
+            Extend(concepts.Where(concept => concept.IsLater).ToList());
             this.concepts = concepts;
             pragmatics = new Pragmatics(tuning.Pragmatics, concepts);
             Now = new MindSnapshot(MindState.Idle, null, Array.Empty<Belief>(), null, false);
+        }
+
+        /// <summary>More words to learn. The caller adds them to the list that this mind was made with.</summary>
+        public void Extend(IReadOnlyList<Concept> more)
+        {
+            Lexicon.Extend(more.Select(concept => concept.Id));
+            Places.Extend(more.Select(concept => concept.Id));
         }
 
         /// <summary>What the villager would believe about a sign, without starting a conversation.</summary>

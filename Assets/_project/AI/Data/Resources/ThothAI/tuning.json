@@ -122,6 +122,12 @@
     "quests": true,
     "chapterEndings": true,
     "risingStory": true,
+    "sideQuests": true,
+    "presenter": true,
+    "learningCheck": false,
+    "fullGame": true,
+    "moreSigns": true,
+    "textSize": true,
     "allChapters": false
   },
   "difficulty": {
@@ -183,7 +189,14 @@
       "field": "g_sprouts",
       "book": "g_roll",
       "walk": "g_legs",
-      "see": "g_eye"
+      "see": "g_eye",
+      "tree": "g_tree",
+      "stone": "g_block",
+      "fire": "g_flame",
+      "canal": "g_channel",
+      "night": "g_night_sky",
+      "carry": "g_load",
+      "village": "g_crossroads"
     },
     "student": {
       "games": 200,
