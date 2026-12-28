@@ -84,11 +84,15 @@ namespace Thoth.AI.Game.Editor
             Log("   PROBLEM " + line);
         }
 
+        private static Vector2Int asked;
+        private static bool HasSize => Screen.width == asked.x && Screen.height == asked.y;
+
         private static IEnumerator Turn(int width, int height, bool upright)
         {
             Portrait.Forced = upright;
             PlayModeWindow.SetCustomRenderingResolution((uint)width, (uint)height, "Thoth portrait check");
-            yield return Until(() => Screen.width == width && Screen.height == height, 5, $"the screen is {width} by {height}");
+            asked = new Vector2Int(width, height);
+            yield return Until(() => HasSize, 5, $"the screen is {width} by {height}");
             yield return Wait(1);
             Canvas.ForceUpdateCanvases();
         }
@@ -154,12 +158,42 @@ namespace Thoth.AI.Game.Editor
         private static bool Overlap(Rect one, Rect other) => one.xMin < other.xMax - 1 && other.xMin < one.xMax - 1
             && one.yMin < other.yMax - 1 && other.yMin < one.yMax - 1;
 
+        /// <summary>Where the letters themselves are on the screen.</summary>
+        private static Rect Ink(TMP_Text text)
+        {
+            Vector2 low = Vector2.positiveInfinity, high = Vector2.negativeInfinity;
+            for (int i = 0; i < text.textInfo.characterCount; i++)
+            {
+                var letter = text.textInfo.characterInfo[i];
+                if (!letter.isVisible)
+                    continue;
+                foreach (var corner in new[] { letter.bottomLeft, letter.topRight })
+                {
+                    Vector2 at = text.transform.TransformPoint(corner);
+                    (low, high) = (Vector2.Min(low, at), Vector2.Max(high, at));
+                }
+            }
+            return low.x > high.x ? new Rect(text.transform.position, Vector2.zero) : Rect.MinMaxRect(low.x, low.y, high.x, high.y);
+        }
+
+        /// <summary>The nearest box with a colour behind the text, or null when it stands on the village.</summary>
+        private static Rect? Panel(TMP_Text text)
+        {
+            for (var up = text.transform.parent; up && !up.GetComponent<Canvas>(); up = up.parent)
+                if (up.TryGetComponent<Image>(out var image) && IsShown(image))
+                    return OnScreen(image.rectTransform);
+            return null;
+        }
+
         private static bool IsInside(Rect area) =>
             area.xMin >= -1 && area.yMin >= -1 && area.xMax <= Screen.width + 1 && area.yMax <= Screen.height + 1;
 
         private static IEnumerator Screenful(string where)
         {
             yield return null;
+            // For a moment the editor may give the size of its own window.
+            if (!HasSize)
+                yield return Until(() => HasSize, 5, $"the screen is {asked.x} by {asked.y} again");
             Canvas.ForceUpdateCanvases();
             int page = FullPage();
             var canvases = Overlays().Where(canvas => canvas.sortingOrder >= page).ToList();
@@ -192,9 +226,16 @@ namespace Thoth.AI.Game.Editor
                         Problem(where, $"the text {name} leaves the screen: {area}");
                     text.ForceMeshUpdate();
                     bool isInScroll = text.GetComponentInParent<ScrollRect>();
-                    if (!isInScroll && (text.isTextOverflowing || text.isTextTruncated
-                        || text.textWrappingMode == TextWrappingModes.NoWrap && text.textBounds.size.x > text.rectTransform.rect.width + 2))
+                    if (isInScroll)
+                        continue;
+                    // The Arabic font's lines are much higher than its letters, so what counts is where the ink is.
+                    if (text.isTextTruncated || text.isTextOverflowing && text.overflowMode != TextOverflowModes.Overflow)
                         Problem(where, $"the text {name} is cut");
+                    var ink = Ink(text);
+                    if (!IsInside(ink))
+                        Problem(where, $"the letters of {name} leave the screen: {ink}");
+                    if (Panel(text) is { } panel && (ink.xMin < panel.xMin - 1 || ink.xMax > panel.xMax + 1 || ink.yMin < panel.yMin - 1 || ink.yMax > panel.yMax + 1))
+                        Problem(where, $"the letters of {name} leave their panel: {ink} and {panel}");
                 }
             }
             for (int i = 0; i < buttons.Count; i++)
@@ -211,7 +252,7 @@ namespace Thoth.AI.Game.Editor
                         if (Overlap(boxes[i].Area, boxes[j].Area))
                             Problem(where, $"{boxes[i].Name} {boxes[i].Area} and {boxes[j].Name} {boxes[j].Area} cover each other");
             }
-            yield return Capture(where, Screen.width, Screen.height);
+            yield return Capture(where, asked.x, asked.y);
         }
 
         // ---------------------------------------------------------------- The lessons
@@ -276,6 +317,8 @@ namespace Thoth.AI.Game.Editor
                 float turned = Mathf.DeltaAngle(was, World.View.transform.eulerAngles.y);
                 if (Mathf.Abs(turned) > 0.5f)
                     drag *= Mathf.Clamp(Mathf.DeltaAngle(World.View.transform.eulerAngles.y, yaw) / turned, -2, 2);
+                // A drag that ends outside the screen turns nothing.
+                drag = Mathf.Clamp(drag, -Screen.width * 0.45f, Screen.width * 0.45f);
             }
             float reached = World.View.transform.eulerAngles.y;
             Log($"   the camera is turned to {reached:0}");

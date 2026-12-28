@@ -17,6 +17,7 @@ namespace Thoth.AI.Game.Editor
     /// Plays a scene by itself with a virtual mouse and keyboard. EditMode tests cannot see Assembly-CSharp, so this
     /// covers the Unity side. Run a check in batch mode, without -nographics and without -quit.
     /// Results go to Logs/[name]-smoke.txt and Logs/[name]-*.png. Any error in the console fails the check.
+    /// With the environment variable THOTH_UPRIGHT, for example 390x844, it is played on a phone of this size held upright.
     /// </summary>
     [InitializeOnLoad]
     internal static class PlayModeCheck
@@ -35,11 +36,17 @@ namespace Thoth.AI.Game.Editor
         internal static string Name => SessionState.GetString(CheckName, "aitest");
         private static string Report => $"Logs/{Name}-smoke.txt";
 
+        /// <summary>The size of the phone held upright, or null for the usual screen.</summary>
+        private static readonly Vector2Int? Upright = Environment.GetEnvironmentVariable("THOTH_UPRIGHT")?.Split('x') is { Length: 2 } size
+            ? new Vector2Int(int.Parse(size[0]), int.Parse(size[1])) : null;
+
         static PlayModeCheck()
         {
             // Entering Play mode reloads scripts, so the run continues from here.
             if (!SessionState.GetBool(Running, false))
                 return;
+            if (Upright != null)
+                Portrait.Forced = true;
             EditorApplication.update += Step;
             StoryMode.Next = Name.StartsWith("story") || Name == "save" ? StoryMode.Opening.Title : StoryMode.Opening.FreePlay;
         }
@@ -52,7 +59,8 @@ namespace Thoth.AI.Game.Editor
             File.WriteAllText(Report, "");
             EditorSceneManager.OpenScene(scene);
             // The size the UI is made for. Batch mode would use 640 by 480.
-            PlayModeWindow.SetCustomRenderingResolution(1600, 900, "Thoth AI check");
+            var screen = Upright ?? new Vector2Int(1600, 900);
+            PlayModeWindow.SetCustomRenderingResolution((uint)screen.x, (uint)screen.y, "Thoth AI check");
             SessionState.SetBool(Running, true);
             EditorApplication.EnterPlaymode();
         }
@@ -482,6 +490,8 @@ namespace Thoth.AI.Game.Editor
         /// <summary>A picture of the game with its panels. Batch mode has no Game view to copy from.</summary>
         public static IEnumerator Capture(string name, int width = 1600, int height = 900)
         {
+            if (Upright != null)
+                (width, height) = (Screen.width, Screen.height);
             yield return null;
             if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null)
                 yield break;

@@ -86,7 +86,7 @@ namespace Thoth.AI.Game
         /// <summary>Portrait: the height of a closed list.</summary>
         internal const float ListHeading = 76;
         /// <summary>
-        /// Portrait: how high the player's feet are on the screen, from 0 to 1. The bar and the lists leave a free part whose
+        /// Portrait: how high the player's shoulders are on the screen, from 0 to 1. The camera follows them. The bar and the lists leave a free part whose
         /// middle is not the middle of the screen. What opens for a moment does not count, or the picture would jump.
         /// </summary>
         internal float PlayerHeight
@@ -100,9 +100,9 @@ namespace Thoth.AI.Game
                     low += meters.box.sizeDelta.y * MetersSmall + 4;
                 if (mode == Mode.Free)
                     low += StartGuide.StepRoom;
-                // From the feet to the middle of the body.
-                const float half = 45;
-                return Mathf.Clamp(((low + tall - Portrait.ListTop - ListHeading) / 2 - half) / tall, 0.3f, 0.5f);
+                // The shoulders are this much higher than the middle of the body, which goes to the middle of the free part.
+                const float shoulders = 0.025f;
+                return Mathf.Clamp((low + tall - Portrait.ListTop - ListHeading) / 2 / tall + shoulders, 0.35f, 0.6f);
             }
         }
         /// <summary>Portrait has no room for the meters all the time. In the story they come with the journal.</summary>
