@@ -150,7 +150,7 @@ namespace Thoth.AI.Game
                 .OrderBy(item => Mathf.Abs(item.transform.position.z - 15)).FirstOrDefault();
             if (reeds && !reeds.GetComponent<ConceptObject>())
                 reeds.gameObject.AddComponent<ConceptObject>().Configure("plants", reeds.bounds.size.y, 1.1f);
-            MakeSolid("Market Well", "Water Jar by the Well", "Basket of Dates");
+            MakeSolid("Market Well", "Water Jar by the Well", "Basket of Dates", "Spice Sacks");
             CloseWater("Oasis Water and Stone Bank");
             Texts = AIData.LoadWorldTexts();
             Vocabulary = new PlayerVocabulary(Tuning.Teaching, teachers);
@@ -201,11 +201,19 @@ namespace Thoth.AI.Game
                 var box = thing.bounds;
                 var solid = new GameObject(name + " is solid").AddComponent<UnityEngine.AI.NavMeshObstacle>();
                 solid.transform.position = box.center;
-                // All of them are round. The way keeps half a metre from it, so it is a little smaller than the thing:
-                // Meryt has her place close to the well.
-                solid.shape = UnityEngine.AI.NavMeshObstacleShape.Capsule;
-                solid.radius = Mathf.Max(0.1f, Mathf.Min(box.extents.x, box.extents.z) - 0.2f);
-                solid.height = box.size.y + 2 * solid.radius;
+                // The way keeps half a metre from it, so it is a little smaller than the thing: Meryt has her place close to the well.
+                if (name == "Spice Sacks")
+                {
+                    // A row of sacks lying across a way through the market; all the others are round. Without the half metre on
+                    // every side that the way keeps anyway, so nobody has to go far around.
+                    solid.size = new Vector3(box.size.x - 1, box.size.y, Mathf.Max(0.1f, box.size.z - 1));
+                }
+                else
+                {
+                    solid.shape = UnityEngine.AI.NavMeshObstacleShape.Capsule;
+                    solid.radius = Mathf.Max(0.1f, Mathf.Min(box.extents.x, box.extents.z) - 0.2f);
+                    solid.height = box.size.y + 2 * solid.radius;
+                }
                 solid.carving = true;
             }
         }
