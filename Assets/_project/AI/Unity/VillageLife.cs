@@ -50,6 +50,8 @@ namespace Thoth.AI.Game
 
         internal VillageSociety Society { get; private set; }
         internal string StripText => strip.gameObject.activeSelf ? stripText.text : "";
+        /// <summary>How far down from the top the day's line reaches, in canvas units, or 0 while it is hidden.</summary>
+        internal float StripBottom => strip.gameObject.activeSelf ? stripBox.sizeDelta.y - stripBox.anchoredPosition.y : 0;
         internal bool IsTitleVisible => title.alpha > 0.5f;
         internal bool Arrived => members.Where(member => member.Agent.OnStrike && member.Body)
             .All(member => !member.Body.IsWalking);

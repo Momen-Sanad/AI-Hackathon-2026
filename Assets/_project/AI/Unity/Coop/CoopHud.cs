@@ -48,8 +48,7 @@ namespace Thoth.AI.Game
             var canvas = UIKit.Canvas("Friend", transform, 30, clickable: true);
 
             banner = UIKit.Box("News", canvas.transform, 0, 0, 640, 64);
-            banner.anchorMin = banner.anchorMax = new Vector2(0.5f, 0.755f);
-            banner.pivot = new Vector2(0.5f, 0.5f);
+            banner.anchorMin = banner.anchorMax = banner.pivot = new Vector2(0.5f, 1);
             UIKit.Fill(banner, UIKit.Night);
             words = TwoLanguages.Create(UIKit.Box("Words", banner, 10, 3, 620, 58), 22, UIKit.Paper);
             banner.gameObject.SetActive(false);
@@ -117,6 +116,13 @@ namespace Thoth.AI.Game
             var line = news ?? Standing();
             bool shown = line != null && !covered;
             banner.gameObject.SetActive(shown);
+            if (shown)
+            {
+                // A quarter down the screen, and lower when the goal, its hint or the day's line reach that far.
+                float above = Mathf.Max(world.Story.Screen ? world.Story.Screen.GoalBottom : 0, world.Village.StripBottom);
+                float usual = 0.245f * ((RectTransform)banner.parent).rect.height - banner.sizeDelta.y / 2;
+                banner.anchoredPosition = new Vector2(0, -Mathf.Max(usual, above + 6));
+            }
             if (shown && line.English != bannerKey)
             {
                 bannerKey = line.English;
@@ -163,6 +169,10 @@ namespace Thoth.AI.Game
             // A side quest's card takes the middle of the right side. The arrow goes above it, and not onto the player.
             if (place.x > 0.07f && world.Sides && world.Sides.IsPanelVisible)
                 place.y = 0.16f;
+            // And it stays under the friend's news while that is up.
+            if (banner.gameObject.activeSelf)
+                place.y = Mathf.Min(place.y, 0.5f + (banner.anchoredPosition.y - banner.sizeDelta.y - arrow.sizeDelta.y / 2 - 4)
+                    / ((RectTransform)banner.parent).rect.height);
             arrow.anchorMin = arrow.anchorMax = new Vector2(0.5f, 0.5f) + place;
             arrow.anchoredPosition = Vector2.zero;
             point.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(y * view.pixelHeight, x * view.pixelWidth) * Mathf.Rad2Deg - 90);
