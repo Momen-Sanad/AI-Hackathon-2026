@@ -74,10 +74,11 @@ namespace Thoth.AI.Game
         /// the meters over that, and then what is said or asked in the village.
         /// </summary>
         internal float Dock => MetersFloor + (ShowsMeters && meters.box ? meters.box.sizeDelta.y * MetersSmall + 4 : 0);
-        private float MetersFloor => Top + 8 + world.Story.Screen.DockHeight;
+        // There is no story screen after "Play freely" from the title.
+        private float MetersFloor => Top + 8 + (world.Story.Screen ? world.Story.Screen.DockHeight : 0);
         private const float MetersSmall = 0.8f;
         /// <summary>Portrait has no room for the meters all the time. In the story they come with the journal.</summary>
-        internal bool ShowsMeters => !world.Pad.IsOpen && world.Story.Screen.Asked == null && mode switch
+        internal bool ShowsMeters => !world.Pad.IsOpen && !(world.Story.Screen && world.Story.Screen.Asked != null) && mode switch
         {
             Mode.Story => world.Story.Screen.IsJournalVisible,
             Mode.Free or Mode.Stay => !(world.Residents && world.Residents.IsCardVisible),
@@ -379,8 +380,17 @@ namespace Thoth.AI.Game
 
         private void LateUpdate()
         {
-            if (Portrait.IsOn != isUpright)
+            bool turned = Portrait.IsOn != isUpright;
+            if (turned)
                 Turn();
+            // Without a story screen there is nobody else to hide the team's panels.
+            if (!world.Story.Screen && (isUpright || turned))
+            {
+                bool open = !(isUpright && world.Pad.IsOpen);
+                Show(day.box, open);
+                Show(book.box, open);
+                Show(meters.box, open && (!isUpright || ShowsMeters));
+            }
             if (meters.box)
                 meters.box.anchoredPosition = isUpright ? new Vector2(-Portrait.Edge, MetersFloor)
                     : meters.home + Vector2.up * (hasMore && mode == Mode.Free ? 46 + Height : Height - 16);
@@ -413,6 +423,12 @@ namespace Thoth.AI.Game
                 if (item.Key)
                     item.Key.color = active ? UIKit.Paper : KeyColour;
             }
+        }
+
+        private static void Show(RectTransform panel, bool on)
+        {
+            if (panel && panel.gameObject.activeSelf != on)
+                panel.gameObject.SetActive(on);
         }
 
         /// <summary>The phone was turned. Upright the signs stand over their words, otherwise beside them.</summary>

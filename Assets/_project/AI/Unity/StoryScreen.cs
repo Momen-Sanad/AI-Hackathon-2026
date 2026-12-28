@@ -118,7 +118,6 @@ namespace Thoth.AI.Game
             cardText.Widen(up ? 608 : 1200);
             cardText.Raise(up ? 320 : 240);
             ((RectTransform)cardText.transform).anchoredPosition = new Vector2(0, up ? 260 : 0);
-            cardClick.GetComponent<TwoLanguages>().Widen(up ? 608 : 500);
             if (cardLabels)
                 DrawLabels();
 

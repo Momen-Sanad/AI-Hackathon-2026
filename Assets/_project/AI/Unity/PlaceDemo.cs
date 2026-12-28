@@ -40,11 +40,13 @@ namespace Thoth.AI.Game
             return demo;
         }
 
-        /// <summary>Upright it stands in the dock, over the next step, in two lines.</summary>
+        /// <summary>Upright it takes the place of the goal, which free play does not have, in two lines.</summary>
         private void LateUpdate()
         {
             bool up = Portrait.IsOn;
-            noteBox.anchoredPosition = up ? new Vector2(0, world.Bar.Dock + 88) : new Vector2(85, 194);
+            noteBox.anchoredPosition = up
+                ? new Vector2(0, Portrait.Room.y - (world.Pad.IsOpen ? Portrait.PadGoalTop : Portrait.GoalTop) - 60)
+                : new Vector2(85, 194);
             noteBox.sizeDelta = up ? new Vector2(Portrait.PageWidth, 60) : new Vector2(620, 32);
             note.textWrappingMode = up ? TextWrappingModes.Normal : TextWrappingModes.NoWrap;
         }
