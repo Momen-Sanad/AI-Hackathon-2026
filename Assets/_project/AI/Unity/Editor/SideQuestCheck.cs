@@ -177,15 +177,18 @@ namespace Thoth.AI.Game.Editor
         private static IEnumerator OnTheMap()
         {
             string goal = Story.Screen.Goal;
-            Require(Book.All.Where(quest => Book.IsOnMap(quest.Id)).Select(quest => quest.Id).OrderBy(id => id).SequenceEqual(new[] { "baker", "quarrel", "whoTold" }), "three belong to this chapter");
+            Require(Book.All.Where(quest => Book.IsOnMap(quest.Id)).Select(quest => quest.Id).OrderBy(id => id).SequenceEqual(new[] { "baker", "delivery", "doors", "quarrel", "whoTold" }), "five belong to this chapter");
             yield return Wait(0.5f);
             Require(World.SmallMap.Sheet.CoveredMarks() == "", "no mark covers another one on the small map: " + World.SmallMap.Sheet.CoveredMarks());
             yield return Capture("1-village");
             yield return OpenMap();
-            Require(World.Maps.Sheet.SideMarkCount == 3 && World.Maps.SideRows.Count == 3, "three marks and three lines");
+            Require(World.Maps.Sheet.SideMarkCount == 5 && World.Maps.SideRows.Count == 5, "five marks and five lines");
             Require(World.Maps.Sheet.CoveredMarks() == "", "no mark covers another one on the big map: " + World.Maps.Sheet.CoveredMarks());
             yield return Capture("1-map");
-            // A click on the mark itself.
+            // The map opens close around the player, so zoom out to the whole village first. Then a click on the mark itself.
+            for (int i = 0; i < 6; i++)
+                yield return Scroll(new Vector2(Screen.width * 0.31f, Screen.height * 0.45f), -120);
+            yield return Wait(0.3f);
             yield return Click(Centre(World.Maps.Sheet.SideBox("baker")));
             yield return Wait(0.3f);
             Require(Sides.Tracked?.Id == "baker" || Book.Followed?.Id == "baker", "a click on the mark leads to it");

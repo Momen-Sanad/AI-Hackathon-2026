@@ -338,13 +338,16 @@ namespace Thoth.AI.Game.Editor
             yield return Wait(0.5f);
             var words = Object.FindObjectsByType<TMP_InputField>(FindObjectsSortMode.None).Select(field => field.text).ToList();
             Require(words.Contains("water") && words.Contains("bread") && words.Contains(learned) && words.Contains("many")
-                && words.Count(word => word == "water") == 2 && words.Count == 5,
+                && words.Count(word => word == "water") == 2 && words.Count == 5 && words.GroupBy(word => word).All(group => group.Count() <= 2),
                 "it has the words " + string.Join(", ", words));
             yield return Capture("8-dictionary");
 
             var titles = Object.FindObjectsByType<RectTransform>(FindObjectsSortMode.None).Where(part => part.name == "Whose sign")
                 .Select(part => part.GetComponentInChildren<TMP_Text>().text).OrderBy(text => text).ToList();
-            Require(titles.SequenceEqual(new[] { "The Egyptian sign", "Your sign" }), "only the word with two pictures says whose they are: " + string.Join(", ", titles));
+            // With twenty signs the scribe may ask a word that the player drew before, "many": then that word has two pictures, too.
+            int twice = words.GroupBy(word => word).Count(group => group.Count() == 2);
+            Require(titles.SequenceEqual(Enumerable.Repeat("The Egyptian sign", twice).Concat(Enumerable.Repeat("Your sign", twice))),
+                "only a word with two pictures says whose they are: " + string.Join(", ", titles));
             Require(Object.FindObjectsByType<Button>(FindObjectsSortMode.None).All(item => item.name != "Draw")
                 && !Object.FindFirstObjectByType<DictionarySketch>(), "the page for drawing is hidden");
             yield return Tap(Centre(book));
