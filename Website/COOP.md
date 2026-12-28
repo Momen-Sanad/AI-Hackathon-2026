@@ -46,7 +46,7 @@ A refusal is `{"t":"no","why":...}` followed by close code `4000`: `no_room`, `f
 | `state` | host page → server → guest page | `state, summary`. Kept by the server: sent after `room` to a guest who joins, and on each update |
 | `bye` | page → server | none |
 | `away` | page ↔ page | `on` |
-| `pos` | both | `x, y, z, r` (yaw in degrees, Unity's `eulerAngles.y`), `v` (speed in m/s), `busy` (true while a pad or card covers this player's game). 10 a second when moving, every 2 s when still |
+| `pos` | both | `x, y, z, r` (yaw in degrees, Unity's `eulerAngles.y`), `v` (speed in m/s), `busy` (true while a pad or card covers this player's game), and from the host `h` (the hour of the day as a share 0 to 1, which the guest takes over). 10 a second when moving, every 2 s when still |
 | `talk` | both | `who, on` |
 | `did` | both | see below. The host applies it; the guest only shows it as news |
 | `ask` | guest → host only | `n, what:"day"`, `n, what:"answer", answer:"Truth"`, or `n, what:"world"` (send everything again) |

@@ -578,7 +578,7 @@ namespace Thoth.AI.Game
                 Aim(house, null);
                 stuck |= Time.time - goalSince > HintSeconds;
                 bool reading = world.Guide.IsReading;
-                Screen.ShowGoal(reading ? null : text.Goals[goalKey], stuck || world.Help.ShowsHints ? text.Hints[goalKey] : null, world.Pad.IsOpen, false);
+                Screen.ShowGoal(reading ? null : text.Goals[goalKey], stuck || world.Help.ShowsHints ? text.Hints[goalKey] : null, world.Pad.IsOpen, world.Village.StripText.Length > 0);
                 Screen.ShowWork(!reading && !world.Pad.IsOpen);
                 Screen.ShowJournal(Log, true);
                 yield return null;
@@ -638,7 +638,7 @@ namespace Thoth.AI.Game
                 // After an answer his bubble says enough, and the hint would lie on top of it.
                 bool showsHint = goalKey is not ("carved" or "empty") && (stuck || world.Help.ShowsHints);
                 bool reading = world.Guide.IsReading;
-                Screen.ShowGoal(reading ? null : text.Goals[goalKey], showsHint ? text.Hints[goalKey] : null, world.Pad.IsOpen, false);
+                Screen.ShowGoal(reading ? null : text.Goals[goalKey], showsHint ? text.Hints[goalKey] : null, world.Pad.IsOpen, world.Village.StripText.Length > 0);
                 Screen.ShowWork(!reading && !world.Pad.IsOpen);
                 Screen.ShowJournal(Log, true);
                 yield return null;
@@ -883,7 +883,6 @@ namespace Thoth.AI.Game
             Screen.ShowGoal(reading ? null : text.Goals[goalKey].With(goalValues), stuck || world.Help.ShowsHints ? text.Hints[goalKey].With(goalValues) : null, world.Pad.IsOpen, strip);
             Screen.ShowWork(!reading && !world.Pad.IsOpen);
             Screen.ShowJournal(Log, chapter > Chapter.Arrival || Screen.Notes.Count > 0);
-            world.Bar.ShowSources(Sources.Opened.Count, Sources.Count, Sources.Opened.Count <= seenSources);
             world.Bar.ShowDay(chapter == Chapter.WeAreHungry && !days.IsOver && (!Quests || AtGathering), !isPassing);
         }
 
@@ -1040,6 +1039,9 @@ namespace Thoth.AI.Game
             IsFinished |= Now == Chapter.Stone && Stone.Page > 0 && Stone.Page == Stone.LastPage;
             Screen.ShowTeamPanels(!CoversGame);
             TickCoop();
+            // Here, so that it is right in every chapter and after loading, also where a chapter shows its own goals.
+            if (IsRunning)
+                world.Bar.ShowSources(Sources.Opened.Count, Sources.Count, Sources.Opened.Count <= seenSources);
             if (IsStaying)
                 return;
             Darken();

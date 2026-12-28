@@ -155,9 +155,10 @@ namespace Thoth.AI.Game
                 return;
             }
             arrow.gameObject.SetActive(true);
-            // Clear of the goal above and the bar below.
+            // Clear of the goal above, the quests and the journal on the left, the map, the meters and the bar below.
             float x = at.x - 0.5f, y = at.y - 0.5f;
-            float share = Mathf.Min(1, 0.30f / Mathf.Max(0.001f, Mathf.Abs(x)), (y > 0 ? 0.16f : 0.26f) / Mathf.Max(0.001f, Mathf.Abs(y)));
+            float side = x < 0 ? 0.16f : world.Sides && world.Sides.IsCardShown ? 0.07f : 0.22f;
+            float share = Mathf.Min(1, side / Mathf.Max(0.001f, Mathf.Abs(x)), (y > 0 ? 0.16f : 0.15f) / Mathf.Max(0.001f, Mathf.Abs(y)));
             arrow.anchorMin = arrow.anchorMax = new Vector2(0.5f + x * share, 0.5f + y * share);
             arrow.anchoredPosition = Vector2.zero;
             point.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(y * view.pixelHeight, x * view.pixelWidth) * Mathf.Rad2Deg - 90);

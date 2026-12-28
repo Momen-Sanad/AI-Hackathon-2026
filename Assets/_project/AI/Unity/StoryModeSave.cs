@@ -70,7 +70,9 @@ namespace Thoth.AI.Game
                 hasBegun = true;
                 progress.Resume(save.Chapter);
                 // Since chapter 5 the grain is late, also behind the card of a later chapter.
-                world.Village.RationsLate = !save.IsStaying && Now > Chapter.EmptyBowl;
+                // Setting it shows the day's strip, which the story brings in only when the grain is late.
+                if (Now >= Chapter.EmptyBowl)
+                    world.Village.RationsLate = !save.IsStaying && Now > Chapter.EmptyBowl;
                 world.Village.Settle(() => save.Restore(parts));
                 openQuestion = parts.Question;
                 meetings = save.Meetings;

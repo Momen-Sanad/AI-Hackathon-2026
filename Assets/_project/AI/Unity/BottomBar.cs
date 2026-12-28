@@ -389,6 +389,8 @@ namespace Thoth.AI.Game
             "learned" => world.Tuning.Features.LearnedVillagers,
             "map" => world.Tuning.Features.Minimap,
             "difficulty" => world.Tuning.Features.Difficulty,
+            // Only the host skips. A button that does nothing for the guest would look broken.
+            "next" => !Coop.IsGuest,
             _ => true
         };
 

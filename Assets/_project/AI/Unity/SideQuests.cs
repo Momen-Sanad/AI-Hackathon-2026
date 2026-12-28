@@ -286,11 +286,14 @@ namespace Thoth.AI.Game
         private float stepSince;
         private bool stuck;
         internal string Hint { get; private set; } = "";
+        internal bool IsCardShown => canvas && canvas.gameObject.activeSelf;
 
         private void Build()
         {
             canvas = UIKit.Canvas("Side quest", transform, 25, true);
-            box = UIKit.Box("Panel", canvas.transform, -14, -FromTop, Width, 100);
+            // In a browser the page has its own button at the middle of the right edge, over where the card would end.
+            float fromRight = Application.platform == RuntimePlatform.WebGLPlayer ? 180 : 14;
+            box = UIKit.Box("Panel", canvas.transform, -fromRight, -FromTop, Width, 100);
             box.anchorMin = box.anchorMax = box.pivot = Vector2.one;
             UIKit.Fill(box, UIKit.Night);
             canvas.gameObject.SetActive(false);

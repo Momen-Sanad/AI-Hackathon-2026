@@ -69,6 +69,17 @@ namespace Thoth.AI.Game
             }
         }
 
+        /// <summary>The hour on the clock, as a share of the day. -1 without a clock. A guest takes the host's.</summary>
+        internal float Hour
+        {
+            get => clock ? clock.NormalizedDayProgress : -1;
+            set
+            {
+                if (clock)
+                    clock.SetDayProgress(value);
+            }
+        }
+
         /// <summary>True when the grain, the wage of the village, does not come.</summary>
         internal bool RationsLate
         {

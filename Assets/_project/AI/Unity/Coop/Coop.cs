@@ -177,6 +177,8 @@ namespace Thoth.AI.Game
                         FriendIsBusy = message.Find("busy")?.AsBool() ?? false;
                         avatar.Move(new Vector3((float)message["x"].AsDouble(), (float)message["y"].AsDouble(), (float)message["z"].AsDouble()),
                             (float)message["r"].AsDouble());
+                        if (IsGuest && message.Find("h") is { IsNull: false } hour)
+                            TakeHour((float)hour.AsDouble());
                         break;
                     case "room":
                         if (message.Find("friend") is { IsNull: false } there)
@@ -339,6 +341,15 @@ namespace Thoth.AI.Game
                 }
         }
 
+        /// <summary>Both screens show the same time of day. Small differences are left alone, so that nothing jumps.</summary>
+        private void TakeHour(float theirs)
+        {
+            if (!world.Village || world.Village.Hour < 0)
+                return;
+            if (Mathf.Abs(Mathf.Repeat(theirs - world.Village.Hour + 0.5f, 1) - 0.5f) > 0.03f)
+                world.Village.Hour = theirs;
+        }
+
         private void SendPlace()
         {
             if (!FriendIsHere)
@@ -357,6 +368,8 @@ namespace Thoth.AI.Game
             var message = Message("pos")
                 .Name("x").Value(Math.Round(place.x, 2)).Name("y").Value(Math.Round(place.y, 2)).Name("z").Value(Math.Round(place.z, 2))
                 .Name("r").Value(Math.Round(yaw, 1)).Name("v").Value(Math.Round(speed, 2)).Name("busy").Value(busy);
+            if (IsHost && world.Village && world.Village.Hour >= 0)
+                message.Name("h").Value(Math.Round(world.Village.Hour, 3));
             Send(message.Close('}').ToString());
         }
     }
