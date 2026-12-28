@@ -293,6 +293,51 @@ namespace Thoth.AI.Tests
             Assert.That(StoryWriter.Words(after.Parts.Log), Is.Empty);
         }
 
+        private static QuestBook Quests() => new QuestBook(StoryScript.Parse(TestData.Read("story.json")).Quests);
+
+        [Test]
+        public void TheQuestsAndTheLifeAfterTheStoryComeBack()
+        {
+            var game = new Game(concepts);
+            game.Parts.Quests = Quests();
+            game.Parts.Quests.Complete("market");
+            game.Parts.Quests.Finish(Chapter.Arrival, false);
+            game.Parts.Quests.Note(new StoryText("seen", "شفت"), 2);
+            game.Save.IsStaying = game.Save.AtGathering = true;
+            game.Save.Sides = new[] { new SavedSide { Id = "quarrel", State = SideState.Finished, Card = new[] { new StoryText("a", "b") } } };
+            string text = game.Text();
+            var save = StorySave.Parse(text);
+            var after = new Game(concepts);
+            after.Parts.Quests = Quests();
+            save.Restore(after.Parts);
+            Assert.That(save.IsStaying && save.AtGathering, Is.True);
+            Assert.That(after.Parts.Quests.StateOf("market"), Is.EqualTo(QuestState.Done));
+            Assert.That(after.Parts.Quests.Pieces, Is.EqualTo(1));
+            Assert.That(after.Parts.Quests.Notes.Single().Text.Arabic, Is.EqualTo("شفت"));
+            Assert.That((save.Sides.Single().Id, save.Sides.Single().State, save.Sides.Single().Card.Single().English),
+                Is.EqualTo(("quarrel", SideState.Finished, "a")));
+            after.Save.IsStaying = after.Save.AtGathering = true;
+            after.Save.Sides = save.Sides;
+            Assert.That(after.Text(), Is.EqualTo(text).NoClip);
+        }
+
+        [Test]
+        public void ASaveFromBeforeTheQuestsStillLoads([Values(Chapter.Arrival, Chapter.Scribe, Chapter.Stone)] Chapter chapter)
+        {
+            var game = new Game(concepts);
+            game.Save.Chapter = chapter;
+            // As it was written then: no quests among the parts and none of the new names.
+            string text = game.Text().Replace("\"staying\":false,\"atGathering\":false,\"sides\":[],", "");
+            Assert.That(text, Does.Not.Contain("staying").And.Not.Contain("quests"));
+            var save = StorySave.Parse(text);
+            var after = new Game(concepts);
+            after.Parts.Quests = Quests();
+            save.Restore(after.Parts);
+            Assert.That(save.IsStaying || save.AtGathering || save.Sides.Count > 0, Is.False);
+            foreach (var quest in after.Parts.Quests.All)
+                Assert.That(after.Parts.Quests.StateOf(quest.Id) == QuestState.Open, Is.EqualTo(quest.Chapter >= chapter), quest.Id);
+        }
+
         [Test]
         public void ADamagedSaveIsRefusedInOneWay()
         {

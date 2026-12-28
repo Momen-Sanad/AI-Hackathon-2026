@@ -89,8 +89,17 @@ namespace Thoth.AI.Game
         internal MiniMap SmallMap { get; private set; }
         /// <summary>The people around the story. Null without the feature.</summary>
         internal VillageResidents Residents { get; private set; }
+        /// <summary>Small quests that nobody has to do. Null without the feature.</summary>
+        internal SideQuests Sides { get; private set; }
+        internal Waypoint SideWaypoint { get; private set; }
+        internal LearningScreen Learning { get; private set; }
+        /// <summary>Null without the feature.</summary>
+        internal PresenterPage Presenter { get; private set; }
         /// <summary>It stays when the village loads again, and a new start of the game begins with Adaptive.</summary>
         private static Difficulty chosenDifficulty = Difficulty.Adaptive;
+        /// <summary>One list for every mind, so a word that is added is there for all of them.</summary>
+        private List<Concept> concepts;
+        internal bool HasMoreSigns { get; private set; }
         private StoryScript storyTexts;
         internal StoryScript StoryTexts => storyTexts ??= AIData.LoadStory();
         /// <summary>F9: everything the models know right now.</summary>
@@ -117,7 +126,7 @@ namespace Thoth.AI.Game
             var difficulty = Tuning.Features.Difficulty ? chosenDifficulty : Difficulty.Normal;
             Tuning.Apply(difficulty);
             Help = new PlayerHelp(Tuning.Difficulty, Tuning.SharedLanguage.Belief, difficulty);
-            Concepts = AIData.LoadConcepts();
+            Concepts = concepts = AIData.LoadConcepts();
             Places = AIData.LoadPlaces();
             profiles = AIData.LoadVillagers();
             Recognizer = new PDollarRecognizer(Tuning.Recognizer, AIData.LoadTemplates());
@@ -129,6 +138,14 @@ namespace Thoth.AI.Game
             // The things for the newer words. A scene that has its own keeps those.
             if (FindObjectsByType<ConceptObject>(FindObjectsSortMode.None).All(thing => thing.ObjectId != "single_jar"))
                 Instantiate(AIData.LoadThings(), thingsOffset, Quaternion.identity, transform);
+            // Use the reeds at the river instead of a separate garden in the market.
+            var reeds = GameObject.Find("Nile")?.GetComponentsInChildren<Renderer>()
+                .Where(item => item.name == "papyrus_reeds")
+                .OrderBy(item => Mathf.Abs(item.transform.position.z - 15)).FirstOrDefault();
+            if (reeds && !reeds.GetComponent<ConceptObject>())
+                reeds.gameObject.AddComponent<ConceptObject>().Configure("plants", reeds.bounds.size.y, 1.1f);
+            MakeSolid("Market Well", "Water Jar by the Well", "Basket of Dates");
+            CloseWater("Oasis Water and Stone Bank");
             Texts = AIData.LoadWorldTexts();
             Vocabulary = new PlayerVocabulary(Tuning.Teaching, teachers);
             dictionary = PlayerDictionary.Create(transform);
@@ -143,6 +160,7 @@ namespace Thoth.AI.Game
             Experience = PlaceDemo.Create(this);
             Village = VillageLife.Create(this);
             Dashboard = MindDashboard.Create(this);
+            Learning = LearningScreen.Create(this);
             Story = StoryMode.Create(this);
             Sound = StoryMusic.Create(this);
             Bar = BottomBar.Create(this);
@@ -153,7 +171,66 @@ namespace Thoth.AI.Game
             HelpNotice.Create(this);
             if (Tuning.Features.DailyLife)
                 Residents = VillageResidents.Create(this);
+            if (Tuning.Features.SideQuests && Residents)
+            {
+                Sides = SideQuests.Create(this);
+                SideWaypoint = Waypoint.Create(this, true);
+            }
+            if (Tuning.Features.Presenter)
+                Presenter = PresenterPage.Create(this);
             ReadDictionary();
+        }
+
+        /// <summary>
+        /// The ground to walk on in the scene goes up the side of these things, so people stood on the edge of the well. Now they
+        /// walk around them. Only the running game has it: the scene stays as it is.
+        /// </summary>
+        private static void MakeSolid(params string[] names)
+        {
+            foreach (string name in names)
+            {
+                var thing = GameObject.Find(name) is { } found ? found.GetComponent<Renderer>() : null;
+                if (!thing)
+                    continue;
+                var box = thing.bounds;
+                var solid = new GameObject(name + " is solid").AddComponent<UnityEngine.AI.NavMeshObstacle>();
+                solid.transform.position = box.center;
+                // All of them are round. The way keeps half a metre from it, so it is a little smaller than the thing:
+                // Meryt has her place close to the well.
+                solid.shape = UnityEngine.AI.NavMeshObstacleShape.Capsule;
+                solid.radius = Mathf.Max(0.1f, Mathf.Min(box.extents.x, box.extents.z) - 0.2f);
+                solid.height = box.size.y + 2 * solid.radius;
+                solid.carving = true;
+            }
+        }
+
+        /// <summary>
+        /// The ground of the scene goes on across the water, so everybody could walk over it. This closes the water with
+        /// strips that follow its round edge. The stone bank stays open.
+        /// </summary>
+        private static void CloseWater(string name)
+        {
+            const int Strips = 9;
+            const float Shore = 0.35f;
+            var pool = GameObject.Find(name);
+            var paints = pool ? pool.GetComponent<Renderer>().sharedMaterials : System.Array.Empty<Material>();
+            int part = System.Array.FindIndex(paints, paint => paint && paint.name.Contains("Water"));
+            if (part < 0)
+                return;
+            var water = pool.GetComponent<MeshFilter>().sharedMesh.GetSubMesh(part).bounds;
+            var scale = pool.transform.lossyScale;
+            float wide = water.extents.x - Shore / scale.x, deep = water.extents.z - Shore / scale.z;
+            for (int i = 0; i < Strips; i++)
+            {
+                float across = ((i + 0.5f) / Strips * 2 - 1) * wide;
+                float half = deep * Mathf.Sqrt(1 - across * across / (wide * wide));
+                var strip = new GameObject("Water is closed").AddComponent<UnityEngine.AI.NavMeshObstacle>();
+                strip.transform.SetParent(pool.transform, false);
+                strip.transform.localPosition = water.center + Vector3.right * across;
+                strip.shape = UnityEngine.AI.NavMeshObstacleShape.Box;
+                strip.size = new Vector3(2 * wide / Strips, 4 / scale.y, 2 * half);
+                strip.carving = true;
+            }
         }
 
         private void OnDestroy()
@@ -169,6 +246,39 @@ namespace Thoth.AI.Game
             Tuning.Apply(difficulty);
             Help.Choose(difficulty);
         }
+
+        /// <summary>
+        /// Seven more words, with their things in the market. The story never has them: with more possible meanings every
+        /// guess in it would be another one. What anybody learned before stays.
+        /// </summary>
+        internal void OpenMoreSigns()
+        {
+            if (HasMoreSigns || !Tuning.Features.MoreSigns)
+                return;
+            HasMoreSigns = true;
+            var more = AIData.LoadLaterConcepts();
+            concepts.AddRange(more);
+            var society = Village.Society?.Agents.Select(agent => agent.Mind) ?? Enumerable.Empty<VillagerBrain>();
+            foreach (var brain in minds.Select(mind => mind.Brain).Union(society))
+                brain.Extend(more);
+            foreach (var teacher in teachers)
+                teacher.Extend(more);
+            Vocabulary.Open(more);
+            foreach (var sign in AIData.LoadMoreTemplates())
+            foreach (var drawing in sign.Drawings)
+                Recognizer.AddTemplate(sign.Id, drawing);
+            var things = Instantiate(AIData.LoadMoreThings(), thingsOffset, Quaternion.identity, transform).GetComponentsInChildren<ConceptObject>();
+            foreach (var spot in AIData.LoadThingSpots())
+            {
+                var thing = things.First(item => item.ObjectId == spot.Object).transform;
+                thing.localPosition = new Vector3((float)spot.X, 0, (float)spot.Z);
+                thing.localRotation = Quaternion.Euler(0, (float)spot.Turn, 0);
+            }
+            KnowledgeChanged?.Invoke();
+        }
+
+        private IEnumerable<GlyphTemplates> Templates() =>
+            HasMoreSigns ? AIData.LoadTemplates().Concat(AIData.LoadMoreTemplates()) : AIData.LoadTemplates();
 
         internal VillagerBrain CreateBrain(VillagerMind mind, string villagerId)
         {
@@ -373,7 +483,7 @@ namespace Thoth.AI.Game
 
         internal IReadOnlyList<IReadOnlyList<Point>> DisplayDrawing(string glyphId) => drawings.TryGetValue(glyphId, out var drawing)
             ? drawing : Concepts.FirstOrDefault(concept => concept.HieroglyphId == glyphId)?.Hieroglyph
-                ?? AIData.LoadTemplates().First(template => template.Id == glyphId).Drawings[0];
+                ?? Templates().First(template => template.Id == glyphId).Drawings[0];
 
         /// <summary>The sign the player drew for a word, as a villager who learned it knows it best. Null when there is none.</summary>
         internal IReadOnlyList<IReadOnlyList<Point>> OwnSignFor(string conceptId)
@@ -403,7 +513,7 @@ namespace Thoth.AI.Game
             Experience.Restart();
             Village.Restart();
             Dashboard.Clear();
-            Recognizer = new PDollarRecognizer(Tuning.Recognizer, AIData.LoadTemplates());
+            Recognizer = new PDollarRecognizer(Tuning.Recognizer, Templates());
             foreach (var mind in minds)
             {
                 mind.Brain.Reset();

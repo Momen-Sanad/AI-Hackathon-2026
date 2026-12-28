@@ -196,7 +196,8 @@ namespace Thoth.AI.Game
         internal IEnumerator ShowGathering()
         {
             if (IsFraming)
-                yield return world.Pad.CloseIn(gatheringPoint, CloseSize, 2);
+                // With room for their signs above them.
+                yield return world.Pad.CloseIn(gatheringPoint + (world.Story.Rising ? 1.3f : 0) * Vector3.up, CloseSize, 2);
             for (float end = Time.time + 16; !Arrived && Time.time < end;)
                 yield return null;
         }
@@ -259,6 +260,22 @@ namespace Thoth.AI.Game
             return new VillageSociety(world.Tuning, brains.ToList());
         }
 
+        /// <summary>After the story: the grain comes again, and the days pass until nobody has a reason to sit at the temple.</summary>
+        internal void PayWages(int atLeast = 3)
+        {
+            late = prepared = hasEnded = false;
+            for (int day = 0; day < 14 && (day < atLeast || Society.Joined > 0); day++)
+                Society.NextDay(true);
+            if (clock)
+            {
+                clock.GoOnForever();
+                clock.SetDayAndTime(Society.Day + 1, 0.08f);
+            }
+            clockDay = clock ? clock.CurrentDay : 0;
+            ReleaseFrame();
+            strip.gameObject.SetActive(false);
+        }
+
         internal void Restart()
         {
             if (Society == null)
@@ -283,13 +300,14 @@ namespace Thoth.AI.Game
 
         private void Live(bool byItself = false)
         {
-            strip.gameObject.SetActive(true);
+            // Whoever stays after the story lives there. The numbers belong to the demo.
+            strip.gameObject.SetActive(!world.Story.IsStaying);
             Society.NextDay(!late);
             // Paid again: the next strike gets its own ending.
             hasEnded &= Society.Joined > 0;
             if (Society.IsStrike && !hasEnded && ending == null)
                 ending = StartCoroutine(FollowStrike());
-            else if (ending == null && !byItself)
+            else if (ending == null && !byItself && !world.Story.IsStaying)
                 FrameVillage();
         }
 
@@ -342,6 +360,15 @@ namespace Thoth.AI.Game
         }
 
         internal bool IsFraming { get; private set; }
+        /// <summary>Where the strike gathers.</summary>
+        internal Vector3 GatheringPoint => gatheringPoint;
+
+        /// <summary>After a close look: the whole village again, as on every day.</summary>
+        internal void Reframe()
+        {
+            ReleaseFrame();
+            FrameVillage();
+        }
 
         internal void ReleaseFrame()
         {
@@ -374,7 +401,7 @@ namespace Thoth.AI.Game
             if (Society == null)
                 return;
             ShowMeters();
-            string rations = Society.DaysLate == 0 ? late ? "late from tomorrow" : "on time"
+            string rations = Society.DaysLate == 0 ? late ? "not here yet" : "on time"
                 : late ? $"{Society.DaysLate} {(Society.DaysLate == 1 ? "day" : "days")} late" : "arrive tomorrow";
             stripText.text = $"Day {Society.Day + 1}   |   Grain rations (wages): <b>{rations}</b>   |   "
                 + $"On strike: <b>{Society.Joined} of {Society.Agents.Count}</b>" + (prepared ? "   |   prepared with F12" : "")
@@ -508,8 +535,8 @@ namespace Thoth.AI.Game
                     Live();
             }
             // The story has its goal where the strip usually is.
-            stripBox.anchoredPosition = new Vector2(0, world.Story.IsRunning ? -134 : -102);
-            stripBox.sizeDelta = new Vector2(860, LearnedDecide ? 64 : 40);
+            stripBox.anchoredPosition = new Vector2(0, world.Story.IsRunning ? -134 - TextSize.UnderGoal : -102);
+            stripBox.sizeDelta = new Vector2(world.Story.IsRunning ? 780 : 860, LearnedDecide ? 64 : 40);
             strip.enabled = !world.Story.CoversGame && !(world.Story.IsRunning && world.Pad.IsOpen);
             foreach (var member in members)
             {
@@ -536,6 +563,86 @@ namespace Thoth.AI.Game
                         member.Mind ? member.Mind.Overlay.VisibleHeight : 0);
                 if (visible)
                     KeepBelowTheStrip(member);
+            }
+            if (world.Story.IsRunning && world.Story.Rising)
+            {
+                StandInARow();
+                KeepLabelsApart();
+            }
+        }
+
+        /// <summary>Those who stand together hold their signs side by side, so that nobody covers a name or a face.</summary>
+        private void StandInARow()
+        {
+            Vector3 right = world.View.transform.right, up = world.View.transform.up;
+            var row = members.Where(member => member.IsShort && member.Label.gameObject.activeSelf)
+                .OrderBy(member => Vector3.Dot(member.Place.position, right)).Select(member => (RectTransform)member.Label.transform).ToList();
+            if (row.Count < 2)
+                return;
+            float step = row.Max(label => label.rect.width * label.localScale.x) * 1.05f;
+            float middleOfRow = row.Average(label => Vector3.Dot(label.position, right)), height = row.Max(label => Vector3.Dot(label.position, up));
+            for (int i = 0; i < row.Count; i++)
+                row[i].position += right * (middleOfRow + (i - (row.Count - 1) / 2f) * step - Vector3.Dot(row[i].position, right)) + up * (height - Vector3.Dot(row[i].position, up));
+        }
+
+        /// <summary>
+        /// People who pass each other would hide each other's words. In the order of the members, a label that covers
+        /// one before it goes on top of it, or under all of them when there is no more room.
+        /// </summary>
+        private void KeepLabelsApart()
+        {
+            var up = world.View.transform.up;
+            float tall = 2 * world.View.orthographicSize, limit = world.Story.RoomBelowTheGoal;
+            var placed = new List<Rect>();
+            foreach (var member in members.Where(member => member.Label.gameObject.activeSelf).OrderBy(member => member.IsShort ? 0 : 1))
+            {
+                var label = (RectTransform)member.Label.transform;
+                var box = OnScreen(label);
+                if (!member.IsShort && placed.Any(other => other.Overlaps(box)))
+                {
+                    var near = placed.Where(other => other.xMin < box.xMax && other.xMax > box.xMin).OrderBy(other => other.yMin).ToList();
+                    const float gap = 0.006f;
+                    float bottom = box.yMin;
+                    foreach (var other in near)
+                        if (bottom < other.yMax && bottom + box.height > other.yMin)
+                            bottom = other.yMax + gap;
+                    if (bottom + box.height > limit)
+                        bottom = near[0].yMin - gap - box.height;
+                    label.position += up * ((bottom - box.yMin) * tall);
+                    box.y = bottom;
+                }
+                placed.Add(box);
+            }
+        }
+
+        private Rect OnScreen(RectTransform label)
+        {
+            Vector2 low = world.View.WorldToViewportPoint(label.TransformPoint(label.rect.min)), high = world.View.WorldToViewportPoint(label.TransformPoint(label.rect.max));
+            return Rect.MinMaxRect(low.x, low.y, high.x, high.y);
+        }
+
+        /// <summary>For the check: true when no label covers another one, also not of those who walk.</summary>
+        internal bool AllLabelsAreApart
+        {
+            get
+            {
+                var boxes = members.Where(member => member.Label.gameObject.activeSelf).Select(member => OnScreen((RectTransform)member.Label.transform)).ToList();
+                return boxes.All(box => boxes.Count(other => other.Overlaps(box)) == 1);
+            }
+        }
+
+        /// <summary>For the check: true when no label of those who stand together covers another one.</summary>
+        internal bool LabelsAreApart
+        {
+            get
+            {
+                var boxes = members.Where(member => member.IsShort && member.Label.gameObject.activeSelf).Select(member =>
+                {
+                    var label = (RectTransform)member.Label.transform;
+                    Vector2 low = world.View.WorldToViewportPoint(label.TransformPoint(label.rect.min)), high = world.View.WorldToViewportPoint(label.TransformPoint(label.rect.max));
+                    return Rect.MinMaxRect(low.x, low.y, high.x, high.y);
+                }).ToList();
+                return boxes.All(box => boxes.Count(other => other.Overlaps(box)) == 1);
             }
         }
 

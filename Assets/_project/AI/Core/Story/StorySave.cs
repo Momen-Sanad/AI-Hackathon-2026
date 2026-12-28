@@ -32,6 +32,8 @@ namespace Thoth.AI
         /// <summary>The question that is open in the journal, or null.</summary>
         public JournalQuestion Question { get; set; }
         public JournalLuck Luck { get; set; }
+        /// <summary>Null when the quests are switched off.</summary>
+        public QuestBook Quests { get; set; }
     }
 
     /// <summary>The random numbers of the journal. It counts them, so that a saved game goes on with the next one.</summary>
@@ -82,6 +84,11 @@ namespace Thoth.AI
         public int SeenSources { get; set; }
         /// <summary>Where the player stands, as x and z. Null when nobody knows.</summary>
         public Point? Place { get; set; }
+        /// <summary>The story is over, and the player lives on in the village.</summary>
+        public bool IsStaying { get; set; }
+        /// <summary>The player has come to the temple in chapter 6.</summary>
+        public bool AtGathering { get; set; }
+        public IReadOnlyList<SavedSide> Sides { get; set; } = Array.Empty<SavedSide>();
         public string LastTaught { get; set; }
         public string LastWord { get; set; }
         public IReadOnlyList<string> Met { get; set; } = Array.Empty<string>();
@@ -104,6 +111,8 @@ namespace Thoth.AI
             if (Answer is { } answer)
                 json.Name("answer").Value(answer.ToString()).Name("answerSkipped").Value(IsAnswerSkipped);
             json.Name("skippedDays").Value(SkippedDays).Name("finished").Value(IsFinished).Name("meetings").Value(Meetings).Name("seenSources").Value(SeenSources);
+            json.Name("staying").Value(IsStaying).Name("atGathering").Value(AtGathering);
+            SavedSide.Write(json.Name("sides"), Sides);
             if (Place is { } place)
                 SaveText.Points(json.Name("place"), new[] { place });
             if (LastTaught != null)
@@ -132,6 +141,7 @@ namespace Thoth.AI
                 json.Close('}');
             }
             json.Close('}').Name("luck").Value(now.Luck.Used);
+            now.Quests?.Write(json.Name("quests"));
             now.Days?.Write(json.Name("days"));
             now.Question?.Write(json.Name("question"), now.Log);
             return json.Close('}').Close('}').ToString();
@@ -161,6 +171,9 @@ namespace Thoth.AI
                 Meetings = json["meetings"].AsInt(),
                 SeenSources = json["seenSources"].AsInt(),
                 Place = json.Find("place") is { } place ? SaveText.ReadPoints(place)[0] : (Point?)null,
+                IsStaying = json.Find("staying")?.AsBool() ?? false,
+                AtGathering = json.Find("atGathering")?.AsBool() ?? false,
+                Sides = SavedSide.Read(json.Find("sides")),
                 LastTaught = json.Find("lastTaught")?.AsString(),
                 LastWord = json.Find("lastWord")?.AsString(),
                 Met = json["met"].Items.Select(item => item.AsString()).ToList(),
@@ -195,6 +208,13 @@ namespace Thoth.AI
             }
             now.Luck.Skip(parts["luck"].AsInt());
             now.Days?.Read(parts["days"]);
+            if (now.Quests != null)
+                if (parts.Find("quests") is { } quests)
+                    now.Quests.Read(quests);
+                else
+                    // A save from before the quests: the chapters that are over ask for nothing any more.
+                    for (var chapter = Chapter.Arrival; chapter < Chapter; chapter++)
+                        now.Quests.Finish(chapter, false);
             now.Question = parts.Find("question") is { } question ? JournalQuestion.Read(question, now.Log) : null;
             // Last, because the screen follows the village as soon as it changes.
             now.Village.Read(parts["village"]);

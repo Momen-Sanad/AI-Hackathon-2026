@@ -147,7 +147,9 @@ namespace Thoth.AI.Game.Editor
             Require(gaze < 15, $"she looks at the player who came near, {gaze:0} degrees off");
             yield return Capture("2-arriving");
             yield return OpenPad(world, player, "Meryt");
-            yield return Say(world, meryt, "water", 0.094, sure: false, touch: true);
+            // Calculated with the same data outside of the game: 13 words without the later signs, 20 with them.
+            var (first, once, twice) = world.HasMoreSigns ? (0.062, 0.739, 0.938) : (0.094, 0.686, 0.912);
+            yield return Say(world, meryt, "water", first, sure: false, touch: true);
             RequireLine(meryt, SpeechEvent.Asking, "water");
             RequireOnScreen(world, meryt);
             yield return Capture("3-asking");
@@ -157,7 +159,7 @@ namespace Thoth.AI.Game.Editor
             yield return Wait(0.95f);
             Require(GameObject.Find("New dictionary entry"), "new dictionary discovery arrives with its notification");
             Require(!GameObject.Find("Water quest marker"), "completed opening quest hides the exclamation mark");
-            Require(Near(meryt.Overlay.Shown("water"), 0.686), "the water bar grew from 9% to 69%, with a little help from the place");
+            Require(Near(meryt.Overlay.Shown("water"), once), $"the water bar grew from {first:P0} to {once:P0}, with a little help from the place");
             yield return Press(Key.F1);
             Require(!world.ShowMinds && !meryt.Overlay.IsVisible, "F1 hides the mind overlay");
             yield return Press(Key.F1);
@@ -167,11 +169,11 @@ namespace Thoth.AI.Game.Editor
             Require(DictionaryStorage.Now.Any(entry => entry.translation == "water"), "the word is in the dictionary");
 
             Require(world.SpreadLastWord() != null, "after one lesson she is not sure enough to teach it");
-            yield return Say(world, meryt, "water", 0.686, sure: true);
+            yield return Say(world, meryt, "water", once, sure: true);
             Require(meryt.Overlay.Reason.StartsWith("Place: Well"), "the panel names the place: " + meryt.Overlay.Reason);
             yield return Click(Centre(world.Pad.YesButton));
             yield return Wait(0.6f);
-            Require(Near(meryt.Overlay.Shown("water"), 0.912), "after two lessons she has learned it: 91%");
+            Require(Near(meryt.Overlay.Shown("water"), twice), $"after two lessons she has learned it: {twice:P0}");
 
             // The other words. All of them can be shown, and those that are things have one to point at.
             foreach (string word in world.Concepts.Where(concept => concept.Id != "water" && !concept.IsGesture).Select(concept => concept.Id))
@@ -262,21 +264,25 @@ namespace Thoth.AI.Game.Editor
             yield return Capture("6-transferring");
             yield return Wait(0.9f);
             RequireLine(amennakht, SpeechEvent.LearnedFromOther, "water");
-            Require(Mathf.Abs((float)amennakht.Overlay.Shown("water") - 0.497f) < 0.01f, "his water bar grew from 8% to 50%");
+            // Also calculated outside of the game, for 13 and for 20 words.
+            var (from, to) = world.HasMoreSigns ? (0.05f, 0.579f) : (0.077f, 0.497f);
+            Require(Mathf.Abs((float)amennakht.Overlay.Shown("water") - to) < 0.01f, $"his water bar grew from {from:P0} to {to:P0}: {amennakht.Overlay.Shown("water"):P1}");
             RequireOnScreen(world, amennakht);
             yield return Capture("6-learned");
             yield return Until(() => !world.Spreading.IsRunning, 10, "the lesson ends");
 
             yield return WalkTo(world, player, BesideAmennakht);
             yield return OpenPad(world, player, "Amennakht");
-            yield return Say(world, amennakht, "water", 0, sure: false);
+            // With 13 words his belief is just under the 60 % that he needs to be sure, with 20 words it is 63 %.
+            yield return Say(world, amennakht, "water", 0, sure: world.HasMoreSigns);
             double after = Chance(amennakht.Brain.Now.Beliefs, "water");
             Require(after > 0.45 && after > before + 0.2, $"his guess \"water\" went from {before:0.00} to {after:0.00}");
             RequireOnScreen(world, amennakht);
             yield return Capture("7-amennakht");
             yield return Click(Centre(world.Pad.YesButton));
             yield return Wait(0.6f);
-            RequireLine(amennakht, SpeechEvent.Understood, "water");
+            if (!world.HasMoreSigns)
+                RequireLine(amennakht, SpeechEvent.Understood, "water");
 
             // The player's own sign stands beside the real hieroglyph.
             yield return Click(world.View.WorldToScreenPoint(world.FindObject("water", amennakht.transform.position).Middle));
@@ -309,6 +315,7 @@ namespace Thoth.AI.Game.Editor
             Require(!world.Pad.IsOpen && amennakht.Teacher.Now.State == LessonState.Idle, "the touch close button ends the lesson");
             yield return Wait(2.5f);
             yield return Until(() => Flat(meryt.transform.position - home).magnitude < 0.3f, 10, "Meryt is back at the well");
+            Require(NavMesh.SamplePosition(home, out var ground, 0.3f, NavMesh.AllAreas), "and one can stand there");
         }
 
         /// <summary>A villager follows a player who passes in front of them with the head, and stands as before.</summary>
@@ -377,6 +384,13 @@ namespace Thoth.AI.Game.Editor
             {
                 yield return Draw(Wave);
                 yield return Click(Centre(world.Pad.SpeakButton));
+            }
+            if (sure)
+            {
+                // Somebody who is sure says so at once and walks to the thing.
+                yield return Until(() => villager.Brain.Now.State is MindState.Guessing or MindState.AwaitingConfirm, 12, "a sure guess");
+                yield return Wait(0.2f);
+                RequireLine(villager, SpeechEvent.Understood, guess);
             }
             yield return Until(() => villager.Brain.Now.State == MindState.AwaitingConfirm, 12, "a guess");
             var now = villager.Brain.Now;

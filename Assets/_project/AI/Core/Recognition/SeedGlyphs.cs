@@ -23,6 +23,77 @@ namespace Thoth.AI
         public const string Roll = "g_roll";
         public const string Legs = "g_legs";
         public const string Eye = "g_eye";
+        // For the words that come later than the story.
+        public const string Tree = "g_tree";
+        public const string Block = "g_block";
+        public const string Flame = "g_flame";
+        public const string Channel = "g_channel";
+        public const string NightSky = "g_night_sky";
+        public const string Load = "g_load";
+        public const string Crossroads = "g_crossroads";
+
+        /// <summary>more_glyphs.json: the signs for the words that come later.</summary>
+        public static List<GlyphTemplates> CreateMore() => new List<GlyphTemplates>
+        {
+            Glyph(Tree,
+                // A trunk with a round crown, as most people draw a tree, and the hieroglyph.
+                new[] { Line(50, 3, 50, 46), Arc(50, 70, 29, 26, 270, 630) },
+                new[] { Line(44, 3, 44, 42), Line(56, 3, 56, 42), Arc(50, 68, 30, 28, 240, 660) },
+                new[]
+                {
+                    Path(42, 3, 47, 34), Path(58, 3, 53, 34),
+                    Path(47, 34, 26, 40, 18, 58, 26, 80, 50, 97, 74, 80, 82, 58, 74, 40, 53, 34), Line(50, 34, 50, 74)
+                }),
+            Glyph(Block,
+                // A block with a line across, so that it is not the door: a plain long box means that already.
+                new[] { Path(12, 26, 12, 74, 88, 74, 88, 26, 12, 26), Line(12, 26, 88, 74) },
+                new[] { Path(8, 32, 8, 68, 92, 68, 92, 32, 8, 32), Line(8, 32, 92, 68) },
+                new[] { Path(12, 26, 12, 74, 88, 74, 88, 26, 12, 26), Line(12, 74, 88, 26) }),
+            Glyph(Flame,
+                // A bowl on a foot with a flame.
+                new[]
+                {
+                    Line(26, 4, 74, 4), Line(50, 4, 50, 26), Arc(50, 46, 32, 20, 180, 360).Concat(Line(82, 46, 18, 46)).ToList(),
+                    Path(38, 46, 32, 62, 42, 78, 52, 97, 56, 80, 66, 64, 62, 46)
+                },
+                new[] { Line(50, 3, 50, 28), Arc(50, 48, 32, 20, 180, 360).Concat(Line(82, 48, 18, 48)).ToList(), Path(36, 48, 50, 97, 64, 48) },
+                new[] { Arc(50, 30, 40, 26, 180, 360).Concat(Line(90, 30, 10, 30)).ToList(), Path(30, 30, 34, 62, 50, 97, 66, 62, 70, 30) }),
+            Glyph(Channel,
+                // Two banks with water between them. The hieroglyph itself, a long basin, is too near to the door.
+                new[] { Line(2, 78, 98, 78), Ripple(50, 11, 4), Line(2, 22, 98, 22) },
+                new[] { Line(2, 84, 98, 84), Ripple(50, 14, 3), Line(2, 16, 98, 16) },
+                new[] { Line(2, 78, 98, 78), Ripple(58, 6, 4), Ripple(40, 6, 4), Line(2, 22, 98, 22) }),
+            Glyph(NightSky,
+                // The sky with a star or a staff hanging from it.
+                new[] { Path(2, 72, 12, 84, 88, 84, 98, 72), Line(50, 84, 50, 10) },
+                new[] { Path(2, 72, 12, 82, 88, 82, 98, 72, 98, 96, 2, 96, 2, 72), Line(50, 82, 50, 6) },
+                new[]
+                {
+                    Path(2, 72, 12, 82, 88, 82, 98, 72, 98, 96, 2, 96, 2, 72), Path(50, 82, 50, 56, 38, 48, 60, 38, 50, 30, 50, 14),
+                    Path(42, 3, 50, 14, 58, 3)
+                }),
+            Glyph(Load,
+                // A person with a load on the head.
+                new[]
+                {
+                    Path(26, 97, 74, 97, 74, 80, 26, 80, 26, 97), Arc(50, 69, 10, 10, 90, 450), Line(50, 59, 50, 32),
+                    Path(32, 3, 50, 32, 68, 3), Path(28, 80, 34, 54, 50, 52, 66, 54, 72, 80)
+                },
+                new[]
+                {
+                    Path(26, 97, 74, 97, 74, 80, 26, 80, 26, 97), Arc(50, 69, 10, 10, 90, 450), Line(50, 59, 50, 32),
+                    Path(32, 3, 50, 32, 68, 3)
+                },
+                new[]
+                {
+                    Path(24, 96, 30, 78, 70, 78, 76, 96, 24, 96), Arc(50, 67, 9, 9, 90, 450), Path(48, 58, 44, 26, 74, 30, 76, 3),
+                    Path(47, 50, 72, 54, 70, 78)
+                }),
+            Glyph(Crossroads,
+                // A round village with two streets that cross.
+                new[] { Arc(50, 50, 47, 47, 90, 450), Line(17, 17, 83, 83), Line(17, 83, 83, 17) },
+                new[] { Arc(50, 50, 47, 47, 90, 450), Line(50, 3, 50, 97), Line(3, 50, 97, 50) })
+        };
 
         public static List<GlyphTemplates> Create() => new List<GlyphTemplates>
         {

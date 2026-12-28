@@ -30,6 +30,9 @@ namespace Thoth.AI
             return text;
         }
 
+        /// <summary>All the "texts" of a data file, by their names.</summary>
+        public static IReadOnlyDictionary<string, StoryText> ParseTexts(string json) => JsonValue.Parse(json)["texts"].Members.ToDictionary(item => item.Key, item => Parse(item.Value));
+
         /// <summary>Puts values in place of {name}.</summary>
         public StoryText With(params (string name, StoryText value)[] values) => new StoryText(
             values.Aggregate(English, (line, item) => line.Replace("{" + item.name + "}", item.value.English)),
@@ -75,6 +78,12 @@ namespace Thoth.AI
         public IReadOnlyList<ChapterText> Chapters { get; }
         public IReadOnlyList<SourceCard> Sources { get; }
         public VillageMap Map { get; }
+        /// <summary>What every chapter asks for, in order.</summary>
+        public IReadOnlyList<QuestText> Quests { get; }
+        /// <summary>The look ahead before a chapter.</summary>
+        public IReadOnlyDictionary<Chapter, Trailer> Trailers { get; }
+        /// <summary>The village just before the official asks.</summary>
+        public IReadOnlyList<TrailerShot> OfficialComes { get; }
 
         private StoryScript(JsonValue json)
         {
@@ -85,6 +94,9 @@ namespace Thoth.AI
             Reasons = json["reasons"].Items.Select(item => (item["reason"].AsString(), StoryText.Parse(item))).ToList();
             Sources = json["sources"].Items.Select(item => new SourceCard(item)).ToList();
             Map = new VillageMap(json["map"]);
+            Quests = QuestText.ParseAll(json["quests"]);
+            Trailers = Trailer.ParseAll(json["trailers"]);
+            OfficialComes = json["officialComes"].Items.Select(shot => new TrailerShot(shot)).ToList();
             foreach (Chapter chapter in Enum.GetValues(typeof(Chapter)))
                 if (chapter != Chapter.Title && Chapters.All(item => item.Id != chapter))
                     throw new AIDataException($"story has no chapter {chapter}.");
@@ -132,13 +144,25 @@ namespace Thoth.AI
     public sealed class StoryProgress
     {
         private readonly double knows;
+        private readonly QuestBook quests;
 
         public Chapter Now { get; private set; } = Chapter.Title;
 
         /// <param name="knowThreshold">From here on a villager knows a word, as in <see cref="TransmissionTuning"/>.</param>
-        public StoryProgress(double knowThreshold) => knows = knowThreshold;
+        /// <param name="quests">With them a chapter also waits for its required quests. Null: only for its condition.</param>
+        public StoryProgress(double knowThreshold, QuestBook quests = null)
+        {
+            knows = knowThreshold;
+            this.quests = quests;
+        }
 
-        public bool IsDone(in StoryFacts facts) => Now switch
+        /// <summary>True when the chapter is over.</summary>
+        public bool IsDone(in StoryFacts facts) => IsReached(facts) && quests?.IsDone(Now) != false;
+
+        /// <summary>True when only the scenes at the end of the chapter are left.</summary>
+        public bool IsMainDone(in StoryFacts facts) => IsReached(facts) && quests?.IsMainDone(Now) != false;
+
+        private bool IsReached(in StoryFacts facts) => Now switch
         {
             Chapter.Title => facts.HasBegun,
             Chapter.Arrival => facts.ReachedMeryt,

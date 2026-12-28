@@ -120,8 +120,8 @@
       "company": 0.6,
       "day": [
         {
-          "x": -28.2,
-          "z": 4.2,
+          "x": -32.9,
+          "z": 5.9,
           "share": 1,
           "mime": "book",
           "english": "Copying a papyrus in the library",
@@ -136,16 +136,16 @@
           "arabic": "بيكتب مين جه الشغل ومين غاب"
         },
         {
-          "x": -28.2,
-          "z": 4.2,
+          "x": -32.9,
+          "z": 5.9,
           "share": 0.8,
           "mime": "book",
           "english": "Writing letters for people",
           "arabic": "بيكتب جوابات للناس"
         },
         {
-          "x": -28.2,
-          "z": 4.2,
+          "x": -32.9,
+          "z": 5.9,
           "share": 0.6,
           "mime": "see",
           "english": "Putting the papyri away",
@@ -230,8 +230,8 @@
       "woman": false,
       "truth": "attested",
       "home": {
-        "x": -6.0,
-        "z": -3.6
+        "x": 49,
+        "z": -20
       },
       "cloth": [
         0.3,
@@ -249,16 +249,16 @@
       },
       "day": [
         {
-          "x": -3.6,
-          "z": 1.6,
+          "x": 49,
+          "z": -20,
           "share": 0.7,
           "mime": "jar",
           "english": "Preparing medicines",
           "arabic": "بيحضّر الأدوية"
         },
         {
-          "x": -3.6,
-          "z": 1.6,
+          "x": 49,
+          "z": -20,
           "share": 0.2,
           "mime": "water",
           "english": "Mixing herbs",
@@ -273,8 +273,8 @@
           "arabic": "بيزور العيانين في بيوتهم"
         },
         {
-          "x": -3.6,
-          "z": 1.6,
+          "x": 49,
+          "z": -20,
           "share": 0.2,
           "mime": "jar",
           "english": "Preparing medicines",
@@ -362,8 +362,8 @@
       "woman": true,
       "truth": "attested",
       "home": {
-        "x": 9.0,
-        "z": 7.2
+        "x": 44,
+        "z": -21
       },
       "cloth": [
         0.88,
@@ -433,8 +433,8 @@
       "woman": false,
       "truth": "attested",
       "home": {
-        "x": -15.5,
-        "z": -8.4
+        "x": 62,
+        "z": -17
       },
       "cloth": [
         0.42,
@@ -456,8 +456,8 @@
       },
       "day": [
         {
-          "x": -14.6,
-          "z": -11.6,
+          "x": 79,
+          "z": 3,
           "share": 1,
           "mime": "field",
           "english": "Working in the field",
@@ -482,8 +482,8 @@
           "sells": true
         },
         {
-          "x": -12.2,
-          "z": -11.0,
+          "x": 81.5,
+          "z": -7,
           "share": 0.2,
           "mime": "water",
           "english": "Watering the field at sunset",
@@ -563,8 +563,8 @@
       "woman": false,
       "truth": "attested",
       "home": {
-        "x": -14.2,
-        "z": -1.8
+        "x": 56,
+        "z": -20
       },
       "cloth": [
         0.55,
@@ -839,6 +839,14 @@
     "PassedBy": {
       "english": "you walked past somebody who fell",
       "arabic": "إنك عدّيت على حد واقع وماساعدتوش"
+    },
+    "Carried": {
+      "english": "you carried a heavy sack for somebody",
+      "arabic": "إنك شلت شوال تقيل عن حد"
+    },
+    "MadePeace": {
+      "english": "you helped two people to make up",
+      "arabic": "إنك صالحت اتنين كانوا متخانقين"
     }
   },
   "quarrels": [
@@ -1121,27 +1129,21 @@
   ],
   "library": [
     {
-      "x": -27.6,
-      "z": 2.6
+      "x": -32.0,
+      "z": 3.8
     },
     {
-      "x": -29.6,
-      "z": 3.0
+      "x": -34.0,
+      "z": 6.5
     },
     {
-      "x": -26.8,
-      "z": 4.8
+      "x": -30.9,
+      "z": 6.9
     }
   ],
   "field": [
-    {
-      "x": -16.4,
-      "z": -14.4
-    },
-    {
-      "x": -10.6,
-      "z": -10.4
-    }
+    { "x": 64, "z": -48 },
+    { "x": 96, "z": 29 }
   ],
   "things": [
     {
@@ -1443,6 +1445,36 @@
             "who": "b",
             "english": "I will remember that.",
             "arabic": "هفتكرها له."
+          }
+        ]
+      },
+      {
+        "when": "Carried",
+        "lines": [
+          {
+            "who": "a",
+            "english": "The stranger carried a grain sack all the way to the store.",
+            "arabic": "الغريب شال شوال قمح لحد المخزن."
+          },
+          {
+            "who": "b",
+            "english": "Nobody told them to? That is kind.",
+            "arabic": "ومن غير ما حد يقوله؟ ده طيب."
+          }
+        ]
+      },
+      {
+        "when": "MadePeace",
+        "lines": [
+          {
+            "who": "a",
+            "english": "Two people quarrelled, and the stranger brought them back together.",
+            "arabic": "اتنين اتخانقوا، والغريب صالحهم على بعض."
+          },
+          {
+            "who": "b",
+            "english": "Good. We have to stand together.",
+            "arabic": "كويس. إحنا محتاجين نبقى إيد واحدة."
           }
         ]
       }
@@ -2769,6 +2801,66 @@
             "arabic": "معلش. اللفايف دي كلها خطفتني!"
           }
         ]
+      },
+      {
+        "when": "late",
+        "lines": [
+          {
+            "who": "a",
+            "english": "Did the grain come while I was away?",
+            "arabic": "القمح جه وأنا مش هنا؟"
+          },
+          {
+            "who": "b",
+            "english": "No. I looked at the road all day.",
+            "arabic": "لأ. فضلت باصص على الطريق طول اليوم."
+          }
+        ]
+      },
+      {
+        "when": "late",
+        "lines": [
+          {
+            "who": "a",
+            "english": "I gave my children the last bread.",
+            "arabic": "إديت العيال آخر عيش."
+          },
+          {
+            "who": "b",
+            "english": "Take some of mine. Tomorrow we will see.",
+            "arabic": "{a:خد|خدي} من عندي. وبكرة نشوف."
+          }
+        ]
+      },
+      {
+        "when": "late",
+        "lines": [
+          {
+            "who": "a",
+            "english": "They only say: wait.",
+            "arabic": "كل اللي بيقولوه: استنوا."
+          },
+          {
+            "who": "b",
+            "english": "My stomach cannot wait.",
+            "arabic": "بطني مش قادرة تستنى."
+          }
+        ]
+      },
+      {
+        "when": "late",
+        "lines": [
+          {
+            "who": "a",
+            "english": "Who can we ask about the grain?",
+            "arabic": "نسأل مين عن القمح؟"
+          },
+          {
+            "who": "b",
+            "english": "Not so loud.",
+            "arabic": "وطّي صوتك."
+          }
+        ]
       }
     ],
     "buy": [
@@ -3439,6 +3531,38 @@
             "who": "a",
             "english": "Peace be on you here, stranger.",
             "arabic": "السلام ليك هنا يا غريب."
+          }
+        ]
+      }
+    ],
+    "rising": [
+      {
+        "when": "soon",
+        "lines": [
+          {
+            "who": "a",
+            "english": "The grain should be here by now.",
+            "arabic": "القمح كان المفروض يوصل."
+          },
+          {
+            "who": "b",
+            "english": "It will come. It always comes.",
+            "arabic": "هييجي. ده دايماً بييجي."
+          }
+        ]
+      },
+      {
+        "when": "hush",
+        "lines": [
+          {
+            "who": "a",
+            "english": "Shh. Not now.",
+            "arabic": "هس. مش دلوقتي."
+          },
+          {
+            "who": "b",
+            "english": "...Hot today, isn't it?",
+            "arabic": "...الجو حر النهارده، صح؟"
           }
         ]
       }

@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+using Object = UnityEngine.Object;
 using static Thoth.AI.Game.Editor.PlayModeCheck;
 
 namespace Thoth.AI.Game.Editor
@@ -52,13 +53,26 @@ namespace Thoth.AI.Game.Editor
                 yield return Wait(2);
             }
             Require(sources.All(source => source.isPlaying), "every loop went on: " + string.Join(", ", sources.Where(source => !source.isPlaying).Select(source => source.name)));
-            // As after a projector or headphones: the output starts anew, and the music has to come back by itself.
+            yield return NewOutput();
+        }
+
+        /// <summary>A projector or headphones are plugged in: every source stops, and the music and the village go on.</summary>
+        private static IEnumerator NewOutput()
+        {
             var music = AIWorld.Instance.Sound;
-            music.Revive();
-            yield return Wait(3);
-            float place = music.Position;
-            yield return Wait(1);
-            Require(music.Power > 0.9f && music.Position != place, "the music comes back after the output started anew: " + music.State);
+            var village = Object.FindFirstObjectByType<EgyptianVillage.VillageAtmosphere>().GetComponentsInChildren<AudioSource>().Where(source => source.loop).ToList();
+            yield return Until(() => music.Power > 0.9f, 10, "the music plays");
+            Require(village.Count > 0 && village.All(source => source.isPlaying), $"and {village.Count} sounds of the village");
+            float place = music.Position, length = Resources.Load<AudioClip>("ThothAudio/music/" + music.Loop).length;
+            float since = Time.unscaledTime;
+            int before = music.Restarts;
+            music.Reconnect();
+            yield return Until(() => music.Restarts > before && music.Power > 0.9f, 5, "after a new output the music goes on");
+            yield return Wait(0.5f);
+            float expected = Mathf.Repeat(place + Time.unscaledTime - since, length), off = Mathf.Abs(expected - music.Position);
+            Require(Mathf.Min(off, length - off) < 0.6f, $"at the place where it would be, {Mathf.Min(off, length - off):0.00} s off");
+            Require(village.All(source => source.isPlaying), "and the wind and the birds go on, too");
+            Require(music.Restarts == before + 1, "it was started again once");
         }
     }
 }

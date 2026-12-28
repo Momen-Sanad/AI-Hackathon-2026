@@ -89,6 +89,8 @@ namespace Thoth.AI.Game
             Line = line;
             float width = Width - 2 * Padding;
             canvas.gameObject.SetActive(true);
+            arabic.fontSize = 29 * TextSize.Scale;
+            english.fontSize = 17 * TextSize.Scale;
 
             // Without the Arabic font every letter would be an empty box, so show the subtitle alone.
             arabic.text = !world.ArabicFont ? "" : string.Join("\n",

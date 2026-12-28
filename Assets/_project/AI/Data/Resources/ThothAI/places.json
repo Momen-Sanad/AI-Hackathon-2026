@@ -1,13 +1,229 @@
 {
-  "note": "Zones on the ground of EgyptianVillage.unity, in metres. The House of Life is the library. pretrained is what the debug key F10 loads.",
+  "note": "Zones on the ground of EgyptianVillage.unity, in metres. The House of Life is the library. pretrained is what the debug key F10 loads. spots are where the side quests happen: a point, or where a person works. The game goes to the nearest ground to walk on, so a bigger village only needs other numbers. things are the ones for the words after the story.",
   "places": [
-    {"id": "well", "english": "Well", "x": 3.6, "z": -0.8, "radius": 3.2},
-    {"id": "market", "english": "Market", "x": 7.0, "z": 2.5, "radius": 5.0},
-    {"id": "houses", "english": "Houses", "x": -5.5, "z": -5.5, "radius": 6.0},
-    {"id": "house_of_life", "english": "House of Life", "x": -29.0, "z": 4.5, "radius": 10.0}
+    {
+      "id": "well",
+      "english": "Well",
+      "x": 3.6,
+      "z": -0.8,
+      "radius": 3.2
+    },
+    {
+      "id": "market",
+      "english": "Market",
+      "x": 7.0,
+      "z": 0.35,
+      "radius": 5.0
+    },
+    {
+      "id": "houses",
+      "english": "Residential district",
+      "x": 49,
+      "z": -26,
+      "radius": 16
+    },
+    {
+      "id": "house_of_life",
+      "english": "House of Life",
+      "x": -34.0,
+      "z": 6.5,
+      "radius": 13.0
+    },
+    {
+      "id": "field",
+      "english": "The Field",
+      "x": 80,
+      "z": -7,
+      "radius": 38
+    },
+    {
+      "id": "docks",
+      "english": "Fishing docks",
+      "x": 96,
+      "z": 34,
+      "radius": 10
+    },
+    {
+      "id": "grand_library",
+      "english": "Grand library",
+      "x": 63,
+      "z": 58,
+      "radius": 15
+    },
+    {
+      "id": "granary",
+      "english": "Granary",
+      "x": 43,
+      "z": -28,
+      "radius": 4
+    }
   ],
   "pretrained": [
-    {"place": "well", "concept": "water", "times": 4},
-    {"place": "house_of_life", "concept": "book", "times": 4}
+    {
+      "place": "well",
+      "concept": "water",
+      "times": 4
+    },
+    {
+      "place": "house_of_life",
+      "concept": "book",
+      "times": 4
+    }
+  ],
+  "spots": [
+    {
+      "id": "market",
+      "english": "the market",
+      "arabic": "السوق",
+      "x": 7.0,
+      "z": 0.35
+    },
+    {
+      "id": "stall",
+      "english": "the trader's stall",
+      "arabic": "فرشة التاجر",
+      "person": "trader"
+    },
+    {
+      "id": "house",
+      "english": "the baker’s house",
+      "arabic": "بيت الخبّازة",
+      "x": 44,
+      "z": -21
+    },
+    {
+      "id": "temple",
+      "english": "the temple",
+      "arabic": "المعبد",
+      "x": 0.0,
+      "z": 9.4
+    },
+    {
+      "id": "meeting",
+      "english": "the open place",
+      "arabic": "الساحة",
+      "x": -2.6,
+      "z": 0.6
+    },
+    {
+      "id": "baker",
+      "english": "the baker",
+      "arabic": "الخبّازة",
+      "person": "baker"
+    },
+    {
+      "id": "well",
+      "english": "the well",
+      "arabic": "البير",
+      "x": 3.6,
+      "z": -0.8
+    },
+    {
+      "id": "nile",
+      "english": "the Nile",
+      "arabic": "النيل",
+      "x": 94,
+      "z": 34
+    },
+    {
+      "id": "archive",
+      "english": "Amennakht at the House of Life",
+      "arabic": "أمون نخت في بيت الحياة",
+      "x": -32,
+      "z": 6
+    },
+    {
+      "id": "recordA",
+      "english": "the western papyrus table",
+      "arabic": "ترابيزة البردي الغربية",
+      "x": 61,
+      "z": 57
+    },
+    {
+      "id": "recordB",
+      "english": "the eastern papyrus table",
+      "arabic": "ترابيزة البردي الشرقية",
+      "x": 65,
+      "z": 57
+    },
+    {
+      "id": "dockTalk",
+      "english": "the fisherman",
+      "arabic": "الصياد",
+      "x": 98,
+      "z": 35
+    },
+    {
+      "id": "boat",
+      "english": "the reed boat",
+      "arabic": "مركب البوص",
+      "x": 103,
+      "z": 31
+    },
+    {
+      "id": "cargo",
+      "english": "the baskets",
+      "arabic": "القفف",
+      "x": 95,
+      "z": 33
+    },
+    {
+      "id": "homeA",
+      "english": "the baker’s door",
+      "arabic": "باب الخبّازة",
+      "x": 44,
+      "z": -21
+    },
+    {
+      "id": "homeB",
+      "english": "the healer’s door",
+      "arabic": "باب المعالجة",
+      "x": 49,
+      "z": -20
+    },
+    {
+      "id": "homeC",
+      "english": "the potter’s door",
+      "arabic": "باب الفخّار",
+      "x": 56,
+      "z": -20
+    }
+  ],
+  "things": [
+    {
+      "object": "young_tree",
+      "x": -1.3,
+      "z": -6.0
+    },
+    {
+      "object": "stone_block",
+      "x": 0.9,
+      "z": 6.3
+    },
+    {
+      "object": "brazier",
+      "x": -4.9,
+      "z": 0.1
+    },
+    {
+      "object": "channel",
+      "x": -4.3,
+      "z": -1.9
+    },
+    {
+      "object": "night_panel",
+      "x": -1.9,
+      "z": 6.3
+    },
+    {
+      "object": "carrying_pole",
+      "x": 2.2,
+      "z": -6.3
+    },
+    {
+      "object": "village_model",
+      "x": -2.9,
+      "z": -4.4
+    }
   ]
 }

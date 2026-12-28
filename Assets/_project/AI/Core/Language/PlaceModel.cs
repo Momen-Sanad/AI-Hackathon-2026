@@ -39,6 +39,27 @@ namespace Thoth.AI
                 .Where(found => found.away <= 1).OrderBy(found => found.away).Select(found => found.place).FirstOrDefault();
     }
 
+    /// <summary>Where a thing for one of the later words stands.</summary>
+    public sealed class ThingSpot
+    {
+        public string Object { get; }
+        public double X { get; }
+        public double Z { get; }
+        /// <summary>Degrees around the upright.</summary>
+        public double Turn { get; }
+
+        private ThingSpot(JsonValue json)
+        {
+            Object = json["object"].AsString();
+            X = json["x"].AsDouble();
+            Z = json["z"].AsDouble();
+            Turn = json.Find("turn")?.AsDouble() ?? 0;
+        }
+
+        public static List<ThingSpot> ParseFile(string json) =>
+            JsonValue.Parse(json, "places")["things"].Items.Select(item => new ThingSpot(item)).ToList();
+    }
+
     /// <summary>
     /// What one villager has learned about where words are used. It counts confirmed meanings for each place and reads them
     /// through a Dirichlet prior: P(c | place) = (N[place,c] + a) / sum over c' of (N[place,c'] + a). The boost compares
@@ -46,8 +67,8 @@ namespace Thoth.AI
     /// </summary>
     public sealed class PlaceModel
     {
-        private readonly double prior;
-        private readonly string[] concepts;
+        private double prior;
+        private string[] concepts;
         private readonly Dictionary<string, Dictionary<string, double>> counts =
             new Dictionary<string, Dictionary<string, double>>(StringComparer.Ordinal);
 
@@ -57,6 +78,14 @@ namespace Thoth.AI
         {
             prior = tuning.Prior;
             this.concepts = concepts.ToArray();
+        }
+
+        /// <summary>More words, as in <see cref="Lexicon.Extend"/>.</summary>
+        public void Extend(IEnumerable<string> more)
+        {
+            int before = concepts.Length;
+            concepts = concepts.Union(more).ToArray();
+            prior *= (double)before / concepts.Length;
         }
 
         public double Count(string place, string concept) =>

@@ -45,6 +45,8 @@ namespace EgyptianVillage
             var rigidbody = sensor.AddComponent<Rigidbody>();
             rigidbody.isKinematic = true;
             rigidbody.useGravity = false;
+            // Asleep, it would not notice who it stands beside.
+            rigidbody.sleepThreshold = 0f;
             var capsule = sensor.AddComponent<CapsuleCollider>();
             capsule.isTrigger = true;
             capsule.radius = 0.24f;

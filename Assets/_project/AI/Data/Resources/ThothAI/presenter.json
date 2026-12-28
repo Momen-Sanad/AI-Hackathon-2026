@@ -1,0 +1,98 @@
+{
+  "note": "The page for the presenter (Ctrl + Shift + P). Every moment says what was prepared and not played.",
+  "moments": [
+    {
+      "english": "First word",
+      "arabic": "أول كلمة",
+      "id": "firstWord",
+      "prepared": {
+        "english": "Chapter 1 is skipped.",
+        "arabic": "الفصل 1 متعدّي."
+      }
+    },
+    {
+      "english": "The sign spreads",
+      "arabic": "العلامة بتنتشر",
+      "id": "spreading",
+      "prepared": {
+        "english": "Meryt already knows a sign for water. It is ours, not the player's.",
+        "arabic": "ميريت عارفة علامة للمية. العلامة بتاعتنا، مش بتاعة اللاعب."
+      }
+    },
+    {
+      "english": "The quarrel",
+      "arabic": "الخناقة",
+      "id": "quarrel",
+      "prepared": {
+        "english": "Chapters 1 and 2 are skipped, and the side quest is already open.",
+        "arabic": "الفصل 1 و2 متعدّيين، والمهمة الجانبية مفتوحة."
+      }
+    },
+    {
+      "english": "The first striker",
+      "arabic": "أول واحد يضرب",
+      "id": "firstStriker",
+      "prepared": {
+        "english": "Chapters 1 to 5 are skipped and three days have passed. Press \"Let a day pass\".",
+        "arabic": "الفصول من 1 لـ 5 متعدّية وعدّى 3 أيام. دوس على \"سيب يوم يعدّي\"."
+      }
+    },
+    {
+      "english": "The whole strike",
+      "arabic": "الإضراب كله",
+      "id": "fullStrike",
+      "prepared": {
+        "english": "Chapters 1 to 5 are skipped, and all days have passed quickly. The five still decided by themselves.",
+        "arabic": "الفصول من 1 لـ 5 متعدّية، والأيام كلها عدّت بسرعة. الخمسة برضه قرروا لوحدهم."
+      }
+    },
+    {
+      "english": "The official",
+      "arabic": "المسؤول",
+      "id": "official",
+      "prepared": {
+        "english": "Chapters 1 to 6 are skipped.",
+        "arabic": "الفصول من 1 لـ 6 متعدّية."
+      }
+    },
+    {
+      "english": "Back in the museum",
+      "arabic": "الرجوع للمتحف",
+      "id": "museum",
+      "prepared": {
+        "english": "Everything before is skipped, so the signs on the stone are examples.",
+        "arabic": "كل اللي قبله متعدّي، فالعلامات اللي على الحجر أمثلة."
+      }
+    }
+  ],
+  "texts": {
+    "title": {
+      "english": "For the presenter",
+      "arabic": "للي بيقدّم"
+    },
+    "about": {
+      "english": "Each button starts a moment at once, on Normal. This game starts again.",
+      "arabic": "كل زرار بيبدأ لحظة على طول، على مستوى عادي. اللعبة بتبدأ من جديد."
+    },
+    "prepared": {
+      "english": "Prepared: {what}",
+      "arabic": "متحضّر: {what}"
+    },
+    "hide": {
+      "english": "Ctrl + Shift + H: hide or show everything on the screen, for a clean recording",
+      "arabic": "Ctrl + Shift + H: يخفي أو يرجّع كل اللي على الشاشة، لتسجيل نضيف"
+    },
+    "learningOn": {
+      "english": "Learning check: on",
+      "arabic": "اختبار التعلّم: شغّال"
+    },
+    "learningOff": {
+      "english": "Learning check: off",
+      "arabic": "اختبار التعلّم: مقفول"
+    },
+    "results": {
+      "english": "Show the real results",
+      "arabic": "ورّي النتايج الحقيقية"
+    }
+  }
+}

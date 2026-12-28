@@ -44,8 +44,17 @@ namespace Thoth.AI
             this.player = player;
             this.concepts = concepts;
             pragmatics = new Pragmatics(tuning.Pragmatics, concepts);
-            writing = new Lexicon(tuning.Lexicon, villager.Profile.Literacy, concepts.Select(concept => concept.Id));
-            foreach (var concept in concepts)
+            var first = concepts.Where(concept => !concept.IsLater).ToList();
+            writing = new Lexicon(tuning.Lexicon, villager.Profile.Literacy, first.Select(concept => concept.Id));
+            foreach (var concept in first)
+                writing.Teach(concept.HieroglyphId, concept.Id);
+        }
+
+        /// <summary>The villager can write the new words as well as the others.</summary>
+        internal void Extend(IReadOnlyList<Concept> more)
+        {
+            writing.Extend(more.Select(concept => concept.Id));
+            foreach (var concept in more)
                 writing.Teach(concept.HieroglyphId, concept.Id);
         }
 

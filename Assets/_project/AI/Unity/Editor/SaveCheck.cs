@@ -90,11 +90,18 @@ namespace Thoth.AI.Game.Editor
             yield return StoryCheck.Opens(Chapter.WordTravels);
             yield return Until(() => World.Spreading.IsRunning, 5, "Meryt sets off by herself");
             Require(Story.Screen.Goal.Contains("once more"), "the goal remembers that he has seen it: " + Story.Screen.Goal);
+            if (Story.Quests)
+                yield return StoryCheck.CarryGrain();
             yield return Until(() => Story.Now != Chapter.WordTravels, 60, "she shows him once more, until he is sure");
             yield return StoryCheck.Scribe(false);
 
             Log("== closed in chapter 5, after the first of two words");
             yield return StoryCheck.Opens(Chapter.EmptyBowl);
+            if (Story.Quests)
+            {
+                yield return StoryCheck.AskAboutGrain();
+                yield return Travel(World, Player, new Vector3(1.0f, 0, -2.8f), () => Vector3.Distance(Player.transform.position, new Vector3(1.0f, 0, -2.8f)) < 3);
+            }
             yield return WalkTo(World, Player, new Vector3(1.0f, 0, -2.8f));
             yield return OpenPad(World, Player, "Meryt");
             yield return Wait(1.2f);
@@ -134,6 +141,8 @@ namespace Thoth.AI.Game.Editor
 
             Log("== closed in the strike, with an open question");
             yield return StoryCheck.Opens(Chapter.WeAreHungry);
+            if (Story.Quests)
+                yield return StoryCheck.Gather();
             yield return Days(() => Story.Screen.Asked != null);
             string asked = Question();
             int day = World.Village.Society.Day;
@@ -186,6 +195,26 @@ namespace Thoth.AI.Game.Editor
             yield return Reopen(Chapter.Stone, "8");
             yield return Until(() => Story.Stone.Page == 1 && Story.Stone.IsCarved, 60, "the stone is carved");
             Require(Record() == record && Story.IsFinished, "it is the same stone, and the story stays finished");
+
+            Log("== closed while staying in the village");
+            for (int next = 2; next <= Story.Stone.LastPage; next++)
+            {
+                yield return Click(Centre(Story.Stone.NextButton));
+                yield return Until(() => Story.Stone.Page == next && Story.Stone.IsCarved, 30, $"page {next}");
+            }
+            yield return Click(Centre(Story.Stone.StayButton));
+            yield return Until(() => Story.IsStaying, 10, "the player stays");
+            yield return Skim();
+            yield return Wait(3);
+            int pieces = Story.Quests ? Story.Quests.Book.Pieces : 0;
+            string kept = page.State;
+            Require(StorySave.Parse(kept).IsStaying, "staying is saved");
+            yield return Leave();
+            ThothHost.Use(page = new Page(kept));
+            yield return Until(() => World && !Story.IsReturning && Story.IsStaying && !Story.CoversGame, 40, "the player is in the village again, without the stone and the cards");
+            Require(World.HasMoreSigns == World.Tuning.Features.MoreSigns && (!Story.Quests || Story.Quests.Book.Pieces == pieces), "with the later words and the memory pieces");
+            yield return Wait(3);
+            yield return Capture("reopened-stay");
 
             string good = page.State;
             Log("== saves that cannot be used");
@@ -279,7 +308,13 @@ namespace Thoth.AI.Game.Editor
             yield return Skim();
             yield return WalkTo(World, Player, new Vector3(-0.3f, 0, -13));
             yield return WalkTo(World, Player, new Vector3(0, 0, -6.4f));
-            yield return WalkTo(World, Player, new Vector3(1.0f, 0, -2.8f));
+            if (Story.Quests)
+            {
+                yield return StoryCheck.Sights();
+                yield return Travel(World, Player, new Vector3(1.0f, 0, -2.8f), () => Story.Now != Chapter.Arrival || Story.Quests.Book.StateOf("meryt") == QuestState.Done);
+            }
+            else
+                yield return WalkTo(World, Player, new Vector3(1.0f, 0, -2.8f));
         }
 
         private static string Question() => Story.Screen.Asked is { } asked
@@ -302,6 +337,12 @@ namespace Thoth.AI.Game.Editor
                 yield return Wait(0.4f);
                 if (until())
                     break;
+                // The quests want the two pages of AI Mind compared once.
+                if (Story.Quests && World.Village.Society.Day > 0 && screen.Asked == null && Story.Quests.Book.StateOf("mind") == QuestState.Open)
+                {
+                    yield return StoryCheck.Compare();
+                    continue;
+                }
                 if (screen.Asked is { } asked)
                 {
                     yield return Click(Centre(screen.Choices[asked.Choices.ToList().IndexOf(asked.True)]));

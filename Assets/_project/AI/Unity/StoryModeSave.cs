@@ -28,7 +28,7 @@ namespace Thoth.AI.Game
         private StoryParts Parts() => new()
         {
             Log = Log, Help = world.Help, Village = world.Village.Society, Recognizer = world.Recognizer,
-            Teachers = world.Teachers, Days = days, Luck = random
+            Teachers = world.Teachers, Days = days, Luck = random, Quests = Quests ? Quests.Book : null
         };
 
         internal (string state, string summary) Save()
@@ -38,7 +38,9 @@ namespace Thoth.AI.Game
                 Chapter = Now, Reached = MapScreen.Reached, Difficulty = world.Help.Difficulty,
                 Answer = Official ? Official.Chosen : null, IsAnswerSkipped = Official && Official.IsSkipped,
                 SkippedDays = skippedDays, IsFinished = IsFinished, Meetings = meetings, SeenSources = seenSources,
-                Place = new Point(world.Player.position.x, world.Player.position.z)
+                Place = new Point(world.Player.position.x, world.Player.position.z),
+                IsStaying = IsStaying, AtGathering = AtGathering,
+                Sides = world.Sides ? world.Sides.Saved() : Array.Empty<SavedSide>()
             };
             world.Write(save);
             var parts = Parts();
@@ -57,6 +59,9 @@ namespace Thoth.AI.Game
             {
                 if (world.Tuning.Features.Difficulty)
                     world.SetDifficulty(save.Difficulty);
+                // The villagers have to know of the later words before what they learned of them comes back.
+                if (save.IsStaying)
+                    world.OpenMoreSigns();
                 world.Read(save);
                 if (save.HasDays)
                     days = new StoryDays(world.Village.Society, Log);
@@ -64,20 +69,24 @@ namespace Thoth.AI.Game
                 hasBegun = true;
                 progress.Resume(save.Chapter);
                 // Since chapter 5 the grain is late, also behind the card of a later chapter.
-                world.Village.RationsLate = Now > Chapter.EmptyBowl;
+                world.Village.RationsLate = !save.IsStaying && Now > Chapter.EmptyBowl;
                 world.Village.Settle(() => save.Restore(parts));
                 openQuestion = parts.Question;
                 meetings = save.Meetings;
                 seenSources = save.SeenSources;
                 skippedDays = save.SkippedDays;
                 IsFinished = save.IsFinished;
+                IsStaying = save.IsStaying;
+                AtGathering = save.AtGathering;
+                if (world.Sides)
+                    world.Sides.Restore(save.Sides);
                 arrivedLate = days is { IsOver: true };
                 if (save.Answer is { } answer && Official)
                     Official.Return(answer, save.IsAnswerSkipped, Log);
                 if (save.Place is { } place)
                     MovePlayer(new Vector3((float)place.X, 0, (float)place.Y));
                 // The strike is behind the player. What came right after it has to be made again.
-                if (Now == Chapter.Stone)
+                if (Now == Chapter.Stone && !IsStaying)
                 {
                     if (!skippedDays)
                         Scribe?.Write(Log, world.Village.Society);
@@ -96,7 +105,7 @@ namespace Thoth.AI.Game
         }
 
         /// <summary>The question that was open, or the one that this day has still to bring.</summary>
-        private void AskAgain()
+        private void AskOnReturn()
         {
             var question = openQuestion ?? (days.ShouldAsk ? days.Ask(random) : null);
             openQuestion = null;

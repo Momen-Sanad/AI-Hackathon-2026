@@ -19,6 +19,25 @@ namespace Thoth.AI
         public double Surprise { get; internal set; }
     }
 
+    /// <summary>One person told another one a story. Only a record, so that somebody can follow it back.</summary>
+    public sealed class Telling
+    {
+        /// <summary>The same number for the same story, through every mouth.</summary>
+        public int Story { get; internal set; }
+        /// <summary>Who lived it.</summary>
+        public Person Of { get; internal set; }
+        public Person Teller { get; internal set; }
+        public Person Listener { get; internal set; }
+        public LifeStory What { get; internal set; }
+        /// <summary>How much the listener trusts the teller, from 0.3 for somebody they hardly know to 1.</summary>
+        public double Trust { get; internal set; }
+        /// <summary>How much it counts for the listener beside something they lived through themselves, which counts 1.</summary>
+        public double Weight { get; internal set; }
+        /// <summary>How many mouths it had gone through before this one.</summary>
+        public int Mouths { get; internal set; }
+        public double Time { get; internal set; }
+    }
+
     /// <summary>
     /// Learning while the game runs. Nobody knows anything by magic: people learn from what happens to them, less from what
     /// they see, and still less from what somebody they trust tells them in a talk. A story that went through more mouths
@@ -48,6 +67,10 @@ namespace Thoth.AI
         private readonly Dictionary<Person, Mind> minds;
         private double looked;
         private int stories;
+        private const int MostTellings = 200;
+        private readonly List<Telling> tellings = new List<Telling>();
+        /// <summary>Who told whom what, oldest first.</summary>
+        public IReadOnlyList<Telling> Tellings => tellings;
 
         /// <summary>How big a step one's own experience makes, and what something seen or told counts beside it.</summary>
         public double Rate = 0.1, Seen = 0.6, Heard = 0.5;
@@ -171,7 +194,14 @@ namespace Thoth.AI
             var story = StoryFor(teller, listener);
             if (story == null)
                 return null;
-            Learn(listener, story, Heard * trust * Math.Pow(0.5, story.Mouths));
+            double weight = Heard * trust * Math.Pow(0.5, story.Mouths);
+            Learn(listener, story, weight);
+            tellings.Add(new Telling
+            {
+                Story = story.Id, Of = story.Of, Teller = teller, Listener = listener, What = story, Trust = trust, Weight = weight, Mouths = story.Mouths, Time = life.Time
+            });
+            if (tellings.Count > MostTellings)
+                tellings.RemoveAt(0);
             if (story.Surprise > 0)
                 to.Told[story.What] = (teller, life.Time);
             Keep(to, new LifeStory

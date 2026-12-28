@@ -74,7 +74,7 @@ namespace Thoth.AI.Game
             world.Story.PlayFreely();
             yield return new WaitForSeconds(3);
             string report = $"{Screen.width} by {Screen.height}, {world.Concepts.Count} words, {world.Minds.Count} villagers who learn\n";
-            var examples = AIData.LoadTemplates().SelectMany(sign => sign.Drawings.Select(drawing => (sign.Id, drawing))).ToList();
+            var examples = AIData.LoadTemplates().Concat(world.HasMoreSigns ? AIData.LoadMoreTemplates() : new List<GlyphTemplates>()).SelectMany(sign => sign.Drawings.Select(drawing => (sign.Id, drawing))).ToList();
             int right = examples.Count(example => world.Recognizer.Recognize(example.drawing)[0].GlyphId == example.Id);
             report += $"{right} of {examples.Count} example drawings recognized\n";
             yield return Picture("1-start");
@@ -205,8 +205,9 @@ namespace Thoth.AI.Game
                 Measure();
             }
             var chapter = Chapter.Title;
-            int clicks = 0, pictures = 0;
-            while (Time.time - start < 480 && !(story.Stone.Page == story.Stone.LastPage && story.Stone.IsCarved))
+            int clicks = 0, pictures = 0, gate = 0;
+            // The required quests made the story longer.
+            while (Time.time - start < 1200 && !(story.Stone.Page == story.Stone.LastPage && story.Stone.IsCarved))
             {
                 yield return new WaitForSeconds(0.5f);
                 if (story.Now != chapter)
@@ -220,6 +221,24 @@ namespace Thoth.AI.Game
                 }
                 if (story.Screen.IsCardVisible)
                     continue;
+                if (story.Shots && story.Shots.Now != ChapterEndScreen.Phase.None)
+                {
+                    // The look at the gate, before the official asks, is watched to its end.
+                    if (story.IsWithOfficial && story.Shots.ShotsShown > gate)
+                    {
+                        gate = story.Shots.ShotsShown;
+                        yield return new WaitForSeconds(1);
+                        yield return Picture("6a-gate" + gate);
+                    }
+                    if (story.Shots.Now == ChapterEndScreen.Phase.Summary)
+                    {
+                        yield return Picture($"{(int)chapter}-end");
+                        story.Endings.ContinueButton.onClick.Invoke();
+                        yield return new WaitForSeconds(5);
+                        yield return Picture($"{(int)chapter}-next");
+                    }
+                    continue;
+                }
                 if (story.IsWithOfficial)
                 {
                     yield return MeetOfficial(story.Official);
@@ -277,6 +296,18 @@ namespace Thoth.AI.Game
                 }
                 if (pictures++ is 3 or 14 && chapter != Chapter.Stone)
                     yield return Picture($"{(int)chapter}-{chapter}-{pictures}");
+                if (story.Quests && story.Quests.Destination is { } place && !world.Pad.IsOpen)
+                {
+                    if (story.Quests.AskButton.isActiveAndEnabled)
+                    {
+                        story.Quests.AskButton.onClick.Invoke();
+                        yield return new WaitForSeconds(0.5f);
+                        yield return Picture("5-answer" + story.Quests.Book.StepsOf("askGrain"));
+                    }
+                    else if (UnityEngine.AI.NavMesh.SamplePosition(place, out var ground, 2, UnityEngine.AI.NavMesh.AllAreas))
+                        agent.SetDestination(ground.position);
+                    continue;
+                }
                 switch (chapter)
                 {
                     case Chapter.Arrival:
@@ -323,6 +354,7 @@ namespace Thoth.AI.Game
                 + $"{clicks} clicks, the strike on day {world.Village.Society.Day + 1}, {world.Village.Society.Joined} of 5 joined\n"
                 + string.Concat(writer.Record(story.Log).Select(line => "  " + writer.Entry(line).English + "\n"))
                 + world.Guide.CountSharedWords() + "\n"
+                + (story.Quests ? $"memory pieces: {story.Quests.Book.Pieces} of {QuestBook.AllPieces}; quests: {string.Join(", ", story.Quests.Book.All.Select(quest => $"{quest.Id} {story.Quests.Book.StateOf(quest.Id)}"))}\n" : "")
                 + $"answer: {story.Official?.Chosen}, trust: {(story.Trust == null ? "" : string.Join(", ", story.Trust.Villagers.Select(id => $"{id} {100 * story.Trust.Trust(id):0}%")))}\n"
                 + string.Concat(story.Stone.Mirror.Select(row => $"  {row.Yours.English} | {row.Real?.English} ({row.Truth})\n"))
                 + Scribe(story)

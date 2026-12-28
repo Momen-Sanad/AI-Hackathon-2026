@@ -23,7 +23,8 @@ namespace Thoth.AI.Game.Editor
             var world = AIWorld.Instance;
             var meryt = world.Minds.First(mind => mind.Brain.Profile.Id == "meryt");
             var player = Object.FindFirstObjectByType<VillageInteractionUI>();
-            Require(world.Guide.SharedLanguageText == "Shared language: 0 of 13 words", "the counter starts at 0");
+            Require(world.Concepts.Count == (world.Tuning.Features.MoreSigns ? 20 : 13)
+                && world.Guide.SharedLanguageText == $"Shared language: 0 of {world.Concepts.Count} words", "the counter starts at 0");
             yield return Press(Key.F9);
             yield return Wait(0.5f);
             Require(world.Dashboard.IsOpen && world.Dashboard.Sections.Count == 0, "an empty dashboard shows no made-up values");

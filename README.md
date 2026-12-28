@@ -8,11 +8,15 @@ Developed by the team for **AI Hackathon 2026**, organized by the Arab Open Univ
 
 **Track:** AI-Driven Game Development & Immersive Interactive Experiences  
 **Theme:** Artificial Intelligence for Sustainable Innovation  
-**Engine:** Unity 6.3 (6000.3.24f1)  
+**Engine:** Unity 6.3 (6000.3.29f1)  
 **Language:** C#  
 **Status:** Playable prototype
 
 **For the team (Arabic):** [where the work stands and what is left](Docs/HANDOFF.md), and [the story and the daily life](Docs/STORY.md)
+
+**For presenters:** [keys, a 5-minute demo and true answers for judges](Docs/PRESENTER_GUIDE.md)
+
+**Can it grow?** [Measured with 10, 50 and 100 villagers](Docs/SCALABILITY.md)
 
 ---
 
@@ -35,7 +39,15 @@ Language is not simply an interface. It is the central gameplay mechanic.
 5. **Communicate:** Learned signs can be reused and transmitted to other villagers.
 6. **Discover:** Learn hieroglyphs directly from villagers through adaptive lessons.
 
-The current prototype supports five core learnable concepts: water, bread, sun, hunger and quantity.
+The story uses 13 words. "AI demo" and "Stay in the village" add 7 more: tree, stone, fire, canal, night, carry and village.
+
+## What is in the game
+
+- **Start the full game:** seven chapters with quests, choices, four endings and the return to the museum. The player can walk through the whole village between the steps.
+- **Side quests:** The quarrel, The empty basket, Who told you?, A day with the baker, and Where does the water come from? They start at real places, have their own symbol on the maps, and nobody has to play them. Finished ones have a page in the village book.
+- **Stay in the village:** after the last page the player goes on in the same game, with the same signs, trust and side quests.
+- **AI demo:** free play with all the buttons and keys that show the models.
+- **Four difficulties**, normal or large letters, and every text in English and Egyptian Arabic.
 
 ## Artificial Intelligence
 
@@ -50,6 +62,8 @@ The project combines several computational AI techniques to create agents that l
 | Theory of Mind Modelling | Estimates what the player has learned through previous interactions. |
 | UCB1 Multi-Armed Bandit | Adapts teaching strategies based on their observed effectiveness. |
 | Cultural Transmission | Enables knowledge transfer and symbol variation between villagers. |
+| Reinforcement Learning | Nine neighbours learned their daily life, and go on learning in the game. The five villagers of the story decide about the strike with our own rules, not with RL. |
+| Small Language Model | Our own small model writes the scribe's record. A checker lets only true lines pass. |
 | Seeded Simulation | Supports reproducible experiments and deterministic AI behaviour. |
 
 ### Adaptive Teaching
@@ -99,7 +113,7 @@ The core learning systems operate locally without requiring external APIs, inter
 
 ### Requirements
 
-- Unity Editor **6000.3.24f1**
+- Unity Editor **6000.3.29f1**
 - Git
 - A desktop environment capable of running Unity 6
 
@@ -155,6 +169,12 @@ These shortcuts allow evaluators to inspect and reproduce the behaviour of the A
 | Esc | Close the drawing interface. |
 | T | Advance the in-game time HUD. |
 | N | Advance the in-game day HUD. |
+| F9 | Open "AI Mind": what the models know right now. |
+| F11, F12, L | The next day, the strike, and late wages in the AI demo. |
+| Tab | The big map, the chapters and the village book. |
+| Ctrl + Right Arrow | The next chapter of the story. |
+| Ctrl + Shift + P | The presenter page. |
+| Ctrl + Shift + H | Hide or show everything on the screen, for a clean recording. |
 
 **Notes:**
 
@@ -233,16 +253,15 @@ The long-term narrative explores the historically documented workers' strike at 
 - Interactive village environment.
 - Explainable AI visualization.
 - Automated tests and learning telemetry.
+- The whole story, five side quests and the strike as a decision of every villager.
+- Daily routines and memory that were learned.
 
 ### Planned Development
 
-- Expanded vocabulary and multi-symbol sentences.
-- Neural-network-based sketch recognition.
-- Autonomous villager routines and long-term memory.
-- Resource scarcity and collective decision-making.
-- Ma'at-based trust and historical provenance systems.
-- Historically grounded quests and educational source cards.
-- Expanded accessibility and localization.
+- All 27 words: hear, well, west, south, north, great and month are still missing.
+- Free sentences with several signs.
+- A bigger village.
+- A learning check with real players. The tool is ready, but there are no results yet.
 
 ## License
 

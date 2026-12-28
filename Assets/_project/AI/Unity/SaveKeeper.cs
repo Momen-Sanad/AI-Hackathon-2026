@@ -30,7 +30,7 @@ namespace Thoth.AI.Game
         internal void Touch() => hasChanged = true;
 
         /// <summary>Free play and the title have nothing to save, and must not touch the story that is there.</summary>
-        private bool CanSave => ThothHost.Store != null && story.IsRunning && !story.IsReturning;
+        private bool CanSave => ThothHost.Store != null && (story.IsRunning || story.IsStaying) && !story.IsReturning;
 
         // After everything else in this frame.
         private void LateUpdate()
@@ -46,7 +46,7 @@ namespace Thoth.AI.Game
 
         /// <summary>Everything that says that the story has moved on.</summary>
         private object Look() => (story.Now, story.Log.Events.Count, world.Village.Society.Day, story.Official ? story.Official.Chosen : null,
-            story.IsFinished, story.Screen.Asked, (world.Help.Difficulty, world.Help.Level, DictionaryStorage.Changes));
+            story.IsFinished, story.IsStaying, story.AtGathering, story.Quests ? story.Quests.Book.Notes.Count : 0, story.Screen.Asked, (world.Help.Difficulty, world.Help.Level, DictionaryStorage.Changes));
 
         internal void SaveNow()
         {

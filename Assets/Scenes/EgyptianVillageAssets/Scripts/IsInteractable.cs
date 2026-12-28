@@ -15,7 +15,13 @@ namespace EgyptianVillage
 
         private void Reset() => GetComponent<SphereCollider>().isTrigger = true;
 
-        private void OnTriggerEnter(Collider other)
+        private void OnTriggerEnter(Collider other) => Notice(other);
+
+        // The names are cleared when the player is switched off for a moment, for example for a view of the whole village.
+        // Whoever still stands here afterwards gets the name back without stepping away first.
+        private void OnTriggerStay(Collider other) => Notice(other);
+
+        private void Notice(Collider other)
         {
             if (isActiveAndEnabled && other.GetComponentInParent<VillageInteractionUI>() is { } player
                 && player && player.IsProximityProbe(other))

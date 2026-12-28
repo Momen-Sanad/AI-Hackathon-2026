@@ -213,7 +213,8 @@ namespace Thoth.AI.Game
             KeepPlaces();
             KeepClock();
             var society = world.Village.Society;
-            Life.DaysLate = society.DaysLate;
+            // In chapter 5 the wages are late, before the first day of the strike's calendar.
+            Life.DaysLate = world.Story.Rising && world.Village.RationsLate ? Mathf.Max(1, society.DaysLate) : society.DaysLate;
             // The strike, a lesson and a meeting have the village for themselves.
             Life.IsQuiet = society.Joined > 0 || world.Pad.IsOpen || world.Spreading.IsRunning || world.Village.IsFraming
                 || world.Story.IsRunning && world.Story.Now >= Chapter.WeAreHungry;
@@ -411,7 +412,7 @@ namespace Thoth.AI.Game
             resident.Turned = body;
         }
 
-        private Transform BodyOf(Person person) => person.Profile.Lives ? BodyOf(person.Id) : world.Village.BodyOf(world.Village.Society.Find(person.Id));
+        internal Transform BodyOf(Person person) => person.Profile.Lives ? BodyOf(person.Id) : world.Village.BodyOf(world.Village.Society.Find(person.Id));
 
         private const Doing Asleep = (Doing)100;
         private static readonly Dictionary<Doing, (Point[][] sign, Color colour)> Icons = new()
@@ -477,7 +478,7 @@ namespace Thoth.AI.Game
         }
 
         /// <summary>True while nothing else needs the screen.</summary>
-        private bool IsVillageInView => !world.Story.CoversGame && (world.Bar.Now is BottomBar.Mode.Free or BottomBar.Mode.Story) && !world.Pad.IsOpen
+        private bool IsVillageInView => !world.Story.CoversGame && (world.Bar.Now is BottomBar.Mode.Free or BottomBar.Mode.Story or BottomBar.Mode.Stay) && !world.Pad.IsOpen
             && !world.Maps.IsOpen && !world.Dashboard.IsOpen && !world.Village.IsFraming;
 
         // ---------------------------------------------------------------- Beside the player
@@ -616,6 +617,8 @@ namespace Thoth.AI.Game
             // The story has its own journal, so there it only shows what people say about the player.
             var lines = news.Where(item => isFree || item.isAboutPlayer).TakeLast(NewsLines).ToList();
             bool on = lines.Count > 0 && IsVillageInView;
+            // Under the list of the quests.
+            newsBox.anchoredPosition = new Vector2(14, -116 - (world.Story.Quests ? world.Story.Quests.Height : 0));
             if (newsCanvas.gameObject.activeSelf != on)
             {
                 newsCanvas.gameObject.SetActive(on);

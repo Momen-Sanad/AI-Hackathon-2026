@@ -147,7 +147,7 @@ namespace Thoth.AI.Game
 
         private void UpdateHud()
         {
-            hud.gameObject.SetActive(!IsReading && !world.Story.IsRunning && !world.Story.CoversGame);
+            hud.gameObject.SetActive(!IsReading && !world.Story.IsRunning && !world.Story.IsStaying && !world.Story.CoversGame);
             if (!hud.gameObject.activeSelf)
                 return;
             bool speaking = world.Pad.IsOpen;
@@ -212,7 +212,7 @@ namespace Thoth.AI.Game
             UpdateHud();
             UpdateCounter();
             float pulse = 0.45f + 0.2f * Mathf.Sin(2.5f * Time.time);
-            if (world.Story.IsRunning || world.Story.CoversGame)
+            if (world.Story.IsRunning || world.Story.IsStaying || world.Story.CoversGame)
             {
                 FollowStory(pulse);
                 return;
@@ -280,7 +280,7 @@ namespace Thoth.AI.Game
             public Transform Target { get; set; }
             private readonly Color tint;
             private readonly Image light;
-            // The image itself forgets its canvas while the open dictionary hides it.
+            // A light that is hidden behind a page has no canvas for a while, so its place is kept here.
             private readonly Transform place;
             private readonly ParticleSystem motes;
 
@@ -292,8 +292,8 @@ namespace Thoth.AI.Game
                 tint = color ?? UIKit.Gold;
                 var canvas = UIKit.WorldCanvas($"Light around {target.name}", parent, Vector2.one * 2, radius);
                 ((RectTransform)canvas.transform).pivot = Vector2.one / 2;
-                canvas.transform.rotation = Quaternion.Euler(90, 0, 0);
                 place = canvas.transform;
+                place.rotation = Quaternion.Euler(90, 0, 0);
                 light = UIKit.Fill(UIKit.Stretch(UIKit.Rect("Ring", canvas.transform)), tint);
                 light.sprite = ring;
                 if (particlesMaterial && !color.HasValue)

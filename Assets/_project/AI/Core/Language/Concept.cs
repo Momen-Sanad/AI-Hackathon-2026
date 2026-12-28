@@ -20,6 +20,8 @@ namespace Thoth.AI
         public IReadOnlyList<string> Objects { get; }
         /// <summary>False for signs that villagers and scrolls use, but that nobody can teach the player yet.</summary>
         public bool IsLearnable { get; }
+        /// <summary>It can be learned in the village after the story and in the AI demo, but not in the story.</summary>
+        public bool IsLater { get; }
         /// <summary>The sign says where something is. A villager who uses it points there.</summary>
         public bool IsDirection { get; }
 
@@ -37,6 +39,7 @@ namespace Thoth.AI
             Hieroglyph = GlyphTemplateFile.ReadDrawing(json["hieroglyph"]);
             Objects = json["objects"].Items.Select(item => item.AsString()).ToList();
             IsLearnable = json.Find("learnable")?.AsBool() ?? true;
+            IsLater = json.Find("later")?.AsBool() ?? false;
             IsDirection = json.Find("direction")?.AsBool() ?? false;
             IsGesture = json.Find("gesture")?.AsBool() ?? false;
         }
@@ -44,6 +47,10 @@ namespace Thoth.AI
         /// <summary>The words the player and the villagers can learn from each other.</summary>
         public static List<Concept> ParseFile(string json) =>
             ParseVocabulary(json).Where(concept => concept.IsLearnable).ToList();
+
+        /// <summary>The words that come later than the story.</summary>
+        public static List<Concept> ParseLater(string json) =>
+            ParseVocabulary(json).Where(concept => concept.IsLater).ToList();
 
         /// <summary>Every sign in the village, also the ones the player cannot learn yet.</summary>
         public static List<Concept> ParseVocabulary(string json)

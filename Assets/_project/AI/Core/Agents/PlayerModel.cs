@@ -22,6 +22,8 @@ namespace Thoth.AI
         public PlayerModel(LexiconTuning tuning, IEnumerable<string> concepts) =>
             lexicon = new Lexicon(tuning, 1, concepts);
 
+        internal void Extend(IEnumerable<string> more) => lexicon.Extend(more);
+
         public double Probability(string sign, string concept) => lexicon.Probability(sign, concept);
 
         /// <summary>The whole distribution for one sign, most likely first.</summary>

@@ -32,7 +32,7 @@ namespace Thoth.AI.Game
         private Coroutine queue;
         private VillageAtmosphere village;
         private GameObject note;
-        private float level, trouble, voice;
+        private float level, trouble, voice, life = 1, wind = 1;
 
         public bool IsOn => tuning is { Enabled: true };
         public bool IsMuted => isMuted;
@@ -65,6 +65,11 @@ namespace Thoth.AI.Game
 
         /// <summary>The endings may ask for another loop than their chapter has.</summary>
         internal string Instead { get; set; }
+        /// <summary>The chapter that a trailer looks ahead to. Its music comes in already.</summary>
+        internal Chapter? Ahead { get; set; }
+        /// <summary>1 is the usual volume of the music. It sinks before the official speaks.</summary>
+        internal float Hush { get; set; } = 1;
+        private float hushed = 1;
         /// <summary>While the film plays, neither the music nor the village is heard. The loops go on without a sound.</summary>
         internal bool Rests { get; set; }
         /// <summary>1 when everything is heard, 0 when all of it rests.</summary>
@@ -202,7 +207,8 @@ namespace Thoth.AI.Game
 
         /// <summary>
         /// Windows stops every source when the output changes, for example when headphones or a projector are plugged in.
-        /// The music then goes on at the place where it would be.
+        /// The music then goes on at the place where it would be. When that does not help, the whole output is dead, and
+        /// only a new one brings the sound back.
         /// </summary>
         private void KeepPlaying()
         {
@@ -212,41 +218,41 @@ namespace Thoth.AI.Game
                 place = layer.timeSamples;
                 placeSeconds = layer.time;
                 heardAt = Time.unscaledTime;
+                // A dead output can seem to play for a moment.
                 if (Time.unscaledTime >= retryAt)
-                    failures = 0;
+                    tries = 0;
                 return;
             }
-            if (!layer.clip || Time.unscaledTime < retryAt)
-                return;
-            // A new output unloads the clips that are streamed.
-            if (layer.clip.loadState == AudioDataLoadState.Unloaded)
+            // A new output can leave a clip without its data.
+            if (layer.clip && layer.clip.loadState == AudioDataLoadState.Unloaded)
                 layer.clip.LoadAudioData();
-            if (layer.clip.loadState != AudioDataLoadState.Loaded)
+            if (!layer.clip || layer.clip.loadState != AudioDataLoadState.Loaded || Time.unscaledTime < retryAt)
                 return;
-            Debug.Log($"[Thoth AI] The music had stopped: {layer.clip.name}, {layer.clip.loadState}, at {placeSeconds:0.0} s. It goes on.");
+            Debug.Log($"[Thoth AI] The music had stopped: {layer.clip.name}, {layer.clip.loadState}, at {placeSeconds:0.0} s, sound clock {AudioSettings.dspTime:0.00}. It goes on.");
+            if (++tries % TriesBeforeReset == 0)
+                Reconnect();
             retryAt = Time.unscaledTime + 1;
             Restarts++;
-            if (++failures % 3 == 0)
-                Revive();
             layer.Play();
             float elapsed = Time.unscaledTime - heardAt;
             Seek(layer, place + (long)(elapsed * layer.clip.frequency), placeSeconds + elapsed);
+            // What stopped the music has stopped the wind and the birds, too.
+            if (village)
+                foreach (var source in village.GetComponentsInChildren<AudioSource>())
+                    if (source.loop && !source.isPlaying)
+                        source.Play();
         }
 
-        /// <summary>When playing again does not help, the output itself is lost. This opens it anew, and starts the village's loops.</summary>
-        internal void Revive()
+        /// <summary>Opens the sound output again, with the settings it had. Every source stops, and the rescue starts them again.</summary>
+        internal void Reconnect()
         {
-            Debug.Log("[Thoth AI] The sound output starts anew.");
-            AudioSettings.Reset(AudioSettings.GetConfiguration());
-            if (!village)
-                return;
-            foreach (var source in village.GetComponentsInChildren<AudioSource>())
-                if (source.loop && source.clip && !source.isPlaying)
-                    source.Play();
+            bool isOpen = AudioSettings.Reset(AudioSettings.GetConfiguration());
+            Debug.Log($"[Thoth AI] The sound output was opened again: {isOpen}");
+            AudioListener.volume = isMuted ? 0 : 1;
         }
 
-        private int failures;
-        private int place;
+        private const int TriesBeforeReset = 3;
+        private int place, tries;
         private float placeSeconds, heardAt, retryAt;
         /// <summary>How often the music had to be started again.</summary>
         public int Restarts { get; private set; }
@@ -257,6 +263,7 @@ namespace Thoth.AI.Game
                 Mute(!isMuted);
             float passed = Time.unscaledDeltaTime;
             Calm = Mathf.MoveTowards(Calm, Rests ? 0 : 1, passed);
+            hushed = Mathf.MoveTowards(hushed, Hush, 0.7f * passed);
             if (!IsOn)
             {
                 if (village)
@@ -268,7 +275,7 @@ namespace Thoth.AI.Game
             if (society == null)
                 return;
             bool free = !story.IsRunning && !story.CoversGame, strike = society.IsStrike;
-            Play(free ? StoryScore.FreePlay : Instead ?? StoryScore.LoopFor(story.Now, strike));
+            Play(free ? StoryScore.FreePlay : Instead ?? StoryScore.LoopFor(Ahead ?? story.Now, strike));
 
             KeepPlaying();
             fade.Step(passed / tuning.FadeSeconds);
@@ -281,14 +288,18 @@ namespace Thoth.AI.Game
             float cutoff = (float)StoryScore.Cutoff(trouble * (1 - voice), tuning.OpenHertz, tuning.DullHertz);
             for (int i = 0; i < 2; i++)
             {
-                layers[i].volume = tuning.Music * level * Calm * (float)fade.Gain(i);
+                layers[i].volume = tuning.Music * level * Calm * hushed * (float)fade.Gain(i);
                 if (filters[i])
                     filters[i].cutoffFrequency = cutoff;
                 if (layers[i].isPlaying && i != fade.Now && fade.Gain(i) < 0.001)
                     layers[i].Stop();
             }
+            // The story's own way from a loud market to a quiet village. It moves slowly, so that no day jumps.
+            float lively = !free && story.Rising ? (float)story.Rising.Mood.Life : 1, windy = !free && story.Rising ? (float)story.Rising.Mood.Wind : 1;
+            life = Mathf.MoveTowards(life, lively, passed * 0.5f);
+            wind = Mathf.MoveTowards(wind, windy, passed * 0.5f);
             if (village)
-                village.SetBalance(Calm * Mathf.Lerp(1, tuning.Birds, trouble), Calm * Mathf.Lerp(1, tuning.Wind, trouble));
+                village.SetBalance(Calm * life * Mathf.Lerp(1, tuning.Birds, trouble), Calm * wind * Mathf.Lerp(1, tuning.Wind, trouble));
         }
 
         private static bool IsTyping() => EventSystem.current && EventSystem.current.currentSelectedGameObject is { } chosen

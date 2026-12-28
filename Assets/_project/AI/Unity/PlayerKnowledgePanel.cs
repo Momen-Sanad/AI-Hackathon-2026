@@ -10,7 +10,8 @@ namespace Thoth.AI.Game
     /// </summary>
     internal sealed class PlayerKnowledgePanel : MonoBehaviour
     {
-        private const float RowHeight = 22;
+        private const float Row = 22;
+        private float width;
         private const float HeaderHeight = 40;
         private const float Gap = 8;
 
@@ -42,7 +43,10 @@ namespace Thoth.AI.Game
 
         private void Build(float width)
         {
+            this.width = width;
             int count = world.Concepts.Count;
+            // Twenty words need lower rows.
+            float RowHeight = count > 13 ? 16 : Row;
             float height = HeaderHeight + count * RowHeight + 8;
             canvas = UIKit.WorldCanvas("Player panel", transform, new Vector2(width, height), scale);
             UIKit.Fill(UIKit.Stretch(UIKit.Rect("Background", canvas.transform)), UIKit.DeepBlue);
@@ -70,6 +74,13 @@ namespace Thoth.AI.Game
             if (!visible)
                 return;
             var knowledge = teacher.PlayerKnowledge();
+            if (knowledge.Count != rows.Count)
+            {
+                Destroy(canvas.gameObject);
+                rows.Clear();
+                Build(width);
+                canvas.gameObject.SetActive(true);
+            }
             for (int i = 0; i < rows.Count; i++)
             {
                 string word = knowledge[i].Concept;

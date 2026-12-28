@@ -15,6 +15,7 @@ namespace Thoth.AI.Game
     {
         private const float Refresh = 0.25f;
         private const int MaxSigns = 7;
+        private const int MaxWords = 13;
         private const int MaxPoints = 24;
 
         private static readonly Color Panel = new(0.27f, 0.19f, 0.14f, 1);
@@ -188,19 +189,22 @@ namespace Thoth.AI.Game
             var signs = lexicon.KnownGlyphs.OrderByDescending(sign => lexicon.Concepts.Max(concept => lexicon.Weight(sign, concept)))
                 .Take(MaxSigns).ToList();
             const float cell = 62;
+            // Thirteen columns fit. With twenty words it shows the likeliest ones.
+            var words = world.Concepts.Count <= MaxWords ? world.Concepts : world.Concepts.OrderByDescending(concept => signs
+                .Select(sign => lexicon.Probability(sign, concept.Id)).DefaultIfEmpty(0).Max()).Take(MaxWords).OrderBy(concept => IndexOf(concept)).ToList();
             float row = 42;
             var box = Section($"What each sign means to {villager.Brain.Profile.Name}:  P(meaning | sign)", 30, 214, 900, 366);
             float top = 290;
-            for (int i = 0; i < world.Concepts.Count; i++)
-                Label(box, 72 + i * cell, top, cell - 2, 26, 16, world.Concepts[i].English, UIKit.Paper, TextAlignmentOptions.Center);
+            for (int i = 0; i < words.Count; i++)
+                Label(box, 72 + i * cell, top, cell - 2, 26, 16, words[i].English, UIKit.Paper, TextAlignmentOptions.Center);
             for (int s = 0; s < signs.Count; s++)
             {
                 float y = top - (s + 1) * row;
                 Sign(box, 22, y + 2, 36, world.DisplayDrawing(signs[s]), UIKit.Paper);
                 var beliefs = villager.Brain.Interpret(signs[s], SceneContext.Empty);
-                for (int i = 0; i < world.Concepts.Count; i++)
+                for (int i = 0; i < words.Count; i++)
                 {
-                    float value = (float)beliefs.First(belief => belief.Concept == world.Concepts[i].Id).Probability;
+                    float value = (float)beliefs.First(belief => belief.Concept == words[i].Id).Probability;
                     var tile = UIKit.Box("Cell", box, 72 + i * cell, y, cell - 3, row - 3);
                     UIKit.Fill(tile, Color.Lerp(Empty, UIKit.Gold, value));
                     Label(tile, 0, 0, cell - 3, row - 3, 17, $"{Mathf.RoundToInt(100 * value)}%",
@@ -208,6 +212,8 @@ namespace Thoth.AI.Game
                 }
             }
         }
+
+        private int IndexOf(Concept concept) => world.Concepts.TakeWhile(other => other != concept).Count();
 
         /// <summary>How much likelier the meanings are that were confirmed in each place.</summary>
         private void DrawPlaces(VillagerMind villager)
