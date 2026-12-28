@@ -76,6 +76,9 @@ namespace Thoth.AI.Game.Editor
             yield return Capture("5-first-look");
             var life = World.Residents.Life;
             yield return Skip(Chapter.WeAreHungry);
+            // Since the quests the days pass only after two households, at the temple.
+            if (Story.Quests)
+                yield return StoryCheck.Gather();
             var village = World.Village.Society;
             while (village.Day < 3)
             {
