@@ -77,6 +77,9 @@ namespace Thoth.AI.Game.Editor
             yield return Arrive();
             yield return StoryCheck.FirstWord(false);
             yield return StoryCheck.Opens(Chapter.WordTravels);
+            // The quests want the player near the scribe before Meryt sets off.
+            if (Story.Quests)
+                yield return Travel(World, Player, Story.Quests.PlaceOf("houses"), () => World.Spreading.IsRunning);
             yield return Until(() => Story.Log.Events.Any(item => item.Kind == StoryEventKind.Passed), 40, "Amennakht has seen the sign once");
 
             Log("== closed in chapter 3, with the button Menu");
@@ -92,7 +95,7 @@ namespace Thoth.AI.Game.Editor
             Require(Story.Screen.Goal.Contains("once more"), "the goal remembers that he has seen it: " + Story.Screen.Goal);
             if (Story.Quests)
                 yield return StoryCheck.CarryGrain();
-            yield return Until(() => Story.Now != Chapter.WordTravels, 60, "she shows him once more, until he is sure");
+            yield return Until(() => Story.Now != Chapter.WordTravels || Story.Endings && Story.Endings.Now != ChapterEndScreen.Phase.None, 60, "she shows him once more, until he is sure");
             yield return StoryCheck.Scribe(false);
 
             Log("== closed in chapter 5, after the first of two words");
@@ -168,6 +171,7 @@ namespace Thoth.AI.Game.Editor
             yield return Reopen(Chapter.WeAreHungry, "6b", false);
             Require(World.Village.Society.IsStrike, "it is a strike");
             yield return StoryCheck.Official(Answer.Names);
+            yield return StoryCheck.PassEnding(Chapter.Stone);
             yield return Until(() => Story.Now == Chapter.Stone, 10, "the stone");
             var trust = Story.Trust;
 
