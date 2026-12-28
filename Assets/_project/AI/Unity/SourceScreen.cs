@@ -129,6 +129,28 @@ namespace Thoth.AI.Game
             return text;
         }
 
+        /// <summary>
+        /// For lines of a fixed width that do not fit upright: there these are hidden, and the same words stand in a box of
+        /// their own that wraps them. Arabic is split again for its width, so it must not be wrapped by the text itself.
+        /// </summary>
+        public static void Wrapped(Transform parent, float width, float height, float size, Color colour, StoryText text,
+            IReadOnlyList<GameObject> wide)
+        {
+            GameObject narrow = null;
+            Portrait.Layout(parent, () =>
+            {
+                if (Portrait.IsOn && !narrow)
+                {
+                    narrow = UIKit.Box("Wrapped", parent, 0, 0, width, height).gameObject;
+                    TwoLanguages.Create(UIKit.Box("Text", narrow.transform, 0, 0, width, height), size, colour).Show(text);
+                }
+                foreach (var item in wide)
+                    item.SetActive(!Portrait.IsOn);
+                if (narrow)
+                    narrow.SetActive(Portrait.IsOn);
+            });
+        }
+
         /// <summary>A window that scrolls up and down. Returns its content, whose height the caller sets.</summary>
         public static RectTransform Window(Transform parent, float x, float y, float width, float height)
         {

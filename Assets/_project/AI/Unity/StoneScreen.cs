@@ -321,15 +321,17 @@ namespace Thoth.AI.Game
             var english = UIKit.Text(UIKit.Box("English", box, 0, 2, 440, room - 6), 21, Carved, TextAlignmentOptions.MidlineLeft);
             english.textWrappingMode = TextWrappingModes.Normal;
             english.text = text.English;
-            english.rectTransform.At(0, 22, 560, 24);
-            english.Letters(19, 13);
+            var wide = new List<GameObject> { english.gameObject };
             if (!world.ArabicFont)
+            {
+                PortraitBoxes.Wrapped(box, 560, 46, 18, Carved, text, wide);
                 return;
+            }
             var arabic = UIKit.Text(UIKit.Box("Arabic", box, 450, 2, 450, room - 6), 19, Carved, TextAlignmentOptions.MidlineRight);
             arabic.font = world.ArabicFont;
             arabic.text = string.Join("\n", ArabicText.ToVisualLines(text.Arabic, 450, line => arabic.GetPreferredValues(line).x));
-            arabic.rectTransform.At(0, -1, 560, 24);
-            arabic.Letters(18, 13);
+            wide.Add(arabic.gameObject);
+            PortraitBoxes.Wrapped(box, 560, 46, 18, Carved, text, wide);
         }
 
         /// <param name="column">Upright: the left edge of its cell under the stone.</param>
@@ -471,19 +473,8 @@ namespace Thoth.AI.Game
             captions.Add((box.gameObject.AddComponent<CanvasGroup>(), from, to));
             // One line of 1200 does not fit upright. There the line wraps, under the picture.
             var outlined = box.Cast<Transform>().Select(line => line.gameObject).ToList();
-            GameObject wrapped = null;
-            Portrait.Layout(box, () =>
-            {
-                Portrait.Place(box, 8, 280, 608, 200);
-                if (Portrait.IsOn && !wrapped)
-                {
-                    wrapped = UIKit.Box("Wrapped", box, 0, 0, 608, 200).gameObject;
-                    TwoLanguages.Create(UIKit.Box("Text", wrapped.transform, 0, 0, 608, 200), 27, Color.white).Show(text);
-                }
-                outlined.ForEach(line => line.SetActive(!Portrait.IsOn));
-                if (wrapped)
-                    wrapped.SetActive(Portrait.IsOn);
-            });
+            box.At(8, 280, 608, 200);
+            PortraitBoxes.Wrapped(box, 608, 200, 27, Color.white, text, outlined);
         }
 
         private IEnumerator ShowFilm()

@@ -33,6 +33,9 @@ internal sealed class DictionaryPanelView : IDisposable
     private readonly List<Texture2D> previews = new();
     private readonly List<(DictionaryDrawing entry, GameObject title)> titles = new();
 
+    // What the scene itself put into the list stands at fixed distances from the middle of its row.
+    private readonly List<(RectTransform part, Vector2 home)> scenery = new();
+
     public DictionarySketch Sketch { get; }
     public Button SaveDrawing { get; }
     public Button DiscardDrawing { get; }
@@ -73,6 +76,9 @@ internal sealed class DictionaryPanelView : IDisposable
         {
             float height = entry.rect.height;
             entry.SetParent(rows, false);
+            foreach (Transform part in entry)
+                if (part is RectTransform placed)
+                    scenery.Add((placed, placed.anchoredPosition));
             var item = entry.GetComponent<LayoutElement>();
             if (!item)
                 item = entry.gameObject.AddComponent<LayoutElement>();
@@ -148,6 +154,9 @@ internal sealed class DictionaryPanelView : IDisposable
     /// <summary>Upright, the tabs stand above the panel; otherwise at its right side.</summary>
     public void Stand(bool upright)
     {
+        // Half of what the list is narrower by when upright: 780 units before and 452 then.
+        foreach (var (part, home) in scenery)
+            part.anchoredPosition = upright ? home + Vector2.right * 164 : home;
         var first = (RectTransform)dictionaryTab.transform;
         var second = (RectTransform)drawTab.transform;
         if (upright)

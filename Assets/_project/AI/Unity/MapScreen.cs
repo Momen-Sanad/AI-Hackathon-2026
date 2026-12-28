@@ -122,7 +122,7 @@ namespace Thoth.AI.Game
             Handle(EventTriggerType.PointerClick, ClickMap);
             Handle(EventTriggerType.BeginDrag, e =>
             {
-                if (e.button != PointerEventData.InputButton.Left || dragging.HasValue || ShowsChapters)
+                if (e.button != PointerEventData.InputButton.Left || dragging.HasValue || ShowsChapters && !Portrait.IsOn)
                     return;
                 dragging = e.pointerId;
                 lastDrag = Local(e.pressPosition);
@@ -184,14 +184,28 @@ namespace Thoth.AI.Game
             Arrange();
             if (!IsOpen || ShowsBook)
                 return;
-            if (ShowsChapters)
+            if (!ShowsChapters)
+                Center();
+            else if (upright)
+                Focus();
+            else
             {
-                zoom = LeastZoom;
+                zoom = 1;
                 sheet.Zoom(zoom);
                 Pan(Vector2.zero);
             }
-            else
-                Center();
+        }
+
+        /// <summary>
+        /// Upright the whole village is too small for the stops to stay apart, so the chosen one is shown from nearer, and
+        /// the map can be dragged to the others.
+        /// </summary>
+        private void Focus()
+        {
+            zoom = 1.2f;
+            sheet.Zoom(zoom);
+            var stop = world.StoryTexts.Map.Stop(Selected);
+            Pan(window.rect.size / 2 - sheet.At(stop.X, stop.Z) * zoom);
         }
 
         private void Arrange()
@@ -423,6 +437,9 @@ namespace Thoth.AI.Game
                 row.onClick.AddListener(() => ChooseSide(quest.Id));
                 SideRows[quest.Id] = row;
                 row.At(0, sideHeight - 52 - 78 * (i + 1), 560, 76);
+                // The hover sound of a button also takes a drag, and then the window under the map would not scroll.
+                var hover = row.GetComponent<EventTrigger>();
+                Portrait.Layout(row, () => hover.enabled = !Portrait.IsOn);
             }
             if (upright)
                 Arrange();
@@ -483,6 +500,7 @@ namespace Thoth.AI.Game
                 button.transform.Find("Name").At(84, 6, 210, 70);
             }
             var open = known.All.First(quest => quest.Id == bookOpen);
+            var rows = new List<(RectTransform, float, float)>();
             bookPage = UIKit.Box("Open page", book, 500, Low, 1060, 700);
             UIKit.Fill(bookPage, UIKit.Paper);
             // Upright the pages to choose are in two columns, and the open one is under them.
@@ -491,14 +509,26 @@ namespace Thoth.AI.Game
             var lines = known.StateOf(open.Id) == SideState.Finished ? known.CardOf(open.Id) : new[] { texts.Text("bookEmpty") };
             bool isFull = known.StateOf(open.Id) == SideState.Finished;
             if (isFull)
-                TwoLanguages.Create(UIKit.Box("Name", bookPage, 40, 600, 980, 84), 34, UIKit.Ink, TMPro.TextAlignmentOptions.MidlineLeft).At(20, tallPage - 80, 568, 74).Show(open.Name);
+            {
+                var head = UIKit.Box("Name", bookPage, 40, 600, 980, 84);
+                TwoLanguages.Create(head, 34, UIKit.Ink, TMPro.TextAlignmentOptions.MidlineLeft).Show(open.Name);
+                rows.Add((head, 568, 74));
+            }
             float tall = Mathf.Min(106, 460f / Mathf.Max(1, lines.Count));
-            float near = Mathf.Min(106, (tallPage - 206) / Mathf.Max(1, lines.Count));
             for (int i = 0; i < lines.Count; i++)
-                TwoLanguages.Create(UIKit.Box("Line", bookPage, 40, 590 - tall * (i + 1), 980, tall - 6), 23, UIKit.Ink, TMPro.TextAlignmentOptions.MidlineLeft)
-                    .At(20, tallPage - 86 - near * (i + 1), 568, near - 4).Show(lines[i]);
+            {
+                var line = UIKit.Box("Line", bookPage, 40, 590 - tall * (i + 1), 980, tall - 6);
+                TwoLanguages.Create(line, 23, UIKit.Ink, TMPro.TextAlignmentOptions.MidlineLeft).Show(lines[i]);
+                rows.Add((line, 568, 96));
+            }
             if (isFull)
-                TwoLanguages.Create(UIKit.Box("Truth", bookPage, 40, 24, 980, 92), 19, new Color(0.45f, 0.24f, 0.08f), TMPro.TextAlignmentOptions.MidlineLeft).At(20, 10, 568, 106).Show(open.Truth);
+            {
+                var truth = UIKit.Box("Truth", bookPage, 40, 24, 980, 92);
+                TwoLanguages.Create(truth, 19, new Color(0.45f, 0.24f, 0.08f), TMPro.TextAlignmentOptions.MidlineLeft).Show(open.Truth);
+                rows.Add((truth, 568, 130));
+            }
+            // Upright the open page scrolls: its lines do not fit under the pages to choose.
+            PortraitBoxes.Stack(bookPage, new Rect(12, 8, 584, tallPage - 16), rows);
             BookText = string.Join("\n", lines.Select(line => line.English));
         }
 
@@ -561,6 +591,8 @@ namespace Thoth.AI.Game
             Selected = chapter;
             var script = world.StoryTexts;
             var stop = script.Map.Stop(chapter);
+            if (Portrait.IsOn)
+                Focus();
             if (details)
                 Destroy(details.gameObject);
             details = UIKit.Box("Details", chapterSide, 0, 0, 560, 730);
