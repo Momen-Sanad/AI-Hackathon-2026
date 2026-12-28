@@ -25,7 +25,7 @@ namespace Thoth.AI.Game.Editor
             House(root, new Vector3(-4.6f, 0, 4.4f));
             Jar(root, new Vector3(-3.1f, 0, 4.65f));
             Road(root, new Vector3(-3.35f, 0, 8.15f));
-            Field(root, new Vector3(-5.25f, 0, -3.95f));
+            Field(root, new Vector3(-1.8f, 0, -2.2f));
             Book(root, new Vector3(-3.65f, 0, 1.65f));
             PrefabUtility.SaveAsPrefabAsset(root.gameObject, Prefab);
             Object.DestroyImmediate(root.gameObject);
