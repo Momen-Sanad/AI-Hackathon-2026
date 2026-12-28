@@ -46,6 +46,8 @@ namespace Thoth.AI.Game
         /// <summary>A place on the map that the player wants to see, before they know what is there.</summary>
         internal SideQuestText Tracked { get; private set; }
         internal bool IsPanelVisible => canvas && canvas.gameObject.activeSelf;
+        /// <summary>The panel's height, or 0 while it is hidden.</summary>
+        internal float PanelHeight => IsPanelVisible ? box.sizeDelta.y : 0;
         internal RectTransform Panel => box;
         /// <summary>How much of the right side the panel takes, or 0.</summary>
         internal float RoomAtRight => IsPanelVisible ? Width + FromRight : 0;

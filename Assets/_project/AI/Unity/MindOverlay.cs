@@ -292,7 +292,7 @@ namespace Thoth.AI.Game
             float beyondY = letGo * Mathf.Max(0, body.y - size.y);
             // The counter of the shared words is at the top of the screen, and in the story the goal under it.
             float counter = world.Story.IsRunning && world.Story.Rising ? 2 * (1 - world.Story.RoomBelowTheGoal)
-                : Portrait.IsOn ? 2 * (world.Pad.IsOpen ? Portrait.LessonReserve : Portrait.StripTop) / Portrait.Room.y : 0.14f;
+                : !Portrait.IsOn ? 0.14f : world.Pad.IsOpen ? 2 * Portrait.LessonReserve / Portrait.Room.y : 2 * (1 - world.Story.RoomBelowTheGoal);
             float y = Mathf.Min(place.y, size.y * (1 - counter) - top + beyondY);
             if (world.Pad.FreeAbove > 0)
                 y = Mathf.Max(y, size.y * (2 * world.Pad.FreeAbove - 1) + margin - letGo * Mathf.Max(0, -body.y - size.y));

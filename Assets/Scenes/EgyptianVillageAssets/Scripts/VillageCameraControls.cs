@@ -19,6 +19,8 @@ namespace EgyptianVillage
         private CinemachineCamera virtualCamera;
         private CinemachineFollow follow;
         private bool dragging;
+        // How far the picture is moved up or down, as a share of the screen's height. Only upright.
+        private float lift;
 
         private void OnEnable()
         {
@@ -59,6 +61,12 @@ namespace EgyptianVillage
             float wider = Thoth.AI.Game.Portrait.IsOn ? 1.4f : 1;
             float size = zoom * wider;
             var offset = rotation * Vector3.back * (followDistance * wider);
+            // There the lists are at the top and the bar at the bottom, and the player walks in the middle of what is left.
+            var game = Application.IsPlaying(gameObject) && Thoth.AI.Game.Portrait.IsOn ? Thoth.AI.Game.AIWorld.Instance : null;
+            float wanted = game && game.Bar ? 0.5f - game.Bar.PlayerHeight : 0;
+            lift = Thoth.AI.Game.Portrait.IsOn ? Mathf.Lerp(lift, wanted, 1 - Mathf.Exp(-4 * Time.deltaTime)) : 0;
+            if (lift != 0)
+                offset += rotation * Vector3.up * (lift * 2 * size);
             if (follow.FollowOffset != offset)
                 follow.FollowOffset = offset;
 

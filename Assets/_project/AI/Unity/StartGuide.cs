@@ -56,6 +56,10 @@ namespace Thoth.AI.Game
         /// <summary>For the Play mode check.</summary>
         internal string SharedLanguageText => sharedWords.text;
 
+        /// <summary>Portrait: what the next step takes of the dock, with the gap over it.</summary>
+        internal const float StepRoom = 88;
+        internal float StepHeight => Portrait.IsOn && hud && hud.gameObject.activeSelf ? StepRoom : 0;
+
         internal bool ShowsVillager => person != null && person.Strength > 0;
         internal bool ShowsThing => thing != null && thing.Strength > 0;
 
@@ -163,7 +167,7 @@ namespace Thoth.AI.Game
             box.anchorMin = box.anchorMax = new Vector2(speaking ? 0.5f : 0, 0);
             box.pivot = new Vector2(speaking ? 0.5f : 0, 0);
             box.anchoredPosition = new Vector2(speaking ? 85 : 14, world.Bar.Top + 8);
-            box.sizeDelta = new Vector2(up ? Portrait.PageWidth : 620, up ? 84 : 50);
+            box.sizeDelta = new Vector2(up ? Portrait.PageWidth : 620, up ? StepRoom - 4 : 50);
             if (up)
             {
                 box.anchorMin = box.anchorMax = box.pivot = Vector2.zero;

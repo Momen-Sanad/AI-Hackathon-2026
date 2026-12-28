@@ -113,7 +113,9 @@ namespace Thoth.AI.Game
         internal bool CoversGame => progress != null && !freePlay && (inCard || !IsStaying && Now is Chapter.Title or Chapter.Stone);
         /// <summary>How high on the screen words and labels may reach, from 0 to 1. The goal and what is known of the wages stand above it.</summary>
         internal float RoomBelowTheGoal => Portrait.IsOn
-            ? 1 - (world.Pad.IsOpen ? Portrait.PadGoalTop + Portrait.PadGoalHeight : Portrait.StripTop) / Portrait.Room.y : Now switch { Chapter.EmptyBowl when !world.Pad.IsOpen => 0.765f, Chapter.EmptyBowl or Chapter.WeAreHungry => 0.795f, _ => 0.845f };
+            // Upright the headings of the two lists take the whole width.
+            ? 1 - (world.Pad.IsOpen ? Portrait.PadGoalTop + Portrait.PadGoalHeight : Quests && Quests.IsListVisible || world.Sides && world.Sides.IsPanelVisible
+                ? Portrait.ListTop + BottomBar.ListHeading + 4 : Portrait.StripTop) / Portrait.Room.y : Now switch { Chapter.EmptyBowl when !world.Pad.IsOpen => 0.765f, Chapter.EmptyBowl or Chapter.WeAreHungry => 0.795f, _ => 0.845f };
         /// <summary>
         /// True while what villagers think would cover something the player has to click or read. AI Mind and Minds bring
         /// it back.

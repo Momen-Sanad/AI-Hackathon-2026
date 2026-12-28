@@ -137,9 +137,11 @@ namespace Thoth.AI.Game
             Vector2 foot = world.View.WorldToViewportPoint(target);
             Vector2 at = Vector2.Scale(seen, screen), feet = Vector2.Scale(foot, screen);
             // Inside of these the goal, the journal, the small map and the bar don't cover it.
-            // Upright there is no small map, and the goal, the hint and the closed lists are all above.
+            // Upright there is no small map. The goal, the hint and the lists are all above, and the dock is below.
             bool up = Portrait.IsOn;
-            Vector2 low = new(70, world.Bar.Top + 60), high = up ? new Vector2(screen.x - 70, screen.y - Portrait.ListTop - 126)
+            Vector2 low = new(70, (up ? world.Bar.DockEnd : world.Bar.Top) + 60), high = up
+                // Open lists may leave no room at all. Then the mark stands over them.
+                ? new Vector2(screen.x - 70, Mathf.Max(screen.y - world.Bar.ListsEnd - 50, low.y + 60))
                 : new Vector2(screen.x - (world.Tuning.Features.Minimap ? 310 : 70), screen.y - 215);
             if (!up && world.Sides && world.Sides.RoomAtRight > 0)
                 high.x = Mathf.Min(high.x, screen.x - world.Sides.RoomAtRight - 60);

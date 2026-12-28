@@ -60,7 +60,7 @@ namespace Thoth.AI.Game
         private Vector3 metersScale;
         private (RectTransform box, Vector2 position, Vector3 scale) day, book;
         private bool isUpright;
-        private int rows = 1;
+        private int rows = 1, moreRows;
         // The buttons as they were before the phone was turned upright.
         private readonly List<(Choice item, Vector2 position, Vector2 size, Vector2 captionSize, float captionWidth)> wide = new();
         private static readonly Color KeyColour = new(0.80f, 0.72f, 0.60f, 1);
@@ -77,6 +77,34 @@ namespace Thoth.AI.Game
         // There is no story screen after "Play freely" from the title.
         private float MetersFloor => Top + 8 + (world.Story.Screen ? world.Story.Screen.DockHeight : 0);
         private const float MetersSmall = 0.8f;
+        /// <summary>Portrait: the upper edge of everything that stands in the dock now, from the bottom.</summary>
+        internal float DockEnd => Dock + (world.Guide ? world.Guide.StepHeight : 0) + (world.Story.Quests ? world.Story.Quests.TalkHeight : 0)
+            + (world.Residents ? world.Residents.DockHeight : 0);
+        /// <summary>Portrait: how far down from the top the quests on the left and the side quest on the right reach.</summary>
+        internal float ListsEnd => Portrait.ListTop + Mathf.Max(ListHeading, world.Story.Quests ? world.Story.Quests.Height : 0,
+            world.Sides ? world.Sides.PanelHeight : 0);
+        /// <summary>Portrait: the height of a closed list.</summary>
+        internal const float ListHeading = 76;
+        /// <summary>
+        /// Portrait: how high the player's feet are on the screen, from 0 to 1. The bar and the lists leave a free part whose
+        /// middle is not the middle of the screen. What opens for a moment does not count, or the picture would jump.
+        /// </summary>
+        internal float PlayerHeight
+        {
+            get
+            {
+                if (!Portrait.IsOn || !IsVisible)
+                    return 0.5f;
+                float tall = Portrait.Room.y, low = Top - moreRows * (Height + 2) + 8;
+                if (mode is Mode.Free or Mode.Stay && meters.box)
+                    low += meters.box.sizeDelta.y * MetersSmall + 4;
+                if (mode == Mode.Free)
+                    low += StartGuide.StepRoom;
+                // From the feet to the middle of the body.
+                const float half = 45;
+                return Mathf.Clamp(((low + tall - Portrait.ListTop - ListHeading) / 2 - half) / tall, 0.3f, 0.5f);
+            }
+        }
         /// <summary>Portrait has no room for the meters all the time. In the story they come with the journal.</summary>
         internal bool ShowsMeters => !world.Pad.IsOpen && !(world.Story.Screen && world.Story.Screen.Asked != null) && mode switch
         {
@@ -508,6 +536,7 @@ namespace Thoth.AI.Game
                     break;
             }
             rows = Mathf.Max(1, first.Count + more.Count);
+            moreRows = more.Count;
             LayLines(row, 0, width, first);
             if (more.Count > 0)
                 LayLines(second, first.Count * (Height + 2), width, more);

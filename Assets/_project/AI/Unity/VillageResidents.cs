@@ -47,6 +47,8 @@ namespace Thoth.AI.Game
         internal LifeBubbles Bubbles => bubbles;
         internal VillageNight Night { get; private set; }
         internal bool IsCardVisible => panel && card.gameObject.activeInHierarchy;
+        /// <summary>Portrait: how much of the dock the button and the card over it take.</summary>
+        internal float DockHeight => !panel ? 0 : IsCardVisible ? 80 + card.sizeDelta.y + 4 : button.gameObject.activeInHierarchy ? 80 : 0;
         internal Transform BodyOf(string id) => residents.First(resident => resident.Person.Id == id).Body.transform;
 
         private sealed class Resident
