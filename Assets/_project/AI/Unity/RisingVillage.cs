@@ -25,6 +25,7 @@ namespace Thoth.AI.Game
         private readonly System.Random words = new(11);
         private float chapterSince;
         private Chapter seen;
+        private bool hasCalled;
 
         internal VillageMood Mood { get; private set; } = RisingStory.Of(Chapter.Title, 1);
         /// <summary>How often a talk ended because an official came near.</summary>
@@ -82,11 +83,16 @@ namespace Thoth.AI.Game
         /// <summary>The first sign that something is wrong, from two who are near the player.</summary>
         private void Tell()
         {
-            var near = Life.People.Where(person => person.Profile.Lives && !person.Sleeps && !Officials.Contains(person.Id) && person.Doing != Doing.Down
-                    && Vector3.Distance(world.Residents.BodyOf(person.Id).position, world.Player.position) < TellsWithin && (Time.time - chapterSince > 25 || IsInTheOpen(person)))
-                .OrderBy(person => Vector3.Distance(world.Residents.BodyOf(person.Id).position, world.Player.position)).Take(2).ToList();
+            var awake = Life.People.Where(person => person.Profile.Lives && !person.Sleeps && !Officials.Contains(person.Id) && person.Doing != Doing.Down)
+                .OrderBy(FromPlayer).ToList();
+            var near = awake.Where(person => FromPlayer(person) < TellsWithin && (Time.time - chapterSince > 25 || IsInTheOpen(person.Id))).Take(2).ToList();
             if (near.Count < 2)
+            {
+                // The chapter can open where nobody of the village works, as in the House of Life. Then two of them come in.
+                if (!hasCalled && awake.Count(person => FromPlayer(person) < TellsWithin) < 2)
+                    hasCalled = CallIn(awake);
                 return;
+            }
             WasTold = true;
             // They call it to each other, wherever they stand.
             var (a, b) = (near[0], near[1]);
@@ -94,12 +100,56 @@ namespace Thoth.AI.Game
             world.Residents.Bubbles.Begin(AIData.LoadLife().Talk.Rising("soon", a, isNear ? b : a, words), a, world.Residents.BodyOf(a.Id), isNear ? b : null, isNear ? world.Residents.BodyOf(b.Id) : null);
         }
 
-        /// <summary>True when a bubble above somebody is not behind a panel.</summary>
-        private bool IsInTheOpen(Person person)
+        private float FromPlayer(Person person) => Vector3.Distance(world.Residents.BodyOf(person.Id).position, world.Player.position);
+
+        /// <summary>
+        /// For a chapter that carries the player to a place. Behind the card two of the village come along, unseen, so that
+        /// somebody is there to tell the first sign.
+        /// </summary>
+        internal void ComeAlong()
         {
-            Vector2 at = world.View.WorldToViewportPoint(world.Residents.BodyOf(person.Id).position + Vector3.up * 2);
-            return at.x is > 0.34f and < 0.76f && at.y is > 0.2f and < 0.70f;
+            if (Life == null || WasTold)
+                return;
+            var awake = Life.People.Where(person => person.Profile.Lives && !person.Sleeps && !Officials.Contains(person.Id) && person.Doing != Doing.Down)
+                .OrderBy(FromPlayer).ToList();
+            if (awake.Count(person => FromPlayer(person) < TellsWithin) < 2)
+                CallIn(awake);
         }
+
+        /// <summary>Puts two beside the player, in the same room and where their words can be read.</summary>
+        private bool CallIn(List<Person> awake)
+        {
+            var people = awake.Where(Life.CanCome).Take(2).ToList();
+            if (people.Count < 2)
+                return false;
+            var player = world.Player.position;
+            var spots = new List<Vector3>();
+            for (int i = 0; i < 72 && spots.Count < people.Count; i++)
+            {
+                float angle = 2 * Mathf.PI * (i % 24) / 24, far = 1.8f + 0.7f * (i / 24);
+                var wanted = player + far * new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle));
+                if (NavMesh.SamplePosition(wanted, out var ground, 0.4f, NavMesh.AllAreas) && Mathf.Abs(ground.position.y - player.y) < 0.4f
+                    && !NavMesh.Raycast(player, ground.position, out _, NavMesh.AllAreas) && WillBeInTheOpen(ground.position)
+                    && spots.All(other => Vector3.Distance(other, ground.position) > 1.3f))
+                    spots.Add(ground.position);
+            }
+            if (spots.Count < people.Count)
+                return false;
+            for (int i = 0; i < people.Count; i++)
+                world.Residents.BodyOf(people[i].Id).GetComponent<VillagerBody>().Warp(spots[i]);
+            return true;
+        }
+
+        /// <summary>True when a bubble above somebody is not behind a panel.</summary>
+        private bool IsInTheOpen(string id) => IsInTheOpen(world.Residents.BodyOf(id).position);
+
+        private bool IsInTheOpen(Vector3 place) => IsInFreePart(world.View.WorldToViewportPoint(place + Vector3.up * 2));
+
+        /// <summary>The same once the view has caught up with the player, who may only just have been carried here.</summary>
+        private bool WillBeInTheOpen(Vector3 place) => IsInFreePart(new Vector2(0.5f, 0.5f)
+            + (Vector2)(world.View.WorldToViewportPoint(place + Vector3.up * 2) - world.View.WorldToViewportPoint(world.Player.position)));
+
+        private static bool IsInFreePart(Vector2 at) => at.x is > 0.34f and < 0.76f && at.y is > 0.2f and < 0.70f;
 
         private void FallSilent()
         {

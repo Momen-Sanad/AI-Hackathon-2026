@@ -17,7 +17,8 @@ namespace Thoth.AI.Game
         /// <summary>The upper end of the free part. The story's goal and the day strip need more room there.</summary>
         internal float Top { get; set; } = 0.86f;
         private const float BodyHeight = 1.8f;
-        private const float FarAway = 16;
+        /// <summary>A thing farther from the teacher than this is no part of the lesson: it stays outside the picture.</summary>
+        internal const float FarAway = 16;
 
         private CinemachineCamera shot;
 

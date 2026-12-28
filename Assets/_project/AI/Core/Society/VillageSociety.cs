@@ -237,7 +237,9 @@ namespace Thoth.AI
             json.Open('{').Name("day").Value(Day).Name("late").Value(DaysLate).Name("draws").Value(draws).Name("villagers").Open('{');
             foreach (var agent in Agents)
                 agent.Write(json.Name(agent.Id));
-            json.Close('}').Close('}');
+            json.Close('}');
+            Learned?.Write(json.Name("learned"));
+            json.Close('}');
         }
 
         internal void Read(JsonValue json)
@@ -250,6 +252,7 @@ namespace Thoth.AI
             Day = json["day"].AsInt();
             DaysLate = json["late"].AsInt();
             Last = null;
+            Learned?.Read(json.Find("learned"));
             random = new Random(tuning.Seed);
             for (draws = 0; draws < used;)
                 Draw();

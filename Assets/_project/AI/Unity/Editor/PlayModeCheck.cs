@@ -294,9 +294,26 @@ namespace Thoth.AI.Game.Editor
         }
 
         public static void RequireOnGround(Transform who) =>
-            Require(who.position.y < (IsOn("Rug Display", who.position, out float top) || IsOn("Oasis Water and Stone Bank", who.position, out top) ? top : 0.2f), $"{who.name} stands on the ground, at {who.position.y:0.00} m");
+            Require(who.position.y < (IsOn("Rug Display", who.position, out float top) || IsOn("Oasis Water and Stone Bank", who.position, out top) ? top
+                : IsOn("Walkable Stone Entrance", who.position, out top) ? top + 0.1f : IsInLibrary(who.position, out top) ? top : 0.2f), $"{who.name} stands on the ground, at {who.position.y:0.00} m");
 
-        /// <summary>One can walk over the pile of rugs beside the well and along the stone bank of the water, but nobody may be higher than their top. Everywhere else 0.2 m is too high.</summary>
+        /// <summary>The library's floor is raised. Its height is where the runner lies, and its walls are those of the reading room.</summary>
+        private static bool IsInLibrary(Vector3 place, out float top)
+        {
+            top = 0;
+            if (GameObject.Find("Library Runner") is not { } runner || !runner.TryGetComponent<Renderer>(out var cloth))
+                return false;
+            var room = cloth.bounds;
+            foreach (var part in runner.transform.parent.GetComponentsInChildren<Renderer>())
+                room.Encapsulate(part.bounds);
+            top = cloth.bounds.max.y + 0.1f;
+            return room.Contains(new Vector3(place.x, room.center.y, place.z));
+        }
+
+        /// <summary>
+        /// One can walk over the pile of rugs beside the well and along the stone bank of the water, but nobody may be higher than their top.
+        /// The library has a raised stone floor, and the walking surface lies a little above it. Everywhere else 0.2 m is too high.
+        /// </summary>
         private static bool IsOn(string name, Vector3 place, out float top)
         {
             var pile = GameObject.Find(name) is { } rugs ? rugs.GetComponent<Renderer>() : null;
