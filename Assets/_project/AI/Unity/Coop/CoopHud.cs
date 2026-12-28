@@ -56,7 +56,7 @@ namespace Thoth.AI.Game
             Portrait.Layout(this, () =>
             {
                 bool up = Portrait.IsOn;
-                                banner.sizeDelta = up ? new Vector2(Portrait.PageWidth, 46) : new Vector2(640, 64);
+                banner.sizeDelta = up ? new Vector2(Portrait.PageWidth, 46) : new Vector2(640, 64);
                 words.Widen(up ? 604 : 620);
                 words.Raise(up ? 44 : 58);
             });
@@ -127,8 +127,14 @@ namespace Thoth.AI.Game
             if (shown)
             {
                 if (Portrait.IsOn)
-                    // Under the hint, or under the day strip when there is one.
-                    banner.anchoredPosition = new Vector2(0, world.Village.StripText.Length > 0 ? -Portrait.ListTop : -Portrait.StripTop);
+                {
+                    // In the place of the hint or of the day strip when it is free, and else under the lists, but over the dock.
+                    var screen = world.Story.Screen;
+                    bool hasHint = screen && screen.Hint.Length > 0, hasStrip = world.Village.StripText.Length > 0;
+                    float from = !hasHint ? Portrait.HintTop : !hasStrip ? Portrait.StripTop
+                        : Mathf.Min(world.Bar.ListsEnd + 4, Portrait.Room.y - world.Bar.DockEnd - banner.sizeDelta.y - 4);
+                    banner.anchoredPosition = new Vector2(0, -from);
+                }
                 else
                 {
                     // A quarter down the screen, and lower when the goal, its hint or the day's line reach that far.
@@ -170,10 +176,19 @@ namespace Thoth.AI.Game
                 return;
             }
             var at = view.WorldToViewportPoint(friend.position + Vector3.up);
-            // Upright the free part is between the bar and the lists.
+            // Upright the free part is between the dock and the lists.
             bool up = Portrait.IsOn;
             var room = Portrait.Room;
-            float low = up ? (world.Bar.Top + 8) / room.y : 0.14f, top = up ? 1 - (Portrait.ListTop + 84) / room.y : 0.82f;
+            float low = 0.14f, top = 0.82f;
+            if (up)
+            {
+                float above = world.Bar.ListsEnd;
+                if (banner.gameObject.activeSelf)
+                    above = Mathf.Max(above, banner.sizeDelta.y - banner.anchoredPosition.y);
+                low = (world.Bar.DockEnd + 8) / room.y;
+                // Open lists may leave no room at all. Then the arrow stands over them.
+                top = Mathf.Max(1 - (above + 8) / room.y, low + (arrow.sizeDelta.y + 4) / room.y);
+            }
             float edge = up ? 0.06f : 0.03f;
             if (at.x > edge && at.x < 1 - edge && at.y > low && at.y < top)
             {
@@ -185,10 +200,23 @@ namespace Thoth.AI.Game
             float x = at.x - 0.5f, y = at.y - 0.5f;
             if (up)
             {
-                // The whole button stays inside.
+                // The whole button stays inside, and at the edge it leaves the player free, who walks in the middle.
                 var half = arrow.sizeDelta / 2;
-                arrow.anchorMin = arrow.anchorMax = new Vector2(Mathf.Clamp(at.x, edge + half.x / room.x, 1 - edge - half.x / room.x),
-                    Mathf.Clamp(at.y, low + half.y / room.y, top - half.y / room.y));
+                float side = Portrait.Edge + half.x;
+                var place = new Vector2(Mathf.Clamp(at.x * room.x, side, room.x - side), Mathf.Clamp(at.y * room.y, low * room.y + half.y, top * room.y - half.y));
+                // A villager's name is a button, too, and must not lie under this one.
+                if (world.Player.TryGetComponent<EgyptianVillage.VillageInteractionUI>(out var village))
+                {
+                    var canvas = (RectTransform)arrow.parent;
+                    // The names are measured from the canvas's middle.
+                    var card = new Rect(place - room / 2 - half, arrow.sizeDelta);
+                    place.y = Clear(card, village.ShownNames.Select(name => Within(canvas, name)).ToList(),
+                        low * room.y - room.y / 2, top * room.y - room.y / 2 - card.height) + room.y / 2 + half.y;
+                }
+                arrow.anchorMin = arrow.anchorMax = new Vector2(place.x / room.x, place.y / room.y);
+                // It points from where it stands.
+                x = at.x - place.x / room.x;
+                y = at.y - place.y / room.y;
             }
             else
             {
