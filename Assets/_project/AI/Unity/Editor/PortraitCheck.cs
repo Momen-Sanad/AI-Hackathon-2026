@@ -30,9 +30,8 @@ namespace Thoth.AI.Game.Editor
         {
             yield return Wait(2.5f);
             Problems.Clear();
-            // As a computer shows it, to compare after all the turning.
             yield return Turn(1600, 900, false);
-            var before = Geometry();
+            yield return ThereAndBack("landscape again");
 
             var teachers = World.Minds.Where(mind => mind.Brain.Profile.Id is "meryt" or "amennakht").ToList();
             var meryt = teachers.First(mind => mind.Brain.Profile.Id == "meryt");
@@ -67,10 +66,10 @@ namespace Thoth.AI.Game.Editor
             yield return TurnDuringThings(meryt);
 
             yield return Turn(1600, 900, false);
-            var after = Geometry();
-            foreach (var pair in before)
-                if (after.TryGetValue(pair.Key, out var now) && now != pair.Value)
-                    Problem("landscape again", $"{pair.Key.Name} was {pair.Value} and is {now}");
+            World.Pad.Open(meryt, World.Player.GetComponent<VillageInteractionUI>());
+            yield return Wait(2);
+            yield return ThereAndBack("landscape again with the pad");
+            World.Pad.Close();
 
             Portrait.Forced = null;
             Require(Problems.Count == 0, $"nothing is wrong in portrait ({Problems.Count} problems)\n  " + string.Join("\n  ", Problems));
@@ -278,7 +277,10 @@ namespace Thoth.AI.Game.Editor
                 if (Mathf.Abs(turned) > 0.5f)
                     drag *= Mathf.Clamp(Mathf.DeltaAngle(World.View.transform.eulerAngles.y, yaw) / turned, -2, 2);
             }
-            Log($"   the camera is turned to {World.View.transform.eulerAngles.y:0}");
+            float reached = World.View.transform.eulerAngles.y;
+            Log($"   the camera is turned to {reached:0}");
+            if (Mathf.Abs(Mathf.DeltaAngle(reached, yaw)) > 8)
+                Problem("turning the camera", $"it stops at {reached:0} and not at {yaw:0}");
         }
 
         // ---------------------------------------------------------------- Walking
@@ -329,7 +331,23 @@ namespace Thoth.AI.Game.Editor
             yield return Wait(0.5f);
         }
 
-        /// <summary>Where the buttons and texts stand, which a turn of the phone and back must not change.</summary>
+        /// <summary>A computer's screen, a phone held upright, and the computer's screen again: nothing may stay changed.</summary>
+        private static IEnumerator ThereAndBack(string where)
+        {
+            var before = Geometry();
+            yield return Wait(1);
+            // What moves by itself cannot be compared.
+            var still = Geometry();
+            yield return Turn(390, 844, true);
+            yield return Turn(1600, 900, false);
+            var after = Geometry();
+            foreach (var pair in before)
+                if (still.TryGetValue(pair.Key, out var same) && same == pair.Value
+                    && after.TryGetValue(pair.Key, out var now) && now != pair.Value)
+                    Problem(where, $"{pair.Key.Name} was {pair.Value} and is {now}");
+        }
+
+        /// <summary>Where the buttons and texts stand.</summary>
         private static Dictionary<(Object Of, string Name), string> Geometry()
         {
             Canvas.ForceUpdateCanvases();

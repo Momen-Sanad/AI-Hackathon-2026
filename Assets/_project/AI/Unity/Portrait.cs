@@ -247,8 +247,9 @@ namespace Thoth.AI.Game
                     continue;
                 }
                 // A text that fills most of the box keeps its distances to the edges. A small one only has to fit.
+                // Never larger than the box: a stretched box is measured after its canvas already changed.
                 float Fit(float own, float parent, float now) =>
-                    Mathf.Max(1, own >= parent / 2 ? now - (parent - own) : Mathf.Min(own, now));
+                    Mathf.Clamp(own >= parent / 2 ? now - (parent - own) : own, 1, Mathf.Max(1, now));
                 var fitted = new Vector2(Fit(before.Size.x, before.Parent.x, width), Fit(before.Size.y, before.Parent.y, height));
                 Resize(child, fitted);
                 if (child.anchorMin == Vector2.zero && child.pivot == Vector2.zero)
