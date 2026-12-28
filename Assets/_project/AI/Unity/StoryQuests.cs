@@ -56,7 +56,8 @@ namespace Thoth.AI.Game
         internal RectTransform ListBox => box;
         internal Button AskButton { get; private set; }
         internal string AnswerShown => talk.gameObject.activeSelf && answerBox.gameObject.activeSelf ? answerText.English : "";
-        internal PersonProfile Owner => owner;
+        /// <summary>Whose sack it is. A saved game that is past the sack has not chosen anybody, and it is always the farmer.</summary>
+        internal PersonProfile Owner => owner ?? world.Residents.Life["farmer"].Profile;
         internal bool Carries => carries;
         internal Vector3 StorePlace => store.position;
         internal Vector3? SackPlace => sack && !carries ? sack.position : (Vector3?)null;

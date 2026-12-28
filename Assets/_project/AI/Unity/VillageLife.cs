@@ -26,7 +26,7 @@ namespace Thoth.AI.Game
         /// <summary>Beside the well, and with the places of the chapters in front of the temple.</summary>
         private static readonly Vector3 AtTheWell = new(-0.2f, 0, -2.6f), AtTheTemple = new(-0.6f, 0, 6.4f);
         private const float RingRadius = 1.8f;
-        private const float CloseSize = 4.8f;
+        private const float CloseSize = 4.8f, AwayFromVillage = 25;
         private const float DaySeconds = 3;
         private const float TitleSeconds = 9;
         private const float MetresPerPixel = 0.0085f;
@@ -351,12 +351,16 @@ namespace Thoth.AI.Game
         {
             if (world.Pad.IsOpen || world.Spreading.IsRunning)
                 return;
+            var places = members.Where(member => member.Place).Select(member => member.Home).Append(gatheringPoint).ToList();
+            // Whoever is far off, as in the residential district, would lose sight of themselves.
+            if (world.Player && places.All(place => Vector3.Distance(place, world.Player.position) > AwayFromVillage))
+                return;
             IsFraming = true;
             framedAt = world.Player ? world.Player.position : Vector3.zero;
             // In the story the name of whoever stands beside the player would cover what the others do.
             if (world.Story.IsRunning)
                 ShowNames(false);
-            world.Pad.FramePlaces(members.Where(member => member.Place).Select(member => member.Home).Append(gatheringPoint));
+            world.Pad.FramePlaces(places);
         }
 
         internal bool IsFraming { get; private set; }

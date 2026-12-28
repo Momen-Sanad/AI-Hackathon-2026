@@ -484,7 +484,11 @@ namespace Thoth.AI.Game
 
         private ChapterSummary Summary(ChapterStart start) => ChapterSummary.Of(start, Log, Quests ? Quests.Book : null, Trust,
             Official && !Official.IsSkipped ? Official.Chosen : null, script, new StoryWriter(script, world.Concepts),
-            id => AIData.LoadLife().People.First(person => person.Id == id).Name);
+            Asked);
+
+        /// <summary>Who answered about the grain. It is asked at places: the fisherman at the docks and the farmer at the field.</summary>
+        private StoryText Asked(string place) => place == "docks" ? script.Text("theFisherman")
+            : AIData.LoadLife().People.First(person => person.Id == (place == "field" ? "farmer" : place)).Name;
 
         private void Finished(string quest, bool skipped)
         {
@@ -683,7 +687,10 @@ namespace Thoth.AI.Game
             }
             if (chapter == Chapter.Scribe)
             {
-                MovePlayer(amennakht.Home + Vector3.right * 2);
+                // Near enough that his name shows: the goal says to click it.
+                MovePlayer(amennakht.Home + Vector3.right * 1.3f);
+                if (Rising)
+                    Rising.ComeAlong();
                 // The original lesson needs a visible water target within reach of the reader.
                 var jar = GameObject.Find("Water Jar by the Well");
                 if (jar)
@@ -693,9 +700,10 @@ namespace Thoth.AI.Game
                     libraryWater.Configure("water_jar", 0.68f, 0.7f);
                 }
             }
-            if (chapter == Chapter.EmptyBowl)
+            // A saved game comes through here too. Whoever has asked already is not carried away again.
+            if (chapter == Chapter.EmptyBowl && !Quests.Book.HasStep("askGrain", "docks"))
                 MovePlayer(Quests.PlaceOf("docks") + Vector3.left * 3);
-            if (chapter == Chapter.WeAreHungry)
+            if (chapter == Chapter.WeAreHungry && !Quests.Book.HasStep("households", "baker"))
                 MovePlayer(Quests.PlaceOf("baker") + Vector3.forward * 3);
         }
 

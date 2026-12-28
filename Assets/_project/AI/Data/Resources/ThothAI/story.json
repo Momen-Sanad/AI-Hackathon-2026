@@ -2180,6 +2180,10 @@
     "fisherman": {
       "english": "Fisherman",
       "arabic": "الصياد"
+    },
+    "theFisherman": {
+      "english": "the fisherman",
+      "arabic": "الصياد"
     }
   },
   "people": {
