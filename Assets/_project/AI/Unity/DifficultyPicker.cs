@@ -43,6 +43,14 @@ namespace Thoth.AI.Game
             return picker;
         }
 
+        /// <summary>Portrait: buttons that a thumb can hit, in a box that is 124 high. Otherwise as they were made.</summary>
+        internal void Arrange()
+        {
+            float width = (((RectTransform)transform).sizeDelta.x - 3 * Gap) / 4;
+            for (int i = 0; i < choices.Count; i++)
+                Portrait.Place((RectTransform)choices[i].button.transform, i * (width + Gap), 48, width, 76);
+        }
+
         private void LateUpdate()
         {
             if (shown == world.Help.Difficulty)
@@ -65,6 +73,7 @@ namespace Thoth.AI.Game
 
         private AIWorld world;
         private Canvas canvas;
+        private RectTransform box;
         private TwoLanguages text;
         private float until;
 
@@ -76,7 +85,7 @@ namespace Thoth.AI.Game
             notice.transform.SetParent(world.transform, false);
             notice.world = world;
             notice.canvas = UIKit.Canvas("Notice", notice.transform, 36, false);
-            var box = StoryUI.FromTop("Box", notice.canvas.transform, 194, 380, 54);
+            var box = notice.box = StoryUI.FromTop("Box", notice.canvas.transform, 194, 380, 54);
             UIKit.Fill(box, UIKit.Teal);
             notice.text = TwoLanguages.Create(UIKit.Box("Text", box, 10, 2, 360, 50), 19, UIKit.Paper);
             notice.canvas.gameObject.SetActive(false);
@@ -93,6 +102,7 @@ namespace Thoth.AI.Game
         private void LateUpdate()
         {
             bool on = Time.unscaledTime < until && !world.Story.CoversGame && !world.Guide.IsReading;
+            box.anchoredPosition = new Vector2(0, Portrait.IsOn ? -Portrait.StripTop : -194);
             if (canvas.gameObject.activeSelf != on)
                 canvas.gameObject.SetActive(on);
         }

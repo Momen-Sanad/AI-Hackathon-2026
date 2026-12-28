@@ -137,11 +137,14 @@ namespace Thoth.AI.Game
             Vector2 foot = world.View.WorldToViewportPoint(target);
             Vector2 at = Vector2.Scale(seen, screen), feet = Vector2.Scale(foot, screen);
             // Inside of these the goal, the journal, the small map and the bar don't cover it.
-            Vector2 low = new(70, world.Bar.Top + 60), high = new(screen.x - (world.Tuning.Features.Minimap ? 310 : 70), screen.y - 215);
-            if (world.Sides && world.Sides.RoomAtRight > 0)
+            // Upright there is no small map and no list at a side, only the goal and its hint above.
+            bool up = Portrait.IsOn;
+            Vector2 low = new(70, world.Bar.Top + 60), high = up ? new Vector2(screen.x - 70, screen.y - Portrait.StripTop - 60)
+                : new Vector2(screen.x - (world.Tuning.Features.Minimap ? 310 : 70), screen.y - 215);
+            if (!up && world.Sides && world.Sides.RoomAtRight > 0)
                 high.x = Mathf.Min(high.x, screen.x - world.Sides.RoomAtRight - 60);
             // The list of the quests stands on the left. What is behind it gets its arrow beside it.
-            float list = world.Story.Quests ? world.Story.Quests.Height : 0, beside = StoryQuests.Left + StoryQuests.Width + 50;
+            float list = !up && world.Story.Quests ? world.Story.Quests.Height : 0, beside = StoryQuests.Left + StoryQuests.Width + 50;
             bool IsBehindList(Vector2 place) => list > 0 && place.x < beside && place.y > screen.y - 116 - list - 60;
             IsAtEdge = IsBehindList(at) || feet.x < low.x || feet.x > high.x || feet.y < low.y || feet.y > high.y;
             if (IsAtEdge)

@@ -29,9 +29,13 @@ namespace Thoth.AI.Game
         private readonly List<GameObject> teamPanels = new();
         private HieroglyphRenderer feather;
         private JournalQuestion asked;
-        private bool cardClicked, isExplained;
+        private bool cardClicked, isExplained, isExplaining;
         private RectTransform cardLabels, cardClick;
         private float skippedUntil;
+        private RectTransform band, titleBox, skippedBox;
+        private Button quitButton;
+        private bool wantsTeam = true, teamWasUpright, isAside, isLow, goalWasUpright;
+        private bool isWideJournalOpen = true, isUprightJournalOpen;
 
         public Button BeginButton { get; private set; }
         public Button FreeButton { get; private set; }
@@ -41,9 +45,19 @@ namespace Thoth.AI.Game
         public Button CloseQuestion { get; private set; }
         /// <summary>Opens the source cards.</summary>
         public Button SourcesButton => AIWorld.Instance.Bar["sources"].Button;
-        public bool IsJournalOpen { get; private set; } = true;
+        /// <summary>Upright the journal is closed until it is asked for, and it is remembered apart.</summary>
+        public bool IsJournalOpen => Portrait.IsOn ? isUprightJournalOpen : isWideJournalOpen;
         public bool IsJournalVisible => journal.gameObject.activeInHierarchy;
-        public void ToggleJournal() => IsJournalOpen = !IsJournalOpen;
+        public void ToggleJournal()
+        {
+            if (Portrait.IsOn)
+                isUprightJournalOpen = !isUprightJournalOpen;
+            else
+                isWideJournalOpen = !isWideJournalOpen;
+        }
+        /// <summary>How high the journal or its question stands over the bar, for what comes above them.</summary>
+        internal float DockHeight => question.gameObject.activeInHierarchy ? question.sizeDelta.y + 4
+            : journal.gameObject.activeInHierarchy ? journal.sizeDelta.y + 4 : 0;
         /// <summary>The labels on the card, for the check.</summary>
         public IReadOnlyList<TruthLabel> Labels { get; private set; } = Array.Empty<TruthLabel>();
         public IReadOnlyList<Button> Choices => choices;
@@ -72,7 +86,66 @@ namespace Thoth.AI.Game
             screen.BuildCard();
             screen.BuildGoal();
             screen.BuildWork();
+            Portrait.Layout(screen, screen.Arrange);
             return screen;
+        }
+
+        /// <summary>Portrait: the boxes of the story for a narrow and high screen. Otherwise as they were built.</summary>
+        private void Arrange()
+        {
+            bool up = Portrait.IsOn;
+            var features = AIWorld.Instance.Tuning.Features;
+
+            // The title.
+            band.sizeDelta = new Vector2(up ? Portrait.Room.x : 700, 0);
+            titleBox.anchoredPosition = new Vector2(up ? (Portrait.Room.x - 580) / 2 : 60, -350);
+            if (Levels)
+            {
+                Portrait.Place((RectTransform)Levels.transform, 0, 312, 580, 124);
+                Levels.Arrange();
+            }
+            if (ChaptersButton)
+                Portrait.Place((RectTransform)ChaptersButton.transform, 0, 112, Coop.IsOn ? 580 : 286, 76);
+            Portrait.Place((RectTransform)FreeButton.transform, features.ChapterMap ? 294 : 0, 112, features.ChapterMap ? 286 : 580, 76);
+            Portrait.Place((RectTransform)quitButton.transform, 0, 26, features.TextSize ? 286 : 580, 76);
+            if (SizeButton)
+                Portrait.Place((RectTransform)SizeButton.transform, 294, 26, 286, 76);
+
+            // The card.
+            var number = cardNumber.rectTransform;
+            number.sizeDelta = new Vector2(up ? Portrait.PageWidth : 900, 40);
+            number.anchoredPosition = new Vector2(0, up ? 450 : 150);
+            cardText.Widen(up ? 608 : 1200);
+            cardText.Raise(up ? 320 : 240);
+            ((RectTransform)cardText.transform).anchoredPosition = new Vector2(0, up ? 260 : 0);
+            cardClick.GetComponent<TwoLanguages>().Widen(up ? 608 : 500);
+            if (cardLabels)
+                DrawLabels();
+
+            // The goal and the hint.
+            FitGoal();
+            if (up || goalWasUpright)
+                PlaceGoal();
+            goalWasUpright = up;
+            skippedBox.anchoredPosition = new Vector2(up ? 110 : 270, -14);
+
+            // The journal and its question. Update keeps them over the bar.
+            journal.sizeDelta = new Vector2(up ? Portrait.PageWidth : 450, 144);
+            foreach (var entry in entries)
+                entry.Widen(up ? 596 : 424);
+            Portrait.Place((RectTransform)question.Find("Header"), 14, 290, 200, 36);
+            Portrait.Place(question.Find("Arabic header") as RectTransform, 230, 290, 190, 36);
+            Portrait.Place((RectTransform)CloseQuestion.transform, 542, 248, 76, 76);
+            for (int i = 0; i < choices.Count; i++)
+                Portrait.Place((RectTransform)choices[i].transform, 8, 6 + 80 * (choices.Count - 1 - i), 608, 76);
+            Portrait.Place((RectTransform)questionResult.transform, 14, 246, 470, 44);
+            Portrait.Place(feather.rectTransform, 488, 268, 42, 42);
+            Portrait.Place(question, Portrait.Edge, BottomBar.WideHeight + 4, Portrait.PageWidth, 330);
+            if (!up)
+            {
+                journal.anchoredPosition = new Vector2(14, BottomBar.WideHeight + 8);
+                question.anchoredPosition = new Vector2(14, BottomBar.WideHeight + 4);
+            }
         }
 
         public void ShowTitle(bool on) => titleCanvas.gameObject.SetActive(on);
@@ -80,15 +153,29 @@ namespace Thoth.AI.Game
         /// <summary>The team's panels: the day, the meters and the dictionary. They rest while a screen covers the village.</summary>
         public void ShowTeamPanels(bool on)
         {
+            wantsTeam = on;
+            ApplyTeamPanels();
+        }
+
+        /// <summary>Portrait also hides them while the pad is open, and the meters when the dock has no room for them.</summary>
+        private void ApplyTeamPanels()
+        {
             if (teamPanels.Count == 0)
             {
                 teamPanels.AddRange(new[] { "DayTimePanel", "ResourcesPanel" }.Select(GameObject.Find).Where(panel => panel));
                 if (FindFirstObjectByType<DictionaryController>(FindObjectsInactive.Include) is { } book && book.IconRect)
                     teamPanels.Add(book.IconRect.gameObject);
             }
+            var world = AIWorld.Instance;
             foreach (var panel in teamPanels)
-                if (panel && panel.activeSelf != on)
+            {
+                if (!panel)
+                    continue;
+                bool on = wantsTeam && !(Portrait.IsOn && world.Bar && world.Pad
+                    && (world.Pad.IsOpen || panel.name == "ResourcesPanel" && !world.Bar.ShowsMeters));
+                if (panel.activeSelf != on)
                     panel.SetActive(on);
+            }
         }
 
         /// <summary>A card over the whole screen until it is clicked, or until its time is over.</summary>
@@ -113,26 +200,42 @@ namespace Thoth.AI.Game
         /// </summary>
         private float ShowLabels(IReadOnlyList<TruthLabel> labels)
         {
+            Labels = AIWorld.Instance.Tuning.Features.TruthLabels ? labels : Array.Empty<TruthLabel>();
+            isExplaining = Labels.Count > 0 && !isExplained;
+            isExplained |= isExplaining;
+            DrawLabels();
+            return isExplaining ? 5 : 0;
+        }
+
+        /// <summary>Upright, every label has its words under it, one below the other, and the meanings stand at the bottom.</summary>
+        private void DrawLabels()
+        {
             if (cardLabels)
                 Destroy(cardLabels.gameObject);
-            Labels = AIWorld.Instance.Tuning.Features.TruthLabels ? labels : Array.Empty<TruthLabel>();
-            cardLabels = StoryUI.Middle("Labels", cardClick.parent, 0, 0, 1600, 900);
-            cardClick.anchoredPosition = new Vector2(0, Labels.Count < 2 ? -210 : -270);
+            bool up = Portrait.IsOn;
+            cardLabels = StoryUI.Middle("Labels", cardClick.parent, 0, 0, up ? Portrait.PageWidth : 1600, up ? 1000 : 900);
+            cardClick.anchoredPosition = new Vector2(0, up ? 68 - 92 * Labels.Count : Labels.Count < 2 ? -210 : -270);
             for (int i = 0; i < Labels.Count; i++)
-                if (Labels[i].About == null)
+                if (up)
+                    TruthTag.Above(cardLabels, 8, 502 - 92 * i, 608, 90, Labels[i].Kind, Labels[i].About);
+                else if (Labels[i].About == null)
                     TruthTag.Create(cardLabels, 700, 284, Labels[i].Kind);
                 else
                     TruthTag.WithText(cardLabels, 560, 256 - 52 * i, 560, Labels[i].Kind, Labels[i].About);
-            if (Labels.Count == 0 || isExplained)
-                return 0;
-            isExplained = true;
+            if (!isExplaining)
+                return;
             var kinds = (Truth[])Enum.GetValues(typeof(Truth));
             for (int i = 0; i < kinds.Length; i++)
             {
+                var meaning = script.Text("truth" + kinds[i] + "Means");
+                if (up)
+                {
+                    TruthTag.Above(cardLabels, 8, 8 + 92 * (kinds.Length - 1 - i), 608, 90, kinds[i], meaning);
+                    continue;
+                }
                 var box = UIKit.Box("Meaning", cardLabels, 90 + 480 * i, 20, 460, 60);
-                TruthTag.WithText(box, 0, 6, 460, kinds[i], script.Text("truth" + kinds[i] + "Means"));
+                TruthTag.WithText(box, 0, 6, 460, kinds[i], meaning);
             }
-            return 5;
         }
 
         /// <param name="aside">True while the drawing pad covers the left of the screen.</param>
@@ -144,11 +247,20 @@ namespace Thoth.AI.Game
                 return;
             if (goalText.English != goal.English)
                 goalText.Show(goal);
-            goalBox.anchoredPosition = new Vector2(aside ? 200 : 0, -64);
-            hintBox.anchoredPosition = new Vector2(aside ? 200 : 0, (low ? -180 : -134) - TextSize.UnderGoal);
-            hintBox.gameObject.SetActive(hint != null);
+            (isAside, isLow) = (aside, low);
+            PlaceGoal();
+            // Upright the pad leaves no room for the hint.
+            hintBox.gameObject.SetActive(hint != null && !(aside && Portrait.IsOn));
             if (hint != null && hintText.English != hint.English)
                 hintText.Show(hint);
+        }
+
+        private void PlaceGoal()
+        {
+            bool up = Portrait.IsOn;
+            goalBox.anchoredPosition = up ? new Vector2(0, -(isAside ? Portrait.PadGoalTop : Portrait.GoalTop)) : new Vector2(isAside ? 200 : 0, -64);
+            hintBox.anchoredPosition = up ? new Vector2(0, -Portrait.HintTop)
+                : new Vector2(isAside ? 200 : 0, (isLow ? -180 : -134) - TextSize.UnderGoal);
         }
 
         public void ShowSkipped() => skippedUntil = Time.unscaledTime + 4;
@@ -219,18 +331,30 @@ namespace Thoth.AI.Game
                 CloseAsk();
         }
 
-        private void Update() => skippedText.transform.parent.gameObject.SetActive(Time.unscaledTime < skippedUntil);
+        private void Update()
+        {
+            skippedText.transform.parent.gameObject.SetActive(Time.unscaledTime < skippedUntil);
+            var world = AIWorld.Instance;
+            // Free play does not ask for the team's panels again, so they are kept up to date here.
+            if (Portrait.IsOn || teamWasUpright)
+            {
+                teamWasUpright = Portrait.IsOn;
+                ApplyTeamPanels();
+            }
+            if (Portrait.IsOn && world.Bar)
+                journal.anchoredPosition = question.anchoredPosition = new Vector2((Portrait.Room.x - Portrait.PageWidth) / 2, world.Bar.Top + 8);
+        }
 
         private void BuildTitle()
         {
             titleCanvas = UIKit.Canvas("Story title", transform, 70, true);
             // Catches every click, so the village behind it stays as it is.
             UIKit.Fill(UIKit.Stretch(UIKit.Rect("Click catcher", titleCanvas.transform)), new Color(0.05f, 0.03f, 0.02f, 0.25f), true);
-            var band = UIKit.Box("Band", titleCanvas.transform, 0, 0, 700, 0);
+            band = UIKit.Box("Band", titleCanvas.transform, 0, 0, 700, 0);
             band.anchorMax = Vector2.up;
             band.sizeDelta = new Vector2(700, 0);
             UIKit.Fill(band, Dark, true);
-            var box = UIKit.Box("Title box", band, 60, -350, 580, 700);
+            var box = titleBox = UIKit.Box("Title box", band, 60, -350, 580, 700);
             box.anchorMin = box.anchorMax = new Vector2(0, 0.5f);
             TwoLanguages.Create(UIKit.Box("Title", box, 0, 550, 580, 150), 70, UIKit.Gold, TextAlignmentOptions.Left, 0.54f)
                 .Show(script.Text("title"));
@@ -251,7 +375,7 @@ namespace Thoth.AI.Game
                 if (ChaptersButton)
                     ((RectTransform)ChaptersButton.transform).sizeDelta = new Vector2(580, 74);
             }
-            StoryUI.Button("Quit", box, 0, 34, features.TextSize ? 286 : 580, 70, script.Text("quit"), UIKit.Ink, () =>
+            quitButton = StoryUI.Button("Quit", box, 0, 34, features.TextSize ? 286 : 580, 70, script.Text("quit"), UIKit.Ink, () =>
             {
                 if (ThothHost.CanLeave)
                     ThothHost.Leave();
@@ -292,7 +416,7 @@ namespace Thoth.AI.Game
             UIKit.Fill(hintBox, UIKit.Night);
             hintText = TwoLanguages.Create(UIKit.Box("Text", hintBox, 16, 3, 748, 48), 19, UIKit.Paper);
             // Above the cards, because the next one comes at once.
-            var skipped = StoryUI.FromTop("Skipped", UIKit.Canvas("Skipped steps", transform, 75, false).transform, 14, 130, 44);
+            var skipped = skippedBox = StoryUI.FromTop("Skipped", UIKit.Canvas("Skipped steps", transform, 75, false).transform, 14, 130, 44);
             skipped.anchoredPosition = new Vector2(270, -14);
             UIKit.Fill(skipped, UIKit.Night);
             skippedText = TwoLanguages.Create(UIKit.Box("Text", skipped, 4, 2, 122, 40), 16, UIKit.Amber);
@@ -310,11 +434,16 @@ namespace Thoth.AI.Game
         /// <summary>Large letters need a higher line for the goal and for the hint under it.</summary>
         private void FitGoal()
         {
-            float goal = 66 + TextSize.UnderGoal, hint = TextSize.IsLarge ? 66 : 54;
-            goalBox.sizeDelta = new Vector2(goalBox.sizeDelta.x, goal);
+            // Upright the boxes have one height: the letters shrink to fit, and nothing below them moves.
+            bool up = Portrait.IsOn;
+            float wide = up ? Portrait.PageWidth : 780;
+            float goal = up ? Portrait.PadGoalHeight : 66 + TextSize.UnderGoal, hint = up ? 70 : TextSize.IsLarge ? 66 : 54;
+            goalBox.sizeDelta = new Vector2(wide, goal);
             goalMark.sizeDelta = new Vector2(6, goal);
+            goalText.Widen(wide - 32);
             goalText.Raise(goal - 8);
-            hintBox.sizeDelta = new Vector2(hintBox.sizeDelta.x, hint);
+            hintBox.sizeDelta = new Vector2(wide, hint);
+            hintText.Widen(wide - 32);
             hintText.Raise(hint - 6);
         }
 
@@ -322,7 +451,7 @@ namespace Thoth.AI.Game
         {
             workCanvas = UIKit.Canvas("Story journal", transform, 32, true);
             // It lets clicks through, because the way to Meryt can lie behind it.
-            float above = BottomBar.Height + 8;
+            float above = BottomBar.WideHeight + 8;
             journal = UIKit.Box("Journal", workCanvas.transform, 14, above, 450, 144);
             UIKit.Fill(journal, UIKit.Night);
             Header(journal, 106, script.Text("journal"), 178, 210);
@@ -331,7 +460,7 @@ namespace Thoth.AI.Game
                     TextAlignmentOptions.MidlineLeft));
 
             // Three lines side by side leave the village free above them, and the meters free beside them.
-            question = UIKit.Box("Journal question", workCanvas.transform, 14, BottomBar.Height + 4, 1190, 134);
+            question = UIKit.Box("Journal question", workCanvas.transform, 14, BottomBar.WideHeight + 4, 1190, 134);
             UIKit.Fill(question, UIKit.Night, true);
             Header(question, 94, script.Text("question"), 300, 190);
             CloseQuestion = UIKit.Button(UIKit.Box("Close journal", question, 1146, 92, 38, 38), "X", UIKit.Ink);

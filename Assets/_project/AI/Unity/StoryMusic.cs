@@ -32,6 +32,7 @@ namespace Thoth.AI.Game
         private Coroutine queue;
         private VillageAtmosphere village;
         private GameObject note;
+        private RectTransform noteBox;
         private float level, trouble, voice, life = 1, wind = 1;
 
         public bool IsOn => tuning is { Enabled: true };
@@ -113,6 +114,7 @@ namespace Thoth.AI.Game
             var text = TwoLanguages.Create(UIKit.Box("Text", box, 6, 2, 158, 40), 16, UIKit.Amber);
             text.Show(AIData.LoadStory().Text("soundOff"));
             note = box.gameObject;
+            noteBox = box;
             Mute(isMuted);
         }
 
@@ -256,6 +258,17 @@ namespace Thoth.AI.Game
         private float placeSeconds, heardAt, retryAt;
         /// <summary>How often the music had to be started again.</summary>
         public int Restarts { get; private set; }
+
+        /// <summary>Upright it stands under the page's button at the top, between the day and the dictionary.</summary>
+        private void LateUpdate()
+        {
+            bool up = Portrait.IsOn;
+            noteBox.anchorMin = noteBox.anchorMax = noteBox.pivot = up ? new Vector2(0.5f, 1) : new Vector2(1, 0);
+            noteBox.anchoredPosition = up ? new Vector2(74, -88) : new Vector2(-14, 14);
+            // The goal takes this place while the pad is open.
+            if (isMuted)
+                note.SetActive(!(up && world.Pad && world.Pad.IsOpen));
+        }
 
         private void Update()
         {

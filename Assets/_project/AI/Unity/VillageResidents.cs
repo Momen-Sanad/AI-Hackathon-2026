@@ -469,6 +469,7 @@ namespace Thoth.AI.Game
                 // Words say more than a picture.
                 bool speaks = bubbles.HasWords(resident.Person);
                 resident.Plate.enabled = resident.Sign.enabled = !speaks;
+                resident.Icon.transform.localScale = Vector3.one * MetresPerPixel * Portrait.WorldScale(world.View);
                 if (resident.Icon.gameObject.activeSelf)
                     UIKit.FaceCamera(resident.Icon, world.View, resident.Body.transform.position + Vector3.up * Mathf.Lerp(IconHeight, 1.3f, lying));
             }
@@ -501,6 +502,19 @@ namespace Thoth.AI.Game
             buttonText = TwoLanguages.Create(UIKit.Box("Caption", place, 6, 3, 238, 44), 18, UIKit.Paper);
             card.gameObject.SetActive(false);
             button.gameObject.SetActive(false);
+            Portrait.Layout(this, FitCard);
+        }
+
+        /// <summary>Portrait: a wide and low card in the dock, over its button.</summary>
+        private void FitCard()
+        {
+            Portrait.Place((RectTransform)cardName.transform, 8, 88, 300, 42);
+            Portrait.Place((RectTransform)cardRank.transform, 316, 90, 300, 38);
+            Portrait.Place((RectTransform)cardDoing.transform, 8, 46, 300, 40);
+            Portrait.Place((RectTransform)cardTrust.transform, 316, 46, 300, 40);
+            Portrait.Place((RectTransform)cardWhy.transform, 8, 6, 608, 38);
+            Portrait.Place(card, Portrait.Edge, 0, Portrait.PageWidth, 134);
+            Portrait.Place((RectTransform)button.transform, 120, 0, 400, 76);
         }
 
         private void ShowCard()
@@ -531,6 +545,12 @@ namespace Thoth.AI.Game
             at = new Vector2(Mathf.Clamp(at.x + side * 275, 140, room.x - 400), Mathf.Clamp(at.y, world.Bar.Top + 70, room.y - 368));
             card.anchoredPosition = at;
             ((RectTransform)button.transform).anchoredPosition = at;
+            if (Portrait.IsOn)
+            {
+                float y = world.Bar.Dock + (world.Story.Quests ? world.Story.Quests.TalkHeight : 0);
+                ((RectTransform)button.transform).anchoredPosition = new Vector2((Portrait.Room.x - 400) / 2, y);
+                card.anchoredPosition = new Vector2((Portrait.Room.x - Portrait.PageWidth) / 2, y + 80);
+            }
             if (Time.unscaledTime < cardAt)
                 return;
             cardAt = Time.unscaledTime + 0.3f;
@@ -585,6 +605,16 @@ namespace Thoth.AI.Game
             for (int i = 0; i < NewsLines; i++)
                 newsTexts.Add(TwoLanguages.Create(UIKit.Box("Line", newsBox, 10, 6 + i * 46, 380, 42), 16, UIKit.Paper, TextAlignmentOptions.MidlineLeft));
             newsCanvas.gameObject.SetActive(false);
+            Portrait.Layout(this, () =>
+            {
+                for (int i = 0; i < NewsLines; i++)
+                {
+                    ((RectTransform)newsTexts[i].transform).anchoredPosition = new Vector2(10, 6 + i * (Portrait.IsOn ? 64 : 46));
+                    newsTexts[i].Widen(Portrait.IsOn ? 288 : 380);
+                    newsTexts[i].Raise(Portrait.IsOn ? 60 : 42);
+                }
+                newsChanged = true;
+            });
         }
 
         private void Hear(LifeEvent what)
@@ -615,10 +645,12 @@ namespace Thoth.AI.Game
             bool isFree = world.Bar.Now == BottomBar.Mode.Free;
             newsChanged |= news.RemoveAll(item => Time.unscaledTime > item.until) > 0;
             // The story has its own journal, so there it only shows what people say about the player.
-            var lines = news.Where(item => isFree || item.isAboutPlayer).TakeLast(NewsLines).ToList();
+            // Upright the half of the screen has room for two.
+            var lines = news.Where(item => isFree || item.isAboutPlayer).TakeLast(Portrait.IsOn ? NewsLines - 1 : NewsLines).ToList();
             bool on = lines.Count > 0 && IsVillageInView;
             // Under the list of the quests.
-            newsBox.anchoredPosition = new Vector2(14, -116 - (world.Story.Quests ? world.Story.Quests.Height : 0));
+            newsBox.anchoredPosition = new Vector2(Portrait.IsOn ? Portrait.Edge : 14,
+                (Portrait.IsOn ? -Portrait.ListTop : -116) - (world.Story.Quests ? world.Story.Quests.Height : 0));
             if (newsCanvas.gameObject.activeSelf != on)
             {
                 newsCanvas.gameObject.SetActive(on);
@@ -627,7 +659,7 @@ namespace Thoth.AI.Game
             if (!on || !newsChanged)
                 return;
             newsChanged = false;
-            newsBox.sizeDelta = new Vector2(400, 12 + 46 * lines.Count);
+            newsBox.sizeDelta = new Vector2(Portrait.IsOn ? 308 : 400, 12 + (Portrait.IsOn ? 64 : 46) * lines.Count);
             for (int i = 0; i < NewsLines; i++)
             {
                 // The newest line is at the bottom.

@@ -33,6 +33,17 @@ namespace Thoth.AI.Game
             return box;
         }
 
+        /// <summary>For a narrow screen: the words under the tag, over the whole width.</summary>
+        public static RectTransform Above(Transform parent, float x, float y, float width, float height, Truth truth, StoryText text)
+        {
+            var box = UIKit.Box("Label", parent, x, y, width, height);
+            if (!Create(box, (width - Width) / 2, height - Height, truth))
+                return box;
+            if (text != null)
+                TwoLanguages.Create(UIKit.Box("About", box, 0, 0, width, height - Height - 2), 18, UIKit.Paper).Show(text);
+            return box;
+        }
+
         /// <summary>The tag with a few words beside it.</summary>
         public static RectTransform WithText(Transform parent, float x, float y, float width, Truth truth, StoryText text)
         {

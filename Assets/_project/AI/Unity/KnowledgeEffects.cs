@@ -154,6 +154,11 @@ namespace Thoth.AI.Game
             toast.anchorMin = toast.anchorMax = toast.pivot = new Vector2(1, 1);
             toast.anchoredPosition = new Vector2(-24, -173);
             toast.sizeDelta = new Vector2(365, 116);
+            if (Portrait.IsOn)
+            {
+                toast.anchoredPosition = new Vector2(-Portrait.Edge, -Portrait.ListTop);
+                toast.sizeDelta = new Vector2(360, 116);
+            }
             UIKit.Fill(toast, UIKit.Night);
             var icon = UIKit.Box("Glyph", toast, 12, 19, 82, 82).gameObject.AddComponent<HieroglyphRenderer>();
             icon.color = BrightGold;

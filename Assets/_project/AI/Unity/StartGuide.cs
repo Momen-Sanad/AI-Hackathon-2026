@@ -32,6 +32,7 @@ namespace Thoth.AI.Game
         private Canvas quest;
         private Canvas counter;
         private TMP_Text sharedWords;
+        private RectTransform countBox;
         private float countAt;
         private bool canShare;
         private Transform storyPerson;
@@ -125,7 +126,7 @@ namespace Thoth.AI.Game
         private void BuildCounter()
         {
             counter = UIKit.Canvas("Shared language", transform, 30, false);
-            var box = UIKit.Box("Shared words", counter.transform, 0, -14, 380, 44);
+            var box = countBox = UIKit.Box("Shared words", counter.transform, 0, -14, 380, 44);
             box.anchorMin = box.anchorMax = box.pivot = new Vector2(0.5f, 1);
             UIKit.Fill(box, UIKit.Night);
             sharedWords = UIKit.Text(UIKit.Stretch(UIKit.Rect("Count", box)), 22, UIKit.Paper, TextAlignmentOptions.Center);
@@ -133,7 +134,12 @@ namespace Thoth.AI.Game
 
         private void UpdateCounter()
         {
-            counter.gameObject.SetActive(!IsReading && !world.Story.CoversGame);
+            bool up = Portrait.IsOn;
+            // Upright it shares its line with the village's day strip and the news of the friend, and the pad hides it.
+            counter.gameObject.SetActive(!IsReading && !world.Story.CoversGame
+                && !(up && (world.Pad.IsOpen || world.Village.StripText.Length > 0 || Coop.IsOn)));
+            countBox.anchoredPosition = new Vector2(0, up ? -Portrait.StripTop : -14);
+            countBox.sizeDelta = new Vector2(up ? Portrait.PageWidth : 380, 44);
             if (Time.time < countAt)
                 return;
             countAt = Time.time + 0.25f;
@@ -147,13 +153,28 @@ namespace Thoth.AI.Game
 
         private void UpdateHud()
         {
-            hud.gameObject.SetActive(!IsReading && !world.Story.IsRunning && !world.Story.IsStaying && !world.Story.CoversGame);
+            bool up = Portrait.IsOn;
+            // Upright the dock has one thing at a time: the pad or somebody's card goes first.
+            hud.gameObject.SetActive(!IsReading && !world.Story.IsRunning && !world.Story.IsStaying && !world.Story.CoversGame
+                && !(up && (world.Pad.IsOpen || world.Residents && world.Residents.IsCardVisible)));
             if (!hud.gameObject.activeSelf)
                 return;
             bool speaking = world.Pad.IsOpen;
             box.anchorMin = box.anchorMax = new Vector2(speaking ? 0.5f : 0, 0);
             box.pivot = new Vector2(speaking ? 0.5f : 0, 0);
             box.anchoredPosition = new Vector2(speaking ? 85 : 14, world.Bar.Top + 8);
+            box.sizeDelta = new Vector2(up ? Portrait.PageWidth : 620, up ? 84 : 50);
+            if (up)
+            {
+                box.anchorMin = box.anchorMax = box.pivot = Vector2.zero;
+                box.anchoredPosition = new Vector2((Portrait.Room.x - Portrait.PageWidth) / 2, world.Bar.Dock);
+            }
+            objective.textWrappingMode = up ? TextWrappingModes.Normal : TextWrappingModes.NoWrap;
+            objective.fontSizeMin = up ? 16 : 15;
+            objective.fontSizeMax = up ? 20 : 21;
+            objective.rectTransform.anchoredPosition = new Vector2(14, up ? 4 : 1);
+            objective.rectTransform.sizeDelta = up ? new Vector2(596, 76) : new Vector2(592, 48);
+            hint.rectTransform.anchoredPosition = new Vector2(12, up ? 22 : 5);
             objective.text = world.Spreading.IsRunning ? "Watch the teacher share a glyph with a neighbour."
                 : world.Village.Society.DaysLate > 0 ? "The grain rations, their wages, are late. Next day (F11) goes on, AI Mind (F9) shows why."
                 : completed ? "Water has spread! Now visit Amennakht: point at the well, then Teach me."
@@ -164,7 +185,7 @@ namespace Thoth.AI.Game
                 : "Walk to Meryt by the glowing well and select her name.";
             objective.color = completed ? UIKit.Gold : UIKit.Paper;
             hint.gameObject.SetActive(world.Pad.Villager == villager && !hasTaught);
-            objective.rectTransform.offsetMin = new Vector2(hint.gameObject.activeSelf ? 100 : 14, 1);
+            objective.rectTransform.offsetMin = new Vector2(hint.gameObject.activeSelf ? 100 : 14, up ? 4 : 1);
             if (spreadProblem != null && !world.Spreading.IsRunning)
                 objective.text = spreadProblem;
         }

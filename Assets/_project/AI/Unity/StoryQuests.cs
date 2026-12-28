@@ -38,7 +38,11 @@ namespace Thoth.AI.Game
         private bool carries;
 
         private Canvas list, talk;
-        private RectTransform box, askBox, answerBox;
+        private RectTransform box, askBox, answerBox, head;
+        private TMP_Text titleEnglish, titleArabic, openMark;
+        private Button openButton;
+        // Upright the list is only its heading until it is tapped.
+        private bool isOpen;
         private readonly List<(RectTransform box, HieroglyphRenderer mark, Image field, TwoLanguages text)> rows = new();
         private readonly List<Image> pieces = new();
         private TwoLanguages piecesText, answerName, answerText;
@@ -53,6 +57,9 @@ namespace Thoth.AI.Game
         /// <summary>How much of the left side the list takes below the panel of the day. 0 while it is hidden.</summary>
         internal float Height => list && list.gameObject.activeSelf ? box.sizeDelta.y + 8 : 0;
         internal bool IsListVisible => list.gameObject.activeSelf;
+        /// <summary>Portrait: how much of the dock the question and the answer take.</summary>
+        internal float TalkHeight => !talk || !talk.gameObject.activeSelf ? 0
+            : (askBox.gameObject.activeSelf ? askBox.sizeDelta.y + 4 : 0) + (answerBox.gameObject.activeSelf ? answerBox.sizeDelta.y + 4 : 0);
         internal RectTransform ListBox => box;
         internal Button AskButton { get; private set; }
         internal string AnswerShown => talk.gameObject.activeSelf && answerBox.gameObject.activeSelf ? answerText.English : "";
@@ -497,7 +504,7 @@ namespace Thoth.AI.Game
             if (Coop.IsOn)
                 ShareSack();
             bool isInView = story.IsRunning && !story.CoversGame && world.Bar.Now == BottomBar.Mode.Story && !world.Maps.IsOpen && !world.Dashboard.IsOpen
-                && !world.Guide.IsReading;
+                && !world.Guide.IsReading && !(Portrait.IsOn && world.Pad.IsOpen);
             if (list.gameObject.activeSelf != isInView)
                 list.gameObject.SetActive(isInView);
             if (isInView)
@@ -518,10 +525,31 @@ namespace Thoth.AI.Game
             talk.gameObject.SetActive(near || said);
             askBox.gameObject.SetActive(near);
             answerBox.gameObject.SetActive(said);
+            if (Portrait.IsOn)
+            {
+                float y = world.Bar.Dock;
+                if (near)
+                {
+                    askBox.anchoredPosition = new Vector2((Portrait.Room.x - askBox.sizeDelta.x) / 2, y);
+                    y += askBox.sizeDelta.y + 4;
+                }
+                if (said)
+                    answerBox.anchoredPosition = new Vector2((Portrait.Room.x - answerBox.sizeDelta.x) / 2, y);
+                return;
+            }
             if (near)
                 Place(askBox, AskTarget, askSide, 0);
             if (said)
                 Place(answerBox, answers, answerSide, near ? 118 : 0);
+        }
+
+        /// <summary>Portrait: the question and the answer stand in the dock, wide enough for a thumb.</summary>
+        private void FitTalk()
+        {
+            Portrait.Place((RectTransform)answerName.transform, 12, 86, 600, 40);
+            Portrait.Place((RectTransform)answerText.transform, 12, 8, 600, 74);
+            Portrait.Place(answerBox, Portrait.Edge, 0, Portrait.PageWidth, 132);
+            Portrait.Place(askBox, 120, 0, 400, 76);
         }
 
         /// <summary>The side of somebody that is away from the player: 1 is right.</summary>
@@ -543,20 +571,44 @@ namespace Thoth.AI.Game
         private void ShowList()
         {
             var quests = Book.Of(story.Now);
-            string now = $"{story.Now} {Book.Pieces} " + string.Join(" ", quests.Select(quest => $"{quest.Id}{Book.StateOf(quest.Id)}{Book.StepsOf(quest.Id)}{Book.IsReady(quest.Id)}"));
+            bool up = Portrait.IsOn, shows = !up || isOpen;
+            string now = $"{story.Now} {Book.Pieces} {up} {isOpen} " + string.Join(" ", quests.Select(quest => $"{quest.Id}{Book.StateOf(quest.Id)}{Book.StepsOf(quest.Id)}{Book.IsReady(quest.Id)}"));
             if (now == shown)
                 return;
             shown = now;
             int count = Mathf.Min(quests.Count, MaxRows);
-            float height = HeadHeight + count * RowHeight + PiecesHeight + 8;
-            box.sizeDelta = new Vector2(Width, height);
+            float wide = up ? 308 : Width, high = up ? 60 : RowHeight, headHigh = up ? 76 : HeadHeight;
+            box.sizeDelta = new Vector2(wide, shows ? headHigh + count * high + PiecesHeight + 8 : headHigh);
+            box.anchoredPosition = up ? new Vector2(Portrait.Edge, -Portrait.ListTop) : new Vector2(Left, -FromTop);
+            head.sizeDelta = new Vector2(wide, headHigh);
+            titleEnglish.rectTransform.anchoredPosition = new Vector2(12, up ? 21 : 0);
+            if (titleArabic)
+            {
+                titleArabic.rectTransform.anchoredPosition = up ? new Vector2(130, 21) : new Vector2(100, 0);
+                titleArabic.rectTransform.sizeDelta = new Vector2(up ? 140 : 160, HeadHeight);
+            }
+            openButton.gameObject.SetActive(up);
+            openMark.gameObject.SetActive(up);
+            openMark.text = isOpen ? "-" : "+";
+            piecesText.gameObject.SetActive(shows);
+            piecesText.Widen(up ? 150 : 190);
+            for (int i = 0; i < pieces.Count; i++)
+            {
+                pieces[i].gameObject.SetActive(shows);
+                pieces[i].rectTransform.anchoredPosition = new Vector2(up ? 160 + 20 * i : 212 + 22 * i, 11);
+            }
             for (int i = 0; i < rows.Count; i++)
             {
                 var row = rows[i];
-                row.box.gameObject.SetActive(i < count);
+                row.box.gameObject.SetActive(shows && i < count);
                 if (i >= count)
                     continue;
-                row.box.anchoredPosition = new Vector2(0, PiecesHeight + 6 + (count - 1 - i) * RowHeight);
+                row.box.anchoredPosition = new Vector2(0, PiecesHeight + 6 + (count - 1 - i) * high);
+                row.box.sizeDelta = new Vector2(wide, high);
+                row.field.rectTransform.anchoredPosition = new Vector2(12, up ? 19 : 9);
+                row.mark.rectTransform.anchoredPosition = new Vector2(13, up ? 20 : 10);
+                row.text.Widen(wide - 54);
+                row.text.Raise(high - 2);
                 var quest = quests[i];
                 var state = Book.StateOf(quest.Id);
                 bool done = state == QuestState.Done, skipped = state == QuestState.Skipped;
@@ -579,19 +631,20 @@ namespace Thoth.AI.Game
 
         private void BuildList()
         {
-            list = UIKit.Canvas("Quests", transform, 23, false);
+            // Only the heading catches a tap, and only upright.
+            list = UIKit.Canvas("Quests", transform, 23, true);
             box = UIKit.Box("List", list.transform, Left, -FromTop, Width, 100);
             box.anchorMin = box.anchorMax = box.pivot = new Vector2(0, 1);
             UIKit.Fill(box, UIKit.Night);
-            var head = UIKit.Box("Head", box, 0, 0, Width, HeadHeight);
+            head = UIKit.Box("Head", box, 0, 0, Width, HeadHeight);
             head.anchorMin = head.anchorMax = head.pivot = new Vector2(0, 1);
             var title = script.Text("questTitle");
-            var english = UIKit.Text(UIKit.Box("Title", head, 12, 0, 120, HeadHeight), 20, UIKit.Gold, TextAlignmentOptions.MidlineLeft);
+            var english = titleEnglish = UIKit.Text(UIKit.Box("Title", head, 12, 0, 120, HeadHeight), 20, UIKit.Gold, TextAlignmentOptions.MidlineLeft);
             english.text = title.English;
             english.fontStyle = FontStyles.Bold;
             if (world.ArabicFont)
             {
-                var arabic = UIKit.Text(UIKit.Box("Arabic title", head, 100, 0, 160, HeadHeight), 18, UIKit.Gold, TextAlignmentOptions.MidlineLeft);
+                var arabic = titleArabic = UIKit.Text(UIKit.Box("Arabic title", head, 100, 0, 160, HeadHeight), 18, UIKit.Gold, TextAlignmentOptions.MidlineLeft);
                 arabic.font = world.ArabicFont;
                 arabic.text = ArabicText.ToVisual(title.Arabic);
             }
@@ -610,7 +663,18 @@ namespace Thoth.AI.Game
                 piece.localRotation = Quaternion.Euler(0, 0, 9 * (i % 3) - 9);
                 pieces.Add(UIKit.Fill(piece, Color.white));
             }
+            openMark = UIKit.Text(UIKit.Box("Open mark", head, 270, 21, 30, HeadHeight), 24, UIKit.Gold, TextAlignmentOptions.Center);
+            openButton = UIKit.Button(UIKit.Box("Open", head, 0, 0, 308, 76), "", Color.clear);
+            openButton.onClick.AddListener(() => { world.PlayClick(); isOpen = !isOpen; });
+            openButton.gameObject.SetActive(false);
+            openMark.gameObject.SetActive(false);
             list.gameObject.SetActive(false);
+            // Also while the list is hidden, so that nothing of the other shape stays.
+            Portrait.Layout(this, () =>
+            {
+                if (shown != null)
+                    ShowList();
+            });
         }
 
         private void BuildTalk()
@@ -627,6 +691,7 @@ namespace Thoth.AI.Game
             answerName = TwoLanguages.Create(UIKit.Box("Name", answerBox, 10, 72, 360, 40), 17, UIKit.Gold);
             answerText = TwoLanguages.Create(UIKit.Box("Text", answerBox, 10, 6, 360, 66), 20, UIKit.Paper);
             talk.gameObject.SetActive(false);
+            Portrait.Layout(this, FitTalk);
         }
 
         // ---------------------------------------------------------------- Things in the village

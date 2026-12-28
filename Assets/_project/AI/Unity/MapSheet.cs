@@ -606,7 +606,9 @@ namespace Thoth.AI.Game
 
         private void LateUpdate()
         {
-            bool on = world.Player && world.Bar.Now is BottomBar.Mode.Story or BottomBar.Mode.Free or BottomBar.Mode.Stay && !world.Maps.IsOpen;
+            // Upright there is no room for it, and the bar has the map.
+            bool on = world.Player && world.Bar.Now is BottomBar.Mode.Story or BottomBar.Mode.Free or BottomBar.Mode.Stay && !world.Maps.IsOpen
+                && !Portrait.IsOn;
             if (canvas.gameObject.activeSelf != on)
                 canvas.gameObject.SetActive(on);
             if (!on)

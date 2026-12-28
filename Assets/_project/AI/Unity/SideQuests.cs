@@ -30,6 +30,8 @@ namespace Thoth.AI.Game
         private Canvas canvas;
         private RectTransform box;
         private string shown, nearId;
+        // Upright the panel is only its heading until it is tapped.
+        private bool isOpen;
         private float nearSince, quietUntil, lookAt, saidUntil, finishedUntil;
         private int saidCount;
         private SideRun saidBy;
@@ -317,7 +319,7 @@ namespace Thoth.AI.Game
             stuck = run != null && !isNear && Time.time - stepSince > StuckSeconds;
             if (run != null && $"{quest.Id} {run.Step}" is { } step && step != stepNow)
                 (stepNow, stepSince, stuck) = (step, Time.time, false);
-            string now = $"{TextSize.IsLarge} {stuck} {quest.Id} {Invited != null} {run == null} {run?.Step} {goal?.Line.English} {goal?.Question?.English} {isNear} {(says ? run.SaidCount : 0)} {goal?.Choices.Count}";
+            string now = $"{Portrait.IsOn} {isOpen} {TextSize.IsLarge} {stuck} {quest.Id} {Invited != null} {run == null} {run?.Step} {goal?.Line.English} {goal?.Question?.English} {isNear} {(says ? run.SaidCount : 0)} {goal?.Choices.Count}";
             if (now == shown)
                 return;
             shown = now;
@@ -334,7 +336,10 @@ namespace Thoth.AI.Game
             Choices.Clear();
             YesButton = NoButton = LeaveButton = null;
             Line = SaidLine = Hint = "";
-            float inside = Width - 2 * Pad, y = 0;
+            bool up = Portrait.IsOn;
+            float wide = up ? 308 : Width, inside = wide - 2 * Pad, y = 0;
+            box.anchoredPosition = up ? new Vector2(-Portrait.Edge, -Portrait.ListTop)
+                : new Vector2(Application.platform == RuntimePlatform.WebGLPlayer ? -180 : -14, -FromTop);
             var colour = ColourOf(quest);
             // From top to bottom. Every part knows its height.
             RectTransform Part(string name, float height)
@@ -348,38 +353,62 @@ namespace Thoth.AI.Game
             }
             void Choice(StoryText text, Color back, System.Action act, List<Button> to, float height)
             {
+                if (up)
+                    height = 80;
                 var row = Part("Choice", height);
                 var button = StoryUI.Button("Button", row, 0, 2, inside, height - 4, text, back, act, 17);
                 to?.Add(button);
             }
-            y = 6;
-            var head = Part("Head", 44);
-            MapSheet.SideMark(head, 0, 4, 36, quest, Book.StateOf(quest.Id), true);
-            string step = run != null && Invited == null ? $"  {Mathf.Min(run.Step + 1, quest.Steps.Count)}/{quest.Steps.Count}" : "";
-            TwoLanguages.Create(UIKit.Box("Name", head, 46, 0, inside - 46 - (run != null && Invited == null ? 40 : 0), 44), 19, colour, TextAlignmentOptions.MidlineLeft)
+            y = up ? 0 : 6;
+            float headHigh = up ? 76 : 44;
+            var head = Part("Head", headHigh);
+            MapSheet.SideMark(head, 0, up ? 20 : 4, 36, quest, Book.StateOf(quest.Id), true);
+            bool hasLeave = run != null && Invited == null;
+            string step = hasLeave ? $"  {Mathf.Min(run.Step + 1, quest.Steps.Count)}/{quest.Steps.Count}" : "";
+            if (up)
+                step += isOpen ? "  -" : "  +";
+            float leaveRoom = !hasLeave ? 0 : up ? 80 : 40;
+            TwoLanguages.Create(UIKit.Box("Name", head, 46, 0, inside - 46 - leaveRoom, headHigh), 19, colour, TextAlignmentOptions.MidlineLeft)
                 .Show(new StoryText(quest.Name.English + step, quest.Name.Arabic));
+            if (up)
+            {
+                var open = UIKit.Button(UIKit.Box("Open", head, 0, 0, inside - leaveRoom, headHigh), "", Color.clear);
+                open.onClick.AddListener(() => { world.PlayClick(); isOpen = !isOpen; });
+                if (hasLeave)
+                    Leave();
+                if (!isOpen)
+                {
+                    box.sizeDelta = new Vector2(wide, y);
+                    return;
+                }
+            }
+            void Leave()
+            {
+                LeaveButton = UIKit.Button(UIKit.Box("Leave", head, inside - (up ? 76 : 34), up ? 0 : 6, up ? 76 : 34, up ? 76 : 32), "X", UIKit.Ink);
+                LeaveButton.onClick.AddListener(() => { world.PlayClick(); declined.Add(quest.Id); Book.Leave(); });
+            }
             if (Invited != null)
             {
-                TwoLanguages.Create(Part("Invitation", 104), 18, UIKit.Paper, TextAlignmentOptions.MidlineLeft).Show(quest.Invite);
+                TwoLanguages.Create(Part("Invitation", up ? 130 : 104), 18, UIKit.Paper, TextAlignmentOptions.MidlineLeft).Show(quest.Invite);
                 Line = quest.Invite.English;
-                var row = Part("Answers", 52);
-                YesButton = StoryUI.Button("Yes", row, 0, 3, inside / 2 - 4, 46, script.Text("inviteYes"), UIKit.Teal, () => Follow(quest), 17);
-                NoButton = StoryUI.Button("No", row, inside / 2 + 4, 3, inside / 2 - 4, 46, script.Text("inviteNo"), UIKit.Ink, () => { declined.Add(quest.Id); Invited = null; quietUntil = Time.time + QuietSeconds; }, 17);
+                var row = Part("Answers", up ? 82 : 52);
+                YesButton = StoryUI.Button("Yes", row, 0, 3, inside / 2 - 4, up ? 76 : 46, script.Text("inviteYes"), UIKit.Teal, () => Follow(quest), 17);
+                NoButton = StoryUI.Button("No", row, inside / 2 + 4, 3, inside / 2 - 4, up ? 76 : 46, script.Text("inviteNo"), UIKit.Ink, () => { declined.Add(quest.Id); Invited = null; quietUntil = Time.time + QuietSeconds; }, 17);
             }
             else if (run == null)
             {
                 Line = script.Text("finished").English;
-                TwoLanguages.Create(Part("Finished", 60), 17, UIKit.Paper, TextAlignmentOptions.MidlineLeft).Show(script.Text("finished"));
+                TwoLanguages.Create(Part("Finished", up ? 76 : 60), 17, UIKit.Paper, TextAlignmentOptions.MidlineLeft).Show(script.Text("finished"));
                 Choice(script.Text("openBook"), UIKit.TeachBlue, () => { finished = null; world.Maps.OpenBook(quest.Id); }, Choices, 46);
             }
             else
             {
-                LeaveButton = UIKit.Button(UIKit.Box("Leave", head, inside - 34, 6, 34, 32), "X", UIKit.Ink);
-                LeaveButton.onClick.AddListener(() => { world.PlayClick(); declined.Add(quest.Id); Book.Leave(); });
+                if (!up)
+                    Leave();
                 var choices = goal != null && isNear ? goal.Choices : System.Array.Empty<StoryText>();
                 // The words get the room that the goal and the buttons leave.
                 bool hasMany = choices.Count > 3, showsGoal = goal != null && (!says || choices.Count < 3 || goal.Hieroglyph != null);
-                float high = hasMany ? 36 : 42, tall = hasMany ? 44 : 48;
+                float high = hasMany ? 36 : 42, tall = up ? 64 : hasMany ? 44 : 48;
                 if (goal?.Hieroglyph != null && isNear)
                 {
                     var sign = Part("Recognition", 52);
@@ -391,15 +420,16 @@ namespace Thoth.AI.Game
                     SaidLine = run.Said.text.English;
                     bool hasName = run.Said.who != null && !hasMany;
                     if (hasName)
-                        TwoLanguages.Create(Part("Speaker", 28), 14, colour, TextAlignmentOptions.MidlineLeft).Show(Capital(run.Said.who.Profile.Name));
+                        TwoLanguages.Create(Part("Speaker", up ? 36 : 28), 14, colour, TextAlignmentOptions.MidlineLeft).Show(Capital(run.Said.who.Profile.Name));
                     int letters = run.Said.text.English.Length;
                     float room = MostHigh - 8 - y - (showsGoal ? tall : 0) - high * choices.Count;
-                    TwoLanguages.Create(Part("Words", Mathf.Min(room, letters < 40 ? 40 : letters < 90 ? 84 : 122)), 17, UIKit.Paper, TextAlignmentOptions.MidlineLeft, 0.5f).Show(run.Said.text);
+                    float words = up ? letters < 40 ? 56 : letters < 90 ? 110 : 160 : Mathf.Min(room, letters < 40 ? 40 : letters < 90 ? 84 : 122);
+                    TwoLanguages.Create(Part("Words", words), 17, UIKit.Paper, TextAlignmentOptions.MidlineLeft, 0.5f).Show(run.Said.text);
                 }
                 Line = goal?.Line.English ?? "";
                 if (showsGoal)
                     TwoLanguages.Create(Part("Goal", tall), 17, UIKit.Gold, TextAlignmentOptions.MidlineLeft).Show(choices.Count > 1 && goal.Question != null ? goal.Question : goal.Line);
-                if (stuck && showsGoal && y + tall < MostHigh)
+                if (stuck && showsGoal && (up || y + tall < MostHigh))
                 {
                     Hint = script.Text("stuck").English;
                     TwoLanguages.Create(Part("Hint", tall), 16, UIKit.Paper, TextAlignmentOptions.MidlineLeft).Show(script.Text("stuck"));
@@ -410,7 +440,7 @@ namespace Thoth.AI.Game
                     Choice(choices[i], UIKit.Teal, () => { Book.Choose(number); lookAt = 0; }, Choices, high);
                 }
             }
-            box.sizeDelta = new Vector2(Width, y + 8);
+            box.sizeDelta = new Vector2(wide, y + 8);
         }
 
         private static StoryText Capital(StoryText name) => new(char.ToUpperInvariant(name.English[0]) + name.English.Substring(1), name.Arabic);

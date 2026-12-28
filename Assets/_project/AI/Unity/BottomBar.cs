@@ -21,7 +21,9 @@ namespace Thoth.AI.Game
         /// <summary>
         /// In the units of the canvas, which is 900 high. That is 72 pixels on a screen of 1080. On a phone it is higher, for a thumb.
         /// </summary>
-        internal static float Height => Application.isMobilePlatform ? 80 : 60;
+        internal static float Height => Portrait.IsOn ? Portrait.RowHeight : WideHeight;
+        /// <summary>The height outside of portrait. What is built once is built with it, so that portrait can be undone.</summary>
+        internal static float WideHeight => Application.isMobilePlatform ? 80 : 60;
         private const float Gap = 4;
         private static readonly Color Back = new(0.07f, 0.045f, 0.03f, 0.86f);
         private static readonly Color Rest = new(0.22f, 0.15f, 0.10f, 0.95f);
@@ -55,12 +57,32 @@ namespace Thoth.AI.Game
         private EgyptianVillage.VillageCameraControls cameraControls;
         private DayTimeHudController clock;
         private (RectTransform box, Vector2 home) meters;
+        private Vector3 metersScale;
+        private (RectTransform box, Vector2 position, Vector3 scale) day, book;
+        private bool isUpright;
+        private int rows = 1;
+        // The buttons as they were before the phone was turned upright.
+        private readonly List<(Choice item, Vector2 position, Vector2 size, Vector2 captionSize, float captionWidth)> wide = new();
         private static readonly Color KeyColour = new(0.80f, 0.72f, 0.60f, 1);
 
         internal Mode Now => mode;
         internal bool IsVisible => canvas.gameObject.activeSelf;
         /// <summary>The upper edge of the bar, for everything that stands above it.</summary>
-        internal float Top => !IsVisible ? 0 : hasMore && mode == Mode.Free ? 2 * Height + 2 : Height;
+        internal float Top => !IsVisible ? 0 : Portrait.IsOn ? rows * Height + (rows - 1) * 2 : hasMore && mode == Mode.Free ? 2 * Height + 2 : Height;
+        /// <summary>
+        /// Portrait: the lowest free place over the bar, from the bottom. The journal or its question is right over the bar,
+        /// the meters over that, and then what is said or asked in the village.
+        /// </summary>
+        internal float Dock => MetersFloor + (ShowsMeters && meters.box ? meters.box.sizeDelta.y * MetersSmall + 4 : 0);
+        private float MetersFloor => Top + 8 + world.Story.Screen.DockHeight;
+        private const float MetersSmall = 0.8f;
+        /// <summary>Portrait has no room for the meters all the time. In the story they come with the journal.</summary>
+        internal bool ShowsMeters => !world.Pad.IsOpen && world.Story.Screen.Asked == null && mode switch
+        {
+            Mode.Story => world.Story.Screen.IsJournalVisible,
+            Mode.Free or Mode.Stay => !(world.Residents && world.Residents.IsCardVisible),
+            _ => false
+        };
         internal Button YesButton { get; private set; }
         internal Button NoButton { get; private set; }
         internal Button SizeButton { get; private set; }
@@ -83,7 +105,7 @@ namespace Thoth.AI.Game
             // Above the official, and below the title, the stone, the sources and the page of the AI.
             canvas = UIKit.Canvas("Bar", transform, 67, true);
             row = Row("Row", 0);
-            second = Row("More", Height + 2);
+            second = Row("More", WideHeight + 2);
             Add("journal", null, 150, Book, () => world.Story.Screen.ToggleJournal(), () => world.Story.Screen.IsJournalOpen);
             Add("sources", null, 176, Papyrus, () => world.Story.ShowSources());
             Add("mind", "F9", 150, Head, () => Commands.Mind(world), () => world.Dashboard.IsOpen);
@@ -143,6 +165,22 @@ namespace Thoth.AI.Game
                 SizeButton = StoryUI.SizeButton(levels, 10, 122, 580, 48, world.StoryTexts);
             levels.gameObject.SetActive(false);
             canvas.gameObject.SetActive(false);
+            Portrait.Layout(this, FitPopups);
+        }
+
+        /// <summary>Portrait: the question and the difficulties with buttons that a thumb can hit.</summary>
+        private void FitPopups()
+        {
+            // The words first: what has a place of its own keeps it.
+            Portrait.Place((RectTransform)askText.transform, 12, 88, 600, 58);
+            Portrait.Place((RectTransform)YesButton.transform, 12, 8, 297, 76);
+            Portrait.Place((RectTransform)NoButton.transform, 315, 8, 297, 76);
+            Portrait.Place(ask, 0, 0, Portrait.PageWidth, 150);
+            Portrait.Place((RectTransform)Levels.transform, 10, 8, 580, 124);
+            Levels.Arrange();
+            if (SizeButton)
+                Portrait.Place((RectTransform)SizeButton.transform, 10, 140, 580, 76);
+            Portrait.Place(levels, 0, 0, 600, SizeButton ? 224 : 140);
         }
 
         private void Start()
@@ -151,14 +189,50 @@ namespace Thoth.AI.Game
             clock = FindFirstObjectByType<DayTimeHudController>();
             // The team's granary and Ma'at meters stand where the bar is now.
             if (GameObject.Find("ResourcesPanel") is { } panel && panel.transform is RectTransform place)
+            {
                 meters = (place, place.anchoredPosition);
+                metersScale = place.localScale;
+                var scene = place.GetComponentInParent<Canvas>(true).rootCanvas;
+                if (scene.TryGetComponent<CanvasScaler>(out var scaler))
+                    Portrait.Watch(scaler);
+                if (scene.transform.Find("DayTimePanel") is RectTransform panelOfDay)
+                    day = (panelOfDay, panelOfDay.anchoredPosition, panelOfDay.localScale);
+            }
+            if (FindFirstObjectByType<DictionaryController>(FindObjectsInactive.Include) is { } dictionary && dictionary.IconRect)
+                book = (dictionary.IconRect, dictionary.IconRect.anchoredPosition, dictionary.IconRect.localScale);
+            bool wasUpright = false;
+            Portrait.Layout(this, () =>
+            {
+                // Only on a turn: the dictionary's picture also grows by itself when a word is new.
+                if (Portrait.IsOn || wasUpright)
+                    PlaceTeam();
+                wasUpright = Portrait.IsOn;
+            });
+        }
+
+        /// <summary>Portrait: the day small in the upper left corner and the dictionary small in the right one.</summary>
+        private void PlaceTeam()
+        {
+            bool up = Portrait.IsOn;
+            if (meters.box)
+                meters.box.localScale = up ? Vector3.one * MetersSmall : metersScale;
+            if (day.box)
+            {
+                day.box.anchoredPosition = up ? new Vector2(Portrait.Edge, -Portrait.Edge) : day.position;
+                day.box.localScale = up ? day.scale * 0.8f : day.scale;
+            }
+            if (book.box)
+            {
+                book.box.anchoredPosition = up ? new Vector2(-70, -70) : book.position;
+                book.box.localScale = up ? book.scale * 0.75f : book.scale;
+            }
         }
 
         private RectTransform Row(string name, float y)
         {
-            var box = UIKit.Box(name, canvas.transform, 0, y, 0, Height);
+            var box = UIKit.Box(name, canvas.transform, 0, y, 0, WideHeight);
             box.anchorMax = Vector2.right;
-            box.sizeDelta = new Vector2(0, Height);
+            box.sizeDelta = new Vector2(0, WideHeight);
             // Catches the clicks between the buttons, so the player never walks.
             UIKit.Fill(box, Back, true);
             return box;
@@ -169,7 +243,7 @@ namespace Thoth.AI.Game
         {
             string name = "bar" + char.ToUpperInvariant(id[0]) + id.Substring(1);
             var item = new Choice { Id = id, Width = width, IsActive = isActive, IsReady = isReady, Tip = world.StoryTexts.Text(id == "menu" && ThothHost.CanLeave ? "barLeaveTip" : name + "Tip") };
-            var box = UIKit.Box(id, parent ? parent : row, 0, 4, width > 0 ? width : 100, Height - 8);
+            var box = UIKit.Box(id, parent ? parent : row, 0, 4, width > 0 ? width : 100, WideHeight - 8);
             item.Button = UIKit.Button(box, "", Rest);
             item.Button.onClick.AddListener(() =>
             {
@@ -177,9 +251,9 @@ namespace Thoth.AI.Game
                 world.PlayClick();
                 clicked();
             });
-            item.Icon = StoryUI.Sign(box, 6, Height / 2 - 19, 28, UIKit.Gold, icon, 2.6f);
+            item.Icon = StoryUI.Sign(box, 6, WideHeight / 2 - 19, 28, UIKit.Gold, icon, 2.6f);
             float text = box.sizeDelta.x - 42;
-            item.Caption = TwoLanguages.Create(UIKit.Box("Caption", box, 38, 2, text, Height - 12), 17, UIKit.Paper, TextAlignmentOptions.MidlineLeft);
+            item.Caption = TwoLanguages.Create(UIKit.Box("Caption", box, 38, 2, text, WideHeight - 12), 17, UIKit.Paper, TextAlignmentOptions.MidlineLeft);
             item.Caption.Show(world.StoryTexts.Text(name));
             // Nobody has these keys on a phone.
             if (key != null && !Application.isMobilePlatform)
@@ -187,7 +261,7 @@ namespace Thoth.AI.Game
                 item.Key = UIKit.Text(UIKit.Box("Key", box, 0, 1, box.sizeDelta.x - 6, 15), 12, KeyColour, TextAlignmentOptions.MidlineRight);
                 item.Key.text = key;
             }
-            var line = UIKit.Box("On", box, 4, Height - 12, box.sizeDelta.x - 8, 3);
+            var line = UIKit.Box("On", box, 4, WideHeight - 12, box.sizeDelta.x - 8, 3);
             line.anchorMax = new Vector2(1, 0);
             line.sizeDelta = new Vector2(-8, 3);
             UIKit.Fill(line, UIKit.Paper);
@@ -208,7 +282,8 @@ namespace Thoth.AI.Game
 
         private void ShowTip(Choice item)
         {
-            if (IsAsking || levels.gameObject.activeSelf)
+            // Nothing hovers on a phone, and there is no room for the line.
+            if (IsAsking || levels.gameObject.activeSelf || Portrait.IsOn)
                 return;
             tipText.Show(item.Tip);
             PlaceAbove(tip, item);
@@ -221,12 +296,12 @@ namespace Thoth.AI.Game
             float width = ((RectTransform)canvas.transform).rect.width;
             box.anchoredPosition = new Vector2(Mathf.Clamp(button.anchoredPosition.x + button.sizeDelta.x / 2 - box.sizeDelta.x / 2, 6, width - box.sizeDelta.x - 6), Clear);
             // Beside the pad there is room in the bar itself, and none above it.
-            if (mode == Mode.Pad)
+            if (mode == Mode.Pad && !Portrait.IsOn)
                 box.anchoredPosition = new Vector2(330, 1);
         }
 
         /// <summary>Above the bar and above the line or the question that stands on it.</summary>
-        private float Clear => Top + (mode == Mode.Free ? 64 : mode == Mode.Story && world.Story.Screen.Asked != null ? 144 : 6);
+        private float Clear => Top + (Portrait.IsOn ? 6 : mode == Mode.Free ? 64 : mode == Mode.Story && world.Story.Screen.Asked != null ? 144 : 6);
 
         /// <summary>The four difficulties, for the checks.</summary>
         internal DifficultyPicker Levels { get; private set; }
@@ -304,8 +379,11 @@ namespace Thoth.AI.Game
 
         private void LateUpdate()
         {
+            if (Portrait.IsOn != isUpright)
+                Turn();
             if (meters.box)
-                meters.box.anchoredPosition = meters.home + Vector2.up * (hasMore && mode == Mode.Free ? 46 + Height : Height - 16);
+                meters.box.anchoredPosition = isUpright ? new Vector2(-Portrait.Edge, MetersFloor)
+                    : meters.home + Vector2.up * (hasMore && mode == Mode.Free ? 46 + Height : Height - 16);
             var wanted = Wanted();
             if (wanted != mode)
             {
@@ -337,11 +415,113 @@ namespace Thoth.AI.Game
             }
         }
 
+        /// <summary>The phone was turned. Upright the signs stand over their words, otherwise beside them.</summary>
+        private void Turn()
+        {
+            isUpright = Portrait.IsOn;
+            ask.gameObject.SetActive(false);
+            tip.gameObject.SetActive(false);
+            levels.gameObject.SetActive(false);
+            if (isUpright)
+            {
+                wide.Clear();
+                foreach (var item in items)
+                {
+                    var button = (RectTransform)item.Button.transform;
+                    wide.Add((item, button.anchoredPosition, button.sizeDelta, ((RectTransform)item.Caption.transform).sizeDelta, item.Caption.Extent.x));
+                }
+            }
+            float high = Height;
+            foreach (var item in items)
+            {
+                var caption = (RectTransform)item.Caption.transform;
+                var before = wide.First(entry => entry.item == item);
+                if (!isUpright)
+                {
+                    var button = (RectTransform)item.Button.transform;
+                    button.anchoredPosition = before.position;
+                    button.sizeDelta = before.size;
+                    item.Caption.Widen(before.captionWidth);
+                    item.Icon.rectTransform.anchoredPosition = new Vector2(6, high / 2 - 19);
+                }
+                item.Caption.Raise(isUpright ? 44 : high - 12);
+                if (!isUpright)
+                    caption.sizeDelta = before.captionSize;
+                caption.anchoredPosition = new Vector2(isUpright ? 4 : 38, 2);
+                foreach (var text in caption.GetComponentsInChildren<TMP_Text>(true))
+                    text.alignment = isUpright ? TextAlignmentOptions.Center : TextAlignmentOptions.MidlineLeft;
+                if (item.Key)
+                    item.Key.gameObject.SetActive(!isUpright);
+                ((RectTransform)item.OnLine.transform).anchoredPosition = new Vector2(4, high - 12);
+            }
+            if (!isUpright)
+            {
+                row.anchoredPosition = Vector2.zero;
+                second.anchoredPosition = new Vector2(0, high + 2);
+                row.sizeDelta = second.sizeDelta = new Vector2(0, high);
+            }
+            shown = "";
+        }
+
+        /// <summary>Portrait: rows of four at most, and the day in a row of its own.</summary>
+        private void Stack(float width)
+        {
+            var first = new List<string[]>();
+            var more = new List<string[]>();
+            switch (mode)
+            {
+                case Mode.Story:
+                    if (IsDayVisible)
+                        first.Add(new[] { "day" });
+                    first.AddRange(Fours("journal", "sources", "mind", "map", "difficulty", "sound", "menu", "next"));
+                    break;
+                case Mode.Stay:
+                    first.AddRange(Fours("mind", "map", "difficulty", "sound", "menu"));
+                    break;
+                case Mode.Official:
+                    first.AddRange(Fours("sound", "menu", "next"));
+                    break;
+                case Mode.Pad:
+                    first.AddRange(Fours("sound", "mind"));
+                    break;
+                case Mode.Free:
+                    first.AddRange(Fours("share", "mind", "map", "nextDay", "late", "strike", "place", "learned", "sound", "restart", "menu", "more"));
+                    // Fingers turn and zoom the village, so the camera needs no buttons.
+                    if (hasMore)
+                        more.AddRange(Fours("difficulty", "minds", "forget", "print", "curve", "player", "time"));
+                    break;
+            }
+            rows = Mathf.Max(1, first.Count + more.Count);
+            LayLines(row, 0, width, first);
+            if (more.Count > 0)
+                LayLines(second, first.Count * (Height + 2), width, more);
+        }
+
+        private IEnumerable<string[]> Fours(params string[] ids)
+        {
+            ids = ids.Where(Has).ToArray();
+            int count = (ids.Length + 3) / 4;
+            for (int i = 0; i < count; i++)
+                yield return ids.Skip(i * ids.Length / count).Take((i + 1) * ids.Length / count - i * ids.Length / count).ToArray();
+        }
+
+        private void LayLines(RectTransform panel, float y, float width, List<string[]> lines)
+        {
+            panel.anchoredPosition = new Vector2(0, y);
+            panel.sizeDelta = new Vector2(0, lines.Count * (Height + 2) - 2);
+            for (int i = 0; i < lines.Count; i++)
+            {
+                float each = (width - 12 - Gap * (lines[i].Length - 1)) / lines[i].Length;
+                for (int k = 0; k < lines[i].Length; k++)
+                    Place(this[lines[i][k]], 6 + k * (each + Gap), each, (lines.Count - 1 - i) * (Height + 2));
+            }
+        }
+
         /// <summary>Puts the buttons of this mode in their places when something has changed.</summary>
         private void Arrange()
         {
             float width = ((RectTransform)canvas.transform).rect.width;
-            string now = $"{mode} {IsDayVisible} {hasMore} {width:0}";
+            string now = $"{mode} {IsDayVisible} {hasMore} {width:0} {(isUpright ? Portrait.Room : Vector2.zero)}";
             if (now == shown)
                 return;
             shown = now;
@@ -350,6 +530,11 @@ namespace Thoth.AI.Game
             second.gameObject.SetActive(mode == Mode.Free && hasMore);
             // The story has it in its only row, and free play in the second one.
             this["difficulty"].Button.transform.SetParent(mode == Mode.Free ? second : row, false);
+            if (isUpright)
+            {
+                Stack(width);
+                return;
+            }
             switch (mode)
             {
                 case Mode.Story:
@@ -418,12 +603,14 @@ namespace Thoth.AI.Game
             }
         }
 
-        private static void Place(Choice item, float x, float width)
+        private void Place(Choice item, float x, float width, float y = 0)
         {
             var box = (RectTransform)item.Button.transform;
-            box.anchoredPosition = new Vector2(x, 4);
+            box.anchoredPosition = new Vector2(x, y + 4);
             box.sizeDelta = new Vector2(width, Height - 8);
-            item.Caption.Widen(width - 42);
+            item.Caption.Widen(width - (isUpright ? 8 : 42));
+            if (isUpright)
+                item.Icon.rectTransform.anchoredPosition = new Vector2(width / 2 - 14, 44);
             if (item.Key)
                 item.Key.rectTransform.sizeDelta = new Vector2(width - 6, 15);
             item.Button.gameObject.SetActive(true);

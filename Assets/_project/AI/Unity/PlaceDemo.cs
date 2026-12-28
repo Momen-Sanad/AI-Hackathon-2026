@@ -20,6 +20,7 @@ namespace Thoth.AI.Game
         private Vector3 before;
         private Canvas canvas;
         private TMP_Text note;
+        private RectTransform noteBox;
         private bool loaded;
 
         internal bool IsInLibrary { get; private set; }
@@ -31,12 +32,21 @@ namespace Thoth.AI.Game
             demo.transform.SetParent(world.transform, false);
             demo.world = world;
             demo.canvas = UIKit.Canvas("Pre-trained note", demo.transform, 30, false);
-            var box = UIKit.Box("Note", demo.canvas.transform, 85, 194, 620, 32);
+            var box = demo.noteBox = UIKit.Box("Note", demo.canvas.transform, 85, 194, 620, 32);
             box.anchorMin = box.anchorMax = box.pivot = new Vector2(0.5f, 0);
             UIKit.Fill(box, UIKit.Night);
             demo.note = UIKit.Text(UIKit.Stretch(UIKit.Rect("Text", box)), 17, UIKit.Amber, TextAlignmentOptions.Center);
             demo.canvas.gameObject.SetActive(false);
             return demo;
+        }
+
+        /// <summary>Upright it stands in the dock, over the next step, in two lines.</summary>
+        private void LateUpdate()
+        {
+            bool up = Portrait.IsOn;
+            noteBox.anchoredPosition = up ? new Vector2(0, world.Bar.Dock + 88) : new Vector2(85, 194);
+            noteBox.sizeDelta = up ? new Vector2(Portrait.PageWidth, 60) : new Vector2(620, 32);
+            note.textWrappingMode = up ? TextWrappingModes.Normal : TextWrappingModes.NoWrap;
         }
 
         internal bool IsPretrained(VillagerBrain brain) => loaded && villager && villager.Brain == brain;

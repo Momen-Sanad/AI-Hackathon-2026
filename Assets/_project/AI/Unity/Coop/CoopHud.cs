@@ -53,6 +53,16 @@ namespace Thoth.AI.Game
             UIKit.Fill(banner, UIKit.Night);
             words = TwoLanguages.Create(UIKit.Box("Words", banner, 10, 3, 620, 58), 22, UIKit.Paper);
             banner.gameObject.SetActive(false);
+            Portrait.Layout(this, () =>
+            {
+                bool up = Portrait.IsOn;
+                banner.anchorMin = banner.anchorMax = new Vector2(0.5f, up ? 1 : 0.755f);
+                banner.pivot = new Vector2(0.5f, up ? 1 : 0.5f);
+                banner.anchoredPosition = Vector2.zero;
+                banner.sizeDelta = up ? new Vector2(Portrait.PageWidth, 46) : new Vector2(640, 64);
+                words.Widen(up ? 604 : 620);
+                words.Raise(up ? 44 : 58);
+            });
 
             arrow = UIKit.Box("Go to friend", canvas.transform, 0, 0, 280, 84);
             arrow.pivot = new Vector2(0.5f, 0.5f);
@@ -116,6 +126,9 @@ namespace Thoth.AI.Game
             var line = news ?? Standing();
             bool shown = line != null && !covered;
             banner.gameObject.SetActive(shown);
+            // Under the hint, or under the day strip when there is one.
+            if (shown && Portrait.IsOn)
+                banner.anchoredPosition = new Vector2(0, world.Village.StripText.Length > 0 ? -Portrait.ListTop : -Portrait.StripTop);
             if (shown && line.English != bannerKey)
             {
                 bannerKey = line.English;
@@ -149,7 +162,12 @@ namespace Thoth.AI.Game
                 return;
             }
             var at = view.WorldToViewportPoint(friend.position + Vector3.up);
-            if (at.x is > 0.03f and < 0.97f && at.y is > 0.14f and < 0.82f)
+            // Upright the free part is between the bar and the lists.
+            bool up = Portrait.IsOn;
+            var room = Portrait.Room;
+            float low = up ? (world.Bar.Top + 8) / room.y : 0.14f, top = up ? 1 - (Portrait.ListTop + 84) / room.y : 0.82f;
+            float edge = up ? 0.06f : 0.03f;
+            if (at.x > edge && at.x < 1 - edge && at.y > low && at.y < top)
             {
                 arrow.gameObject.SetActive(false);
                 return;
@@ -160,6 +178,13 @@ namespace Thoth.AI.Game
             float side = x < 0 ? 0.16f : world.Sides && world.Sides.IsCardShown ? 0.07f : 0.22f;
             float share = Mathf.Min(1, side / Mathf.Max(0.001f, Mathf.Abs(x)), (y > 0 ? 0.16f : 0.15f) / Mathf.Max(0.001f, Mathf.Abs(y)));
             arrow.anchorMin = arrow.anchorMax = new Vector2(0.5f + x * share, 0.5f + y * share);
+            if (up)
+            {
+                // The whole button stays inside.
+                var half = arrow.sizeDelta / 2;
+                arrow.anchorMin = arrow.anchorMax = new Vector2(Mathf.Clamp(at.x, edge + half.x / room.x, 1 - edge - half.x / room.x),
+                    Mathf.Clamp(at.y, low + half.y / room.y, top - half.y / room.y));
+            }
             arrow.anchoredPosition = Vector2.zero;
             point.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(y * view.pixelHeight, x * view.pixelWidth) * Mathf.Rad2Deg - 90);
             int metres = Mathf.RoundToInt(Vector3.ProjectOnPlane(friend.position - world.Player.position, Vector3.up).magnitude);
