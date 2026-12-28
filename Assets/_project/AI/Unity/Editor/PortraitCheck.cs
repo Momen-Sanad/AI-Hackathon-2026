@@ -68,8 +68,19 @@ namespace Thoth.AI.Game.Editor
             yield return Turn(1600, 900, false);
             World.Pad.Open(meryt, World.Player.GetComponent<VillageInteractionUI>());
             yield return Wait(2);
+            RequireGround("landscape with the pad");
+            yield return Capture("landscape-pad-before", 1600, 900);
             yield return ThereAndBack("landscape again with the pad");
+            yield return Wait(2);
+            RequireGround("landscape again with the pad");
+            yield return Capture("landscape-pad-after", 1600, 900);
             World.Pad.Close();
+            for (int i = 0; i < 6; i++)
+            {
+                RequireGround($"landscape, {0.4f * i:0.0} s after the pad");
+                yield return Wait(0.4f);
+            }
+            yield return Capture("landscape-free-after", 1600, 900);
 
             Portrait.Forced = null;
             Require(Problems.Count == 0, $"nothing is wrong in portrait ({Problems.Count} problems)\n  " + string.Join("\n  ", Problems));
@@ -291,14 +302,20 @@ namespace Thoth.AI.Game.Editor
                     yield return Tap(view.WorldToScreenPoint(World.Pad.PointedAt.Middle));
             }
 
-            // Where a ray from the lower edge finds no ground, the near plane has cut it away.
-            var ground = new Plane(Vector3.up, Vector3.zero);
-            foreach (float x in new[] { 0f, 0.5f, 1f })
-                if (!ground.Raycast(view.ViewportPointToRay(new Vector3(x, 0, 0)), out _))
-                    Problem(where, $"no ground at the lower edge, at x {x}");
+            RequireGround(where);
 
             World.Pad.Close();
             yield return Wait(1.5f);
+        }
+
+        /// <summary>Where a ray from the lower edge finds no ground, the near plane has cut it away.</summary>
+        private static void RequireGround(string where)
+        {
+            var view = World.View;
+            var ground = new Plane(Vector3.up, Vector3.zero);
+            foreach (float x in new[] { 0f, 0.5f, 1f })
+                if (!ground.Raycast(view.ViewportPointToRay(new Vector3(x, 0, 0)), out _))
+                    Problem(where, $"no ground at the lower edge, at x {x}; the camera is at {view.transform.position}, turned {view.transform.eulerAngles}, size {view.orthographicSize:0.0}");
         }
 
         private static IEnumerator TurnCamera(float yaw)
