@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Thoth.AI.Game;
 using TMPro;
 using UnityEngine;
@@ -36,6 +37,9 @@ namespace EgyptianVillage
         private RectTransform close;
         private bool isLongForm;
         public bool IsReading => reader && reader.gameObject.activeSelf;
+
+        /// <summary>The names on the screen now, for what has to keep clear of them.</summary>
+        public IEnumerable<RectTransform> ShownNames => labels.Values.Where(label => label.gameObject.activeInHierarchy);
 
         private void Awake()
         {

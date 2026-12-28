@@ -106,6 +106,7 @@ namespace Thoth.AI.Game.Editor
             yield return Walk(guest);
             yield return Capture("coop-guest");
             yield return Approach();
+            yield return FriendCard(guest);
             yield return OpenPad(World, Player, "Meryt");
             yield return Wait(1.2f);
             Require(guest.Of("talk").Any(text => Read(text)["who"].AsString() == "meryt" && Read(text)["on"].AsBool()), "the host hears that Meryt is busy");
@@ -214,6 +215,47 @@ namespace Thoth.AI.Game.Editor
             }
             yield return Until(() => Vector3.Distance(Coop.Instance.Friend.position, end) < 0.3f, 5, "the friend walked there");
             Require(Object.FindObjectsByType<VillageInteractionUI>(FindObjectsSortMode.None).Length == 1, "only one of the two is the player");
+        }
+
+        /// <summary>The friend is far away, one direction after another. The card at the edge never lies on a villager's name.</summary>
+        private static IEnumerator FriendCard(FakeFriend link)
+        {
+            var card = new Rect(0, 0, 280, 100);
+            var one = new[] { new Rect(100, 40, 244, 42) };
+            Require(CoopHud.Clear(card, one, -200, 200) == -64, "a card on a name moves just below it, the nearer side");
+            Require(CoopHud.Clear(card, one, -50, 200) == 86, "and above it when there is no room below");
+            Require(CoopHud.Clear(card, new[] { new Rect(400, 40, 244, 42) }, -200, 200) == 0, "a card beside a name stays");
+
+            var before = Coop.Instance.Friend.position;
+            var arrow = Object.FindObjectsByType<RectTransform>(FindObjectsInactive.Include, FindObjectsSortMode.None).First(item => item.name == "Go to friend");
+            var canvas = (RectTransform)arrow.parent;
+            var toMeryt = Vector3.ProjectOnPlane(Meryt.transform.position - World.Player.position, Vector3.up).normalized;
+            int shown = 0;
+            var middle = new Vector2(Screen.width / 2f, Screen.height / 2f);
+            for (int turn = 0; turn <= 50; turn++)
+            {
+                // Seen from nearer, Meryt's name stands further out, where the card goes.
+                if (turn is 17 or 34)
+                {
+                    yield return Scroll(middle, 240);
+                    yield return Wait(1);
+                }
+                // Every 17th is straight behind Meryt.
+                var at = World.Player.position + 14 * (turn % 17 < 16 ? Quaternion.Euler(0, turn % 17 * 22.5f, 0) * Vector3.forward : toMeryt);
+                link.Say(Place(at, 0));
+                yield return Until(() => Vector3.Distance(Coop.Instance.Friend.position, at) < 0.5f, 10, "the friend is far away");
+                yield return Wait(0.3f);
+                if (!arrow.gameObject.activeInHierarchy)
+                    continue;
+                shown++;
+                var covered = Player.ShownNames.Where(name => CoopHud.Within(canvas, name).Overlaps(CoopHud.Within(canvas, arrow))).Select(name => name.name).ToList();
+                Require(covered.Count == 0, $"the card to the friend covers no name, direction {turn}: {string.Join(", ", covered)}");
+            }
+            Require(shown > 24, $"the card was up {shown} times");
+            yield return Capture("coop-card");
+            yield return Scroll(middle, -480);
+            link.Say(Place(before, 0));
+            yield return Until(() => Vector3.Distance(Coop.Instance.Friend.position, before) < 0.3f, 10, "the friend is back");
         }
 
         /// <summary>Clicks the cards away.</summary>

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using TMPro;
 using UnityEngine;
@@ -224,6 +225,27 @@ namespace Thoth.AI.Game
             string far = metres.ToString();
             way.Show(Line("Go to {name}\n{metres} m", "روح عند {name}\n{metres} متر", coop.FriendName)
                 .With(("metres", new StoryText(far, far))));
+        }
+
+        /// <summary>Where a control lies, in the measures of the canvas of this screen part.</summary>
+        internal static Rect Within(RectTransform canvas, RectTransform control)
+        {
+            var corners = new Vector3[4];
+            control.GetWorldCorners(corners);
+            Vector2 from = canvas.InverseTransformPoint(corners[0]), to = canvas.InverseTransformPoint(corners[2]);
+            return Rect.MinMaxRect(from.x, from.y, to.x, to.y);
+        }
+
+        /// <summary>
+        /// The lower edge for the card: its own, or else the nearest one just above or below a name where it covers none.
+        /// Without such a place it stays.
+        /// </summary>
+        internal static float Clear(Rect card, IReadOnlyList<Rect> names, float lowest, float highest)
+        {
+            bool Free(float y) => names.All(name => !new Rect(card.x, y, card.width, card.height).Overlaps(name));
+            return Free(card.y) ? card.y : names.SelectMany(name => new[] { name.yMax + 4, name.yMin - 4 - card.height })
+                .Where(y => y >= lowest && y <= highest && Free(y))
+                .OrderBy(y => Mathf.Abs(y - card.y)).DefaultIfEmpty(card.y).First();
         }
 
         private void Walk()

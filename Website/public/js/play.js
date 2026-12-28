@@ -1,7 +1,7 @@
 // The page with the game: finds the save, loads the Unity build, and keeps every step safe.
 import { api, both, explain } from '/js/site.js';
 import { chapterOf, paint, putSave, reconcile, waiting } from '/js/saves.js';
-import { CODE, openCoop } from '/js/coop.js';
+import { CODE, isolate, openCoop } from '/js/coop.js';
 
 const $ = (id) => document.getElementById(id);
 const say = (element, english, arabic) => element.replaceChildren(both(english, arabic));
@@ -484,12 +484,12 @@ function drawCoop() {
   const words = coop.elsewhere ? ['The village is open in another window', 'القرية مفتوحة في شباك تاني']
     : !coop.connected ? (coop.joined ? ['No connection. Trying again', 'مفيش اتصال. بنحاول تاني'] : ['Connecting', 'بنوصل'])
     : !here ? (hosting ? ['Waiting for your friend', 'مستنيين صاحبك']
-      : friendName ? [`${friendName} is not there. The story waits`, `${friendName} مش موجود. الحكاية مستنية`] : ['Your friend is not there yet', 'صاحبك لسه مش موجود'])
-      : coop.away ? [`${name} is looking at something else`, `${name} بيبص على حاجة تانية`]
-        : [`Playing with ${name}`, `بتلعب مع ${name}`];
+      : friendName ? [`${isolate(friendName)} is not there. The story waits`, `${isolate(friendName)} مش موجود. الحكاية مستنية`] : ['Your friend is not there yet', 'صاحبك لسه مش موجود'])
+      : coop.away ? [`${isolate(name)} is looking at something else`, `${isolate(name)} بيبص على حاجة تانية`]
+        : [`Playing with ${isolate(name)}`, `بتلعب مع ${isolate(name)}`];
   say($('coop-friend'), ...words);
   // Before the game is on screen, the stone says it too.
-  say($('gate-friend'), ...(here && !entered && coop.connected && !coop.away ? [`${name} is in the village`, `${name} في القرية`] : words));
+  say($('gate-friend'), ...(here && !entered && coop.connected && !coop.away ? [`${isolate(name)} is in the village`, `${isolate(name)} في القرية`] : words));
   // Signed out, nothing is being tried: the line above "Sign in again" says all of it.
   // A host whose save was refused may still be connected, and keeps the code and the friend.
   const out = $('corner').dataset.state === 'signed-out' && !coop.connected;
@@ -511,11 +511,11 @@ function tell(name, hosting) {
   const before = coopBefore, here = name !== null;
   if (coop.elsewhere) { if (!before.elsewhere) toast('The village is open in another window', 'القرية مفتوحة في شباك تاني', 8000); }
   else if (!coop.connected) { if (before.connected) toast('No connection. Trying again', 'مفيش اتصال. بنحاول تاني', 6000); }
-  else if (here && (!before.here || !before.connected)) toast(`${name} is in the village`, `${name} في القرية`, 4000);
+  else if (here && (!before.here || !before.connected)) toast(`${isolate(name)} is in the village`, `${isolate(name)} في القرية`, 4000);
   else if (!here && before.here && friendName) {
-    if (coop.why === 'left') toast(`${friendName} left the village`, `${friendName} مشي من القرية`, 6000);
-    else toast(`${friendName} lost the connection`, `النت قطع عند ${friendName}`, 6000);
-  } else if (here && !hosting && coop.away && !before.away) toast(`${name} switched away. The story waits`, `${name} فتح حاجة تانية. الحكاية مستنية`, 6000);
+    if (coop.why === 'left') toast(`${isolate(friendName)} left the village`, `${isolate(friendName)} مشي من القرية`, 6000);
+    else toast(`${isolate(friendName)} lost the connection`, `النت قطع عند ${isolate(friendName)}`, 6000);
+  } else if (here && !hosting && coop.away && !before.away) toast(`${isolate(name)} switched away. The story waits`, `${isolate(name)} فتح حاجة تانية. الحكاية مستنية`, 6000);
 }
 
 function refused(why) {
