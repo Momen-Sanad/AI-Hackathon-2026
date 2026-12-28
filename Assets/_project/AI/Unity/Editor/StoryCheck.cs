@@ -289,7 +289,8 @@ namespace Thoth.AI.Game.Editor
                 Require(World.Sound.Loop == "1_arrival", "the music of the chapter");
                 // Without the film there are five cards, of 7 s each.
                 yield return Until(() => !Story.CoversGame, 45, "the village");
-                Require(Story.Screen.Goal.StartsWith("Walk to"), "the goal: " + Story.Screen.Goal);
+                // With the quests the player looks around the village before meeting Meryt.
+                Require(Story.Screen.Goal.StartsWith(Story.Quests ? "First, visit the market" : "Walk to"), "the goal: " + Story.Screen.Goal);
             }
             IntroFilm.Try = IntroFilm.Trial.None;
         }
