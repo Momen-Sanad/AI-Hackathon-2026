@@ -30,6 +30,30 @@ namespace Thoth.AI.Game.Editor
                 throw new InvalidOperationException($"The pictures have the wrong format for {name}: {format}");
         }
 
+        private const string PapyrusCopy = "Assets/PapyrusForTheWeb";
+
+        /// <summary>
+        /// The papyrus scene's signs and network are files beside the game on Windows. A browser gets them inside the game.
+        /// They are in the project only during the build. Without LocalData the build works, too, and leaves the scene out.
+        /// </summary>
+        private static void AddPapyrus()
+        {
+            if (!Directory.Exists(PapyrusReader.Folder))
+            {
+                Debug.LogWarning("[Build] LocalData/AkuPal is missing, so this build has no papyrus scene.");
+                return;
+            }
+            foreach (string file in Directory.GetFiles(PapyrusReader.Folder, "*", SearchOption.AllDirectories))
+            {
+                if (file.EndsWith(".onnx"))
+                    continue;
+                string copy = Path.Combine(PapyrusCopy, "Resources", "Papyrus", Path.GetRelativePath(PapyrusReader.Folder, file) + ".bytes");
+                Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
+                File.Copy(file, copy, true);
+            }
+            AssetDatabase.Refresh();
+        }
+
         private static void Build(string name, WebGLTextureSubtarget textures)
         {
             var compression = PlayerSettings.WebGL.compressionFormat;
@@ -43,6 +67,7 @@ namespace Thoth.AI.Game.Editor
             {
                 File.WriteAllText(reel, Regex.Replace(film, "clip: {.*}", "clip: {fileID: 0}"));
                 AssetDatabase.ImportAsset(reel);
+                AddPapyrus();
                 // Gzip also works without https, for a phone in the same Wi-Fi.
                 PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
                 WebImport.For(textures);
@@ -69,6 +94,7 @@ namespace Thoth.AI.Game.Editor
             {
                 File.WriteAllText(reel, film);
                 AssetDatabase.ImportAsset(reel);
+                AssetDatabase.DeleteAsset(PapyrusCopy);
                 PlayerSettings.WebGL.compressionFormat = compression;
                 EditorUserBuildSettings.webGLBuildSubtarget = before;
                 PlayerSettings.SetManagedStrippingLevel(NamedBuildTarget.WebGL, stripping);

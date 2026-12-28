@@ -1,4 +1,5 @@
-# START-GAME.cmd runs this. It starts the website with the game, connects it to the internet when tools\tunnel.yml is there,
+# START-GAME.cmd runs this. It starts the website with the game, connects it to the internet when tools\tunnel.yml is there
+# (from setup-tunnel.ps1) or tools\tunnel.token and tools\tunnel.address (a tunnel made on Cloudflare's website),
 # opens the browser, keeps the laptop awake, and starts the server again if it stops by accident.
 #   -NoBrowser  do not open the browser
 #   -HomeOnly   this laptop only: no Wi-Fi, no internet
@@ -24,7 +25,8 @@ if (-not (Get-Command node -ErrorAction SilentlyContinue)) { Stop-WithMessage 'N
 if ([int]((& node --version) -replace '^v(\d+).*', '$1') -lt 24) { Stop-WithMessage 'Node.js is too old. Install version 24 or newer from https://nodejs.org and try again.' }
 if (Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue) { Stop-WithMessage "Another program uses port $Port. Close it and try again." }
 
-$tunnel = -not $HomeOnly -and (Test-Path $config)
+$token = Join-Path $PSScriptRoot 'tunnel.token'
+$tunnel = -not $HomeOnly -and ((Test-Path $token) -or (Test-Path $config))
 $quick = $PublicLink -and -not $HomeOnly -and -not $tunnel
 $log = Join-Path $PSScriptRoot 'tunnel.log'
 $wifi = -not $HomeOnly -and -not $tunnel
@@ -47,7 +49,8 @@ function Save-Notes {
 }
 function Start-Server { Start-Process node -ArgumentList "`"$(Join-Path $site 'server\index.js')`"" -NoNewWindow -PassThru }
 function Start-Cloud {
-    $what = if ($quick) { 'tunnel', '--url', "http://127.0.0.1:$Port" } else { 'tunnel', '--config', "`"$config`"", 'run' }
+    $what = if ($quick) { 'tunnel', '--url', "http://127.0.0.1:$Port" } elseif (Test-Path $token) { 'tunnel', 'run', '--token-file', "`"$token`"" }
+        else { 'tunnel', '--config', "`"$config`"", 'run' }
     Start-Process cloudflared -ArgumentList $what -NoNewWindow -PassThru -RedirectStandardError $log
 }
 function Show-Link {
@@ -76,7 +79,8 @@ try {
             ForEach-Object { Write-Host "  In the same Wi-Fi:  http://$($_.IPAddress):$Port" -ForegroundColor Cyan }
     }
     if ($tunnel) {
-        $public = 'https://' + [regex]::Match([IO.File]::ReadAllText($config), 'hostname:\s*(\S+)').Groups[1].Value
+        $public = 'https://' + $(if (Test-Path $token) { (Get-Content (Join-Path $PSScriptRoot 'tunnel.address') -TotalCount 1).Trim() }
+            else { [regex]::Match([IO.File]::ReadAllText($config), 'hostname:\s*(\S+)').Groups[1].Value })
         $cloud = Start-Cloud
         Save-Notes
         for ($i = 0; $i -lt 15 -and -not (Test-Site $public); $i++) { Start-Sleep 2 }

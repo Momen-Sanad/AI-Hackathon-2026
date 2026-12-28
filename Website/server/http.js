@@ -15,9 +15,11 @@ export function describeClient(req, trustProxy) {
   const peer = (req.socket.remoteAddress ?? '').replace(/^::ffff:/, '');
   const proxied = trustProxy && (peer === '::1' || peer.startsWith('127.'));
   const told = req.headers['cf-connecting-ip'];
+  const scheme = proxied ? req.headers['x-forwarded-proto']?.split(',')[0].trim() : undefined;
   return {
     address: networkOf(proxied && isIP(told ?? '') ? told : peer),
-    https: proxied && req.headers['x-forwarded-proto']?.split(',')[0].trim() === 'https'
+    https: scheme === 'https',
+    unsafe: scheme === 'http' // from the internet without https
   };
 }
 

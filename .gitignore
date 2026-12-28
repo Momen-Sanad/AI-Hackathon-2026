@@ -325,6 +325,8 @@ TestResults_*.xml.meta
 # The scribe network beside them stays local, too. Without this folder the story
 # leaves out the papyrus scene.
 /LocalData/
+# A copy that exists only during a web build.
+/Assets/PapyrusForTheWeb*
 
 # -----------------------------------------------------------------------------
 # 10. PLAYERS OF THE WEBSITE

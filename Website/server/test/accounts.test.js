@@ -106,6 +106,14 @@ test('Secure and HSTS only behind https, and only when this machine says so', as
   assert.equal((await request(server.port, 'GET', '/api/health')).headers['strict-transport-security'], undefined);
 });
 
+test('From the internet without https, pages lead to https and passwords are refused', async () => {
+  const headers = { 'X-Forwarded-Proto': 'http', Host: 'play.example' };
+  const page = await request(server.port, 'GET', '/guide?a=1', { headers });
+  assert.deepEqual([page.status, page.headers.location], [308, 'https://play.example/guide?a=1']);
+  const answer = await createPlayer(server.port, { 'X-Forwarded-Proto': 'http' }).call('POST', '/register', { username: 'Open', password });
+  assert.deepEqual(errorOf(answer), [403, 'https_only']);
+});
+
 test('calls from other websites are refused', async () => {
   const player = await signedUp(server.port, 'Guarded');
   const host = `127.0.0.1:${server.port}`;

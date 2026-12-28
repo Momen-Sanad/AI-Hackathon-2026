@@ -1,4 +1,6 @@
 # The address and the key of the tunnel belong to one computer.
 tools/tunnel.yml
+tools/tunnel.token
+tools/tunnel.address
 tools/running.json
 tools/tunnel.log

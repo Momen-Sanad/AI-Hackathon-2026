@@ -43,6 +43,11 @@ export function createApp(config) {
     const cut = req.url.indexOf('?');
     const pathname = cut < 0 ? req.url : req.url.slice(0, cut);
     const query = cut < 0 ? '' : req.url.slice(cut);
+    // Passwords must not travel in the open. In the same Wi-Fi there is no proxy and no https, so nothing changes there.
+    if (client.unsafe) {
+      if (req.method !== 'GET' && req.method !== 'HEAD') throw new HttpError(403, 'https_only');
+      return void res.writeHead(308, { Location: `https://${req.headers.host}${req.url}`, 'Cache-Control': 'no-store' }).end();
+    }
     if (pathname === '/api' || pathname.startsWith('/api/')) {
       const start = performance.now();
       res.on('close', () => log(`${req.method} ${pathname.slice(0, 80)} ${res.writableFinished ? res.statusCode : 'aborted'} ${Math.round(performance.now() - start)} ms`));

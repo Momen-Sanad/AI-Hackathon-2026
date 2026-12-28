@@ -124,7 +124,7 @@ The game also runs in the browser, on computers and phones. A small Node.js serv
 2. Build the game: in Unity 6000.7 with Web Build Support, choose **Thoth AI > Build for the web (computers)** and **(phones)**, then run `node Website/tools/compress-builds.js`.
 3. Double-click `START-GAME.cmd`. It starts the server and opens the website. `STOP-GAME.cmd` stops everything.
 
-Accounts and saves are in `PlayerData/`, which Git ignores. To play over the internet, put your domain on Cloudflare and run `Website/tools/setup-tunnel.ps1 -Address play.example.com` once. The papyrus signs of `LocalData` are never part of the web version. [Website/CONTRACT.md](Website/CONTRACT.md) describes how the parts fit together.
+Accounts and saves are in `PlayerData/`, which Git ignores. To play over the internet, put your domain on Cloudflare and run `Website/tools/setup-tunnel.ps1 -Address play.example.com` once. For a tunnel made on Cloudflare's website, put its token in `Website/tools/tunnel.token` and its address in `Website/tools/tunnel.address` instead; Git ignores both. A web build takes the papyrus signs from `LocalData` on the computer that builds it; without that folder the papyrus scene is left out. [Website/CONTRACT.md](Website/CONTRACT.md) describes how the parts fit together.
 
 ## Demonstrating the AI
 

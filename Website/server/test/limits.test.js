@@ -41,10 +41,10 @@ test('failed logins and registrations per address', async (t) => {
 test('headers of a proxy count only from this machine', () => {
   const ask = (remoteAddress, trust = true, address = '203.0.113.5') =>
     describeClient({ socket: { remoteAddress }, headers: { 'cf-connecting-ip': address, 'x-forwarded-proto': 'https' } }, trust);
-  assert.deepEqual(ask('127.0.0.1'), { address: '203.0.113.5', https: true });
-  assert.deepEqual(ask('::ffff:127.0.0.1'), { address: '203.0.113.5', https: true });
-  assert.deepEqual(ask('192.168.1.7'), { address: '192.168.1.7', https: false });
-  assert.deepEqual(ask('127.0.0.1', false), { address: '127.0.0.1', https: false });
+  assert.deepEqual(ask('127.0.0.1'), { address: '203.0.113.5', https: true, unsafe: false });
+  assert.deepEqual(ask('::ffff:127.0.0.1'), { address: '203.0.113.5', https: true, unsafe: false });
+  assert.deepEqual(ask('192.168.1.7'), { address: '192.168.1.7', https: false, unsafe: false });
+  assert.deepEqual(ask('127.0.0.1', false), { address: '127.0.0.1', https: false, unsafe: false });
   assert.equal(ask('127.0.0.1', true, 'nonsense').address, '127.0.0.1');
   assert.equal(ask('127.0.0.1', true, '2001:db8:1:2:3::9').address, ask('127.0.0.1', true, '2001:DB8:1:2::1').address);
   assert.notEqual(ask('127.0.0.1', true, '2001:db8:1:2::1').address, ask('127.0.0.1', true, '2001:db8:1:3::1').address);

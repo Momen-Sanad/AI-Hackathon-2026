@@ -57,7 +57,7 @@ Plain words. No marketing slang, no invented numbers, quotes or reviews.
 Pictures in `/img`: `stela.webp` (the logo stone, 900x944), `temple-wall.webp` (1920 wide, reliefs under a blue sky), `temple-wall-small.webp`, and at 1280x720
 `shot-draw` (drawing a wave for Meryt), `shot-teach` (Meryt teaches Amennakht), `shot-scribe` (Amennakht asks), `shot-strike`, `shot-official` (the four answers),
 `shot-museum` (the student at the stone), `shot-touch` (the hand at the stone), `shot-stone`, `shot-library`, `shot-market`, `shot-sunset`, `shot-night`, `shot-village`, all `.webp`.
-Never show the papyrus scene with ancient handwriting: those signs may not be published.
+The papyrus scene is part of the web version. Its source, AKU-PAL, must stay named on its screen.
 
 ## API
 JSON in and out, under `/api`. Session: cookie `thoth_session`, HttpOnly, SameSite=Lax, Secure behind https, 30 days. An error is `{ "error": "<code>" }`.
