@@ -522,7 +522,7 @@ namespace Thoth.AI.Game
             }
             // The story has its goal where the strip usually is.
             stripBox.anchoredPosition = new Vector2(0, world.Story.IsRunning ? -134 - TextSize.UnderGoal : -102);
-            stripBox.sizeDelta = new Vector2(860, LearnedDecide ? 64 : 40);
+            stripBox.sizeDelta = new Vector2(world.Story.IsRunning ? 780 : 860, LearnedDecide ? 64 : 40);
             strip.enabled = !world.Story.CoversGame && !(world.Story.IsRunning && world.Pad.IsOpen);
             foreach (var member in members)
             {
