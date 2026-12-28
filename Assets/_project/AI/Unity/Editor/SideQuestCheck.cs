@@ -337,10 +337,11 @@ namespace Thoth.AI.Game.Editor
                 foreach (var image in canvas.GetComponentsInChildren<Image>().Where(image => image.color.a > 0.3f && image.enabled))
                 {
                     var other = Of(image.rectTransform);
-                    // Only what can be seen: the map cuts off whatever lies outside its frame.
-                    foreach (var frame in image.GetComponentsInParent<RectMask2D>())
+                    // Only what can be seen: the big map and the round small map cut off whatever lies outside their frames.
+                    foreach (var frame in image.GetComponentsInParent<RectMask2D>().Select(mask => mask.rectTransform)
+                                 .Concat(image.GetComponentsInParent<Mask>().Select(mask => mask.rectTransform)))
                     {
-                        var seen = Of(frame.rectTransform);
+                        var seen = Of(frame);
                         other = Rect.MinMaxRect(Mathf.Max(other.xMin, seen.xMin), Mathf.Max(other.yMin, seen.yMin), Mathf.Min(other.xMax, seen.xMax), Mathf.Min(other.yMax, seen.yMax));
                     }
                     if (other.width <= 0 || other.height <= 0)
