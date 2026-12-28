@@ -32,6 +32,8 @@ namespace Thoth.AI.Game
 
         private Animator animator;
         private NavMeshAgent agent;
+        private float standingOffset;
+        private float checkGroundAt;
         private Transform neck;
         private Transform head;
         private Transform spine;
@@ -81,6 +83,9 @@ namespace Thoth.AI.Game
             homeRotation = transform.rotation;
             animator = GetComponent<Animator>();
             agent = GetComponent<NavMeshAgent>();
+            standingOffset = agent.baseOffset;
+            checkGroundAt = 0;
+            CorrectGround();
             agent.updateRotation = false;
             agent.autoBraking = false;
             // The speed below rises and falls gently. The agent only has to keep up with it.
@@ -245,9 +250,43 @@ namespace Thoth.AI.Game
         {
             if (style == null)
                 return;
+            if (!agent.enabled || IsInside)
+                return;
+            if (Time.time >= checkGroundAt)
+                CorrectGround();
+            if (!agent.isOnNavMesh)
+                return;
             var way = Steer();
             Face(way);
             Animate();
+        }
+
+        /// <summary>Recover a buried body without losing its destination or moving a hidden resident.</summary>
+        private void CorrectGround()
+        {
+            checkGroundAt = Time.time + 0.25f;
+            if (!agent.enabled || IsInside || agent.isOnNavMesh && agent.isOnOffMeshLink)
+                return;
+
+            var position = transform.position;
+            var filter = new NavMeshQueryFilter { agentTypeID = agent.agentTypeID, areaMask = agent.areaMask };
+            if (!NavMesh.SamplePosition(position, out var surface, 2.5f, filter))
+                return;
+
+            // Check the floor near the walkable surface. Ignore overhead canopies and interaction triggers.
+            float height = surface.position.y;
+            if (Physics.Raycast(surface.position + Vector3.up * 0.5f, Vector3.down, out var floor, 1f, 1,
+                QueryTriggerInteraction.Ignore) && floor.normal.y > 0.65f && !floor.collider.GetComponentInParent<NavMeshAgent>())
+                height = Mathf.Max(height, floor.point.y + 0.01f);
+
+            float offset = Mathf.Max(standingOffset, height - surface.position.y);
+            if (Mathf.Abs(agent.baseOffset - offset) > 0.015f)
+                agent.baseOffset = offset;
+            if (agent.isOnNavMesh && position.y >= height - 0.04f)
+                return;
+
+            if (agent.Warp(surface.position) && goal is { } destination)
+                agent.SetDestination(destination);
         }
 
         /// <summary>Sets the agent's speed. Returns the direction to walk in, or zero when standing.</summary>
@@ -342,7 +381,7 @@ namespace Thoth.AI.Game
         // The Animator has posed the bones by now. These changes last for one frame.
         private void LateUpdate()
         {
-            if (style == null)
+            if (style == null || IsInside)
                 return;
             Sway();
             TurnHead();
