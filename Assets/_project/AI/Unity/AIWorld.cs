@@ -143,7 +143,8 @@ namespace Thoth.AI.Game
             // The things for the newer words. A scene that has its own keeps those.
             if (FindObjectsByType<ConceptObject>(FindObjectsSortMode.None).All(thing => thing.ObjectId != "single_jar"))
                 Instantiate(AIData.LoadThings(), thingsOffset, Quaternion.identity, transform);
-            // Use the reeds at the river instead of a separate garden in the market.
+            // The field work is at the river, so its reeds mean "field", too. The market keeps its own garden plot: a lesson
+            // about the word is answered with a click on a thing, and the river is far from everybody who teaches.
             var reeds = GameObject.Find("Nile")?.GetComponentsInChildren<Renderer>()
                 .Where(item => item.name == "papyrus_reeds")
                 .OrderBy(item => Mathf.Abs(item.transform.position.z - 15)).FirstOrDefault();

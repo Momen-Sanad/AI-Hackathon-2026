@@ -265,6 +265,12 @@ namespace Thoth.AI.Game.Editor
             yield return Village(Chapter.EmptyBowl);
             yield return PressCtrl(Key.RightArrow);
             yield return Village(Chapter.WeAreHungry);
+            if (World.Story.Quests)
+            {
+                Require(!Bar.IsDayVisible, "no day before the two households");
+                yield return StoryCheck.Gather();
+                yield return Wait(0.5f);
+            }
             yield return Look("day");
             Require(Bar.IsDayVisible, "chapter 6 has the button for the day");
             yield return Press("sources");

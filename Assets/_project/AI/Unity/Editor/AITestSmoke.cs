@@ -58,26 +58,30 @@ namespace Thoth.AI.Game.Editor
             Require(meryt.Brain.Now.Guess == "water" && !meryt.Brain.Now.IsConfident,
                 "first she asks: " + string.Join(", ", meryt.Brain.Now.Beliefs));
             yield return Wait(0.6f);
-            Require(Near(meryt.Overlay.Shown("water"), 0.094), "the water bar shows 9%");
+            // Calculated with the same data outside of the game: 13 words without the later signs, 20 with them. With them she
+            // is sure a lesson earlier and walks to the well then, so the third lesson counts the place, too.
+            var (first, once, twice, thrice) = world.HasMoreSigns ? (0.062, 0.615, 0.857, 0.955) : (0.094, 0.593, 0.782, 0.895);
+            Require(Near(meryt.Overlay.Shown("water"), first), $"the water bar shows {first:P0}");
             RequireLine(meryt, SpeechEvent.Asking, "water");
             yield return Capture("3-asking");
             yield return Click(Centre(world.Pad.YesButton));
             Require(meryt.Brain.Now.State == MindState.Understood, "yes teaches her");
             yield return Wait(0.6f);
-            Require(Near(meryt.Overlay.Shown("water"), 0.593), "the water bar grew to 59%");
+            Require(Near(meryt.Overlay.Shown("water"), once), $"the water bar grew to {once:P0}: {meryt.Overlay.Shown("water"):0.000}");
             RequireLine(meryt, SpeechEvent.Understood, "water");
             yield return Capture("4-understood");
             Require(DictionaryStorage.Now.Any(entry => entry.translation == "water"),
                 "the word is in the dictionary");
 
-            // Lesson 2: she is almost sure, and asks once more.
+            // Lesson 2: she is almost sure, and asks once more. With the later signs one lesson has made her sure already.
             yield return Draw(Wave);
             yield return Click(Centre(world.Pad.SpeakButton));
             yield return Until(() => meryt.Brain.Now.State == MindState.AwaitingConfirm, 10, "she asks again");
-            Require(meryt.Brain.Now.Guess == "water" && !meryt.Brain.Now.IsConfident, "with 59% she still asks");
+            Require(meryt.Brain.Now.Guess == "water" && meryt.Brain.Now.IsConfident == world.HasMoreSigns,
+                $"with {once:P0} she " + (world.HasMoreSigns ? "is sure" : "still asks"));
             yield return Click(Centre(world.Pad.YesButton));
             yield return Wait(0.6f);
-            Require(Near(meryt.Overlay.Shown("water"), 0.782), "the water bar grew to 78%");
+            Require(Near(meryt.Overlay.Shown("water"), twice), $"the water bar grew to {twice:P0}: {meryt.Overlay.Shown("water"):0.000}");
 
             // Lesson 3: now she knows, so she walks to the well.
             var well = world.FindObject("water", meryt.transform.position).transform.position;
@@ -90,7 +94,7 @@ namespace Thoth.AI.Game.Editor
             yield return Capture("5-knows");
             yield return Click(Centre(world.Pad.YesButton));
             yield return Wait(0.6f);
-            Require(Near(meryt.Overlay.Shown("water"), 0.895), "the water bar grew to 90%");
+            Require(Near(meryt.Overlay.Shown("water"), thrice), $"the water bar grew to {thrice:P0}: {meryt.Overlay.Shown("water"):0.000}");
             yield return Capture("6-gold");
 
             yield return CheckSpreading(world, meryt, amennakht, player);
@@ -128,6 +132,13 @@ namespace Thoth.AI.Game.Editor
             yield return DrawSun();
             yield return Click(Centre(world.Pad.SpeakButton));
             yield return Until(() => meryt.Brain.Now.State == MindState.AwaitingConfirm, 10, "she tries again");
+            // Among twenty words the "no" to the sun still outweighs the pointing: she asks about the water beside her first.
+            if (world.HasMoreSigns)
+            {
+                Require(meryt.Brain.Now.Guess == "water", "with the later signs she asks about the water first");
+                yield return Click(Centre(world.Pad.NoButton));
+                yield return Until(() => meryt.Brain.Now.State == MindState.AwaitingConfirm, 10, "and then about another word");
+            }
             Require(meryt.Brain.Now.Guess == "sun", "pointing helps: " + string.Join(", ", meryt.Brain.Now.Beliefs));
             yield return Click(Centre(world.Pad.YesButton));
             yield return Wait(0.6f);
@@ -205,12 +216,13 @@ namespace Thoth.AI.Game.Editor
             Require(hers < 15 && his < 15, $"they face each other, {hers:0} and {his:0} degrees off");
             yield return Wait(0.9f);
             RequireLine(meryt, SpeechEvent.TaughtOther, "water");
-            Require(Near(amennakht.Overlay.Shown("water"), 1 / 13.0), "his water bar shows 8%");
+            double unknown = 1.0 / world.Concepts.Count, heard = world.HasMoreSigns ? 0.579 : 0.497;
+            Require(Near(amennakht.Overlay.Shown("water"), unknown), $"his water bar shows {unknown:P0}");
             yield return Capture("10-teaching");
             yield return Until(() => amennakht.Brain.Now.State == MindState.Learned, 10, "Amennakht learns the word");
             yield return Wait(0.9f);
             RequireLine(amennakht, SpeechEvent.LearnedFromOther, "water");
-            Require(Math.Abs(amennakht.Overlay.Shown("water") - 0.497) < 0.01, "his water bar grew to 50%");
+            Require(Math.Abs(amennakht.Overlay.Shown("water") - heard) < 0.01, $"his water bar grew to {heard:P0}");
             Require(!world.Spreading.Last.Mutated, "the sign did not change");
             yield return Capture("11-learned");
             yield return Until(() => !world.Spreading.IsRunning, 10, "the lesson ends");
