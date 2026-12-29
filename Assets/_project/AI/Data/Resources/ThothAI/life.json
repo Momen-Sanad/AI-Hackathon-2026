@@ -10,7 +10,7 @@
     "waitForHelp": 15,
     "quarrelChance": 0.6,
     "greetAgain": 45,
-    "bumpWithin": 1.0,
+    "bumpWithin": 0.75,
     "bumpChance": 0.15,
     "bumpFall": 0.15,
     "tripWithin": 0.55,

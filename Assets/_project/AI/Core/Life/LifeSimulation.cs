@@ -139,7 +139,7 @@ namespace Thoth.AI
         /// <summary>Asleep in the house, until the morning.</summary>
         public bool Sleeps { get; internal set; }
         internal bool IsFree => !Sleeps && (Doing is Doing.Work or Doing.Rest or Doing.Buy or Doing.Pray or Doing.Fetch or Doing.Read);
-        internal bool Carries => Profile.Carries is not (null or "none");
+        public bool Carries => Profile.Carries is not (null or "none");
 
         /// <summary>How well somebody is, 1 at best. The learned villagers were trained to make the sum of all of these large.</summary>
         public double Wellbeing => 1 - 0.5 * Hunger - 0.15 * Thirst - 0.15 * Tired - 0.1 * Devotion - 0.12 * Lonely

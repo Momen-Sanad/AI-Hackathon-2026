@@ -92,6 +92,7 @@ namespace Thoth.AI.Game.Editor
                     "life" => LifeCheck.Check(),
                     "lifeday" => LifeCheck.CheckDay(),
                     "story" or "storyeasy" or "storynormal" or "storyhard" => StoryCheck.Check(),
+                    "walk" => WalkCheck.Check(),
                     "storyend" => StoryCheck.CheckEnding(),
                     "storyfilm" => StoryCheck.CheckFilm(),
                     "storywrong" => StoryCheck.CheckMistakes(),
@@ -209,7 +210,15 @@ namespace Thoth.AI.Game.Editor
             {
                 Log($"   the picture is still moving: the click on {place} waits");
                 yield return Until(() => !brain.IsBlending, 5, "the picture rests");
-                yield return null;
+            }
+            // The click must hit the ground. A player clicks beside somebody who stands there, or waits.
+            string Hit() => Physics.Raycast(world.View.ScreenPointToRay(At()), out var hit, 200, 1, QueryTriggerInteraction.Ignore)
+                && (Vector3.Distance(hit.point, place) > 0.6f || hit.collider.GetComponentInParent<Animator>()) ? $"{hit.collider.name} at {hit.point}" : null;
+            if (Hit() is { } inTheWay)
+            {
+                Log($"   the click on {place} would hit {inTheWay}");
+                for (float end = Time.time + 15; Hit() != null && Time.time < end;)
+                    yield return null;
             }
             // Somebody may stand in the way of the click. Then it is a click on them: the player walks up to them, and the pad opens.
             bool IsWithSomebody() => world.Pad.IsOpen && world.Pad.Villager && Vector3.Distance(world.Pad.Villager.transform.position, place) < 2
@@ -222,8 +231,9 @@ namespace Thoth.AI.Game.Editor
                 yield return Travel(world, player, place, () => IsInView() && !VillageInteractionUI.PointerOverUI(At()));
                 yield return Wait(1.5f);
             }
-            var clicked = At();
-            yield return Click(clicked);
+            string clicked = Hit();
+            var at = At();
+            yield return Click(at);
             var was = player.transform.position;
             float still = 0;
             bool isTold = false;
@@ -235,11 +245,11 @@ namespace Thoth.AI.Game.Editor
                 if (still > 3 && !isTold)
                 {
                     isTold = true;
-                    ReportStall(world, player, clicked, place);
+                    ReportStall(world, player, at, place);
                 }
             }
             Require(IsWithSomebody() || Vector3.Distance(player.transform.position, place) < 0.5f,
-                $"the player walks to {place} and is at {player.transform.position}" + (world.Pad.IsOpen ? $" with the pad open for {world.Pad.Villager.name}" : ""));
+                $"the player walks to {place} and is at {player.transform.position}" + (world.Pad.IsOpen ? $" with the pad open for {world.Pad.Villager.name}" : "") + (clicked == null ? "" : $", the click hit {clicked}"));
             RequireOnGround(player.transform);
             yield return Wait(1);
         }
@@ -389,12 +399,25 @@ namespace Thoth.AI.Game.Editor
             return top > 0;
         }
 
+        /// <summary>A little above the ground to walk on right here.</summary>
+        private static bool NavMeshFloor(Vector3 place, out float top)
+        {
+            bool isThere = UnityEngine.AI.NavMesh.SamplePosition(place, out var floor, 0.3f, UnityEngine.AI.NavMesh.AllAreas);
+            top = floor.position.y + 0.1f;
+            return isThere;
+        }
+
         /// <summary>The library's floor is raised. Its height is where the runner lies, and its walls are those of the reading room.</summary>
         private static bool IsInLibrary(Vector3 place, out float top)
         {
             top = 0;
             if (GameObject.Find("Library Runner") is not { } runner || !runner.TryGetComponent<Renderer>(out var cloth))
-                return false;
+            {
+                // The rebuilt village has its own runner. The floor of the hall is the same.
+                if (!NavMeshFloor(place, out top) || GameObject.Find("Great Library Hall") is not { } hall || !hall.TryGetComponent<Renderer>(out var walls))
+                    return false;
+                return walls.bounds.Contains(new Vector3(place.x, walls.bounds.center.y, place.z));
+            }
             var room = cloth.bounds;
             foreach (var part in runner.transform.parent.GetComponentsInChildren<Renderer>())
                 room.Encapsulate(part.bounds);
