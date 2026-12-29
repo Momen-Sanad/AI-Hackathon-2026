@@ -128,7 +128,7 @@ namespace Thoth.AI.Game
         private void Question()
         {
             NewPage();
-            TwoLanguages.Create(UIKit.Box("Title", page, 540, 786, 700, 90), 40, UIKit.Gold, TextAlignmentOptions.MidlineLeft).At(226, 894, 390, 64).Show(script.Text("officialTitle"));
+            TwoLanguages.Create(UIKit.Box("Title", page, 540, 786, 700, 90), 40, UIKit.Gold, TextAlignmentOptions.MidlineLeft).At(226, 928, 390, 64).Show(script.Text("officialTitle"));
             if (TruthTag.Create(page, 1310, 815, Truth.Imagined) is { } imagined)
                 imagined.Move(226, 856);
             OpenPortrait();
@@ -138,7 +138,7 @@ namespace Thoth.AI.Game
             StoryUI.Sign(wall, 14, 14, 98, UIKit.Ink, world.OwnSignFor("hungry") is { } own ? GlyphTemplateFile.FitToBox(own)
                 : GlyphTemplateFile.FitToBox(AIData.LoadTemplates().First(item => item.Id == SeedGlyphs.Figure).Drawings[0]), 6);
             wall.Move(8, 590, 104 / 126f);
-            var question = TwoLanguages.Create(UIKit.Box("Question", page, 684, 690, 836, 96), 26, UIKit.Paper, TextAlignmentOptions.MidlineLeft).At(226, 730, 390, 122);
+            var question = TwoLanguages.Create(UIKit.Box("Question", page, 684, 690, 836, 96), 26, UIKit.Paper, TextAlignmentOptions.MidlineLeft).At(226, 730, 390, 194);
             question.Show(script.Text("officialAsks"));
             var how = TwoLanguages.Create(UIKit.Box("How", page, 684, 640, 836, 46), 17, UIKit.Amber, TextAlignmentOptions.MidlineLeft).At(226, 684, 390, 44);
             asked.Add(question.gameObject);
