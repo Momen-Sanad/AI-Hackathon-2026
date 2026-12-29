@@ -203,6 +203,14 @@ namespace Thoth.AI.Game.Editor
                     .Select(button => $"{button.name} at {Centre(button)}")) + $", and the click goes to {At()}");
                 yield return Until(() => !VillageInteractionUI.PointerOverUI(At()), 15, "it moves away");
             }
+            // While the picture still moves, as after a lesson, a click lands elsewhere. A player waits, too.
+            var brain = world.View.GetComponent<Unity.Cinemachine.CinemachineBrain>();
+            if (brain && brain.IsBlending)
+            {
+                Log($"   the picture is still moving: the click on {place} waits");
+                yield return Until(() => !brain.IsBlending, 5, "the picture rests");
+                yield return null;
+            }
             var clicked = At();
             yield return Click(clicked);
             var was = player.transform.position;
@@ -235,6 +243,10 @@ namespace Thoth.AI.Game.Editor
             var hits = new List<UnityEngine.EventSystems.RaycastResult>();
             UnityEngine.EventSystems.EventSystem.current.RaycastAll(
                 new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current) { position = clicked }, hits);
+            var ray = world.View.ScreenPointToRay(clicked);
+            string hit = Physics.Raycast(ray, out var under, world.View.farClipPlane, 1, QueryTriggerInteraction.Ignore)
+                ? $"{under.collider.name} at {under.point}" : "nothing";
+            Log($"   STALL: the click at {clicked} is now on {hit}; the way ends at {agent.destination}");
             Log($"   STALL: at {player.transform.position} going to {place}; on the walking map {agent.isOnNavMesh}, path {agent.hasPath} "
                 + $"{agent.pathStatus}, stopped {agent.isStopped}, left {(agent.isOnNavMesh ? agent.remainingDistance : -1):0.00}, speed {agent.velocity.magnitude:0.00}; "
                 + $"pad open {world.Pad.IsOpen}; under the click: {string.Join(", ", hits.Select(hit => hit.gameObject.name))}");
