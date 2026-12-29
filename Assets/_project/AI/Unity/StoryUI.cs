@@ -12,7 +12,9 @@ namespace Thoth.AI.Game
     {
         private TMP_Text english;
         private TMP_Text arabic;
-        private float width, size, share;
+        private float width, size, share, tall;
+        // Upright, while the two have heights of their own.
+        private bool isSplit;
         // Whether the letters were last set for a phone held upright.
         private bool isUpright;
 
@@ -22,7 +24,7 @@ namespace Thoth.AI.Game
         private float Size => Portrait.IsOn ? Mathf.Max(18, size) : size;
 
         /// <summary>The width and the height that the two lines fill now.</summary>
-        internal Vector2 Extent => new(width, english.rectTransform.sizeDelta.y / share);
+        internal Vector2 Extent => new(width, tall);
 
         /// <param name="share">The part of the height that the English gets.</param>
         public static TwoLanguages Create(RectTransform box, float size, Color color,
@@ -30,7 +32,7 @@ namespace Thoth.AI.Game
         {
             var text = box.gameObject.AddComponent<TwoLanguages>();
             var tall = box.sizeDelta;
-            text.width = tall.x;
+            (text.width, text.tall) = (tall.x, tall.y);
             (text.size, text.share) = (size, share);
             text.english = Part(box, tall.y * (1 - share), tall.y * share, size, color, align);
             // The Arabic font has tall lines, so its box reaches a little further than it looks.
@@ -78,14 +80,46 @@ namespace Thoth.AI.Game
         internal float Shown => english.fontSize;
 
         /// <summary>Another height for the same box.</summary>
-        public void Raise(float tall)
+        public void Raise(float height)
+        {
+            tall = height;
+            Halves();
+            ((RectTransform)transform).sizeDelta = new Vector2(width, tall);
+            Split();
+        }
+
+        /// <summary>The two boxes as the share says.</summary>
+        private void Halves()
         {
             float room = tall * (1 - share);
             english.rectTransform.anchoredPosition = new Vector2(0, room);
             english.rectTransform.sizeDelta = new Vector2(width, tall * share);
             arabic.rectTransform.anchoredPosition = new Vector2(0, -0.14f * room);
             arabic.rectTransform.sizeDelta = new Vector2(width, room * 1.28f);
-            ((RectTransform)transform).sizeDelta = new Vector2(width, tall);
+            isSplit = false;
+        }
+
+        /// <summary>
+        /// Upright a long text takes many lines, and the two would run into each other. Then each gets its part of the height by
+        /// what it needs, and both shrink if together they need more than there is.
+        /// </summary>
+        private void Split()
+        {
+            if (isSplit)
+                Halves();
+            if (!Portrait.IsOn || string.IsNullOrEmpty(english.text) || string.IsNullOrEmpty(arabic.text))
+                return;
+            float first = english.GetPreferredValues(english.text, width, 0).y, second = arabic.GetPreferredValues(arabic.text).y;
+            // A caption of one line in each language stays as it is.
+            bool isLong = arabic.text.Contains('\n') || first > 1.6f * english.GetPreferredValues("A").y;
+            if (!isLong || first <= tall * share && second <= tall * (1 - share) * 1.28f && first + second <= tall)
+                return;
+            float upper = first + second <= tall ? first + (tall - first - second) / 2 : tall * first / (first + second);
+            english.rectTransform.anchoredPosition = new Vector2(0, tall - upper);
+            english.rectTransform.sizeDelta = new Vector2(width, upper);
+            arabic.rectTransform.anchoredPosition = Vector2.zero;
+            arabic.rectTransform.sizeDelta = new Vector2(width, tall - upper);
+            isSplit = true;
         }
 
         public void Tint(Color color) => english.color = arabic.color = color;
@@ -111,6 +145,7 @@ namespace Thoth.AI.Game
             arabic.text = text == null || !AIWorld.Instance.ArabicFont ? "" : Shape(text.Arabic);
             if (color is { } tint)
                 english.color = arabic.color = tint;
+            Split();
         }
 
         private string Shape(string text)
