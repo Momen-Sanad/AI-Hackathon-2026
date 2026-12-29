@@ -335,12 +335,25 @@ namespace Thoth.AI.Game.Editor
             return top > 0;
         }
 
+        /// <summary>A little above the ground to walk on right here.</summary>
+        private static bool NavMeshFloor(Vector3 place, out float top)
+        {
+            bool isThere = UnityEngine.AI.NavMesh.SamplePosition(place, out var floor, 0.3f, UnityEngine.AI.NavMesh.AllAreas);
+            top = floor.position.y + 0.1f;
+            return isThere;
+        }
+
         /// <summary>The library's floor is raised. Its height is where the runner lies, and its walls are those of the reading room.</summary>
         private static bool IsInLibrary(Vector3 place, out float top)
         {
             top = 0;
             if (GameObject.Find("Library Runner") is not { } runner || !runner.TryGetComponent<Renderer>(out var cloth))
-                return false;
+            {
+                // The rebuilt village has its own runner. The floor of the hall is the same.
+                if (!NavMeshFloor(place, out top) || GameObject.Find("Great Library Hall") is not { } hall || !hall.TryGetComponent<Renderer>(out var walls))
+                    return false;
+                return walls.bounds.Contains(new Vector3(place.x, walls.bounds.center.y, place.z));
+            }
             var room = cloth.bounds;
             foreach (var part in runner.transform.parent.GetComponentsInChildren<Renderer>())
                 room.Encapsulate(part.bounds);
