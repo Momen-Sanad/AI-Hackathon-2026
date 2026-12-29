@@ -15,8 +15,8 @@ namespace Thoth.AI.Game.Editor
     internal static class GroundMapMenu
     {
         private const string Path = "Assets/_project/AI/Data/Resources/ThothAI/ground.txt";
-        private const float Left = -46, Bottom = -30, Size = 0.25f;
-        private const int Wide = 292, Deep = 216;
+        private const float Left = -46, Bottom = -52, Size = 0.25f;
+        private const int Wide = 588, Deep = 344;
         // Things lower than this lie flat.
         private const float Flat = 0.12f, Broad = 5;
 
