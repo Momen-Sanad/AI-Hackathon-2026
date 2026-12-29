@@ -41537,6 +41537,10 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -7511558181221131132, guid: 163490e73f7f1504aaf26bd0df91a226, type: 3}
+      propertyPath: m_Materials.Array.size
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -7511558181221131132, guid: 163490e73f7f1504aaf26bd0df91a226, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
       objectReference: {fileID: 2100000, guid: 45b3154345068184d86f26d0b625d45d, type: 2}
@@ -96964,7 +96968,7 @@ PrefabInstance:
     - target: {fileID: 5866666021909216657, guid: fa1122cb2a15e36438580f6733a1cac1, type: 3}
       propertyPath: m_Controller
       value: 
-      objectReference: {fileID: 9100000, guid: 6ccc84d402406d947a312557abfb6425, type: 2}
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
