@@ -158,7 +158,7 @@ namespace Thoth.AI.Game.Editor
             {
                 var ends = Story.Endings;
                 yield return Click(ends && ends.Now != ChapterEndScreen.Phase.None && ends.SkipButton && ends.SkipButton.isActiveAndEnabled
-                    ? Centre(ends.SkipButton) : new Vector2(800, 200));
+                    ? Centre(ends.SkipButton) : At(800, 200));
                 yield return Wait(0.5f);
             }
             Require(Story.Now == Chapter.WordTravels, "the guest is in the next chapter: " + Story.Now);
@@ -264,7 +264,7 @@ namespace Thoth.AI.Game.Editor
             yield return Until(() => Story.Screen.IsCardVisible || !Story.CoversGame, 10, "a card");
             for (int i = 0; i < 12 && Story.CoversGame; i++)
             {
-                yield return Click(new Vector2(800, 200));
+                yield return Click(At(800, 200));
                 yield return Wait(0.4f);
             }
             Require(!Story.CoversGame, "the village");
