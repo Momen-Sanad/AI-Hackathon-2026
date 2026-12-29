@@ -212,6 +212,13 @@ namespace Thoth.AI.Game.Editor
                 yield return null;
             }
             var clicked = At();
+            // Upright the picture is narrow: a place beside it is reached as a player does it, click by click.
+            if (!new Rect(0, 0, Screen.width, Screen.height).Contains(clicked))
+            {
+                Log($"   {place} is outside the picture: the player goes there click by click");
+                yield return Travel(world, player, place, () => Vector3.Distance(player.transform.position, place) < 0.5f);
+                yield break;
+            }
             yield return Click(clicked);
             var was = player.transform.position;
             float still = 0;
