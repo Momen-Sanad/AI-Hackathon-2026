@@ -428,12 +428,17 @@ namespace Thoth.AI.Game
                     TwoLanguages.Create(Part("Words", words), 17, UIKit.Paper, TextAlignmentOptions.MidlineLeft, 0.5f).Show(run.Said.text);
                 }
                 Line = goal?.Line.English ?? "";
+                // Upright the panel is narrow: a longer text takes two or three lines in each language.
+                float Tall(StoryText text) => !up || text.English.Length <= 32 ? tall : text.English.Length <= 70 ? 104 : 140;
                 if (showsGoal)
-                    TwoLanguages.Create(Part("Goal", tall), 17, UIKit.Gold, TextAlignmentOptions.MidlineLeft).Show(choices.Count > 1 && goal.Question != null ? goal.Question : goal.Line);
+                {
+                    var asked = choices.Count > 1 && goal.Question != null ? goal.Question : goal.Line;
+                    TwoLanguages.Create(Part("Goal", Tall(asked)), 17, UIKit.Gold, TextAlignmentOptions.MidlineLeft).Show(asked);
+                }
                 if (stuck && showsGoal && (up || y + tall < MostHigh))
                 {
                     Hint = script.Text("stuck").English;
-                    TwoLanguages.Create(Part("Hint", tall), 16, UIKit.Paper, TextAlignmentOptions.MidlineLeft).Show(script.Text("stuck"));
+                    TwoLanguages.Create(Part("Hint", Tall(script.Text("stuck"))), 16, UIKit.Paper, TextAlignmentOptions.MidlineLeft).Show(script.Text("stuck"));
                 }
                 for (int i = 0; i < choices.Count; i++)
                 {
