@@ -211,12 +211,15 @@ namespace Thoth.AI.Game.Editor
                 yield return Until(() => !brain.IsBlending, 5, "the picture rests");
                 yield return null;
             }
+            // Somebody may stand in the way of the click. Then it is a click on them: the player walks up to them, and the pad opens.
+            bool IsWithSomebody() => world.Pad.IsOpen && world.Pad.Villager && Vector3.Distance(world.Pad.Villager.transform.position, place) < 2
+                && Vector3.Distance(world.Pad.Villager.transform.position, player.transform.position) < 2.5f;
             var clicked = At();
             // Upright the picture is narrow: a place beside it is reached as a player does it, click by click.
             if (!new Rect(0, 0, Screen.width, Screen.height).Contains(clicked))
             {
                 Log($"   {place} is outside the picture: the player goes there click by click");
-                yield return Travel(world, player, place, () => Vector3.Distance(player.transform.position, place) < 0.5f);
+                yield return Travel(world, player, place, () => IsWithSomebody() || Vector3.Distance(player.transform.position, place) < 0.5f);
                 yield break;
             }
             yield return Click(clicked);
@@ -234,10 +237,7 @@ namespace Thoth.AI.Game.Editor
                     ReportStall(world, player, clicked, place);
                 }
             }
-            // Somebody may stand in the way of the click. Then it is a click on them: the player walks up to them, and the pad opens.
-            bool isWithSomebody = world.Pad.IsOpen && world.Pad.Villager && Vector3.Distance(world.Pad.Villager.transform.position, place) < 2
-                && Vector3.Distance(world.Pad.Villager.transform.position, player.transform.position) < 2.5f;
-            Require(isWithSomebody || Vector3.Distance(player.transform.position, place) < 0.5f,
+            Require(IsWithSomebody() || Vector3.Distance(player.transform.position, place) < 0.5f,
                 $"the player walks to {place} and is at {player.transform.position}" + (world.Pad.IsOpen ? $" with the pad open for {world.Pad.Villager.name}" : ""));
             RequireOnGround(player.transform);
             yield return Wait(1);
