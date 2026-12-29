@@ -105,11 +105,11 @@ namespace Thoth.AI
             while (end > 0)
             {
                 int start = end - 1;
-                if (RunsLeftToRight(line[start]))
+                if (RunsLeftToRight(line, start))
                 {
                     // Keep a run such as "3.5" or "Nile River" together, including what is inside it.
-                    for (int i = start - 1; i >= 0 && (RunsLeftToRight(line[i]) || " .,:-'".IndexOf(line[i]) >= 0); i--)
-                        if (RunsLeftToRight(line[i]))
+                    for (int i = start - 1; i >= 0 && (RunsLeftToRight(line, i) || " .,:-'".IndexOf(line[i]) >= 0); i--)
+                        if (RunsLeftToRight(line, i))
                             start = i;
                     result.Append(line, start, end - start);
                 }
@@ -120,8 +120,26 @@ namespace Thoth.AI
             return result.ToString();
         }
 
-        private static bool RunsLeftToRight(char letter) =>
-            char.IsDigit(letter) || char.IsLetter(letter) && letter < '֐';
+        /// <summary>
+        /// Digits and Latin letters. An underscore belongs to such a word, and so does a hyphen at its end, so that a
+        /// player's name such as "zz_e2e_guest" or "zz_" is not turned around. Beside an Arabic letter neither does.
+        /// </summary>
+        private static bool RunsLeftToRight(string line, int at)
+        {
+            char letter = line[at];
+            if (IsLatin(letter))
+                return true;
+            if (letter != '_' && letter != '-' || IsArabic(line, at - 1) || IsArabic(line, at + 1))
+                return false;
+            return letter == '_' || IsInName(line, at - 1) || IsInName(line, at + 1);
+        }
+
+        private static bool IsLatin(char letter) => char.IsDigit(letter) || char.IsLetter(letter) && letter < '֐';
+
+        private static bool IsArabic(string line, int at) => at >= 0 && at < line.Length && char.IsLetter(line[at]) && line[at] > '֐';
+
+        private static bool IsInName(string line, int at) =>
+            at >= 0 && at < line.Length && (IsLatin(line[at]) || line[at] == '_' || line[at] == '-');
 
         private static char Mirror(char letter)
         {

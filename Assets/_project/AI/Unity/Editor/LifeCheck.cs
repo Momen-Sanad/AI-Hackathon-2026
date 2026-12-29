@@ -79,8 +79,10 @@ namespace Thoth.AI.Game.Editor
                 yield return Capture(name);
                 if (name == "night-well")
                 {
-                    int asleep = Residents.People.Count(person => person.Sleeps);
-                    Require(asleep >= 5, $"{asleep} of 9 sleep");
+                    // Some homes are now in the residential district, more than 50 m from where their people work, so at this
+                    // hour they can still be on the way to bed.
+                    int asleep = Residents.People.Count(person => person.Sleeps), going = Residents.People.Count(person => !person.Sleeps && person.Doing == Doing.Rest);
+                    Require(asleep >= 3 && asleep + going >= 5, $"{asleep} of 9 sleep, {going} are on the way to bed");
                     Require(Residents.Night.Darkness > 0.9f, $"it is dark: {Residents.Night.Darkness:P0}");
                 }
                 Time.timeScale = 4;

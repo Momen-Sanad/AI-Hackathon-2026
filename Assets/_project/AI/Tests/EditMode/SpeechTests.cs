@@ -58,6 +58,30 @@ namespace Thoth.AI.Tests
             Assert.That(visual.IndexOf("Nile", StringComparison.Ordinal), Is.LessThan(visual.IndexOf("12.5", StringComparison.Ordinal)));
         }
 
+        [TestCase("zz_e2e_guest")]
+        [TestCase("zz_")]
+        [TestCase("_zz_")]
+        [TestCase("12_ab")]
+        [TestCase("2pac")]
+        [TestCase("bob-")]
+        [TestCase("-x-")]
+        [TestCase("a_-b")]
+        public void APlayersNameKeepsItsOwnOrder(string name)
+        {
+            // The words around the name change sides, the name itself does not.
+            Assert.That(ArabicText.ToVisual("مية " + name + " عيش"),
+                Is.EqualTo(ArabicText.ToVisual("عيش") + " " + name + " " + ArabicText.ToVisual("مية")));
+            Assert.That(ArabicText.ToVisual(name), Is.EqualTo(name));
+        }
+
+        [Test]
+        public void AnArabicNameIsReadFromTheRight()
+        {
+            Assert.That(Codes(ArabicText.ToVisual("دار")), Is.EqualTo(Codes("ﺭﺍﺩ")));
+            // With a number behind an underscore the Arabic part still comes first, read from the right.
+            Assert.That(Codes(ArabicText.ToVisual("دار_1")), Is.EqualTo(Codes("1_ﺭﺍﺩ")));
+        }
+
         [Test]
         public void LongTextBreaksBeforeItIsReversed()
         {

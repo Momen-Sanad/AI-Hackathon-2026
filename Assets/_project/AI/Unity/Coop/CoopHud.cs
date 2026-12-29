@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using TMPro;
 using UnityEngine;
@@ -170,9 +171,21 @@ namespace Thoth.AI.Game
             if (place.x > 0.07f && world.Sides && world.Sides.IsPanelVisible)
                 place.y = 0.16f;
             // And it stays under the friend's news while that is up.
+            var canvas = (RectTransform)arrow.parent;
+            var room = canvas.rect.size;
+            float highest = 0.2f;
             if (banner.gameObject.activeSelf)
-                place.y = Mathf.Min(place.y, 0.5f + (banner.anchoredPosition.y - banner.sizeDelta.y - arrow.sizeDelta.y / 2 - 4)
-                    / ((RectTransform)banner.parent).rect.height);
+                highest = Mathf.Min(highest, 0.5f + (banner.anchoredPosition.y - banner.sizeDelta.y - arrow.sizeDelta.y / 2 - 4) / room.y);
+            place.y = Mathf.Min(place.y, highest);
+            // A villager's name is a button, too, and the card must not lie on it.
+            if (world.Player.TryGetComponent<EgyptianVillage.VillageInteractionUI>(out var village))
+            {
+                var card = new Rect(Vector2.Scale(place, room) - arrow.sizeDelta / 2, arrow.sizeDelta);
+                // Over a side quest's card it only goes higher.
+                float lowest = place.x > 0.07f && world.Sides && world.Sides.IsPanelVisible ? place.y : -0.22f;
+                place.y = (Clear(card, village.ShownNames.Select(name => Within(canvas, name)).ToList(),
+                    lowest * room.y - card.height / 2, highest * room.y - card.height / 2) + card.height / 2) / room.y;
+            }
             arrow.anchorMin = arrow.anchorMax = new Vector2(0.5f, 0.5f) + place;
             arrow.anchoredPosition = Vector2.zero;
             point.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(y * view.pixelHeight, x * view.pixelWidth) * Mathf.Rad2Deg - 90);
@@ -184,6 +197,27 @@ namespace Thoth.AI.Game
             string far = metres.ToString();
             way.Show(Line("Go to {name}\n{metres} m", "روح عند {name}\n{metres} متر", coop.FriendName)
                 .With(("metres", new StoryText(far, far))));
+        }
+
+        /// <summary>Where a control lies, in the measures of the canvas of this screen part.</summary>
+        internal static Rect Within(RectTransform canvas, RectTransform control)
+        {
+            var corners = new Vector3[4];
+            control.GetWorldCorners(corners);
+            Vector2 from = canvas.InverseTransformPoint(corners[0]), to = canvas.InverseTransformPoint(corners[2]);
+            return Rect.MinMaxRect(from.x, from.y, to.x, to.y);
+        }
+
+        /// <summary>
+        /// The lower edge for the card: its own, or else the nearest one just above or below a name where it covers none.
+        /// Without such a place it stays.
+        /// </summary>
+        internal static float Clear(Rect card, IReadOnlyList<Rect> names, float lowest, float highest)
+        {
+            bool Free(float y) => names.All(name => !new Rect(card.x, y, card.width, card.height).Overlaps(name));
+            return Free(card.y) ? card.y : names.SelectMany(name => new[] { name.yMax + 4, name.yMin - 4 - card.height })
+                .Where(y => y >= lowest && y <= highest && Free(y))
+                .OrderBy(y => Mathf.Abs(y - card.y)).DefaultIfEmpty(card.y).First();
         }
 
         private void Walk()

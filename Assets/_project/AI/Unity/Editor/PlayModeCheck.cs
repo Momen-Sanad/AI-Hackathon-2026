@@ -209,7 +209,8 @@ namespace Thoth.AI.Game.Editor
         public static IEnumerator Travel(AIWorld world, VillageInteractionUI player, Vector3 place, Func<bool> isThere)
         {
             var path = new UnityEngine.AI.NavMeshPath();
-            int clicks = 0;
+            // The last click that moved nobody: a slope or a roof in front of the way. Then a nearer place is tried, as a player would.
+            int clicks = 0, limit = int.MaxValue;
             for (float end = Time.time + 60; !isThere() && Time.time < end;)
             {
                 UnityEngine.AI.NavMesh.SamplePosition(player.transform.position, out var from, 2, UnityEngine.AI.NavMesh.AllAreas);
@@ -223,7 +224,8 @@ namespace Thoth.AI.Game.Editor
                 points.Add(to.position);
                 bool IsFree(Vector3 point) => world.View.WorldToViewportPoint(point) is { x: > 0.04f and < 0.96f, y: > 0.12f and < 0.92f }
                     && !VillageInteractionUI.PointerOverUI(world.View.WorldToScreenPoint(point));
-                int next = points.FindLastIndex(IsFree);
+                int next = points.FindLastIndex(Mathf.Min(points.Count - 1, Mathf.Max(0, limit)), IsFree);
+                limit = int.MaxValue;
                 if (next < 0)
                 {
                     yield return Wait(0.5f);
@@ -232,11 +234,17 @@ namespace Thoth.AI.Game.Editor
                 clicks++;
                 yield return Click(world.View.WorldToScreenPoint(points[next]));
                 var last = player.transform.position;
+                var before = last;
                 for (float still = 0; still < 0.6f && !isThere() && Vector3.Distance(player.transform.position, points[next]) > 0.4f;)
                 {
                     yield return null;
                     still = Vector3.Distance(last, player.transform.position) < 0.01f ? still + Time.deltaTime : 0;
                     last = player.transform.position;
+                }
+                if (Vector3.Distance(before, player.transform.position) < 0.05f && !isThere())
+                {
+                    Log($"   a click at {points[next]} moved nobody");
+                    limit = next - 1;
                 }
             }
             Require(isThere(), $"the player goes to {place} with {clicks} clicks and is at {player.transform.position}");
@@ -295,7 +303,26 @@ namespace Thoth.AI.Game.Editor
 
         public static void RequireOnGround(Transform who) =>
             Require(who.position.y < (IsOn("Rug Display", who.position, out float top) || IsOn("Oasis Water and Stone Bank", who.position, out top) ? top
-                : IsOn("Walkable Stone Entrance", who.position, out top) ? top + 0.1f : IsInLibrary(who.position, out top) ? top : 0.2f), $"{who.name} stands on the ground, at {who.position.y:0.00} m");
+                : IsOn("Walkable Stone Entrance", who.position, out top) ? top + 0.1f : IsInLibrary(who.position, out top) ? top : IsOnDuneOrQuay(who.position, out top) ? top : 0.2f), $"{who.name} stands on the ground, at {who.position.y:0.00} m");
+
+        /// <summary>
+        /// The dunes are hills of sand that one walks over. On one, the feet are on the sand. At its cut edge the ground to walk
+        /// on reaches a little beyond the sand, so the sand just beside the feet counts too. The fishing quay has a floor of planks.
+        /// </summary>
+        private static bool IsOnDuneOrQuay(Vector3 place, out float top)
+        {
+            top = 0;
+            for (int x = -1; x <= 1; x++)
+            for (int z = -1; z <= 1; z++)
+            foreach (var hit in Physics.RaycastAll(new Vector3(place.x + 0.4f * x, 10, place.z + 0.4f * z), Vector3.down, 12))
+            {
+                if (hit.collider.GetComponent<MeshFilter>() is { } sand && sand && AssetDatabase.GetAssetPath(sand.sharedMesh).Contains("sand_dune"))
+                    top = Mathf.Max(top, hit.point.y + 0.15f);
+                if (hit.collider.name == "Walkable planks")
+                    top = Mathf.Max(top, hit.point.y + 0.05f);
+            }
+            return top > 0;
+        }
 
         /// <summary>The library's floor is raised. Its height is where the runner lies, and its walls are those of the reading room.</summary>
         private static bool IsInLibrary(Vector3 place, out float top)

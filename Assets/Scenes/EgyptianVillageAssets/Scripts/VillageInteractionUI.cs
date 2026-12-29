@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using TMPro;
 using UnityEngine;
 using UnityEngine.AI;
@@ -33,6 +34,9 @@ namespace EgyptianVillage
         private TextMeshProUGUI body;
         private ScrollRect scroll;
         public bool IsReading => reader && reader.gameObject.activeSelf;
+
+        /// <summary>The names on the screen now, for what has to keep clear of them.</summary>
+        public IEnumerable<RectTransform> ShownNames => labels.Values.Where(label => label.gameObject.activeInHierarchy);
 
         private void Awake()
         {
