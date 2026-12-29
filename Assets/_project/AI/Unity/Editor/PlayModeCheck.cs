@@ -214,14 +214,15 @@ namespace Thoth.AI.Game.Editor
             // Somebody may stand in the way of the click. Then it is a click on them: the player walks up to them, and the pad opens.
             bool IsWithSomebody() => world.Pad.IsOpen && world.Pad.Villager && Vector3.Distance(world.Pad.Villager.transform.position, place) < 2
                 && Vector3.Distance(world.Pad.Villager.transform.position, player.transform.position) < 2.5f;
-            var clicked = At();
-            // Upright the picture is narrow: a place beside it is reached as a player does it, click by click.
-            if (!new Rect(0, 0, Screen.width, Screen.height).Contains(clicked))
+            // Upright the picture is narrow: a player walks towards a place beside it until it is in view, then clicks it.
+            bool IsInView() => new Rect(0, 0, Screen.width, Screen.height).Contains(At());
+            if (!IsInView())
             {
-                Log($"   {place} is outside the picture: the player goes there click by click");
-                yield return Travel(world, player, place, () => IsWithSomebody() || Vector3.Distance(player.transform.position, place) < 0.5f);
-                yield break;
+                Log($"   {place} is outside the picture: the player walks towards it until it is in view");
+                yield return Travel(world, player, place, () => IsInView() && !VillageInteractionUI.PointerOverUI(At()));
+                yield return Wait(1.5f);
             }
+            var clicked = At();
             yield return Click(clicked);
             var was = player.transform.position;
             float still = 0;
