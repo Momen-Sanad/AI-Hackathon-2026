@@ -5,9 +5,9 @@ using UnityEngine.AI;
 namespace Thoth.AI.Game
 {
     /// <summary>
-    /// Moves a villager the way the player moves: the NavMeshAgent decides where, and its speed drives the player's own
-    /// Animator controller. The villager turns before walking off, speeds up and slows down, and stops before facing
-    /// somebody. The head follows whoever is near.
+    /// Moves a villager. <see cref="VillagerSense"/> decides where the next step goes, the NavMeshAgent keeps them on the ground,
+    /// and the speed drives the player's own Animator controller. The villager turns before walking off, speeds up and slows
+    /// down, and stops before facing somebody. The head follows whoever is near, and on the way it looks where the feet will go.
     /// </summary>
     [RequireComponent(typeof(Animator), typeof(NavMeshAgent))]
     public sealed class VillagerBody : MonoBehaviour
@@ -56,6 +56,10 @@ namespace Thoth.AI.Game
         private Vector2 glance;
         private float nextGlance;
         private float rhythm;
+        private float pace = 1;
+        private Vector3 heading;
+        private Vector3 lastPlace;
+        private float moved;
 
         /// <summary>For pointing and acting out words.</summary>
         internal VillagerArms Arms { get; private set; }
@@ -63,6 +67,8 @@ namespace Thoth.AI.Game
         /// <summary>A villager who is not sure tilts their head.</summary>
         internal bool IsPuzzled { get; set; }
         internal bool IsWalking => goal.HasValue;
+        internal Vector3? Goal => goal;
+        internal VillagerSense Sense { get; private set; }
         internal Vector3 Facing => transform.forward;
 
         /// <summary>What the villager turns to when standing. Null means back to how they stood at first.</summary>
@@ -88,9 +94,14 @@ namespace Thoth.AI.Game
             CorrectGround();
             agent.updateRotation = false;
             agent.autoBraking = false;
-            // The speed below rises and falls gently. The agent only has to keep up with it.
-            agent.acceleration = 30;
-            agent.speed = 0;
+            // The agent only holds the villager on the ground. Its velocity is set below, and it must not brake by itself.
+            agent.acceleration = 0.01f;
+            agent.speed = 2;
+            agent.obstacleAvoidanceType = ObstacleAvoidanceType.NoObstacleAvoidance;
+            Sense?.Leave();
+            Sense = new VillagerSense(this, agent, person);
+            lastPlace = transform.position;
+            heading = Facing;
 
             neck = animator.GetBoneTransform(HumanBodyBones.Neck);
             head = animator.GetBoneTransform(HumanBodyBones.Head);
@@ -109,6 +120,11 @@ namespace Thoth.AI.Game
             nextGlance = Time.time + Random.Range(2f, 6f);
         }
 
+        /// <summary>What makes this one walk differently from the others.</summary>
+        internal void Be(int rank, bool carries, float usualPace) => (Sense.Rank, Sense.Carries, pace) = (rank, carries, usualPace);
+
+        private void OnDestroy() => Sense?.Leave();
+
         internal void FindCloth()
         {
             animator = GetComponent<Animator>();
@@ -118,24 +134,16 @@ namespace Thoth.AI.Game
         }
 
         /// <summary>Two people who block each other's way for too long may pass through each other. The walls stay walls.</summary>
-        private bool SlipsThrough
-        {
-            get => slips;
-            set
-            {
-                slips = value;
-                agent.obstacleAvoidanceType = value ? ObstacleAvoidanceType.NoObstacleAvoidance : ObstacleAvoidanceType.HighQualityObstacleAvoidance;
-            }
-        }
         private bool slips;
+        internal bool PassesThrough => slips;
         private float width;
         // Where somebody was when they last got on, and since when they do not.
         private Vector3 gotTo;
         private float gotAt;
-        private const float WaitsFor = 2, SettlesAfter = 4, SettlesWithin = 0.9f;
+        private const float WaitsFor = 6, SettlesAfter = 4, SettlesWithin = 0.9f;
 
         /// <summary>
-        /// Somebody who is in the way is walked around. When that does not work for a moment, they pass through each other, and
+        /// Somebody who is in the way is walked around. When that does not work for long, they pass through each other, and
         /// when somebody else stands right at the goal, close to it is near enough. Otherwise a strike could wait for ever.
         /// </summary>
         private void GetPast(float left)
@@ -145,18 +153,16 @@ namespace Thoth.AI.Game
             {
                 gotTo = transform.position;
                 gotAt = Time.time;
-                if (slips)
-                    SlipsThrough = false;
+                slips = false;
                 return;
             }
             float waits = Time.time - gotAt;
             if (waits > WaitsFor && !slips)
-                SlipsThrough = true;
+                slips = true;
             if (waits < SettlesAfter || left > SettlesWithin)
                 return;
             goal = null;
             turning = true;
-            agent.ResetPath();
         }
 
         private Renderer[] parts;
@@ -193,6 +199,7 @@ namespace Thoth.AI.Game
             goal = null;
             speed = 0;
             agent.Warp(place);
+            lastPlace = transform.position;
         }
 
         /// <summary>Starts walking until the place is a given distance away.</summary>
@@ -201,11 +208,15 @@ namespace Thoth.AI.Game
             var way = FlatWay(place);
             if (!agent.isOnNavMesh || way.magnitude <= Mathf.Max(stopDistance, ArrivedWithin))
                 return;
-            var target = transform.position + way - way.normalized * stopDistance;
-            if (!NavMesh.SamplePosition(target, out var ground, 2, agent.areaMask))
-                return;
-            goal = ground.position;
-            agent.SetDestination(ground.position);
+            if (NavMesh.SamplePosition(Sense.Choose(place, stopDistance), out var ground, 2, agent.areaMask))
+                GoTo(ground.position);
+        }
+
+        private void GoTo(Vector3 place)
+        {
+            goal = Sense.Plan(place);
+            gotTo = transform.position;
+            gotAt = Time.time;
         }
 
         /// <summary>Comes to a halt within a step or so.</summary>
@@ -215,10 +226,8 @@ namespace Thoth.AI.Game
                 return;
             goal = null;
             float braking = speed * speed / (2 * style.WalkAcceleration);
-            if (braking > ArrivedWithin)
-                WalkTo(transform.position + FlatWay(agent.steeringTarget).normalized * braking, 0);
-            if (!goal.HasValue)
-                agent.ResetPath();
+            if (braking > ArrivedWithin && !NavMesh.Raycast(transform.position, transform.position + heading * braking, out var end, agent.areaMask))
+                GoTo(end.position);
         }
 
         internal IEnumerator Walk(Vector3 place, float stopDistance)
@@ -286,43 +295,50 @@ namespace Thoth.AI.Game
                 return;
 
             if (agent.Warp(surface.position) && goal is { } destination)
-                agent.SetDestination(destination);
+                GoTo(destination);
         }
 
-        /// <summary>Sets the agent's speed. Returns the direction to walk in, or zero when standing.</summary>
+        /// <summary>Sets the agent's velocity. Returns the direction to walk in, or zero when standing.</summary>
         private Vector3 Steer()
         {
             float wanted = 0;
             var way = Vector3.zero;
             if (goal is { } place)
             {
-                float left = FlatWay(place).magnitude;
-                if (left < ArrivedWithin)
+                if (FlatWay(place).magnitude < ArrivedWithin)
                 {
                     goal = null;
                     turning = true;
-                    agent.ResetPath();
                 }
-                else if (agent.hasPath)
+                else
                 {
-                    way = FlatWay(agent.steeringTarget);
+                    var step = Sense.Next(pace * style.WalkSpeed, Time.time - gotAt, slips);
+                    var next = new Vector3((float)step.SpeedX, 0, (float)step.SpeedZ);
+                    // Whoever lets somebody go first, keeps their eyes on the way.
+                    way = next.sqrMagnitude > 0.0025f ? next : Sense.Onward;
                     float off = Vector3.Angle(Facing, way);
                     // Turn on the spot first. On the way, slow down for a bend.
                     if (speed > 0.05f || off < 15)
-                        wanted = style.WalkSpeed * Mathf.InverseLerp(70, 15, off);
-                    if (!float.IsInfinity(agent.remainingDistance))
-                        left = Mathf.Max(left, agent.remainingDistance);
-                    wanted = Mathf.Min(wanted, Mathf.Max(0.25f, Mathf.Sqrt(2 * style.WalkAcceleration * left)));
-                }
-                else if (!agent.pathPending)
-                {
-                    // The agent ignores a new destination in the same frame as a reset, so ask again.
-                    agent.SetDestination(place);
+                        wanted = next.magnitude * Mathf.InverseLerp(70, 15, off);
+                    wanted = Mathf.Min(wanted, Mathf.Max(0.25f, Mathf.Sqrt(2 * style.WalkAcceleration * Mathf.Max(Sense.Left, FlatWay(place).magnitude))));
                 }
             }
             GetPast(goal is { } there ? FlatWay(there).magnitude : 0);
-            speed = Mathf.MoveTowards(speed, wanted, style.WalkAcceleration * Time.deltaTime);
-            agent.speed = speed;
+            // To stop for somebody is quicker than to set off.
+            speed = Mathf.MoveTowards(speed, wanted, (wanted < speed ? 1.6f : 1) * style.WalkAcceleration * Time.deltaTime);
+            if (way != Vector3.zero)
+                heading = speed < 0.05f ? way.normalized : Vector3.RotateTowards(heading, way.normalized, 3.6f * Time.deltaTime, 0);
+            Sense.Velocity = heading * speed;
+            if (agent.enabled && agent.isOnNavMesh)
+                agent.velocity = Sense.Velocity;
+            // What the feet have to keep up with is how far the villager really got.
+            float metres = FlatWay(lastPlace).magnitude;
+            lastPlace = transform.position;
+            if (metres < 0.5f && Time.deltaTime > 0)
+            {
+                Sense.Feel(metres);
+                moved = Mathf.Lerp(moved, metres / Time.deltaTime, Mathf.Clamp01(20 * Time.deltaTime));
+            }
             // A walking villager gives way. Otherwise they can push the player against a corner, who gets stuck there.
             agent.avoidancePriority = goal.HasValue ? WalkingPriority : StandingPriority;
             // Without this, somebody who stands in a narrow place, like Meryt between the well and her jar, closes it for everybody.
@@ -363,7 +379,7 @@ namespace Thoth.AI.Game
         private void Animate()
         {
             float stride = StrideLength * animator.humanScale;
-            float pace = agent.velocity.magnitude;
+            float pace = moved;
             float turn = Mathf.Abs(turnSpeed);
 
             // Slow walking takes shorter steps. Turning on the spot takes very short ones.
@@ -426,7 +442,14 @@ namespace Thoth.AI.Game
                 return somebody;
 
             if (blend > 0.2f)
-                return Vector2.zero;
+            {
+                if (Sense.Focus && GazeAt(Sense.Focus.position + Vector3.up * EyeHeight) is { } comer)
+                    return comer;
+                var ahead = IsWalking && GazeAt(Sense.Eyes() + Vector3.up * EyeHeight) is { } bend ? 0.8f * bend.x : 0;
+                return new Vector2(Mathf.Clamp(ahead, -45, 45), Sense.IsRough ? 20 : 3);
+            }
+            if (Sense.Passer() is { } passer && GazeAt(passer.position + Vector3.up * EyeHeight) is { } past)
+                return 0.8f * past;
             if (Time.time > nextGlance)
             {
                 glance = glance == Vector2.zero ? new Vector2(Random.Range(-40f, 40f), Random.Range(-4f, 10f)) : Vector2.zero;

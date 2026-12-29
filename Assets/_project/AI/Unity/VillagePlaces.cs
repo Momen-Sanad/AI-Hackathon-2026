@@ -11,6 +11,9 @@ namespace Thoth.AI.Game
         /// <param name="plain">Any material of the village without a picture. The things here are painted copies of it.</param>
         public static void Build(LifeScript script, Transform parent, Material plain)
         {
+            VillagerSense.Map?.Add(script);
+            CloseLake(parent);
+            VillagerSense.Map?.Block(IsCarved());
             Material Paint(float r, float g, float b) => new(plain) { color = new Color(r, g, b), mainTexture = null };
             Material                stone = Paint(0.50f, 0.42f, 0.34f), clay = Paint(0.66f, 0.33f, 0.20f), straw = Paint(0.66f, 0.50f, 0.26f);
             Mesh box = Shape(PrimitiveType.Cube), ball = Shape(PrimitiveType.Sphere), pipe = Shape(PrimitiveType.Cylinder);
@@ -44,6 +47,34 @@ namespace Thoth.AI.Game
                 };
                 Join(thing.Kind, place, parts, thing.Kind switch { "jar" => clay, "rope" or "basket" => straw, _ => stone });
             }
+        }
+
+        /// <summary>The NavMesh of the scene goes across the lake. Holes of its shape keep everybody on the bank, the player too.</summary>
+        private static void CloseLake(Transform parent)
+        {
+            foreach (var (wide, deep) in new[] { (8.3f, 3.4f), (6.8f, 4.9f), (4.8f, 6.1f) })
+            {
+                var hole = new GameObject("Lake").AddComponent<NavMeshObstacle>();
+                hole.transform.SetParent(parent, false);
+                hole.transform.position = new Vector3(-11.9f, 0.4f, 2.55f);
+                hole.shape = NavMeshObstacleShape.Box;
+                hole.size = new Vector3(wide, 2, deep);
+                hole.carving = true;
+            }
+        }
+
+        /// <summary>The storehouse, the lake and the other things that cut a hole into the NavMesh when the game starts. The map has to know them, too.</summary>
+        private static System.Func<Spot, bool> IsCarved()
+        {
+            float around = NavMesh.GetSettingsByIndex(0).agentRadius;
+            var boxes = Object.FindObjectsByType<NavMeshObstacle>(FindObjectsSortMode.None).Where(hole => hole.carving && hole.shape == NavMeshObstacleShape.Box)
+                .Select(hole => (hole, at: hole.transform.TransformPoint(hole.center), turn: Quaternion.Inverse(hole.transform.rotation),
+                    size: Vector3.Scale(hole.size, hole.transform.lossyScale) / 2)).ToArray();
+            return place => boxes.Any(box =>
+            {
+                var off = box.turn * new Vector3((float)place.X - box.at.x, 0, (float)place.Z - box.at.z);
+                return Mathf.Abs(off.x) < box.size.x + around && Mathf.Abs(off.z) < box.size.z + around;
+            });
         }
 
         /// <summary>What the eye sees there. The mesh for walking is a little higher or lower than that.</summary>

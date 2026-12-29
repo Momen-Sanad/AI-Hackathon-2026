@@ -64,6 +64,7 @@ The project combines several computational AI techniques to create agents that l
 | Cultural Transmission | Enables knowledge transfer and symbol variation between villagers. |
 | Reinforcement Learning | Nine neighbours learned their daily life, and go on learning in the game. The five villagers of the story decide about the strike with our own rules, not with RL. |
 | Small Language Model | Our own small model writes the scribe's record. A checker lets only true lines pass. |
+| Aware Walking (A*, steering, cross-entropy method) | Villagers know the ground, go around goods and each other, and learned how much to mind each. |
 | Seeded Simulation | Supports reproducible experiments and deterministic AI behaviour. |
 
 ### Adaptive Teaching

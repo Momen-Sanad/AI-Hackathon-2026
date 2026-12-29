@@ -31,7 +31,7 @@ namespace Thoth.AI.Game
         private bool isMorning;
         private readonly List<Resident> residents = new();
         private readonly List<(StoryText text, float until, bool isAboutPlayer)> news = new();
-        private Transform temple;
+        private Transform temple, well;
         private Canvas panel, newsCanvas;
         private RectTransform card, newsBox;
         private TwoLanguages cardName, cardRank, cardDoing, cardTrust, cardWhy, buttonText;
@@ -105,6 +105,7 @@ namespace Thoth.AI.Game
             temple = new GameObject("Temple").transform;
             temple.SetParent(transform, false);
             temple.position = Temple;
+            well = FindObjectsByType<ConceptObject>(FindObjectsSortMode.None).FirstOrDefault(thing => thing.name == "Market Well")?.transform;
             var nursery = new GameObject("Nursery");
             nursery.SetActive(false);
             foreach (var person in Life.People.Where(item => item.Profile.Lives))
@@ -152,6 +153,8 @@ namespace Thoth.AI.Game
             var resident = new Resident { Person = person, Body = copy.GetComponent<VillagerBody>(), Skeleton = copy.transform.Find("Skeleton") };
             resident.SkeletonPlace = resident.Skeleton.localPosition;
             resident.Body.Begin(world.Tuning.Presentation, world.Player);
+            // The leaders walk slowly. Nobody walks in step with somebody else.
+            resident.Body.Be(person.Profile.Rank, person.Carries, (person.Profile.Rank == 3 ? 0.95f : 1) * Mathf.Lerp(0.95f, 1.05f, Mathf.Repeat(residents.Count * 0.61f, 1)));
             var ahead = Vector3.ProjectOnPlane((person.Id == "priest" ? Temple : Middle) - place, Vector3.up);
             resident.Body.StandLike(Quaternion.LookRotation(ahead));
             Load(resident, skin);
@@ -351,9 +354,12 @@ namespace Thoth.AI.Game
                 resident.Body.LookAt = doing switch
                 {
                     Doing.Pray => temple,
+                    Doing.Fetch => well,
                     Doing.Talk or Doing.Buy or Doing.Quarrel or Doing.Help or Doing.Heal or Doing.Calm => BodyOf(person.Partner),
                     _ => null
                 };
+                if (doing is Doing.Work or Doing.Read)
+                    FaceWork(resident);
                 if (doing is Doing.Talk or Doing.Buy)
                     TurnTo(resident, person.Partner);
                 if (doing == Doing.Talk && person.CameOver)
@@ -393,6 +399,28 @@ namespace Thoth.AI.Game
                 arms.Rest();
             resident.ActAt = Time.time + (always ? 60 : doing is Doing.Quarrel ? Random.Range(1f, 2f) : doing is Doing.Talk ? Random.Range(1.6f, 3.2f)
                 : resident.Acts ? Random.Range(3f, 6f) : Random.Range(2f, 5f));
+        }
+
+        /// <summary>
+        /// Whoever works or reads, looks at the thing beside them: the oven, the papyri, the jars. Whoever sells looks at the
+        /// people instead.
+        /// </summary>
+        private void FaceWork(Resident resident)
+        {
+            var place = resident.Body.transform.position;
+            Vector3? nearest = null;
+            if (resident.Person.Doing == Doing.Read || !resident.Person.Shift.Sells)
+                foreach (var thing in Physics.OverlapSphere(place + Vector3.up * 0.6f, 1.8f, ~0, QueryTriggerInteraction.Ignore))
+                {
+                    var size = thing.bounds.size;
+                    if (size.y > 4 || size.x > 5 || size.z > 5 || size.y < 0.15f || thing.GetComponentInParent<Animator>())
+                        continue;
+                    var way = Vector3.ProjectOnPlane(thing.bounds.center - place, Vector3.up);
+                    if (way.magnitude > 0.2f && (nearest == null || way.magnitude < nearest.Value.magnitude))
+                        nearest = way;
+                }
+            var home = resident.Person.Id == "priest" ? Temple : Middle;
+            resident.Body.StandLike(Quaternion.LookRotation(nearest ?? Vector3.ProjectOnPlane(home - place, Vector3.up)));
         }
 
         private void Speak(List<TalkLine> lines, Person a, Person b) => bubbles.Begin(lines, a, BodyOf(a), b, b == null ? null : BodyOf(b));
@@ -461,6 +489,7 @@ namespace Thoth.AI.Game
             foreach (var resident in residents)
             {
                 bool down = resident.Person.Doing == Doing.Down;
+                resident.Body.Sense.IsLying = down;
                 resident.Lying = Mathf.MoveTowards(resident.Lying, down ? 1 : 0, Time.deltaTime / (down ? 0.45f : 0.9f));
                 float lying = Mathf.SmoothStep(0, 1, resident.Lying);
                 // Sits down hard and leans back.
