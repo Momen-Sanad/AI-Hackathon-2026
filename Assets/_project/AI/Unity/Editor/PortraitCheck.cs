@@ -65,6 +65,11 @@ namespace Thoth.AI.Game.Editor
 
             yield return TurnDuringThings(meryt);
 
+            yield return Turn(360, 600, true);
+            yield return Dragged("360x600-mind", () => World.Dashboard.Toggle(), () => World.Dashboard.CloseButton);
+            if (World.Presenter)
+                yield return Dragged("360x600-presenter", () => World.Presenter.Toggle(), () => World.Presenter.CloseButton);
+
             yield return Turn(1600, 900, false);
             // The pad opens only for somebody who has walked up to the villager, and the walks above led far away.
             Require(NavMesh.SamplePosition(meryt.transform.position + Vector3.back * 1.5f, out var beside, 3, NavMesh.AllAreas)
@@ -285,6 +290,32 @@ namespace Thoth.AI.Game.Editor
                             Problem(where, $"{boxes[i].Name} {boxes[i].Area} and {boxes[j].Name} {boxes[j].Area} cover each other");
             }
             yield return Capture(where, asked.x, asked.y);
+        }
+
+        /// <summary>A wide page that is dragged: only its way out must be on the screen, and work.</summary>
+        private static IEnumerator Dragged(string where, System.Action open, System.Func<Button> close)
+        {
+            open();
+            yield return Wait(1.5f);
+            yield return Capture(where, asked.x, asked.y);
+            var button = close();
+            var area = Seen((RectTransform)button.transform);
+            if (!button.gameObject.activeInHierarchy || !IsInside(area) || area.width < 1)
+            {
+                Problem(where, $"the close button is not on the screen: {area}");
+                open();
+            }
+            else
+            {
+                yield return Tap(area.center);
+                yield return Wait(0.5f);
+                if (button.gameObject.activeInHierarchy)
+                {
+                    Problem(where, "a tap on the close button leaves the page open");
+                    open();
+                }
+            }
+            yield return Wait(0.5f);
         }
 
         // ---------------------------------------------------------------- The lessons
