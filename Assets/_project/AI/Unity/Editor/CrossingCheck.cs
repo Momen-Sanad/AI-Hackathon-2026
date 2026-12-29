@@ -32,10 +32,17 @@ namespace Thoth.AI.Game.Editor
             {
                 number++;
                 var middle = plank.transform.position;
-                bool isWest = NavMesh.SamplePosition(middle + Vector3.left * 2.5f, out var west, 1, NavMesh.AllAreas);
-                bool isEast = NavMesh.SamplePosition(middle + Vector3.right * 2.5f, out var east, 1, NavMesh.AllAreas);
+                // The plank lies across its channel, which may run either way: the side with ground at both ends is the way over.
                 bool isOver = NavMesh.SamplePosition(middle, out var over, 1, NavMesh.AllAreas);
-                Require(isWest && isEast && isOver, $"plank {number} at {middle}: ground on both sides and on it");
+                NavMeshHit west = default, east = default;
+                string way = null;
+                foreach (var (axis, name) in new[] { (Vector3.right, "along x"), (Vector3.forward, "along z") })
+                {
+                    if (way == null && NavMesh.SamplePosition(middle - axis * 2.5f, out var one, 1, NavMesh.AllAreas)
+                        && NavMesh.SamplePosition(middle + axis * 2.5f, out var other, 1, NavMesh.AllAreas))
+                        (west, east, way) = (one, other, name);
+                }
+                Require(way != null && isOver, $"plank {number} at {middle}: ground on both sides {way ?? "nowhere"}, and on it {isOver}");
                 var path = new NavMeshPath();
                 Require(NavMesh.CalculatePath(west.position, east.position, NavMesh.AllAreas, path) && path.status == NavMeshPathStatus.PathComplete,
                     $"plank {number}: there is a way across");
