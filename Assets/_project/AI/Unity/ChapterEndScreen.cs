@@ -259,18 +259,18 @@ namespace Thoth.AI.Game
         private void ShowTrust(RectTransform row, TrustChange change)
         {
             var agent = world.Village.Society.Find(change.Villager);
-            Label(row, 0, 150, agent.Name, UIKit.Paper, TMPro.TextAlignmentOptions.MidlineLeft).rectTransform.At(0, 0, 96, 34);
+            Label(row, 0, 150, agent.Name, UIKit.Paper, TMPro.TextAlignmentOptions.MidlineLeft).rectTransform.At(0, 0, 116, 34);
             var field = UIKit.Box("Field", row, 156, 10, 170, 16);
             UIKit.Fill(field, new Color(1, 1, 1, 0.14f));
-            field.At(100, 9, 88, 16);
+            field.At(120, 9, 70, 16);
             bool isMore = change.After > change.Before;
             float low = (float)Math.Min(change.Before, change.After), high = (float)Math.Max(change.Before, change.After);
             var same = UIKit.Box("Same", row, 156, 10, 170 * low, 16);
             UIKit.Fill(same, UIKit.Gold);
-            same.At(100, 9, 88 * low, 16);
+            same.At(120, 9, 70 * low, 16);
             var moved = UIKit.Box("Change", row, 156 + 170 * low, 10, 170 * (high - low), 16);
             UIKit.Fill(moved, isMore ? UIKit.Teal : UIKit.Red);
-            moved.At(100 + 88 * low, 9, 88 * (high - low), 16);
+            moved.At(120 + 70 * low, 9, 70 * (high - low), 16);
             Label(row, 338, 162, $"{100 * change.Before:0}% > <b>{100 * change.After:0}%</b>", UIKit.Paper, TMPro.TextAlignmentOptions.MidlineLeft).rectTransform.At(192, 0, 104, 34);
         }
 
