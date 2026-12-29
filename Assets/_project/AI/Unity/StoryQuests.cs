@@ -504,7 +504,7 @@ namespace Thoth.AI.Game
             if (Coop.IsOn)
                 ShareSack();
             bool isInView = story.IsRunning && !story.CoversGame && world.Bar.Now == BottomBar.Mode.Story && !world.Maps.IsOpen && !world.Dashboard.IsOpen
-                && !world.Guide.IsReading && !(Portrait.IsOn && world.Pad.IsOpen);
+                && !world.Guide.IsReading && !(Portrait.IsOn && world.Pad.IsOpen) && !world.Village.IsRowUp;
             if (list.gameObject.activeSelf != isInView)
                 list.gameObject.SetActive(isInView);
             if (isInView)

@@ -651,7 +651,7 @@ namespace Thoth.AI.Game
             // Upright the half of the screen has room for two, and on a short phone for one: a second would lie on the player.
             var lines = news.Where(item => isFree || item.isAboutPlayer)
                 .TakeLast(!Portrait.IsOn ? NewsLines : Portrait.Room.y < 1200 ? 1 : NewsLines - 1).ToList();
-            bool on = lines.Count > 0 && IsVillageInView;
+            bool on = lines.Count > 0 && IsVillageInView && !world.Village.IsRowUp;
             // Under the list of the quests. Upright the box is wide, so under the side quest on the right, too.
             float list = world.Story.Quests ? world.Story.Quests.Height : 0;
             newsBox.anchoredPosition = Portrait.IsOn

@@ -378,6 +378,10 @@ namespace Thoth.AI.Game
         }
 
         internal bool IsFraming { get; private set; }
+
+        /// <summary>Portrait: those on strike stand in a row under the news of the day, where the lists of the quests are.</summary>
+        internal bool IsRowUp => Portrait.IsOn && world.Story.Rising
+            && members.Count(member => member.IsShort && member.Label.gameObject.activeSelf) > 1;
         /// <summary>Where the strike gathers.</summary>
         internal Vector3 GatheringPoint => gatheringPoint;
 

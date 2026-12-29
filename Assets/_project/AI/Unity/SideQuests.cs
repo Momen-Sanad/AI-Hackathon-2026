@@ -188,7 +188,7 @@ namespace Thoth.AI.Game
 
         /// <summary>True while nothing of the story needs the screen.</summary>
         private bool IsInView => IsPlayed && !world.Story.CoversGame && world.Bar.Now is BottomBar.Mode.Story or BottomBar.Mode.Stay && !world.Pad.IsOpen && !world.Maps.IsOpen && !world.Dashboard.IsOpen
-            && !world.Village.IsFraming && !world.Guide.IsReading && !world.Spreading.IsRunning;
+            && !world.Village.IsFraming && !world.Village.IsRowUp && !world.Guide.IsReading && !world.Spreading.IsRunning;
 
         private void Update()
         {
