@@ -492,19 +492,21 @@ namespace Thoth.AI.Game
                 var quest = known.All[i];
                 bool isDone = known.StateOf(quest.Id) == SideState.Finished;
                 var button = UIKit.Button(UIKit.Box("Page " + quest.Id, book, Left, 640 - 87 * i, 420, 82), "", quest.Id == bookOpen ? UIKit.TeachBlue : new Color(0.22f, 0.15f, 0.10f, 1));
-                MapSheet.SideMark(button.transform, 10, 11, 60, quest, isDone ? SideState.Finished : known.StateOf(quest.Id));
+                var mark = MapSheet.SideMark(button.transform, 10, 11, 60, quest, isDone ? SideState.Finished : known.StateOf(quest.Id));
                 TwoLanguages.Create(UIKit.Box("Name", button.transform, 84, 6, 328, 70), 23, isDone ? SideQuests.ColourOf(quest) : UIKit.Grey, TMPro.TextAlignmentOptions.MidlineLeft)
                     .Show(isDone || known.StateOf(quest.Id) != SideState.NotFound ? quest.Name : world.Sides.HintOf(quest));
                 button.onClick.AddListener(() => { world.PlayClick(); OpenBook(quest.Id); });
-                button.At(8 + 308 * (i % 2), 704 - 88 * (i / 2), 300, 82);
-                button.transform.Find("Name").At(84, 6, 210, 70);
+                // Upright a name takes up to four lines, two in each language.
+                button.At(8 + 308 * (i % 2), 686 - 104 * (i / 2), 300, 100);
+                mark.At(8, 20, 60, 60);
+                button.transform.Find("Name").At(72, 2, 224, 96);
             }
             var open = known.All.First(quest => quest.Id == bookOpen);
             var rows = new List<(RectTransform, float, float)>();
             bookPage = UIKit.Box("Open page", book, 500, Low, 1060, 700);
             UIKit.Fill(bookPage, UIKit.Paper);
             // Upright the pages to choose are in two columns, and the open one is under them.
-            float tallPage = 696 - 88 * ((known.All.Count + 1) / 2);
+            float tallPage = 766 - 104 * ((known.All.Count + 1) / 2);
             bookPage.At(8, 8, 608, tallPage);
             var lines = known.StateOf(open.Id) == SideState.Finished ? known.CardOf(open.Id) : new[] { texts.Text("bookEmpty") };
             bool isFull = known.StateOf(open.Id) == SideState.Finished;
