@@ -132,8 +132,9 @@ namespace Thoth.AI.Game
             journal.sizeDelta = new Vector2(up ? Portrait.PageWidth : 450, 144);
             foreach (var entry in entries)
                 entry.Widen(up ? 596 : 424);
-            Portrait.Place((RectTransform)question.Find("Header"), 14, 290, 200, 36);
-            Portrait.Place(question.Find("Arabic header") as RectTransform, 230, 290, 190, 36);
+            // Upright the letters are larger, so the two headings need more of the width.
+            Portrait.Place((RectTransform)question.Find("Header"), 14, 290, 300, 36);
+            Portrait.Place(question.Find("Arabic header") as RectTransform, 322, 290, 208, 36);
             Portrait.Place((RectTransform)CloseQuestion.transform, 542, 248, 76, 76);
             for (int i = 0; i < choices.Count; i++)
                 Portrait.Place((RectTransform)choices[i].transform, 8, 6 + 80 * (choices.Count - 1 - i), 608, 76);
