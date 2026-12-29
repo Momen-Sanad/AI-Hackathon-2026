@@ -761,10 +761,13 @@ namespace Thoth.AI.Game
                 if (Rising)
                     Rising.ComeAlong();
                 // The original lesson needs a visible water target within reach of the reader.
-                var jar = GameObject.Find("Water Jar by the Well");
+                // The rebuilt village hides this jar and shows its own, so a hidden one counts, too.
+                var jar = FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+                    .FirstOrDefault(thing => thing.name == "Water Jar by the Well" && thing.gameObject.scene.IsValid())?.gameObject;
                 if (jar)
                 {
                     var copy = Instantiate(jar, new Vector3(-34, 0.55f, 6), jar.transform.rotation, transform);
+                    copy.SetActive(true);
                     libraryWater = copy.GetComponent<ConceptObject>() ?? copy.AddComponent<ConceptObject>();
                     libraryWater.Configure("water_jar", 0.68f, 0.7f);
                 }
