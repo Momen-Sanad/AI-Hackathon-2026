@@ -13,8 +13,8 @@ namespace Thoth.AI.Game
         private TMP_Text english;
         private TMP_Text arabic;
         private float width, size, share, tall;
-        // Upright, while the two have heights of their own.
-        private bool isSplit;
+        // Upright, while the two have heights of their own. And whether they still have to be measured.
+        private bool isSplit, mustSplit;
         // Whether the letters were last set for a phone held upright.
         private bool isUpright;
 
@@ -88,6 +88,12 @@ namespace Thoth.AI.Game
             Split();
         }
 
+        private void LateUpdate()
+        {
+            if (mustSplit)
+                Split();
+        }
+
         /// <summary>The two boxes as the share says.</summary>
         private void Halves()
         {
@@ -107,8 +113,15 @@ namespace Thoth.AI.Game
         {
             if (isSplit)
                 Halves();
+            mustSplit = false;
             if (!Portrait.IsOn || string.IsNullOrEmpty(english.text) || string.IsNullOrEmpty(arabic.text))
                 return;
+            // A text that was never shown has no font yet and cannot be measured.
+            if (!english.isActiveAndEnabled || !arabic.isActiveAndEnabled)
+            {
+                mustSplit = true;
+                return;
+            }
             float first = english.GetPreferredValues(english.text, width, 0).y, second = arabic.GetPreferredValues(arabic.text).y;
             // A caption of one line in each language stays as it is.
             bool isLong = arabic.text.Contains('\n') || first > 1.6f * english.GetPreferredValues("A").y;
