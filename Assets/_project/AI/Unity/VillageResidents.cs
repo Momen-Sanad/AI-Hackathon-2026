@@ -612,7 +612,8 @@ namespace Thoth.AI.Game
                 for (int i = 0; i < NewsLines; i++)
                 {
                     ((RectTransform)newsTexts[i].transform).anchoredPosition = new Vector2(10, 6 + i * (Portrait.IsOn ? 64 : 46));
-                    newsTexts[i].Widen(Portrait.IsOn ? 288 : 380);
+                    // Upright the letters are larger: in a narrow box the English would take two lines and lie on the Arabic.
+                    newsTexts[i].Widen(Portrait.IsOn ? 540 : 380);
                     newsTexts[i].Raise(Portrait.IsOn ? 60 : 42);
                 }
                 newsChanged = true;
@@ -651,9 +652,11 @@ namespace Thoth.AI.Game
             var lines = news.Where(item => isFree || item.isAboutPlayer)
                 .TakeLast(!Portrait.IsOn ? NewsLines : Portrait.Room.y < 1200 ? 1 : NewsLines - 1).ToList();
             bool on = lines.Count > 0 && IsVillageInView;
-            // Under the list of the quests.
-            newsBox.anchoredPosition = new Vector2(Portrait.IsOn ? Portrait.Edge : 14,
-                (Portrait.IsOn ? -Portrait.ListTop : -116) - (world.Story.Quests ? world.Story.Quests.Height : 0));
+            // Under the list of the quests. Upright the box is wide, so under the side quest on the right, too.
+            float list = world.Story.Quests ? world.Story.Quests.Height : 0;
+            newsBox.anchoredPosition = Portrait.IsOn
+                ? new Vector2(Portrait.Edge, -Portrait.ListTop - Mathf.Max(list, world.Sides ? world.Sides.PanelHeight : 0))
+                : new Vector2(14, -116 - list);
             if (newsCanvas.gameObject.activeSelf != on)
             {
                 newsCanvas.gameObject.SetActive(on);
@@ -662,7 +665,7 @@ namespace Thoth.AI.Game
             if (!on || !newsChanged)
                 return;
             newsChanged = false;
-            newsBox.sizeDelta = new Vector2(Portrait.IsOn ? 308 : 400, 12 + (Portrait.IsOn ? 64 : 46) * lines.Count);
+            newsBox.sizeDelta = new Vector2(Portrait.IsOn ? 560 : 400, 12 + (Portrait.IsOn ? 64 : 46) * lines.Count);
             for (int i = 0; i < NewsLines; i++)
             {
                 // The newest line is at the bottom.
