@@ -20,7 +20,7 @@ namespace Thoth.AI.Game.Editor
     public static class VillageSmoke
     {
         private static readonly Vector3 BesideMeryt = new(1.0f, 0, -2.8f);
-        private static readonly Vector3 BesideAmennakht = new(4.5f, 0, 0.6f);
+        private static readonly Vector3 BesideAmennakht = new(4.6f, 0, 1.3f);
 
         /// <summary>The word that Amennakht taught the player.</summary>
         private static string learned;

@@ -17,6 +17,11 @@ namespace Thoth.AI.Game
         public static WorldTexts LoadWorldTexts() => WorldTexts.Parse(Read(WorldTextsFile), LoadVocabulary());
         public static List<VillagerProfile> LoadVillagers() => VillagerProfile.ParseFile(Read("villagers"));
         public static LifeScript LoadLife() => LifeScript.Parse(Read("life"));
+        /// <summary>What the ground of the village is made of. A new one each time, because every game adds its own things to it.</summary>
+        public static GroundMap LoadGround() => GroundMap.Parse(Read("ground"));
+        /// <summary>What everybody minds on the way, trained by Tools/WalkTraining.</summary>
+        internal static WalkHabits WalkHabits => walkHabits ??= Thoth.AI.WalkHabits.Parse(Read("learned_walk"));
+        private static WalkHabits walkHabits;
         /// <summary>How the people of life.json decide, trained by Tools/LifeTraining.</summary>
         internal static LearnedLife LoadLearnedLife() => LearnedLife.Parse(Read("learned_life"));
         public static LineCache LoadLines() => LineCache.Parse(Read("lines_cache"));

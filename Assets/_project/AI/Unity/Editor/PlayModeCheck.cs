@@ -82,6 +82,7 @@ namespace Thoth.AI.Game.Editor
                     "museum" => MuseumCheck.Check(),
                     "life" => LifeCheck.Check(),
                     "lifeday" => LifeCheck.CheckDay(),
+                    "walk" => WalkCheck.Check(),
                     "story" => StoryCheck.Check(),
                     "storyend" => StoryCheck.CheckEnding(),
                     "storyfilm" => StoryCheck.CheckFilm(),
@@ -164,11 +165,21 @@ namespace Thoth.AI.Game.Editor
                     .Select(button => $"{button.name} at {Centre(button)}")) + $", and the click goes to {At()}");
                 yield return Until(() => !VillageInteractionUI.PointerOverUI(At()), 15, "it moves away");
             }
+            // The click must hit the ground. A player clicks beside somebody who stands there, or waits.
+            string Hit() => Physics.Raycast(world.View.ScreenPointToRay(At()), out var hit, 200, 1, QueryTriggerInteraction.Ignore)
+                && (Vector3.Distance(hit.point, place) > 0.6f || hit.collider.GetComponentInParent<Animator>()) ? $"{hit.collider.name} at {hit.point}" : null;
+            if (Hit() is { } inTheWay)
+            {
+                Log($"   the click on {place} would hit {inTheWay}");
+                for (float end = Time.time + 15; Hit() != null && Time.time < end;)
+                    yield return null;
+            }
+            string clicked = Hit();
             yield return Click(At());
             for (float end = Time.time + 15; Vector3.Distance(player.transform.position, place) >= 0.5f && Time.time < end;)
                 yield return null;
             Require(Vector3.Distance(player.transform.position, place) < 0.5f,
-                $"the player walks to {place} and is at {player.transform.position}" + (world.Pad.IsOpen ? " with the pad open" : ""));
+                $"the player walks to {place} and is at {player.transform.position}" + (world.Pad.IsOpen ? " with the pad open" : "") + (clicked == null ? "" : $", the click hit {clicked}"));
             RequireOnGround(player.transform);
             yield return Wait(1);
         }

@@ -50,6 +50,7 @@ The project combines several computational AI techniques to create agents that l
 | Theory of Mind Modelling | Estimates what the player has learned through previous interactions. |
 | UCB1 Multi-Armed Bandit | Adapts teaching strategies based on their observed effectiveness. |
 | Cultural Transmission | Enables knowledge transfer and symbol variation between villagers. |
+| Aware Walking (A*, steering, cross-entropy method) | Villagers know the ground, go around goods and each other, and learned how much to mind each. |
 | Seeded Simulation | Supports reproducible experiments and deterministic AI behaviour. |
 
 ### Adaptive Teaching

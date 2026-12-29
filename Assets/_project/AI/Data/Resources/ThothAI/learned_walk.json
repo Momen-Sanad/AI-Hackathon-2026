@@ -1,0 +1,16 @@
+{
+  "note": "Learned by walking in our own simulation of the village (Tools/WalkTraining), not from people.",
+  "away": 1.0033,
+  "turn": 0.4283,
+  "right": 0.0192,
+  "slow": 1.1686,
+  "stop": 0.9358,
+  "impatience": 0.7185,
+  "near": 1.4105,
+  "touch": 3.3993,
+  "fades": 0.1375,
+  "rough": 0.0277,
+  "wall": 1.4799,
+  "squeeze": 0.5979,
+  "foresight": 0.8727
+}

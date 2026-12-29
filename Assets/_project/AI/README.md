@@ -583,6 +583,8 @@ They are in `Data/Resources/ThothAI`.
 | `places.json` | The zones for the learned places, and the lessons that F10 loads. |
 | `MarketThings.prefab` | House, door, jar, road, field and scroll. Made by *Thoth AI > Rebuild the things for the newer words*. |
 | `villagers.json` | How each villager learns and lives, and for every field whether it is Attested, Inferred or Imagined. |
+| `ground.txt` | What the ground of the village is made of. Made by *Thoth AI > Map the ground of the village*. |
+| `learned_walk.json` | What people mind on their way. Learned by `Tools/WalkTraining`. |
 | `lines_cache.json` | What villagers say, written in advance. |
 
 ## Trying it
@@ -680,6 +682,42 @@ can use the player's animations.
 - The numbers are in `tuning.json` under `presentation`.
 - Villagers make no footstep sounds: the animation events of the walk are switched off for them.
 - After **Rebuild the villagers**, look at both scenes. They use the prefabs, so nothing else has to be done.
+
+## How people know where they walk
+
+Before, the NavMesh only told a villager where a body fits. They walked across the lake, over goods and through each other.
+Now each of them knows the ground, sees who is near, and thinks ahead. This works in `EgyptianVillage.unity` only.
+
+1. **What is under them.** `GroundMap` is a map of the village in squares of 25 cm: sand, lane, stone floor, shore, mat,
+   crops, a thing that lies there, or blocked. Each has a cost. A* finds the way that costs least, so they take the lanes and
+   go around goods and crops. They slow down on rough ground.
+2. **Who is near.** `WalkSense` guesses ten times a second where everybody near will be in the next moments, tries several
+   directions and speeds, and takes the best. Whoever carries something heavy has the right of way.
+   Two people who talk are walked around, not between.
+3. **Where they are going.** They look at where they are going, at whoever comes towards them and at rough ground, and stop
+   in front of the person they want to talk to.
+
+How much they mind each of these is 13 numbers in `learned_walk.json`. They were learned with the cross-entropy method in a
+simulation of nine people on the real map (`WalkTrainer`, `Tools/WalkTraining`), from our own idea of what good walking is,
+not from recordings of people. The NavMesh still keeps every body inside the walkable area.
+
+`WalkCheck` measures one minute in the village, on one computer:
+
+| In one minute | Before | Now |
+|---|---|---|
+| Walks finished | 43 | 44 |
+| Metres in the lake | 17.4 | 0 |
+| Way outside the walkable map | 8.1 % | 0 % |
+| Way on lanes and stone | 60 % | 79 % |
+| Way over things that lie there | 2.7 % | 0.5 % |
+| Pairs who walk right through each other | 1 | 0 |
+| Seconds touching | 3.1 | 0 |
+| Seconds nearer than 0.75 m | 21.3 | 4.1 |
+| Sudden jerks | 46 | 1 |
+
+Somebody who carries a load does not see loose things on the ground. That is on purpose: it is how they trip.
+
+**After a house, a lane or a thing in the scene moves,** run *Thoth AI > Map the ground of the village*.
 
 ## Later: using Rana's HUD
 
