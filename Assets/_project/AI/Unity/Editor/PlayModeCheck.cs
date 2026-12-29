@@ -104,6 +104,7 @@ namespace Thoth.AI.Game.Editor
                     "moresigns" => MoreSignsCheck.Check(),
                     "storycoop" => CoopCheck.Check(),
                     "portrait" => PortraitCheck.Check(),
+                    "crossings" => CrossingCheck.Check(),
                     _ => AITestSmoke.Check()
                 });
                 Steps.Push(UseVirtualInput());
@@ -202,9 +203,22 @@ namespace Thoth.AI.Game.Editor
                     .Select(button => $"{button.name} at {Centre(button)}")) + $", and the click goes to {At()}");
                 yield return Until(() => !VillageInteractionUI.PointerOverUI(At()), 15, "it moves away");
             }
-            yield return Click(At());
+            var clicked = At();
+            yield return Click(clicked);
+            var was = player.transform.position;
+            float still = 0;
+            bool isTold = false;
             for (float end = Time.time + 15; Vector3.Distance(player.transform.position, place) >= 0.5f && Time.time < end;)
+            {
                 yield return null;
+                still = Vector3.Distance(was, player.transform.position) < 0.01f ? still + Time.deltaTime : 0;
+                was = player.transform.position;
+                if (still > 3 && !isTold)
+                {
+                    isTold = true;
+                    ReportStall(world, player, clicked, place);
+                }
+            }
             // Somebody may stand in the way of the click. Then it is a click on them: the player walks up to them, and the pad opens.
             bool isWithSomebody = world.Pad.IsOpen && world.Pad.Villager && Vector3.Distance(world.Pad.Villager.transform.position, place) < 2
                 && Vector3.Distance(world.Pad.Villager.transform.position, player.transform.position) < 2.5f;
@@ -214,14 +228,36 @@ namespace Thoth.AI.Game.Editor
             yield return Wait(1);
         }
 
+        /// <summary>What can be seen when the player stands still after a click. It only writes it down.</summary>
+        internal static void ReportStall(AIWorld world, VillageInteractionUI player, Vector2 clicked, Vector3 place)
+        {
+            var agent = player.GetComponent<UnityEngine.AI.NavMeshAgent>();
+            var hits = new List<UnityEngine.EventSystems.RaycastResult>();
+            UnityEngine.EventSystems.EventSystem.current.RaycastAll(
+                new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current) { position = clicked }, hits);
+            Log($"   STALL: at {player.transform.position} going to {place}; on the walking map {agent.isOnNavMesh}, path {agent.hasPath} "
+                + $"{agent.pathStatus}, stopped {agent.isStopped}, left {(agent.isOnNavMesh ? agent.remainingDistance : -1):0.00}, speed {agent.velocity.magnitude:0.00}; "
+                + $"pad open {world.Pad.IsOpen}; under the click: {string.Join(", ", hits.Select(hit => hit.gameObject.name))}");
+        }
+
         /// <summary>A longer way, in as many clicks as it takes: always the furthest free place of the way that can be seen.</summary>
         public static IEnumerator Travel(AIWorld world, VillageInteractionUI player, Vector3 place, Func<bool> isThere)
         {
             var path = new UnityEngine.AI.NavMeshPath();
             // The last click that moved nobody: a slope or a roof in front of the way. Then a nearer place is tried, as a player would.
             int clicks = 0, limit = int.MaxValue;
+            var seen = player.transform.position;
+            float movedAt = Time.time, toldAt = 0;
             for (float end = Time.time + 60; !isThere() && Time.time < end;)
             {
+                if (Vector3.Distance(seen, player.transform.position) > 0.1f)
+                    (seen, movedAt) = (player.transform.position, Time.time);
+                else if (Time.time - movedAt > 3 && Time.time - toldAt > 3)
+                {
+                    toldAt = Time.time;
+                    Log($"   STALL: nobody has moved for {Time.time - movedAt:0.0} s on the way to {place}");
+                    ReportStall(world, player, world.View.WorldToScreenPoint(place), place);
+                }
                 UnityEngine.AI.NavMesh.SamplePosition(player.transform.position, out var from, 2, UnityEngine.AI.NavMesh.AllAreas);
                 UnityEngine.AI.NavMesh.SamplePosition(place, out var to, 2, UnityEngine.AI.NavMesh.AllAreas);
                 Require(from.hit && to.hit && UnityEngine.AI.NavMesh.CalculatePath(from.position, to.position, UnityEngine.AI.NavMesh.AllAreas, path)
@@ -486,6 +522,25 @@ namespace Thoth.AI.Game.Editor
         }
 
         public static bool Near(double value, double expected) => Math.Abs(value - expected) < 0.006;
+
+        /// <summary>A place on the screen of 1600 by 900 the checks were written for, on the screen there is.</summary>
+        public static Vector2 At(float x, float y) => new(x / 1600 * Screen.width, y / 900 * Screen.height);
+
+        /// <summary>Upright only: the phone is turned sideways, looked at, and held upright again.</summary>
+        public static IEnumerator Turned(string name)
+        {
+            if (Upright is not { } size)
+                yield break;
+            foreach (bool sideways in new[] { true, false })
+            {
+                var (width, height) = sideways ? (size.y, size.x) : (size.x, size.y);
+                Portrait.Forced = !sideways;
+                PlayModeWindow.SetCustomRenderingResolution((uint)width, (uint)height, "Thoth AI check");
+                yield return Until(() => Screen.width == width && Screen.height == height, 5, $"the screen is {width} by {height}");
+                yield return Wait(2);
+                yield return Capture(name + (sideways ? "-sideways" : "-upright-again"));
+            }
+        }
 
         /// <summary>A picture of the game with its panels. Batch mode has no Game view to copy from.</summary>
         public static IEnumerator Capture(string name, int width = 1600, int height = 900)

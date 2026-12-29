@@ -313,7 +313,7 @@ namespace Thoth.AI.Game.Editor
                 float since = Time.realtimeSinceStartup;
                 int picture = 0;
                 double[] moments = { 5, 14, 31, 45, 53, 56.5 };
-                yield return Click(new Vector2(1000, 450));
+                yield return Click(At(1000, 450));
                 yield return Wait(0.2f);
                 Require(film.IsHintVisible, "the first click asks for a second one");
                 yield return Capture("film-hint");
@@ -335,7 +335,7 @@ namespace Thoth.AI.Game.Editor
             else if (way == "clicks")
                 for (int i = 0; i < 2; i++)
                 {
-                    yield return Click(new Vector2(1000, 450));
+                    yield return Click(At(1000, 450));
                     Require(film.End == (i == 0 ? IntroFilm.Ending.None : IntroFilm.Ending.Skipped), $"click {i + 1}: {film.End}");
                 }
             else
@@ -353,7 +353,7 @@ namespace Thoth.AI.Game.Editor
             Require(!World.Bar.IsVisible, "the bar is hidden");
             yield return Capture("0-title");
             var at = Player.transform.position;
-            yield return Click(new Vector2(1200, 400));
+            yield return Click(At(1200, 400));
             yield return Wait(0.5f);
             Require(Vector3.Distance(at, Player.transform.position) < 0.1f, "a click beside the buttons does not move the player");
             if (Level() is { } level)
@@ -403,9 +403,11 @@ namespace Thoth.AI.Game.Editor
             Require(!World.Tuning.Features.TruthLabels || Story.Screen.Labels.Count > 0 || !Story.Screen.Card.Contains("BCE") && !Story.Screen.Card.Contains("wages"), "a card about history has its label");
             if (picture != null)
                 yield return Capture(picture);
+            if (chapter == Chapter.FirstWord)
+                yield return Turned("turn-card");
             for (int i = 0; i < 5 && Story.CoversGame && Story.Now != Chapter.Stone; i++)
             {
-                yield return Click(new Vector2(800, 200));
+                yield return Click(At(800, 200));
                 yield return Wait(0.5f);
             }
             yield return Wait(1);
@@ -508,6 +510,10 @@ namespace Thoth.AI.Game.Editor
             yield return Wait(1.2f);
             Require(Story.Screen.Goal.Contains("water"), "the goal: " + Story.Screen.Goal);
             yield return Capture("2-pad");
+            yield return Turned("turn-lesson");
+            // Turning the phone clears the strokes, so this is a drawing of its own.
+            yield return Draw(Wave);
+            yield return Turned("turn-drawing");
             if (mistakes)
             {
                 // Nothing pointed at, and every guess refused.
@@ -741,7 +747,7 @@ namespace Thoth.AI.Game.Editor
             yield return Until(() => Story.IsReadingPapyrus && Story.Screen.IsCardVisible, 20, "the card of the House of Life");
             yield return Wait(0.6f);
             yield return Capture("4b-card");
-            yield return Click(new Vector2(1500, 860));
+            yield return Click(At(1500, 860));
             var signs = World.Tuning.Papyrus.Signs;
             int asked = 0;
             for (int i = 0; i < signs.Count; i++)
@@ -1046,6 +1052,7 @@ namespace Thoth.AI.Game.Editor
             }
             yield return Until(() => Story.IsWithOfficial && Story.Official.Choices.Count == 4, 40, "an official asks");
             var official = Story.Official;
+            yield return Turned("turn-official-" + answer);
             yield return Wait(0.8f);
             string id = answer == Answer.Truth ? "" : "-" + answer;
             yield return Capture("6b-official" + id);

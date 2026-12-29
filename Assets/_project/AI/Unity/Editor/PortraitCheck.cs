@@ -66,8 +66,13 @@ namespace Thoth.AI.Game.Editor
             yield return TurnDuringThings(meryt);
 
             yield return Turn(1600, 900, false);
+            // The pad opens only for somebody who has walked up to the villager, and the walks above led far away.
+            Require(NavMesh.SamplePosition(meryt.transform.position + Vector3.back * 1.5f, out var beside, 3, NavMesh.AllAreas)
+                && World.Player.GetComponent<NavMeshAgent>().Warp(beside.position), "the player stands beside Meryt again");
+            yield return Wait(2);
             World.Pad.Open(meryt, World.Player.GetComponent<VillageInteractionUI>());
             yield return Wait(2);
+            Log($"   the camera of the wide lesson is turned to {World.View.transform.eulerAngles.y:0}");
             RequireGround("landscape with the pad");
             yield return Capture("landscape-pad-before", 1600, 900);
             yield return ThereAndBack("landscape again with the pad");
@@ -121,9 +126,11 @@ namespace Thoth.AI.Game.Editor
         }
 
         /// <summary>What can be seen of it, after the masks of the scroll views.</summary>
-        private static Rect Seen(RectTransform rect)
+        private static Rect Seen(RectTransform rect) => Masked(OnScreen(rect), rect);
+
+        /// <summary>What is left of this area after the masks above this box.</summary>
+        private static Rect Masked(Rect seen, Transform rect)
         {
-            var seen = OnScreen(rect);
             for (var parent = rect.parent; parent; parent = parent.parent)
                 if (parent.TryGetComponent<RectMask2D>(out _) || parent.TryGetComponent<Mask>(out _))
                 {
@@ -209,6 +216,7 @@ namespace Thoth.AI.Game.Editor
             int page = FullPage();
             var canvases = Overlays().Where(canvas => canvas.sortingOrder >= page).ToList();
             var buttons = new List<(Button Button, string Name, Rect Area)>();
+            var inks = new List<(Canvas Canvas, string Name, Rect Area)>();
             foreach (var canvas in canvases)
             {
                 foreach (var button in canvas.GetComponentsInChildren<Button>())
@@ -242,7 +250,16 @@ namespace Thoth.AI.Game.Editor
                     // The Arabic font's lines are much higher than its letters, so what counts is where the ink is.
                     if (text.isTextTruncated || text.isTextOverflowing && text.overflowMode != TextOverflowModes.Overflow)
                         Problem(where, $"the text {name} is cut");
-                    var ink = Ink(text);
+                    // Letters that a window cuts off, as at the edge of the map, are not on the screen.
+                    var ink = Masked(Ink(text), text.transform);
+                    if (ink.width <= 0 || ink.height <= 0)
+                        continue;
+                    // Not a failure by itself (see above), but each of these is to be looked at in its picture.
+                    if (text.isTextOverflowing || text.textWrappingMode == TextWrappingModes.NoWrap && text.textBounds.size.x > text.rectTransform.rect.width + 2)
+                        Log($"   note {where}: the text {name} is larger than its box");
+                    // Text that grows out of its box must not run into another one.
+                    if (ink.width > 1 && ink.height > 1)
+                        inks.Add((canvas, name, ink));
                     if (!IsInside(ink))
                         Problem(where, $"the letters of {name} leave the screen: {ink}");
                     if (Panel(text) is { } panel && (ink.xMin < panel.xMin - 1 || ink.xMax > panel.xMax + 1 || ink.yMin < panel.yMin - 1 || ink.yMax > panel.yMax + 1))
@@ -254,6 +271,10 @@ namespace Thoth.AI.Game.Editor
                     if (Overlap(buttons[i].Area, buttons[j].Area) && !buttons[i].Button.transform.IsChildOf(buttons[j].Button.transform)
                         && !buttons[j].Button.transform.IsChildOf(buttons[i].Button.transform))
                         Problem(where, $"the buttons {buttons[i].Name} and {buttons[j].Name} overlap");
+            for (int i = 0; i < inks.Count; i++)
+                for (int j = i + 1; j < inks.Count; j++)
+                    if (inks[i].Canvas == inks[j].Canvas && Overlap(inks[i].Area, inks[j].Area))
+                        Problem(where, $"the letters of {inks[i].Name} {inks[i].Area} and {inks[j].Name} {inks[j].Area} cover each other");
             // On a full page one box lies on another by design.
             if (page == int.MinValue)
             {
@@ -357,6 +378,7 @@ namespace Thoth.AI.Game.Editor
                 for (float end = Time.time + 20; Time.time < end && (agent.pathPending || agent.remainingDistance > 0.5f);)
                 {
                     yield return Wait(0.25f);
+                    RequireGround(size + "-walking");
                     Vector2 feet = World.View.WorldToScreenPoint(player.position);
                     Vector2 head = World.View.WorldToScreenPoint(player.position + Vector3.up * 1.6f);
                     foreach (var (name, area) in Boxes())

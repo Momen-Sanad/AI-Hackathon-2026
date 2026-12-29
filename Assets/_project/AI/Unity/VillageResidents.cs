@@ -647,8 +647,9 @@ namespace Thoth.AI.Game
             bool isFree = world.Bar.Now == BottomBar.Mode.Free;
             newsChanged |= news.RemoveAll(item => Time.unscaledTime > item.until) > 0;
             // The story has its own journal, so there it only shows what people say about the player.
-            // Upright the half of the screen has room for two.
-            var lines = news.Where(item => isFree || item.isAboutPlayer).TakeLast(Portrait.IsOn ? NewsLines - 1 : NewsLines).ToList();
+            // Upright the half of the screen has room for two, and on a short phone for one: a second would lie on the player.
+            var lines = news.Where(item => isFree || item.isAboutPlayer)
+                .TakeLast(!Portrait.IsOn ? NewsLines : Portrait.Room.y < 1200 ? 1 : NewsLines - 1).ToList();
             bool on = lines.Count > 0 && IsVillageInView;
             // Under the list of the quests.
             newsBox.anchoredPosition = new Vector2(Portrait.IsOn ? Portrait.Edge : 14,
